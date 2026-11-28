@@ -492,7 +492,7 @@ function evtTick(dt){if(!city.ext||city.haze)return;const pc=TVM.on?TVM.foc:(PL.
   - foge 55% · corre atrás pra tomar o carro de volta 25% · saca arma 20% */
 const PEDEV={t:45,stopT:0,rolled:false,jackCool:60,cur:null,ret:[],go:[],
  P:{shoot:.07,witness:.15,playerJack:.5,flee:.55,retake:.25}};
-const PEDEV_LUX=new Set(['sports','super','conv','roadster']);
+const PEDEV_LUX=new Set(['sports','super','conv','roadster','longnose','muscle','regent']);
 function pedevOK(){return running&&played&&!menuOpen&&!PL.inside&&!PL.dead&&!TVM.on&&!MIS.type&&!PL.heli&&!PL.taxi&&city.ext&&!city.haze&&S.style!=='inverted'&&S.style!=='haze'&&S.peds>0&&!TIMEJUMP.busy&&!prologueLocked()&&!STORYINTRO.active}
 function pedevFree(x,z){if(inWater(x,z))return false;for(const b of query(x,z,1))if(!b.dead&&x>b.x0-.45&&x<b.x1+.45&&z>b.z0-.45&&z<b.z1+.45)return false;return true}
 function pedevLine(x0,z0,x1,z1){const n=Math.ceil(Math.hypot(x1-x0,z1-z0)/1.5);for(let i=1;i<n;i++)if(!pedevFree(x0+(x1-x0)*i/n,z0+(z1-z0)*i/n))return false;return true}
@@ -908,7 +908,7 @@ function scnTick(dt){
   · carro em cima da calçada (chão > 8 cm) andando → xinga        · parado ao lado de alguém na rua → às vezes pede carona:
     fique 1,5 s parado perto que ele entra; leve até o ponto marcado no mapa e ele paga $20–60. */
 const CARRX={t:0,cd:0,ask:null,ride:null};
-const CARRX_LUX=new Set(['super','sports','conv','roadster']);
+const CARRX_LUX=new Set(['super','sports','conv','roadster','longnose','muscle','regent']);
 function carrxOK(){return scnOK()&&S.style==='modern'&&!(MIS&&MIS.type)&&!PL.taxi}
 function carrxPedOK(q){return q&&q.state==='walk'&&!q.fixed&&!q.cop&&!q.gang&&!q.demo&&!q.net&&!q.main&&q.tommy===undefined&&!q.clubType&&!q.balcony&&!q.skb&&!q.scn&&!q.pedev&&!(q.cr&&q.cr>simT)}
 function carrxRideEnd(pay){const R=CARRX.ride;if(!R)return;CARRX.ride=null;const c=PL.car||R.c,a=c?c.a:0,o={x:(c?c.x:PL.x)+Math.sin(a)*2.6,z:(c?c.z:PL.z)-Math.cos(a)*2.6};circleVsWorld(o,.35);

@@ -508,7 +508,7 @@ const ENG_PROF={
  boat:{o1:'sine',o2:'sawtooth',r2:.5,base:34,rk:52,gk:5,ld:10,gears:0,gs:1,fb:300,fr:500,fl:200,q:1,g0:.08,g1:.05,lag:.12,wob:9,wa:3},
  jet:{o1:'sawtooth',o2:'square',r2:1.5,base:70,rk:120,gk:10,ld:18,gears:0,gs:1,fb:900,fr:1800,fl:600,q:2,g0:.06,g1:.06,lag:.05,wob:14,wa:5},
  hover:{o1:'triangle',o2:'sawtooth',r2:4,base:32,rk:30,gk:4,ld:8,gears:0,gs:1,fb:1400,fr:1200,fl:400,q:4,g0:.07,g1:.04,lag:.15}};
-const ENG_OF={sedan:'car',taxi:'car',wagon:'car',police:'sport',hatch:'small',mini:'small',sports:'sport',conv:'sport',roadster:'sport',super:'super',suv:'heavy',crossover:'heavy',pickup:'heavy',van:'heavy',truck:'truck',bus:'truck',moto:'moto',boat:'boat',jetski:'jet',vortex:'hover'};
+const ENG_OF={sedan:'car',taxi:'car',wagon:'car',police:'sport',hatch:'small',mini:'small',sports:'sport',conv:'sport',roadster:'sport',super:'super',suv:'heavy',crossover:'heavy',pickup:'heavy',van:'heavy',truck:'truck',bus:'truck',moto:'moto',boat:'boat',jetski:'jet',vortex:'hover',longnose:'sport',muscle:'sport',coupe:'car',regent:'car',suv7:'heavy',offroad:'heavy',bubble:'small',hothatch:'small'};
 const ENG_GEARS=6;
 function engProf(c){return ENG_PROF[ENG_OF[c.type]||'car']}
 // v284: bancos de harmônicos reutilizados, mantendo os dois osciladores existentes.

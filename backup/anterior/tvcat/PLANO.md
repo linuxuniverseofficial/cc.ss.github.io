@@ -63,6 +63,7 @@ mecânicas houver (20, 30…). Coisas pequenas podem dividir canal (ex.: eclipse
 | 28c | CAIXAS ELETRÔNICOS (v4, `atm`) | 2 | atm_rua · atm_boom · atm_mapa |
 | 29 | DISCOS RAROS | 2 | disco girando (HTML) · int_pawn2 |
 | 30 | CASA SEGURA | 1 | poi_safe |
+| 30b | CARRO DO NATHAN E DA CLAIRE (v4 r79, `owncar`) | 1 | carros_nc · patio |
 | 31 | MOTEL MIRAGEM | 1 | poi_motel |
 | 32 | OFICINA | 1 | poi_tune, tune_pecas, tune_pinturas (r76: peças e pinturas) |
 | 33 | CONCESSIONÁRIA | 1 | car_dmc escurecido + cartão de preços (falta quadro bom da plataforma: a câmera fica preta lá) |
@@ -130,6 +131,7 @@ mesas do cassino (sinuca, Liar's Dice), Skate Shop, online com 2 jogadores (prec
 | PRISÃO E FUGA | int_jail, poi_police |
 | HOSPITAL / PARAMÉDICO | poi_hosp |
 | CASA SEGURA | poi_safe |
+| CARRO DO NATHAN E DA CLAIRE + pátio da delegacia | carros_nc, patio |
 | MOTEL | poi_motel |
 | OFICINA (turbo/neon, peças e pinturas r76) | poi_tune, tune_pecas, tune_pinturas |
 | CORRIDAS / ARRANCADA | side_race, side_drag |

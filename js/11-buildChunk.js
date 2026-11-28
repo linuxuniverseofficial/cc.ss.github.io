@@ -993,7 +993,7 @@ function buildChunk(ci,cj){const key=ci+','+cj;if(city.chunks.has(key))return;if
      bins.geo(GEO.cyl,mtx(bx,.65,bz,.3,.9,.3),cv0);bins.geo(GEO.cyl,mtx(bx,1.13,bz,.33,.07,.33),cv0.clone().multiplyScalar(.75));
      registerBin(bx,bz,v0,cv0);}}}
   if(R()<.45&&!gar&&(!city.info[curRi]?.denseHouse||mulberry32(((Math.round(x0*37)*73856093)^(Math.round(z0*37)*19349663)^S.seed^0x32323232)>>>0)()<.24)){const spot=houseTreeSpot(x0,z0,x1,z1,hx0,hz0,hx1,hz1,face,dU);if(spot)tree(spot[0],spot[1],.24,rr(.8,1.1))}if(plan)worldPoolBuild({det,side,wat,neon},plan,face,x0,z0,x1,z1,hx0,hz0,hx1,hz1);if(safe===true)safeYardBuild({det,side,wat,tree},face,x0,z0,x1,z1,hx0,hz0,hx1,hz1);});
- const parkCar=(x,z,a,id)=>{const type=pick(['sedan','taxi','sports','van','pickup','sedan','hatch','suv','conv','hatch','wagon','crossover','mini','roadster']);if(city.taken.has(id))return;const v=makeVehicle(type,x,z,a,parkedCityColor(type,id));v.hand=true;v.sleep=true;v.spotId=id;ch.cars.push(v)};
+ const parkCar=(x,z,a,id)=>{const type=pick(['sedan','taxi','sports','van','pickup','sedan','hatch','suv','conv','hatch','wagon','crossover','mini','roadster','coupe','regent','suv7','offroad','bubble','hothatch','muscle','longnose']);if(city.taken.has(id))return;const v=makeVehicle(type,x,z,a,parkedCityColor(type,id));v.hand=true;v.sleep=true;v.spotId=id;ch.cars.push(v)};
  // Acesso real: rasgo de 4,8m no passeio + pista asfaltada da rua ate a vaga.
  // O gerador recorta a laje ANTES de materializar o mesh, sem plano de asfalto sobre calçada.
  const parkingAccess=(x0,z0,x1,z1)=>{

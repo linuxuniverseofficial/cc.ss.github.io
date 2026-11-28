@@ -9,16 +9,16 @@
      (cor por vértice) → nenhum shader/programa novo (regra da pré-carga), amassa/suja/queima junto. O LOD instanciado (longe) não mostra as peças.
    - Cidade: carro comum NÃO nasce com peça. Só o carro do trânsito que sorteia neon embaixo (ugRoll, js/21) pode vir com algumas (tkRandom).
    Script clássico (não é módulo): todos os js/NN-*.js dividem o mesmo escopo global e entram na ordem do index.html. */
-const TK_LOW=['sedan','sports','hatch','wagon','mini','conv','roadster','crossover'];
+const TK_LOW=['sedan','sports','hatch','wagon','mini','conv','roadster','crossover','longnose','muscle','coupe','regent','bubble','hothatch'];
 const TK={
  items:[
   {k:'sp',n:['AEROFÓLIO','SPOILER'],d:['Asa na tampa traseira (de teto nos hatch).','Rear wing (roof spoiler on hatchbacks).'],p:250,col:'#141418',types:TK_LOW},
-  {k:'sd',n:['FAIXAS LATERAIS','SIDE STRIPES'],d:['Faixas nas portas, entre as rodas.','Stripes on the doors, between the wheels.'],p:150,col:'#141418',types:[...TK_LOW,'suv','pickup','van']},
-  {k:'hd',n:['SAÍDAS DE AR NO CAPÔ','HOOD VENTS'],d:['Tomada de ar e grelhas de corrida no capô.','Racing scoop and louvers on the hood.'],p:200,col:'#141418',types:[...TK_LOW,'suv','pickup']},
-  {k:'st',n:['ESTRIBOS','SIDE STEPS'],d:['Degraus embaixo das portas.','Running boards under the doors.'],p:200,col:'#26262a',types:['suv','pickup','crossover','van']},
+  {k:'sd',n:['FAIXAS LATERAIS','SIDE STRIPES'],d:['Faixas nas portas, entre as rodas.','Stripes on the doors, between the wheels.'],p:150,col:'#141418',types:[...TK_LOW,'suv','pickup','van','suv7','offroad']},
+  {k:'hd',n:['SAÍDAS DE AR NO CAPÔ','HOOD VENTS'],d:['Tomada de ar e grelhas de corrida no capô.','Racing scoop and louvers on the hood.'],p:200,col:'#141418',types:[...TK_LOW,'suv','pickup','suv7','offroad']},
+  {k:'st',n:['ESTRIBOS','SIDE STEPS'],d:['Degraus embaixo das portas.','Running boards under the doors.'],p:200,col:'#26262a',types:['suv','pickup','crossover','van','suv7','offroad']},
   {k:'rb',n:['SANTANTÔNIO','ROLL BAR'],d:['Arco de proteção atrás dos bancos.','Roll bar behind the seats.'],p:350,col:'#26262a',types:['pickup','conv','roadster']},
-  {k:'flame',paint:true,n:['PINTURA FOGO','FLAME PAINT'],d:['Chamas nas laterais e no capô.','Flames on the sides and hood.'],p:450,col:'#ff3a00',types:[...TK_LOW,'suv','pickup','van']},
-  {k:'stripes',paint:true,n:['LISTRAS DE CORRIDA','RACING STRIPES'],d:['Duas listras do capô à tampa.','Twin stripes from hood to trunk.'],p:300,col:'#f4f4f0',types:[...TK_LOW,'suv','pickup','van']}
+  {k:'flame',paint:true,n:['PINTURA FOGO','FLAME PAINT'],d:['Chamas nas laterais e no capô.','Flames on the sides and hood.'],p:450,col:'#ff3a00',types:[...TK_LOW,'suv','pickup','van','suv7','offroad']},
+  {k:'stripes',paint:true,n:['LISTRAS DE CORRIDA','RACING STRIPES'],d:['Duas listras do capô à tampa.','Twin stripes from hood to trunk.'],p:300,col:'#f4f4f0',types:[...TK_LOW,'suv','pickup','van','suv7','offroad']}
  ],recol:50,sel:null,pick:null};
 TK.byK={};for(const it of TK.items){TK.byK[it.k]=it;it.ts=new Set(it.types)}
 const TK_RE=/^(sp|sd|hd|st|rb|flame|stripes)([0-9a-f]{6})$/i;
@@ -92,7 +92,7 @@ function carKitParts(K,E){const{type,t,L,hw,body,LB,LO,CO,S,strip,yBase,dark}=E;
  if(K.sp){const col=C(K.sp);
   if(CO&&CO.xr0<-L/2+.5){/* hatch/perua/mini: aerofólio de teto na borda da vigia */const x0=CO.xr1-.22,x1=CO.xr1+.05,zw=hw-(CO.inT||.3)+.02; /* só na parte plana do teto (a borda já curva para baixo) */body.cbox(x0,CO.yR-.03,-zw,x1,CO.yR+.03,zw,col,.02);
    for(const zs of [-1,1])body.cbox(x0-.02,CO.yR-.07,zs*zw-(zs>0?.04:0),x1,CO.yR+.05,zs*zw+(zs>0?0:.04),col,.012)}
-  else{const xa=-L/2+.05,xb=-L/2+(type==='sports'?.46:.4),zst=hw*.55,xm=(xa+xb)/2,yd=top(xm,zst)>-1e8?top(xm,zst):(LO?LO.yR:.8),hs=type==='sports'?.2:.16,yw=yd+hs,zw=Math.max(zst+.12,Math.min(hw-.06,S(xa+.06,yd-.08)-.01)); /* largura da traseira (estreita nas pontas), sem sobrar para fora */
+  else{const xa=-L/2+.05,xb=-L/2+(vbase(type)==='sports'?.46:.4),zst=hw*.55,xm=(xa+xb)/2,yd=top(xm,zst)>-1e8?top(xm,zst):(LO?LO.yR:.8),hs=vbase(type)==='sports'?.2:.16,yw=yd+hs,zw=Math.max(zst+.12,Math.min(hw-.06,S(xa+.06,yd-.08)-.01)); /* largura da traseira (estreita nas pontas), sem sobrar para fora */
    for(const zs of [-1,1]){body.cbox(xm-.08,yd-.02,zs*zst-.025,xm+.06,yw,zs*zst+.025,col,.01);body.cbox(xa-.03,yw-.07,zs>0?zw-.025:-zw,xb+.01,yw+.08,zs>0?zw:-zw+.025,col,.01)}
    body.geo(TKG.box,mtx(xm,yw+.02,0,xb-xa,.045,zw*2-.04,0,0,-.08),col);body.geo(TKG.box,mtx(xa+.01,yw+.05,0,.03,.03,zw*2-.06),dark)}}
 }

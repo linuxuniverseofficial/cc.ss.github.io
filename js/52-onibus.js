@@ -194,7 +194,7 @@ function rideTick(dt){const c=RIDE.c;if(!c)return;if(!vehicles.includes(c)||!c.a
  if(RIDE.kind==='car'){if(!RIDE.dest)RIDE.dest=rideDest(c);const done=taxiDrive(c,dt,RIDE.dest[0],RIDE.dest[1],7,RIDE.cap);if(done){rideEnd(true);return}
   const sp=Math.abs(c.fwd||0);if(sp>20&&typeof luckAdd==='function')luckAdd(dt*.15,'carona')}}
 /* câmera em 1ª pessoa (V alterna); 3ª pessoa = câmera do táxi */
-const RIDE_HOOD={sedan:[.3,1.14],taxi:[.3,1.14],police:[.3,1.15],sports:[.3,1],super:[.3,.96],conv:[.28,1.12],hatch:[.28,1.18],suv:[.3,1.45],pickup:[.3,1.38],van:[.36,1.5],bus:[.515,2.05],truck:[.515,1.95]};
+const RIDE_HOOD={longnose:[.3,.98],muscle:[.3,1.1],coupe:[.3,1.1],regent:[.3,1.18],suv7:[.3,1.5],offroad:[.3,1.56],bubble:[.26,1.16],hothatch:[.28,1.14],sedan:[.3,1.14],taxi:[.3,1.14],police:[.3,1.15],sports:[.3,1],super:[.3,.96],conv:[.28,1.12],hatch:[.28,1.18],suv:[.3,1.45],pickup:[.3,1.38],van:[.36,1.5],bus:[.515,2.05],truck:[.515,1.95]};
 function rideCam(dt){const c=RIDE.c;if(!c||!RIDE.fp)return;const ca=Math.cos(c.a),sa=Math.sin(c.a);let ox,oz,h;
  const HO=RIDE_HOOD[c.type]||RIDE_HOOD.sedan;ox=c.t.L*HO[0];oz=0;h=HO[1]; /* olho no mesmo ponto do motorista em 1ª pessoa (HOOD, js/24): dentro da carroceria só se vê parede escura */
  const y=(c.gy||0)+h,yw=(TAXI.cy||0),pt=-(TAXI.cpit||0)*.5,A=c.a+yw;setLens(72,.15);camera.up.set(0,1,0);

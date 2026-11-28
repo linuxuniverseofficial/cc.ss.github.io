@@ -67,6 +67,7 @@ mecânicas houver (20, 30…). Coisas pequenas podem dividir canal (ex.: eclipse
 | 31 | MOTEL MIRAGEM | 1 | poi_motel |
 | 32 | OFICINA | 1 | poi_tune, tune_pecas, tune_pinturas (r76: peças e pinturas) |
 | 33 | CONCESSIONÁRIA | 1 | car_dmc escurecido + cartão de preços (falta quadro bom da plataforma: a câmera fica preta lá) |
+| 33b | CARROS NOVOS (v4 r80, `newcars`) | 1 | carros_novos1 · carros_novos2 |
 | 34 | CORRIDA E ARRANCADA | 2 | side_race · side_drag |
 | 35 | RAMPAGE | 1 | side_skull |
 | 36 | FLORESTA E CEMITÉRIO | 2 | poi_forest · poi_cem |
