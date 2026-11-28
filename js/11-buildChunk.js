@@ -1,4 +1,6 @@
 'use strict';
+/* v4 r75: alvos do tom das copas (treeTone no buildChunk) */
+const TREE_TONE={aut:new THREE.Color('#9a5a22'),rDark:new THREE.Color('#22401a'),rBrown:new THREE.Color('#5c5428'),nAut:new THREE.Color('#5a3a5a'),nDark:new THREE.Color('#0f3430'),nBrown:new THREE.Color('#3a3448')};
 /* Coastal Chaos · js/11-buildChunk.js — Outdoors/grafites + buildChunk (monta cada pedaço da cidade).
    Script clássico (não é módulo): todos os js/NN-*.js dividem o mesmo escopo global e entram na ordem do index.html. */
 /* ===== v78 · OUTDOORS: 1 atlas com 16 anúncios fictícios (1024×512, blocos 256×128) e 1 material compartilhado
@@ -282,6 +284,12 @@ function buildChunk(ci,cj){const key=ci+','+cj;if(city.chunks.has(key))return;if
    foliageMB.qa([x-ux,y+.012,z-uz],[x+ux,y+.012,z+uz],[x+ux*.25,y+h,z+uz*.25],[x-ux*.25,y+h,z-uz*.25],c,[x,y+.1,z]);
   }
  };
+ /* v4 r75: tom da copa por árvore (cor de vértice, sem shader novo e sem R(): gerador próprio pela posição).
+  Cidade: do verde atual ao marrom de outono. Roça: do verde atual ao verde escuro; ~10% puxam para verde amarronzado.
+  Synthwave (night): roça do verde-azulado ao escuro, poucas para um roxo apagado. Invertido não passa aqui (árvore morta). */
+ const treeTone=(g,x,z,nt)=>{const h=mulberry32(((Math.round(x*10)*73856093)^(Math.round(z*10)*19349663)^S.seed^0x7ee70e)>>>0),u=h(),v=h();
+  if(isRural(x,z)){if(v<.1)g.lerp(nt?TREE_TONE.nBrown:TREE_TONE.rBrown,.45+.4*u);else g.lerp(nt?TREE_TONE.nDark:TREE_TONE.rDark,u*.85)}
+  else g.lerp(nt?TREE_TONE.nAut:TREE_TONE.aut,u*.9)};
  const treeRaw=(x,z,y0,s,palm,noCol,forestOnly=false)=>{const cap=airportHeightLimit(x,z);
   if(Number.isFinite(cap))s=Math.min(s,Math.max(.45,(cap-y0-1.8)/8.5));
   const near=query(x,z,2.3);
@@ -309,7 +317,7 @@ function buildChunk(ci,cj){const key=ci+','+cj;if(city.chunks.has(key))return;if
    crown=y0+5.2*S2;
   }else{
    const tw=.22*s*(T>1?1.5:1),S2=s*T;plantMB.geo(GEO.cyl,mtx(x,y0+1.1*S2,z,tw,2.2*S2,tw),COL(night?'#3a2a35':'#5a4030'));
-   const g=COL(pick(night?['#1f5a4a','#1b4a52','#2a6a4c','#22605a']:['#3f7a2e','#4d8a34','#356b2a','#5a9440']));
+   const g=COL(pick(night?['#1f5a4a','#1b4a52','#2a6a4c','#22605a']:['#3f7a2e','#4d8a34','#356b2a','#5a9440']));treeTone(g,x,z,night);
    plantMB.geo(GEO.crown,mtx(x,y0+3.1*S2,z,1.9*S2,1.6*S2,1.9*S2,rr(0,3),rr(0,3),0),g);
    plantMB.geo(GEO.crownSmall,mtx(x+rr(-.6,.6)*S2,y0+4.1*S2,z+rr(-.6,.6)*S2,1.3*S2,1.2*S2,1.3*S2,rr(0,3),rr(0,3),0),shade(g.getHexString&&('#'+g.getHexString()),1.15));
   }
