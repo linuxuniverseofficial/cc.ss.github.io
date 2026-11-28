@@ -17,17 +17,46 @@ function surfaceAtlasTexture(){const N=128,c=cv(N*2,N*2),g=c.getContext('2d'),im
  // Staggered tile rows: wide horizontal lips and short offset seams.
  g.save();g.beginPath();g.rect(N,N,N,N);g.clip();for(let row=0;row<4;row++){const y=N+row*32;g.fillStyle='#b6b6b6';g.fillRect(N,y,N,2);g.fillStyle='#fcfcfc';g.fillRect(N,y+2,N,1);const off=row%2?16:0;for(let x=-32+off;x<N;x+=32){g.fillStyle='#cdcdcd';g.fillRect(N+x,y+3,1,29);g.fillStyle='#f5f5f5';g.fillRect(N+x+1,y+3,1,29)}}g.restore();
  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.anisotropy=2;return t}
-function surfaceAtlasShader(sh){sh.vertexShader='attribute float surfaceKind;varying float vSurfaceKind;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vSurfaceKind=surfaceKind;');sh.fragmentShader='varying float vSurfaceKind;\n'+sh.fragmentShader.replace('#include <map_fragment>',`
+/* v4 r77: manchas grandes na grama (tile 1 do atlas): verde atual → verde escuro (onde "úmido") e terra (onde "seco"), em coordenada de mundo.
+   Fatores por mundo em GRASSU (grassTune, chamado no generateCity). Desligar: GRASSU.on.value=0. */
+const GRASSU={on:{value:1},dark:{value:new THREE.Color()},dirt:{value:new THREE.Color()},seed:{value:new THREE.Vector2()}};
+const GRASS_TONES={modern:['#5f8b40','#2a5220','#7a6448'],synthwave:['#141f30','#080d1a','#3a2236'],inverted:['#45474c','#2f3234','#4c4038'],haze:['#a08a5a','#7e7650','#8c6a48']};
+function grassTune(){const k=city&&city.haze?'haze':S.style,t=GRASS_TONES[k]||GRASS_TONES.modern;GRASSU.dark.value.set(t[1]);GRASSU.dirt.value.set(t[2]);const r=mulberry32((S.seed^0x6a55e1)>>>0);GRASSU.seed.value.set(r()*400,r()*400)}
+const GRASS_GLSL=`uniform float grOn;uniform vec3 grDark;uniform vec3 grDirt;uniform vec2 grSeed;varying vec3 vGrW;
+float grH(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float grN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(grH(i),grH(i+vec2(1.,0.)),f.x),mix(grH(i+vec2(0.,1.)),grH(i+vec2(1.,1.)),f.x),f.y);}
+float grF(vec2 p){return grN(p)*.55+grN(p*2.03+17.)*.3+grN(p*4.1+41.)*.15;}
+`;
+function surfaceAtlasShader(sh){sh.uniforms.grOn=GRASSU.on;sh.uniforms.grDark=GRASSU.dark;sh.uniforms.grDirt=GRASSU.dirt;sh.uniforms.grSeed=GRASSU.seed;
+ sh.vertexShader='attribute float surfaceKind;varying float vSurfaceKind;varying vec3 vGrW;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vSurfaceKind=surfaceKind;').replace('#include <project_vertex>','#include <project_vertex>\n vGrW=(modelMatrix*vec4(transformed,1.)).xyz;');sh.fragmentShader='varying float vSurfaceKind;\n'+GRASS_GLSL+sh.fragmentShader.replace('#include <map_fragment>',`
  #ifdef USE_MAP
  float tile=floor(vSurfaceKind+.5);vec2 cell=vec2(mod(tile,2.),1.-floor(tile/2.));
  vec2 atlasUV=(cell+(fract(vUv)*127.+.5)/128.)*.5;
  vec4 surfaceTexel=mapTexelToLinear(texture2D(map,atlasUV));diffuseColor*=surfaceTexel;
  #endif
+ `).replace('#include <color_fragment>',`#include <color_fragment>
+ #ifdef USE_MAP
+ if(tile==1.&&grOn>.5){
+  vec2 q=vGrW.xz+grSeed;
+  vec2 w=vec2(grF(q*.017),grF(q*.017+5.3))-.5;
+  float big=grF(q*.024+w*2.);
+  float dk=smoothstep(.4,.56,big);
+  float dn=grF(q*.03+w*1.6+31.)+(grN(q*.35)-.5)*.07;
+  float dirt=smoothstep(.55,.585,dn)*(1.-smoothstep(.3,.7,dk));
+  float worn=smoothstep(.5,.55,dn)*(1.-dirt)*(1.-dk);
+  float lum=dot(surfaceTexel.rgb,vec3(.333));
+  vec3 c=diffuseColor.rgb*(.94+.12*grN(q*.11));
+  c=mix(c,grDark*lum*(.9+.2*grN(q*.3)),dk*.9);
+  c=mix(c,mix(c,grDirt*lum,.45),worn*.7);
+  c=mix(c,grDirt*lum*(.88+.24*grN(q*1.7)),dirt);
+  diffuseColor.rgb=c;
+ }
+ #endif
  `)}
 function prepareSurfaceMesh(mesh,mode,st){if(!mesh)return mesh;const g=mesh.geometry,p=g.attributes.position,n=g.attributes.normal,c=g.attributes.color,u=g.attributes.uv,kinds=new Float32Array(p.count),grass=COL(st.grass),pave=COL(st.side);
  const err=(i,col)=>{const r=c.getX(i)-col.r,g=c.getY(i)-col.g,b=c.getZ(i)-col.b;return(r*r+g*g+b*b)/Math.max(.0001,col.r*col.r+col.g*col.g+col.b*col.b)};
  for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),nx=n.getX(i),ny=n.getY(i),nz=n.getZ(i);let kind=0,ux=x/2,vy=z/2;
-  if(mode==='ground'){const eg=err(i,grass),ep=err(i,pave);const green=c.getY(i)>c.getX(i)*1.08&&c.getY(i)>c.getZ(i)*.87;kind=green&&eg<.14&&eg<ep?1:ep<.16?2:0;if(kind===2){ux=x/4;vy=z/4;if(Math.abs(ny)<.4){ux=(Math.abs(nx)>.5?z:x)/4;vy=y/4}}}
+  if(mode==='ground'){const eg=err(i,grass),ep=err(i,pave);const green=S.style==='modern'&&!city.haze?c.getY(i)>c.getX(i)*1.08&&c.getY(i)>c.getZ(i)*.87:eg<.03; /* v4 r77: nos outros mundos a grama (cor exata do estilo) também vira tile 1 para ganhar as manchas */kind=green&&eg<.14&&eg<ep?1:ep<.16?2:0;if(kind===2){ux=x/4;vy=z/4;if(Math.abs(ny)<.4){ux=(Math.abs(nx)>.5?z:x)/4;vy=y/4}}}
   else if(mode==='flatRoof'){kind=2;ux=x/4;vy=z/4}
   else if(Math.abs(ny)>.15){kind=3;const L=Math.hypot(nx,nz);if(L>.001){ux=(x*nz/L-z*nx/L)/2.4;vy=(-x*ny*nx/L+y*L-z*ny*nz/L)/1.2}else{ux=x/2.4;vy=z/1.2}}
   kinds[i]=kind;u.setXY(i,ux,vy)

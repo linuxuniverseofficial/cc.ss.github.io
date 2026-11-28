@@ -2,12 +2,27 @@
 /* Coastal Chaos · js/36-municao-cadeia.js — Micro-ilha/DeLorean, loja de munição, balões de fala, diálogo, câmera pro céu, delegacia e cadeia.
    Script clássico (não é módulo): todos os js/NN-*.js dividem o mesmo escopo global e entram na ordem do index.html. */
 /* ================= MICRO-ILHA: pedágio e DeLorean =================
-   Ponte única com guarita e duas cancelas: com $10 ou mais a cancela abre e cobra; sem dinheiro ela não abre,
-   e furar a cancela dá ★. Na ilha, uma casinha com garagem coberta guarda o DeLorean; roubado, outro aparece 3 h de jogo depois. */
+   Pedágio (desde a v4 r77 nas pontes do rio perto da roça, tollChoose): guarita e duas cancelas; com $10 ou mais a cancela abre e cobra;
+   sem dinheiro ela não abre, e furar a cancela dá ★. A ponte da ilha virou levadiça. Na ilha, uma casinha com garagem coberta guarda o DeLorean; roubado, outro aparece 3 h de jogo depois. */
 const ISLE={car:null,goneAt:null,t:0,toll:null};
 function isleSpawnCar(){const s=city.delSlot;if(!s)return;const v=makeVehicle('super',s.x,s.z,s.a,'#92969d');v.hand=true;v.sleep=false;v.thr=0;v.special=true;v.hasNitro=true;v.hasGlow=false;v.isleCar=true;v.keep=true;ISLE.car=v;ISLE.goneAt=null}
-function islePlace(){ISLE.car=null;ISLE.goneAt=null;if(ISLE.toll&&ISLE.toll.man){scene.remove(ISLE.toll.man.sp);scene.remove(ISLE.toll.man.sh)}if(ISLE.toll&&ISLE.toll.g){scene.remove(ISLE.toll.g);disposeGroup(ISLE.toll.g)}ISLE.toll=null;if(!city.isle)return;
- const q=city.isle.bridge,hx=q[0]==='h',bx=hx?(q[1]+.5)*P:q[1]*P,bz=hx?q[2]*P:(q[2]+.5)*P,ux=hx?1:0,uz=hx?0:1,px=-uz,pz=ux,y=Math.max(groundY(bx,bz),.26),g=new THREE.Group(),C=c=>new THREE.MeshLambertMaterial({color:c});
+function islePlace(){ISLE.car=null;ISLE.goneAt=null;tollPlaceAll();if(!city.isle)return;isleSpawnCar()}
+/* v4 r77: o pedágio saiu da micro-ilha (a ponte dela virou levadiça, ver dbChoose) e foi para TODAS as pontes do rio mais
+   perto da zona rural no mapa 14×14 (inclusive estrada de terra). Em ponte levadiça a guarita fica no trecho fixo do lado da roça. */
+const TOLLS={list:[]};
+function tollChoose(){const out=[];if(city.haze||city.N!==14||!city.rivBases||city.rivBases.length<2||!city.bridges)return out;const fx=city.flowX,ruralC=[];
+ city.info.forEach((f,i)=>{if(f.kind!=='rural')return;const r=city.rects[i];ruralC.push([(r[0]+r[2])/2/P,(r[1]+r[3])/2/P])});if(!ruralC.length)return out;
+ const near=(x,z)=>{let m=1e9,o=null;for(const c of ruralC){const d=Math.hypot(c[0]-x,c[1]-z);if(d<m){m=d;o=c}}return o?[m,o]:[1e9,null]};
+ /* rio mais perto da roça = menor distância média de suas células até o lote rural mais próximo */
+ let best=null,bd=1e9;for(const B of city.rivBases){let s=0,n=0;for(const k of city.riv){const i=Math.floor(k/1000),j=k%1000,inl=fx?j:i;if(Math.abs(inl-B)>1)continue;s+=near(i+.5,j+.5)[0];n++}if(n&&s/n<bd){bd=s/n;best=B}}
+ if(best==null)return out;
+ const seen=new Set();for(const q of city.bridges){if(q[0]!==(fx?'v':'h'))continue;const d=q[0]==='h'?0:1;if(!segExists(q[1],q[2],d))continue;const inl=fx?q[2]:q[1];if(Math.abs(inl-best)>1)continue;
+  const k=dbKey(q);if(seen.has(k))continue;seen.add(k);const h=q[0]==='h',cx=h?(q[1]+.5)*P:q[1]*P,cz=h?q[2]*P:(q[2]+.5)*P;if(!waterAt(cx,cz)&&!riverZone(cx,cz))continue;
+  const ux=h?1:0,uz=h?0:1,nr=near(cx/P,cz/P)[1],side=nr?(Math.sign((fx?nr[1]*P:nr[0]*P)-(fx?cz:cx))||1):1,off=dbIsSeg(q)?(DB_G+14)*side:0;out.push({q,x:cx+ux*off,z:cz+uz*off,ux,uz})}
+ return out}
+function tollRemoveAll(){for(const T of TOLLS.list){if(T.man){scene.remove(T.man.sp);scene.remove(T.man.sh)}if(T.g){scene.remove(T.g);disposeGroup(T.g)}if(T.col)T.col.dead=true}TOLLS.list=[]}
+function tollPlaceAll(){tollRemoveAll();for(const t of tollChoose())try{TOLLS.list.push(tollBuild(t.x,t.z,t.ux,t.uz))}catch(e){console.error(e)}}
+function tollBuild(bx,bz,ux,uz){const px=-uz,pz=ux,y=Math.max(groundY(bx,bz),.26),g=new THREE.Group(),C=c=>new THREE.MeshLambertMaterial({color:c});
  const box=(w,hh,d,col,x,yy,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,hh,d),C(col));m.position.set(x,yy,z);g.add(m);return m};
  // guarita no canteiro central: base, cabine com vidro, telhado e placa
  const r=Math.atan2(uz,ux);const cab=new THREE.Group();cab.position.set(bx,y,bz);cab.rotation.y=-r;g.add(cab);const B=(w,hh,d,col,x,yy,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,hh,d),C(col));m.position.set(x,yy,z);cab.add(m);return m};
@@ -23,10 +38,11 @@ function islePlace(){ISLE.car=null;ISLE.goneAt=null;if(ISLE.toll&&ISLE.toll.man)
  // cancelas (uma por sentido), braço listrado com pivô junto da guarita
  const arms=[];for(const s of [1,-1]){const pv=new THREE.Group();pv.position.set(s*1.4,1.05,s*.2);cab.add(pv);const post=new THREE.Mesh(new THREE.BoxGeometry(.25,1.1,.25),C('#3a3a40'));post.position.y=-.5;pv.add(post);
   const arm=new THREE.Group();pv.add(arm);for(let k=0;k<6;k++){const m=new THREE.Mesh(new THREE.BoxGeometry(.12,.12,.9),C(k%2?'#f4f4f0':'#d62828'));m.position.set(0,0,s*(.45+k*.9));arm.add(m)}arms.push({pv:arm,s,open:0,want:0,broken:false})}
- scene.add(g);addCol(bx-Math.abs(px)*.8-Math.abs(ux)*1.1,bz-Math.abs(pz)*.8-Math.abs(uz)*1.1,bx+Math.abs(px)*.8+Math.abs(ux)*1.1,bz+Math.abs(pz)*.8+Math.abs(uz)*1.1,'rock');
- ISLE.toll={g,x:bx,z:bz,ux,uz,px,pz,arms,plateScreens,paid:0,inside:null};
- {const ch=makeCharacter({...CLERK_PAL,cap:'#f2c21a',capDark:'#b88a10',shirt:'#f2c21a',stripe:'#1b1b1b'});ISLE.toll.man={...ch,x:bx,z:bz,gy:y,mx:px,mz:pz}}
- isleSpawnCar()}
+ scene.add(g);
+ const col=addCol(bx-Math.abs(px)*.8-Math.abs(ux)*1.1,bz-Math.abs(pz)*.8-Math.abs(uz)*1.1,bx+Math.abs(px)*.8+Math.abs(ux)*1.1,bz+Math.abs(pz)*.8+Math.abs(uz)*1.1,'rock');
+ const T={g,x:bx,z:bz,ux,uz,px,pz,arms,plateScreens,paid:0,inside:null,col};
+ {const ch=makeCharacter({...CLERK_PAL,cap:'#f2c21a',capDark:'#b88a10',shirt:'#f2c21a',stripe:'#1b1b1b'});T.man={...ch,x:bx,z:bz,gy:y,mx:px,mz:pz}}
+ return T}
 // Os braços são identificados pela FAIXA LATERAL que bloqueiam (eixo da guarita),
  // não pela cabeceira longitudinal de onde o veículo está chegando.
  // Na via de mão dupla a faixa de quem vem de -eixo está no lado +perpendicular.
@@ -48,7 +64,10 @@ function tollPlateScan(T){
 }
 function isleGateLaneSide(lateral,along){return Math.abs(lateral)>.55?Math.sign(lateral):(-Math.sign(along)||1)}
 const ISLE_SIDES={1:false,[-1]:false},ISLE_SNAP=[];
-function isleTick(dt){if(!city.isle||!played)return;const T=ISLE.toll,pc=PL.car||PL;
+function isleTick(dt){if(!played)return;const pc=PL.car||PL;
+ for(const T of TOLLS.list){const far=Math.hypot(pc.x-T.x,pc.z-T.z)>380;T.g.visible=!far;if(far){if(T.man)T.man.sp.visible=T.man.sh.visible=false;T.paid=0;T.warned=false;continue}tollTick(T,dt,pc)}
+ if(city.isle)isleDelTick(dt,pc)}
+function tollTick(T,dt,pc){
  if(T&&T.man){const m=T.man,dx=PL.x-m.x,dz=PL.z-m.z,near=S.style!=='inverted'&&Math.hypot(dx,dz)<160&&!PL.inside;m.sp.visible=m.sh.visible=near;if(near){setFrame(m.tex,pickDir(dx,dz,m.x,m.z),0);placeSprite(m)}}
  if(T){if(S.style!=='inverted')tollPlateScan(T);const rx=pc.x-T.x,rz=pc.z-T.z,al=rx*T.ux+rz*T.uz,latSigned=rx*T.px+rz*T.pz,lat=Math.abs(latSigned),playerLaneSide=isleGateLaneSide(latSigned,al);
   // Pedágio vale apenas para tráfego terrestre na pista: barcos/jet skis passam por baixo da ponte,
@@ -61,7 +80,7 @@ function isleTick(dt){if(!city.isle||!played)return;const T=ISLE.toll,pc=PL.car|
    if(v===PL.car||v.police||v.chase||v.svc||v.taxiAI||v.t.boat)continue;
    const vx=v.x-T.x,vz=v.z-T.z,va=vx*T.ux+vz*T.uz,vlat=vx*T.px+vz*T.pz,vl=Math.abs(vlat);
    if(Math.abs(va)>P*.5||vl>9){if(Math.abs(va)>30){v.tollDone=false;v.tollSide=0;v.tollApproach=0}continue}
-   if(++n>2&&Math.hypot(v.x-pc.x,v.z-pc.z)>30){removeVehicle(v);continue}
+   if(++n>3&&Math.hypot(v.x-pc.x,v.z-pc.z)>90){removeVehicle(v);continue} /* v4 r77: pedágio em ponte movimentada: só tira o excesso longe da vista */
    const sp=v.mode==='rail'?1:Math.hypot(v.vx||0,v.vz||0);
    const dirIn=v.mode==='rail'||((v.vx||0)*T.ux+(v.vz||0)*T.uz)*-Math.sign(va)>0;
    if(!v.tollDone&&Math.abs(va)<8&&Math.abs(va)>3&&dirIn){v.tollDone=true;v.tollSide=isleGateLaneSide(vlat,va);v.tollApproach=Math.sign(va);v.tollHold=2}
@@ -80,7 +99,8 @@ function isleTick(dt){if(!city.isle||!played)return;const T=ISLE.toll,pc=PL.car|
    // Somente a cancela do sentido do jogador pode ser danificada.
    if(!open&&a.open<.3&&roadVehicle&&playerLaneSide===a.s&&Math.abs(al-a.s*1.4)<1.2&&lat<6&&Math.abs(PL.car.fwd)>2){a.broken=true;a.pv.rotation.x=-a.s*1.5;a.pv.rotation.z=.6;clang(.3);if(!POL.wanted){startWanted(true);toast('<span style="color:#ff4a4a">FUROU O PEDÁGIO!</span>')}else if((POL.level||1)<3){toast('<span style="color:#ff4a4a">FUROU O PEDÁGIO!</span>');wantedUp((POL.level||1)+1)}}} // v78: já procurado → +1 estrela (até 3)
  }
- // DeLorean da ilha: depois de levado/destruído, outro aparece 3 h de jogo depois
+}
+function isleDelTick(dt,pc){ // DeLorean da ilha: depois de levado/destruído, outro aparece 3 h de jogo depois
  if((ISLE.t-=dt)>0)return;ISLE.t=2;const s=city.delSlot;if(!s)return;const c=ISLE.car,now=gameMin();if(c&&PL.car===c)c.keep=false;
  const gone=!c||!vehicles.includes(c)||!c.alive||Math.hypot(c.x-s.x,c.z-s.z)>12;if(!gone){ISLE.goneAt=null;return}
  if(ISLE.goneAt==null){ISLE.goneAt=now;return}

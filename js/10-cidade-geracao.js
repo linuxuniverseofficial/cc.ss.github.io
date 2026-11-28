@@ -284,7 +284,7 @@ async function generateCity(){
  {const rv=mulberry32((S.seed^0x5f356495)>>>0),cs=city.coast,flowX=cs<2;city.flowX=flowX;city.riv=new Set();city.bridges=[];city.water=[];city.mouths=[[],[],[],[]];
   const nR=city.haze?0:N===14?2:1,inl=a=>(cs===0||cs===2)?a:N-1-a,add=(a,b)=>{const i=flowX?a:inl(b),j=flowX?inl(b):a;city.riv.add(i*1000+j)};
   const bases=[];for(let r=0;r<nR;r++){let b=Math.round(N*(r+1)/(nR+1)+(nR===2?0:(rv()-.5)*2));b=clamp(b,3,N-4);if(bases.some(q=>Math.abs(q-b)<4))continue;bases.push(b)}
-  for(const b0 of bases){let cur=b0;for(let a=0;a<N;a++){add(a,cur);if(a<N-1&&rv()<.24){const nx=clamp(cur+(rv()<.5?-1:1),Math.max(3,b0-(nR===2?1:2)),Math.min(N-4,b0+(nR===2?1:2)));if(nx!==cur){add(a,nx);cur=nx}}}}
+  city.rivBases=bases.map(inl); /* v4 r77: eixo (célula no sentido do interior) de cada rio, para os pedágios */for(const b0 of bases){let cur=b0;for(let a=0;a<N;a++){add(a,cur);if(a<N-1&&rv()<.24){const nx=clamp(cur+(rv()<.5?-1:1),Math.max(3,b0-(nR===2?1:2)),Math.min(N-4,b0+(nR===2?1:2)));if(nx!==cur){add(a,nx);cur=nx}}}}
   // Seeded tributary from the coastal river to the sea; reserve it before roads and lots.
   city.seaBranch=null;if(N===14){const br=mulberry32((S.seed^0x2545f491)>>>0),half=br()<.5?-1:(br()<.5?0:1),lo=half===1?Math.ceil(N/2)+1:2,hi=half===0?Math.floor(N/2)-2:N-3,a=lo+Math.floor(rv()*(hi-lo+1));let b=0;while(b<N){const i=flowX?a:inl(b),j=flowX?inl(b):a;if(city.riv.has(i*1000+j))break;b++}if(b<N){for(let k=0;k<=b;k++)add(a,k);city.seaBranch={a,coast:cs};city.bridges.push(flowX?['h',a,cs===0?0:N]:['v',cs===2?0:N,a])}}
   // Connect both main channels before reserving lots, using an independent seeded stream.
@@ -396,7 +396,7 @@ async function generateCity(){
  M.solid2=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.85,metalness:0,side:THREE.DoubleSide});
  if(city.haze){M.castle=surfPatch(cityAgeMat(new THREE.MeshStandardMaterial({vertexColors:true,roughness:.92,metalness:0})),'wall');city.mats.push(M.castle)} /* v3 r60: castelo da Point Haze com o reboco/pedra do SURF (o M.solid comum não tem, para não texturizar todo objeto) */
  const surfaceTex=surfaceAtlasTexture();city.mats.push(surfaceTex);
- M.surface=new THREE.MeshStandardMaterial({map:surfaceTex,vertexColors:true,roughness:.94,metalness:0});M.surface.onBeforeCompile=surfaceAtlasShader;M.surface.userData.surfaceAtlas=true;
+ grassTune();M.surface=new THREE.MeshStandardMaterial({map:surfaceTex,vertexColors:true,roughness:.94,metalness:0});M.surface.onBeforeCompile=surfaceAtlasShader;M.surface.userData.surfaceAtlas=true;
  M.surface2=M.surface.clone();M.surface2.side=THREE.DoubleSide;M.surface2.onBeforeCompile=surfaceAtlasShader;M.surface2.userData.surfaceAtlas=true;surfPatch(M.surface,'side'); /* v3 r35: ruído leve nas calçadas (SURF, só piso cinza) */
  if(S.style==='inverted')for(const m of [M.wall,M.abWall,M.solid,M.solid2,M.surface,M.surface2])rotMat(m); /* dev r2.4: podridão do Upside Down (ROT_GLSL) */ /* dev r2.4: podridão do Upside Down (ROT_GLSL) */
  fxGlowPatch(M.wall,.75); /* v3 r25: brilho pintado das janelas (SHFX) */winReflPatch(M.wall,night);bldLitPatch(M.wall,night?1:S.style==='inverted'?2:0); /* v4 r53: luzes das janelas por prédio */ /* v4 r6/r8: reflexo do céu + cômodo por trás do vidro (SHFX fxK.z) */surfPatch(M.wall,'wall'); /* v3 r33: tijolo/reboco/concreto (SURF) */facadeAtlasPatch(M.wall); /* v4 r57: tipos de fachada (por último) */

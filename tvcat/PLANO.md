@@ -69,7 +69,7 @@ mecânicas houver (20, 30…). Coisas pequenas podem dividir canal (ex.: eclipse
 | 34 | CORRIDA E ARRANCADA | 2 | side_race · side_drag |
 | 35 | RAMPAGE | 1 | side_skull |
 | 36 | FLORESTA E CEMITÉRIO | 2 | poi_forest · poi_cem |
-| 37 | MICRO-ILHA · PEDÁGIO | 1 | isle |
+| 37 | MICRO-ILHA · PEDÁGIOS | 1 | isle, pedagio (v4 r77) |
 | 38 | SKATE | 2 | skate_pl · scn_skate |
 | 38b | EMOJIS NA CAMISETA E NO SKATE (v3 r2; r3: peds; r28: online + controle/toque) | 5 | emo_kb · emo_shirt · emo_skate · emo_peds · emo_online (r28: tela de personagem do online, print do teste em 1280×720 reduzido para 960×540) |
 | 39 | HELICÓPTERO, VORTEX E JET SKI | 3 | veh_heli · veh_vortex · veh_jet |
@@ -137,7 +137,7 @@ mesas do cassino (sinuca, Liar's Dice), Skate Shop, online com 2 jogadores (prec
 | OBRAS NA RUA | obra |
 | FLORESTA / CEMITÉRIO | poi_forest, poi_cem |
 | NAVIOS | ship |
-| MICRO-ILHA (pedágio) | isle |
+| MICRO-ILHA (ponte levadiça) + pedágios do rio | isle, pedagio |
 | INTERFACE AUTOMÁTICA (minimapa recolhe, botões de toque somem) | hud_mini_on, hud_mini_off + fx touchfade |
 | CONTROLES (△ de contexto, esquema Moderno, editor de botões de toque) | fx padmap + touch_edit |
 
