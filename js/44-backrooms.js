@@ -50,20 +50,53 @@ function brGen(){const N=clamp(city.N||7,4,16),W=N*6,H=N*6,rnd=mulberry32((S.see
   if(!n){sp--;continue}const d=nb[(rnd()*n)|0];let c2;
   if(d===0){hw[j*W+i]=0;c2=c-W}else if(d===1){vw[j*(W+1)+i+1]=0;c2=c+1}else if(d===2){hw[(j+1)*W+i]=0;c2=c+W}else{vw[j*(W+1)+i]=0;c2=c-1}
   seen[c2]=1;st[sp++]=c2}
- for(let j=1;j<H;j++)for(let i=0;i<W;i++)if(hw[j*W+i]&&rnd()<.3)hw[j*W+i]=0;
- for(let j=0;j<H;j++)for(let i=1;i<W;i++)if(vw[j*(W+1)+i]&&rnd()<.3)vw[j*(W+1)+i]=0;
+ /* v4 r81: ZONAS por pedaço 6×6 (gerador próprio, o labirinto-base continua o mesmo): 0 labirinto · 1 salão de pilares ·
+    2 escritório (divisórias baixas, sem a abertura extra) · 3 corredores longos · 4 apagado. Cada zona tem tom e luz próprios. */
+ const Z=new Uint8Array(N*N),rz=mulberry32((S.seed^0x2b7c9e11)>>>0);for(let k=0;k<N*N;k++){const r=rz();Z[k]=r<.17?1:r<.33?2:r<.49?3:r<.59?4:0}
+ const zAt=(i,j)=>Z[Math.min(N-1,(j/6)|0)*N+Math.min(N-1,(i/6)|0)];
+ for(let j=1;j<H;j++)for(let i=0;i<W;i++)if(hw[j*W+i]&&rnd()<.3&&zAt(i,j)!==2)hw[j*W+i]=0;
+ for(let j=0;j<H;j++)for(let i=1;i<W;i++)if(vw[j*(W+1)+i]&&rnd()<.3&&zAt(i,j)!==2)vw[j*(W+1)+i]=0;
  const pc=[],rooms=Math.round(W*H/45);
  for(let k=0;k<rooms;k++){const rw=2+(rnd()*4|0),rh=2+(rnd()*4|0),i0=(rnd()*(W-rw))|0,j0=(rnd()*(H-rh))|0,pil=rnd()<.55;
   for(let j=j0;j<j0+rh;j++)for(let i=i0+1;i<i0+rw;i++)vw[j*(W+1)+i]=0;
   for(let j=j0+1;j<j0+rh;j++)for(let i=i0;i<i0+rw;i++)hw[j*W+i]=0;
   if(pil)for(let j=j0+1;j<j0+rh;j++)for(let i=i0+1;i<i0+rw;i++)pc.push(i,j)}
+ const low=new Uint8Array(W*(H+1)+(W+1)*H); /* parede baixa (divisória): índice hw = j*W+i; vw = W*(H+1) + j*(W+1)+i */
+ for(let cj=0;cj<N;cj++)for(let ci=0;ci<N;ci++){const z=Z[cj*N+ci],i0=ci*6,j0=cj*6;
+  if(z===1){ /* salão: tudo aberto por dentro, pilares a cada 2 células */
+   for(let j=j0+1;j<j0+6;j++)for(let i=i0;i<i0+6;i++)hw[j*W+i]=0;for(let j=j0;j<j0+6;j++)for(let i=i0+1;i<i0+6;i++)vw[j*(W+1)+i]=0;
+   for(const [a,b] of [[2,2],[4,2],[2,4],[4,4]])pc.push(i0+a,j0+b)}
+  else if(z===3){ /* corredores longos atravessando o pedaço (paredes dos lados com portas) */
+   const ax=rz()<.5;for(const q of [1,4]){
+    if(ax){const j=j0+q;for(let i=i0;i<=i0+6&&i<=W;i++)if(i>0&&i<W)vw[j*(W+1)+i]=0;for(let i=i0;i<i0+6;i++){const d=rz()<.22;hw[j*W+i]=d?0:1;if(j+1<H)hw[(j+1)*W+i]=rz()<.22?0:1}}
+    else{const i=i0+q;for(let j=j0;j<j0+6;j++)if(j>0&&j<H)hw[j*W+i]=0;for(let j=j0;j<j0+6;j++){vw[j*(W+1)+i]=rz()<.22?0:1;if(i+1<W)vw[j*(W+1)+i+1]=rz()<.22?0:1}}}}
+  else if(z===2){ /* escritório: parte das paredes vira divisória baixa */
+   for(let j=j0+1;j<j0+6;j++)for(let i=i0;i<i0+6;i++)if(hw[j*W+i]&&rz()<.45)low[j*W+i]=1;
+   for(let j=j0;j<j0+6;j++)for(let i=i0+1;i<i0+6;i++)if(vw[j*(W+1)+i]&&rz()<.45)low[W*(H+1)+j*(W+1)+i]=1}}
+ /* borda do mapa sempre fechada; depois garante que tudo continua ligado (paredes novas dos corredores podem isolar células) */
+ for(let i=0;i<W;i++){hw[i]=1;hw[H*W+i]=1}for(let j=0;j<H;j++){vw[j*(W+1)]=1;vw[j*(W+1)+W]=1}
+ {const R=new Uint8Array(W*H),Q=new Int32Array(W*H);let qh=0,qt=0;R[0]=1;Q[qt++]=0;let left=W*H-1;
+  const open=(c,d)=>{const i=c%W,j=(c/W)|0;return d===0?j>0&&!hw[j*W+i]:d===1?i<W-1&&!vw[j*(W+1)+i+1]:d===2?j<H-1&&!hw[(j+1)*W+i]:i>0&&!vw[j*(W+1)+i]};
+  const nb=(c,d)=>d===0?c-W:d===1?c+1:d===2?c+W:c-1;
+  while(left>0){while(qh<qt){const c=Q[qh++];for(let d=0;d<4;d++)if(open(c,d)){const c2=nb(c,d);if(!R[c2]){R[c2]=1;Q[qt++]=c2;left--}}}
+   if(left<=0)break;let done=false;
+   for(let c=0;c<W*H&&!done;c++){if(!R[c])continue;const i=c%W,j=(c/W)|0;
+    for(let d=0;d<4&&!done;d++){if((d===0&&j===0)||(d===1&&i===W-1)||(d===2&&j===H-1)||(d===3&&i===0))continue;const c2=nb(c,d);if(R[c2])continue;
+     if(d===0)hw[j*W+i]=0;else if(d===1)vw[j*(W+1)+i+1]=0;else if(d===2)hw[(j+1)*W+i]=0;else vw[j*(W+1)+i]=0;
+     low[d===0?j*W+i:d===2?(j+1)*W+i:W*(H+1)+j*(W+1)+i+(d===1?1:0)]=0;R[c2]=1;Q[qt++]=c2;left--;done=true}}
+   if(!done)break}}
  const L=new Float32Array(W*H).fill(1),dk=Math.round(W*H/260)+2;
  for(let k=0;k<dk;k++){const ci=rnd()*W,cj=rnd()*H,rr=2+rnd()*4;for(let j=Math.max(0,(cj-rr-1)|0);j<Math.min(H,cj+rr+2);j++)for(let i=Math.max(0,(ci-rr-1)|0);i<Math.min(W,ci+rr+2);i++){const d=Math.hypot(i+.5-ci,j+.5-cj)/rr;if(d<1)L[j*W+i]=Math.min(L[j*W+i],.16+.84*d*d)}}
  for(let c=0;c<W*H;c++)if(rnd()<.05)L[c]=Math.min(L[c],.62);
+ /* luz por zona: apagado (poucas luzes vivas), salão mais claro e uniforme, corredor com lâmpadas queimadas em sequência */
+ for(let c=0;c<W*H;c++){const i=c%W,j=(c/W)|0,z=zAt(i,j);if(z===4)L[c]=Math.min(L[c],rz()<.18?.78:.2+rz()*.16);else if(z===1)L[c]=Math.max(L[c],.9);else if(z===3&&((i+j)%5===0))L[c]=Math.min(L[c],.45)}
+ /* tom por zona (multiplica verde e azul da cor do vértice; o vermelho é a luz que o shader lê) */
+ const TONE=[[.97,.8],[.95,.74],[.99,.9],[1.0,.76],[.9,.7]],TG=new Float32Array((W+1)*(H+1)),TB=new Float32Array((W+1)*(H+1));
+ for(let j=0;j<=H;j++)for(let i=0;i<=W;i++){let g=0,b=0,n=0;for(let bb=j-1;bb<=j;bb++)for(let a=i-1;a<=i;a++)if(a>=0&&bb>=0&&a<W&&bb<H){const t=TONE[zAt(a,bb)];g+=t[0];b+=t[1];n++}TG[j*(W+1)+i]=n?g/n:.97;TB[j*(W+1)+i]=n?b/n:.8}
  const LV=new Float32Array((W+1)*(H+1));for(let j=0;j<=H;j++)for(let i=0;i<=W;i++){let s=0,n=0;for(let b=j-1;b<=j;b++)for(let a=i-1;a<=i;a++)if(a>=0&&b>=0&&a<W&&b<H){s+=L[b*W+a];n++}LV[j*(W+1)+i]=n?s/n:1}
  const touch=(i,j)=>(i>0&&hw[j*W+i-1])||(i<W&&hw[j*W+i])||(j>0&&vw[(j-1)*(W+1)+i])||(j<H&&vw[j*(W+1)+i]);
  const pil=[];for(let k=0;k<pc.length;k+=2){const i=pc[k],j=pc[k+1];if(!touch(i,j)&&!pil.some((q,x)=>x%2===0&&q===i&&pil[x+1]===j))pil.push(i,j)}
- return{N,W,H,hw,vw,L,LV,pil}}
+ return{N,W,H,hw,vw,L,LV,pil,low,Z,TG,TB}}
 function brLV(lx,lz){const W=BR.W,H=BR.H,LV=BR.LV;if(!LV)return 1;const fx=clamp(lx/BR.C,0,W-.001),fz=clamp(lz/BR.C,0,H-.001),i=fx|0,j=fz|0,u=fx-i,v=fz-j,R=W+1;
  return(LV[j*R+i]*(1-u)+LV[j*R+i+1]*u)*(1-v)+(LV[(j+1)*R+i]*(1-u)+LV[(j+1)*R+i+1]*u)*v}
 function brLightAt(x,z){return brLV(x-BR.ox,z-BR.oz)}
@@ -107,26 +140,32 @@ function brCeilTex(){const c=cv(256,256),g=c.getContext('2d');g.fillStyle='#d9d0
  return brTexFin(c)}
 /* ---------- montagem ---------- */
 function brGeo(){return{p:[],u:[],c:[],ix:[],n:0}}
+function brTone(x,z,o){const m=BR.m;if(!m||!m.TG){o[0]=.97;o[1]=.8;return o}const W=BR.W,H=BR.H,R=W+1,fx=clamp(x/BR.C,0,W-.001),fz=clamp(z/BR.C,0,H-.001),i=fx|0,j=fz|0,u=fx-i,v=fz-j;
+ for(const [A,k] of [[m.TG,0],[m.TB,1]])o[k]=(A[j*R+i]*(1-u)+A[j*R+i+1]*u)*(1-v)+(A[(j+1)*R+i]*(1-u)+A[(j+1)*R+i+1]*u)*v;return o}
+const BR_T=[[0,0],[0,0],[0,0],[0,0]];
 function brQ(G,ax,ay,az,bx,by,bz,cx,cy,cz,dx,dy,dz,ua,va,ub,vb,uc,vc,ud,vd,ka,kb,kc,kd){const n=G.n;G.p.push(ax,ay,az,bx,by,bz,cx,cy,cz,dx,dy,dz);G.u.push(ua,va,ub,vb,uc,vc,ud,vd);
- G.c.push(ka,ka*.97,ka*.8,kb,kb*.97,kb*.8,kc,kc*.97,kc*.8,kd,kd*.97,kd*.8);G.ix.push(n,n+1,n+2,n,n+2,n+3);G.n+=4}
+ const ta=brTone(ax,az,BR_T[0]),tb=brTone(bx,bz,BR_T[1]),tc=brTone(cx,cz,BR_T[2]),td=brTone(dx,dz,BR_T[3]);
+ G.c.push(ka,ka*ta[0],ka*ta[1],kb,kb*tb[0],kb*tb[1],kc,kc*tc[0],kc*tc[1],kd,kd*td[0],kd*td[1]);G.ix.push(n,n+1,n+2,n,n+2,n+3);G.n+=4}
 function brMesh(G,mat){if(!G.n)return null;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(G.p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(G.u,2));
  g.setAttribute('color',new THREE.Float32BufferAttribute(G.c,3));g.setIndex(G.n>65535?new THREE.Uint32BufferAttribute(G.ix,1):new THREE.Uint16BufferAttribute(G.ix,1));g.computeBoundingSphere();
  const m=new THREE.Mesh(g,mat);m.matrixAutoUpdate=false;m.updateMatrix();return m}
 /* caixa de parede (local) → faces laterais com papel de parede; e0/e1 = emitir tampa da ponta (só na ponta de verdade) */
-function brWallBox(G,x0,z0,x1,z1,alongX,e0,e1){const h=BR.HC,U=2.2,k00=brLV(x0,z0),k10=brLV(x1,z0),k01=brLV(x0,z1),k11=brLV(x1,z1),B=.66;
+function brWallBox(G,x0,z0,x1,z1,alongX,e0,e1,hh){const h=hh||BR.HC,vt=hh?hh/BR.HC:1,q=(...A)=>{A[14]*=vt;A[16]*=vt;A[18]*=vt;A[20]*=vt;brQ(...A)},U=2.2,k00=brLV(x0,z0),k10=brLV(x1,z0),k01=brLV(x0,z1),k11=brLV(x1,z1),B=.66;
  if(alongX){const ua=x0/U,ub=x1/U;
-  brQ(G,x0,0,z1,x1,0,z1,x1,h,z1,x0,h,z1,ua,0,ub,0,ub,1,ua,1,k01*B,k11*B,k11,k01);
-  brQ(G,x1,0,z0,x0,0,z0,x0,h,z0,x1,h,z0,ub,0,ua,0,ua,1,ub,1,k10*B,k00*B,k00,k10);
-  if(e1)brQ(G,x1,0,z1,x1,0,z0,x1,h,z0,x1,h,z1,z1/U,0,z0/U,0,z0/U,1,z1/U,1,k11*B,k10*B,k10,k11);
-  if(e0)brQ(G,x0,0,z0,x0,0,z1,x0,h,z1,x0,h,z0,z0/U,0,z1/U,0,z1/U,1,z0/U,1,k00*B,k01*B,k01,k00)}
+  q(G,x0,0,z1,x1,0,z1,x1,h,z1,x0,h,z1,ua,0,ub,0,ub,1,ua,1,k01*B,k11*B,k11,k01);
+  q(G,x1,0,z0,x0,0,z0,x0,h,z0,x1,h,z0,ub,0,ua,0,ua,1,ub,1,k10*B,k00*B,k00,k10);
+  if(e1)q(G,x1,0,z1,x1,0,z0,x1,h,z0,x1,h,z1,z1/U,0,z0/U,0,z0/U,1,z1/U,1,k11*B,k10*B,k10,k11);
+  if(e0)q(G,x0,0,z0,x0,0,z1,x0,h,z1,x0,h,z0,z0/U,0,z1/U,0,z1/U,1,z0/U,1,k00*B,k01*B,k01,k00)}
  else{const ua=z0/U,ub=z1/U;
-  brQ(G,x1,0,z1,x1,0,z0,x1,h,z0,x1,h,z1,ub,0,ua,0,ua,1,ub,1,k11*B,k10*B,k10,k11);
-  brQ(G,x0,0,z0,x0,0,z1,x0,h,z1,x0,h,z0,ua,0,ub,0,ub,1,ua,1,k00*B,k01*B,k01,k00);
-  if(e1)brQ(G,x0,0,z1,x1,0,z1,x1,h,z1,x0,h,z1,x0/U,0,x1/U,0,x1/U,1,x0/U,1,k01*B,k11*B,k11,k01);
-  if(e0)brQ(G,x1,0,z0,x0,0,z0,x0,h,z0,x1,h,z0,x1/U,0,x0/U,0,x0/U,1,x1/U,1,k10*B,k00*B,k00,k10)}
- const tk=.55;brQ(G,x0,h,z0,x0,h,z1,x1,h,z1,x1,h,z0,.5,.99,.5,.99,.5,.99,.5,.99,tk,tk,tk,tk)}
+  q(G,x1,0,z1,x1,0,z0,x1,h,z0,x1,h,z1,ub,0,ua,0,ua,1,ub,1,k11*B,k10*B,k10,k11);
+  q(G,x0,0,z0,x0,0,z1,x0,h,z1,x0,h,z0,ua,0,ub,0,ub,1,ua,1,k00*B,k01*B,k01,k00);
+  if(e1)q(G,x0,0,z1,x1,0,z1,x1,h,z1,x0,h,z1,x0/U,0,x1/U,0,x1/U,1,x0/U,1,k01*B,k11*B,k11,k01);
+  if(e0)q(G,x1,0,z0,x0,0,z0,x0,h,z0,x1,h,z0,x1/U,0,x0/U,0,x0/U,1,x1/U,1,k10*B,k00*B,k00,k10)}
+ const tk=hh?.8:.55;brQ(G,x0,h,z0,x0,h,z1,x1,h,z1,x1,h,z0,.5,hh?.5:.99,.5,hh?.5:.99,.5,hh?.5:.99,.5,hh?.5:.99,tk,tk,tk,tk)}
 function brBuild(){const key=S.seed+'|'+(city.N||7)+'|'+(city.worldNo||0);if(BR.built===key&&BR.grp)return;
- if(BR.grp)brReset();const m=brGen(),C=BR.C,T=BR.T,W=m.W,H=m.H,hw=m.hw,vw=m.vw,NC=m.N;BR.m=m;BR.W=W;BR.H=H;BR.LV=m.LV;
+ if(BR.grp)brReset();const m=brGen(),C=BR.C,T=BR.T,W=m.W,H=m.H,NC=m.N;BR.m=m;BR.W=W;BR.H=H;BR.LV=m.LV;
+ /* v4 r81: as divisórias baixas (m.low) saem das corridas cheias e viram caixas próprias (kd 3/4), recuadas meia espessura nas pontas */
+ const hw=m.hw.slice(),vw=m.vw.slice(),HO=W*(H+1);for(let k=0;k<HO;k++)if(m.low[k])hw[k]=0;for(let k=0;k<(W+1)*H;k++)if(m.low[HO+k])vw[k]=0;
  const hcov=(i,j)=>(i>0&&hw[j*W+i-1])||(i<W&&hw[j*W+i]),vUp=(i,j)=>j>0&&vw[(j-1)*(W+1)+i],vDn=(i,j)=>j<H&&vw[j*(W+1)+i];
  const boxes=[]; /* [x0,z0,x1,z1,alongX,e0,e1] em coordenadas locais */
  for(let j=0;j<=H;j++){let i=0;while(i<W){if(!hw[j*W+i]){i++;continue}let e=i;while(e<W&&hw[j*W+e])e++;let a=i;
@@ -135,6 +174,8 @@ function brBuild(){const key=S.seed+'|'+(city.N||7)+'|'+(city.worldNo||0);if(BR.
    const capA=!hcov(i,j)&&!vUp(i,j),capB=!hcov(i,e)&&!vDn(i,e),z0=j*C+(hcov(i,j)?T/2:capA?-T/2:0),z1=e*C-(hcov(i,e)?T/2:capB?-T/2:0);
    if(z1>z0+.01)boxes.push(i*C-T/2,z0,i*C+T/2,z1,0,capA?1:0,capB?1:0);j=e}}
  for(let k=0;k<m.pil.length;k+=2){const x=m.pil[k]*C,z=m.pil[k+1]*C;boxes.push(x-.45,z-.45,x+.45,z+.45,2,1,1)}
+ {const ins=T/2+.002;for(let j=0;j<=H;j++)for(let i=0;i<W;i++)if(m.low[j*W+i])boxes.push(i*C+ins,j*C-T/2,(i+1)*C-ins,j*C+T/2,3,1,1);
+  for(let j=0;j<H;j++)for(let i=0;i<=W;i++)if(m.low[HO+j*(W+1)+i])boxes.push(i*C-T/2,j*C+ins,i*C+T/2,(j+1)*C-ins,4,1,1)}
  BR.boxes=boxes;
  const tw=brWallTex(),tf=brFloorTex(),tc=brCeilTex();BR.texs=[tw,tf,tc];
  BR.mats={w:brLitMat(tw,2),f:brLitMat(tf,0),c:brLitMat(tc,1)};
@@ -142,7 +183,7 @@ function brBuild(){const key=S.seed+'|'+(city.N||7)+'|'+(city.worldNo||0);if(BR.
  const grp=new THREE.Group();grp.position.set(BR.ox,0,BR.oz);grp.updateMatrix();grp.matrixAutoUpdate=false;grp.visible=false;scene.add(grp);BR.grp=grp;
  const GW=[],CH=[];for(let k=0;k<NC*NC;k++)GW.push(brGeo());
  for(let b=0;b<boxes.length;b+=7){const x0=boxes[b],z0=boxes[b+1],x1=boxes[b+2],z1=boxes[b+3],kd=boxes[b+4],ci=clamp(Math.floor((x0+x1)/2/(6*C)),0,NC-1),cj=clamp(Math.floor((z0+z1)/2/(6*C)),0,NC-1);
-  const G=GW[cj*NC+ci];if(kd===2)brWallBox(G,x0,z0,x1,z1,true,1,1);else brWallBox(G,x0,z0,x1,z1,kd===1,boxes[b+5],boxes[b+6])}
+  const G=GW[cj*NC+ci];if(kd===2)brWallBox(G,x0,z0,x1,z1,true,1,1);else if(kd>=3)brWallBox(G,x0,z0,x1,z1,kd===3,1,1,1.3);else brWallBox(G,x0,z0,x1,z1,kd===1,boxes[b+5],boxes[b+6])}
  const HC=BR.HC;
  for(let cj=0;cj<NC;cj++)for(let ci=0;ci<NC;ci++){const gf=brGeo(),gc=brGeo();
   for(let j=cj*6;j<cj*6+6;j++)for(let i=ci*6;i<ci*6+6;i++){const x0=i*C,x1=x0+C,z0=j*C,z1=z0+C,R=W+1,a=m.LV[j*R+i],b=m.LV[(j+1)*R+i],c=m.LV[(j+1)*R+i+1],d=m.LV[j*R+i+1],F=.92,U=2.5;
