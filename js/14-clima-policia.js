@@ -209,14 +209,14 @@ function updatePolice(dt){const pc=PL.car||PL;
   // Viaturas de busca local ficam restritas ao raio do crime, sem perseguir o jogador.
   for(const c of listSnap(POL_SNAP,vehicles))if(c.zonePatrol){
    const z=WZ.list.includes(c.zonePatrol)?c.zonePatrol:undefined;
-   if(!z||Math.hypot(c.x-z.x,c.z-z.z)>z.r+35){if(c!==PL.car)removeVehicle(c);else c.zonePatrol=null}
+   if(!z||!wzNear(z,c.x,c.z,35)){if(c!==PL.car)removeVehicle(c);else c.zonePatrol=null}
   }
   if(POL.spawnT<=0&&WZ.list.length){
    POL.spawnT=5;
    for(const z of WZ.list){
     if(Math.hypot(pc.x-z.x,pc.z-z.z)>3*P)continue;
     if(vehicles.filter(c=>c.zonePatrol===z&&c.alive).length>=3)continue;
-    const c=spawnPoliceCar(15,z.r*.85,z);
+    let c=null;for(let k=0;k<4&&!c;k++){c=spawnPoliceCar(15,z.r*.85,z);if(c&&!wzIn(z,c.x,c.z)){removeVehicle(c);c=null}} /* v4 r77: viatura de busca nasce dentro da área recortada */
     if(c)c.zonePatrol=z;
    }
   }

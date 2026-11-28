@@ -600,10 +600,25 @@ function shopTick(dt){SHOP.lock=Math.max(0,SHOP.lock-dt);SHOP.buyCd=Math.max(0,S
 const WZ={list:[],crime:null,susT:0,cur:null,fromZone:null,fade:[]};
 /* r48: busca encerrada por disfarce/casa segura/Maskara → a área NÃO some na hora: vira azul e esmaece em WZ_FADE_MS (só visual; não reconhece nem chama patrulha) */
 const WZ_FADE_MS=20000;
-function wzFadeOut(x,z,r,lvl){if(Number.isFinite(x)&&Number.isFinite(z))WZ.fade.push({x,z,r:r||wzSearchRadius(),t0:performance.now(),lvl:clamp(lvl||1,1,3)})}
-function wzFadeAll(){const now=POL.wanted?POL.level||1:1;for(const z of WZ.list)wzFadeOut(z.x,z.z,z.r,Math.max(z.lvl||1,now));if(WZ.crime)wzFadeOut(WZ.crime.x,WZ.crime.z,0,now)}
+/* v4 r77: área de busca RECORTADA pelas ruas (pedido do José): em vez de círculo, o conjunto de quarteirões (células da grade) cujo canto
+   está a até R pela malha de ruas a partir do crime (mesmo grafo de cruzamentos do GPS). Rio sem ponte corta a área; a borda segue o eixo das ruas.
+   z.cells = Set(i*1000+j); dentro = célula do ponto na lista, ou a rua da borda (±RW/2). Mapa: wzCellsDraw. */
+function wzCells(x,z,R){const N=city.N,out=new Set();if(!Number.isFinite(x)||!Number.isFinite(z)||!N)return out;R=R||wzSearchRadius()*1.3;const M=N+1,dist=new Float32Array(M*M).fill(1e9),done=new Uint8Array(M*M);
+ const ci=clamp(Math.floor(x/P),0,N-1),cj=clamp(Math.floor(z/P),0,N-1);for(const[a,b] of [[0,0],[1,0],[0,1],[1,1]]){const kx=ci+a,kz=cj+b;dist[kx*M+kz]=Math.hypot(kx*P-x,kz*P-z)}
+ for(;;){let bi=-1,bd=1e9;for(let i=0;i<M*M;i++)if(!done[i]&&dist[i]<bd){bd=dist[i];bi=i}if(bi<0||bd>R)break;done[bi]=1;const kx=Math.floor(bi/M),kz=bi%M;
+  for(let d=0;d<4;d++){if(!segExists(kx,kz,d))continue;const nx=kx+D[d][0],nz=kz+D[d][1],ni=nx*M+nz;if(bd+P<dist[ni])dist[ni]=bd+P}}
+ for(let i=0;i<N;i++)for(let j=0;j<N;j++){if(city.riv&&city.riv.has(i*1000+j))continue;const m=Math.min(dist[i*M+j],dist[(i+1)*M+j],dist[i*M+j+1],dist[(i+1)*M+j+1]);if(m<=R)out.add(i*1000+j)}
+ out.add(ci*1000+cj);return out}
+function wzCellHas(cs,x,z){const N=city.N;const i=Math.floor(x/P),j=Math.floor(z/P);return i>=0&&j>=0&&i<N&&j<N&&cs.has(i*1000+j)}
+function wzIn(zn,x,z){const cs=zn&&zn.cells;if(!cs)return !!zn&&Math.hypot(x-zn.x,z-zn.z)<zn.r;const h=RW/2;return wzCellHas(cs,x,z)||wzCellHas(cs,x+h,z+h)||wzCellHas(cs,x-h,z+h)||wzCellHas(cs,x+h,z-h)||wzCellHas(cs,x-h,z-h)}
+function wzNear(zn,x,z,m){if(wzIn(zn,x,z))return true;for(let a=0;a<8;a++){const t=a*Math.PI/4;if(wzIn(zn,x+Math.cos(t)*m,z+Math.sin(t)*m))return true}return false}
+function wzCellsDraw(g,cs,fill,stroke,lw){g.fillStyle=fill;g.beginPath();for(const k of cs){const i=Math.floor(k/1000),j=k%1000;g.rect(i*P+MOFF,j*P+MOFF,P,P)}g.fill();
+ g.strokeStyle=stroke;g.lineWidth=lw;g.beginPath();for(const k of cs){const i=Math.floor(k/1000),j=k%1000,x0=i*P+MOFF,z0=j*P+MOFF;
+  if(!cs.has((i-1)*1000+j)){g.moveTo(x0,z0);g.lineTo(x0,z0+P)}if(!cs.has((i+1)*1000+j)){g.moveTo(x0+P,z0);g.lineTo(x0+P,z0+P)}if(!cs.has(i*1000+j-1)){g.moveTo(x0,z0);g.lineTo(x0+P,z0)}if(!cs.has(i*1000+j+1)){g.moveTo(x0,z0+P);g.lineTo(x0+P,z0+P)}}g.stroke()}
+function wzFadeOut(x,z,r,lvl,cells){if(Number.isFinite(x)&&Number.isFinite(z))WZ.fade.push({x,z,r:r||wzSearchRadius(),cells:cells||wzCells(x,z,r||wzSearchRadius()),t0:performance.now(),lvl:clamp(lvl||1,1,3)})}
+function wzFadeAll(){const now=POL.wanted?POL.level||1:1;for(const z of WZ.list)wzFadeOut(z.x,z.z,z.r,Math.max(z.lvl||1,now),z.cells);if(WZ.crime)wzFadeOut(WZ.crime.x,WZ.crime.z,0,now)}
 /* crime dentro de uma área azul que ainda não sumiu → volta o nível de estrelas que o jogador tinha (2 → 2, 3 → 3) */
-function wzFadeHit(){if(!WZ.fade.length)return null;const pc=PL.car||PL,now=performance.now();let best=null;for(const z of WZ.fade){if(now-z.t0>=WZ_FADE_MS)continue;if(Math.hypot(pc.x-z.x,pc.z-z.z)<z.r&&(!best||z.lvl>best.lvl))best=z}if(!best)return null;WZ.fade=WZ.fade.filter(z=>!(Math.hypot(pc.x-z.x,pc.z-z.z)<z.r));return best}
+function wzFadeHit(){if(!WZ.fade.length)return null;const pc=PL.car||PL,now=performance.now();let best=null;for(const z of WZ.fade){if(now-z.t0>=WZ_FADE_MS)continue;if(wzIn(z,pc.x,pc.z)&&(!best||z.lvl>best.lvl))best=z}if(!best)return null;WZ.fade=WZ.fade.filter(z=>!wzIn(z,pc.x,pc.z));return best}
 const WZ_HALF_MATCH=60; // busca só termina após roupa E veículo deixarem de corresponder
 // Distancias por tamanho da cidade (MOBILE = mapa 7x7, mesmo no desktop).
 function wzEscapeDistance(){return city.N===7?300:500}
@@ -619,7 +634,7 @@ function wzCrime(){const pc=PL.inside&&DOOR.from&&DOOR.from.seed===S.seed?DOOR.f
  if(!prev){WZ.crime.looks.add(lookKey());WZ.crime.cars.add(wzCarKey())}}
 function wzEscape(){const c=WZ.crime;WZ.crime=null;if(!c)return;
  WZ.list=WZ.list.filter(z=>Math.hypot(z.x-c.x,z.z-c.z)>wzSearchRadius());
- WZ.list.push({x:c.x,z:c.z,r:wzSearchRadius(),looks:[...c.looks],cars:[...c.cars],age:0,lvl:POL.level||1});
+ WZ.list.push({x:c.x,z:c.z,r:wzSearchRadius(),cells:wzCells(c.x,c.z),looks:[...c.looks],cars:[...c.cars],age:0,lvl:POL.level||1});
  WZ.susT=0;void 0;}
 function wzTick(dt){
  // A identidade procurada e registrada no momento do crime; disfarces posteriores nao entram no cadastro.
@@ -627,7 +642,7 @@ function wzTick(dt){
  const pc=PL.car||PL;let best=null,bd=Infinity;
  for(const z of WZ.list.slice()){
   z.age=(z.age||0)+dt; // update(dt) e o mesmo tempo em minutos usado pelo relogio do jogo.
-  const d=Math.hypot(pc.x-z.x,pc.z-z.z);z.inside=!PL.inside&&d<z.r;
+  const d=Math.hypot(pc.x-z.x,pc.z-z.z);z.inside=!PL.inside&&wzIn(z,pc.x,pc.z);
   // Os indicadores sao a identidade procurada, independentemente de estar na zona.
   z.lk=z.looks.includes(lookKey());z.ck=z.cars.includes(wzCarKey());
   if(d<bd){bd=d;best=z}
@@ -647,17 +662,18 @@ function wzTick(dt){
  else WZ.susT=0;
 }
 function wzMap(g,sc){const now=performance.now();for(let i=WZ.fade.length-1;i>=0;i--){const z=WZ.fade[i],k=1-(now-z.t0)/WZ_FADE_MS;if(k<=0){WZ.fade.splice(i,1);continue}
+ if(z.cells){wzCellsDraw(g,z.cells,'rgba(18,38,128,'+(0.42*k).toFixed(3)+')','rgba(40,70,190,'+(0.8*k).toFixed(3)+')',2/sc);continue}
  g.fillStyle='rgba(18,38,128,'+(0.42*k).toFixed(3)+')';g.beginPath();g.arc(z.x+MOFF,z.z+MOFF,z.r,0,Math.PI*2);g.fill();
  g.strokeStyle='rgba(40,70,190,'+(0.8*k).toFixed(3)+')';g.lineWidth=2/sc;g.stroke()}
  try{obraMap(g,sc)}catch(e){}try{gangMap(g,sc)}catch(e){}
- for(const z of WZ.list){
+ for(const z of WZ.list){if(z.cells){wzCellsDraw(g,z.cells,'rgba(255,40,50,0.22)','rgba(255,70,70,0.7)',2.4/sc);continue}
  g.fillStyle='rgba(255,40,50,0.22)';g.beginPath();g.arc(z.x+MOFF,z.z+MOFF,z.r,0,Math.PI*2);g.fill();
  g.strokeStyle='rgba(255,70,70,0.55)';g.lineWidth=2/sc;g.stroke();}}
 function gasMapIcons(g,s,rot=0){for(const l of city.lms||[]){if(l.name!=='gas')continue;const st=GAS.list.get(l.ri)||{burnt:false,x:l.x,z:l.z};const x=(st.x||l.x)+MOFF,y=(st.z||l.z)+MOFF;
  // O posto acompanha os outros pictogramas: mesmo medalhão, raio e margem interna.
  // Postos destruídos ficam sem destaque, preservando a indicação do local.
  g.save();if(st.burnt)g.globalAlpha*=.40;drawMapIcon(g,'gas',x,y,s*.52,rot);g.restore()}}
-function wzSave(){return WZ.list.map(z=>({x:z.x,z:z.z,r:z.r,looks:z.looks,cars:z.cars,age:z.age||0,lvl:z.lvl||1}))}
+function wzSave(){return WZ.list.map(z=>({x:z.x,z:z.z,r:z.r,cells:z.cells?[...z.cells]:null,looks:z.looks,cars:z.cars,age:z.age||0,lvl:z.lvl||1}))}
 /* ---------- HUD e tick ---------- */
 function v67Tick(dt){CTX.car=false;CTX.shop=false;CTX.club=false;CTX.st=null;CTX.mall=null;meleeTick(dt);statsTick(dt);if(PL.car){donutTick(dt);fuelTick(dt);try{dirtTick(dt)}catch(e){console.error(e)}}gasTick(dt);shopTick(dt);mallTick(dt);ammoTick(dt);clubContextTick();wzTick(dt)}
 function v67Hud(dt){if(!GUN.has&&!PL.car&&played){$('#gun').hidden=false;hudTx('#gun span',MELEE_N[meleeW()]);hudTx('#gun b','')}

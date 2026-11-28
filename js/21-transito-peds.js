@@ -157,20 +157,43 @@ function nrExit(NR,dir){const uE=dir>0?NR.u1:NR.u0,k=Math.round((uE+dir*RW/2)/P)
  for(const d of (NR.ax==='x'?[1,3]:[0,2])){const dv=D[d][NR.ax==='x'?1:0],n0=dv>0?Math.floor(NR.c/P):Math.ceil(NR.c/P),s=dv>0?NR.c-n0*P:n0*P-NR.c,kx=NR.ax==='x'?k:n0,kz=NR.ax==='x'?n0:k;
   if(!canDrive(kx,kz,d)||s<RW/2+2||s>SEG_END-6)continue;const right=D[d][0]===rx&&D[d][1]===rz;for(const li of (right?[1,0]:[0]))if(laneValid(kx,kz,d,li))out.push({kx,kz,d,li,s,right})}
  out.sort((a,b)=>(b.right-a.right));return out[0]||null}
+const NR_V3=new THREE.Vector3();
+function nrFar(x,z,d){const f=PL.car||PL;return Math.hypot(f.x-x,f.z-z)>d}
+function nrUnseen(x,z){if(nrFar(x,z,55))return true;if(!nrFar(x,z,16))return false;const v=NR_V3.set(x,1,z).project(camera);return v.z>1||Math.abs(v.x)>1.15||Math.abs(v.y)>1.15}
+function nrMergeBusy(c,p){for(const o of carsNearTmp(p[0],p[1],9)){if(o!==c&&o.alive&&Math.hypot(o.x-p[0],o.z-p[1])<7.5)return true}const f=PL.car;return !!(f&&f!==c&&Math.hypot(f.x-p[0],f.z-p[1])<7.5)}
+/* v4 r77: faxina da rua do túnel — carro atingido vira 'phys' sem IA e ficava parado na faixa para sempre, empilhando a fila atrás.
+   Parado há 6 s e fora da vista → some. Devolve true se ainda há obstáculo parado na rua (aí não nasce carro novo). */
+function nrJanitor(NR,dt){let blocked=false;const lo=NR.u0-3,hi=NR.u1+3;for(const c of vehicles){if(!c.alive||c===PL.car||c.mode==='rail'||c.police||c.keep||c.owned||c.stashed||c.blitz||c.parkedNpc||c.tempPark||c.stationParked||c===PL.lastCar||c.t.boat||(SAFE.cars||[]).includes(c))continue;
+  const u=NR.ax==='x'?c.x:c.z,v=NR.ax==='x'?c.z:c.x;if(u<lo||u>hi||Math.abs(v-NR.c)>NR.aw/2+1)continue;const sp=Math.hypot(c.vx||0,c.vz||0);
+  if(sp<.4&&!(c.ai&&c.ai.stun<=0)){c.nrIdle=(c.nrIdle||0)+dt;blocked=true;if(c.nrIdle>6&&nrUnseen(c.x,c.z))removeVehicle(c)}else c.nrIdle=0}return blocked}
+/* v4 r77: ultrapassagem na rua do túnel — obstáculo parado (carro batido/abandonado, não 'rail') à frente e a contramão livre:
+   desvia pela outra faixa (N.lat), passa e volta. Antes a fila ficava parada atrás dele até alguém sumir. */
+function nrPassTick(c,N,NR,dt){if(N.ph!=='st'){N.lat=0;N.pass=null;return}const o=c.xBlk;
+ if(!N.pass&&o&&o.mode!=='rail'&&c.xGap<9&&Math.hypot(o.vx||0,o.vz||0)<.3){const ou=NR.ax==='x'?o.x:o.z,vOpp=nrLaneV(NR,-N.side),u1=ou+N.dir*(o.t.L/2+c.t.L/2+4);let free=true;
+  for(const q of vehicles){if(q===c||q===o||!q.alive)continue;const qu=NR.ax==='x'?q.x:q.z,qv=NR.ax==='x'?q.z:q.x;if(Math.abs(qv-vOpp)<2.6&&(qu-N.u)*N.dir>-3&&(qu-u1)*N.dir<14){free=false;break}}
+  if(free&&!PL.car&&!PL.inside){const pu=NR.ax==='x'?PL.x:PL.z,pv=NR.ax==='x'?PL.z:PL.x;if(Math.abs(pv-vOpp)<2&&(pu-N.u)*N.dir>-2&&(pu-u1)*N.dir<4)free=false}
+  if(free)N.pass={u:u1,o}}
+ const want=N.pass?-N.side*NR.aw/2:0,lat0=N.lat||0;N.lat=lat0+clamp(want-lat0,-2.2*dt,2.2*dt);N.latV=(N.lat-lat0)/Math.max(dt,1e-4);
+ if(N.pass){if(c.xGap>1.2&&c.xGap<999)c.xGap=Math.max(c.xGap,3.4);if((N.u-N.pass.u)*N.dir>0)N.pass=null}} /* desviando: anda devagar; o obstáculo sai da conta sozinho quando o carro já está na outra faixa */
 function nrRailPose(c){const r=c.rail,N=r.nr,NR=city.neonRoad;let x,z,a;
- if(N.ph==='st'||!NR){const v=NR?nrLaneV(NR,N.side):0;x=NR&&NR.ax==='x'?N.u:v;z=NR&&NR.ax==='x'?v:N.u;a=NR&&NR.ax==='x'?(N.dir>0?0:Math.PI):(N.dir>0?Math.PI/2:-Math.PI/2)}
+ if(N.ph==='st'||!NR){const v=NR?nrLaneV(NR,N.side)+(N.lat||0):0;x=NR&&NR.ax==='x'?N.u:v;z=NR&&NR.ax==='x'?v:N.u;a=NR&&NR.ax==='x'?(N.dir>0?0:Math.PI):(N.dir>0?Math.PI/2:-Math.PI/2);
+  if(NR&&N.latV&&r.v>.5){const fx=NR.ax==='x'?N.dir*r.v:N.latV,fz=NR.ax==='x'?N.latV:N.dir*r.v;a=Math.atan2(fz,fx)}}
  else{const T=N.T,t=clamp(T.u/T.len,0,1),m=1-t;x=m*m*T.p0[0]+2*m*t*T.p1[0]+t*t*T.p2[0];z=m*m*T.p0[1]+2*m*t*T.p1[1]+t*t*T.p2[1];
   const tx=2*m*(T.p1[0]-T.p0[0])+2*t*(T.p2[0]-T.p1[0]),tz=2*m*(T.p1[1]-T.p0[1])+2*t*(T.p2[1]-T.p1[1]);a=Math.atan2(tz,tx)}
  c.x=x;c.z=z;c.a=a;c.fwd=r.v;c.vx=Math.cos(a)*r.v;c.vz=Math.sin(a)*r.v;c.w=0;c.gy=0;c.roll=c.pitch=0}
 function nrRailUpdate(c,dt){const r=c.rail,N=r.nr,NR=city.neonRoad;if(!NR){removeVehicle(c);return}let vt=N.vmax;
- if((c.xT=(c.xT||0)-dt)<=0){c.xT=.12;const ca=Math.cos(c.a),sa=Math.sin(c.a);let g=999;const chk=(x,z,rad)=>{const dx=x-c.x,dz=z-c.z,al=dx*ca+dz*sa,sd=-dx*sa+dz*ca;if(al>0&&Math.abs(sd)<c.t.W/2+rad+.35)g=Math.min(g,al-c.t.L/2-rad)};
-  for(const o of carsNearTmp(c.x+ca*8,c.z+sa*8,14)){if(o===c||!o.alive)continue;chk(o.x,o.z,o.t.L/2)}
-  if(!PL.car&&!PL.inside)chk(PL.x,PL.z,.45);for(const p of peds){if(Math.abs(p.x-c.x)<16&&Math.abs(p.z-c.z)<16)chk(p.x,p.z,.45)}c.xGap=g}
+ if((c.xT=(c.xT||0)-dt)<=0){c.xT=.12;const ca=Math.cos(c.a),sa=Math.sin(c.a);let g=999;let blk=null;const chk=(x,z,rad,o)=>{const dx=x-c.x,dz=z-c.z,al=dx*ca+dz*sa,sd=-dx*sa+dz*ca;if(al>0&&Math.abs(sd)<c.t.W/2+rad+.35){const gg=al-c.t.L/2-rad;if(gg<g){g=gg;blk=o||null}}};
+  for(const o of carsNearTmp(c.x+ca*8,c.z+sa*8,14)){if(o===c||!o.alive)continue;chk(o.x,o.z,Math.abs(Math.cos(o.a-c.a))>.85?o.t.W/2+.3:o.t.L/2,o)} /* v4 r77: carro paralelo (mesmo sentido ou contramão) ocupa a LARGURA, não o comprimento — antes a contramão na curva travava os dois */
+  if(!PL.car&&!PL.inside)chk(PL.x,PL.z,.45);for(const p of peds){if(Math.abs(p.x-c.x)<16&&Math.abs(p.z-c.z)<16)chk(p.x,p.z,.45)}c.xGap=g;c.xBlk=blk}
+ nrPassTick(c,N,NR,dt);
  if(c.xGap<999)vt=Math.min(vt,Math.max(0,(c.xGap-2.5)*1.6));
  r.v+=clamp(vt-r.v,-18*dt,3*dt);if(r.v<0)r.v=0;const adv=r.v*dt;
+ /* v4 r77: carro parado muito tempo (fila travada) some quando ninguém está vendo; depois de 30 s some a 25 m mesmo à vista */
+ if(r.v<.2){N.wait=(N.wait||0)+dt;if((N.wait>10&&nrUnseen(c.x,c.z))||(N.wait>30&&nrFar(c.x,c.z,25))){removeVehicle(c);return}}else N.wait=0;
  if(N.ph==='st'){N.u+=N.dir*adv;if((N.dir>0&&N.u>=N.uEnd)||(N.dir<0&&N.u<=N.uEnd)){N.u=N.uEnd;const e=nrExit(NR,N.dir);
-   if(!e){r.v=0;const f=PL.car||PL;if(Math.hypot(f.x-c.x,f.z-c.z)>60)removeVehicle(c);return}
-   const p0=NR.ax==='x'?[N.u,nrLaneV(NR,N.side)]:[nrLaneV(NR,N.side),N.u],p2=lanePt(e.kx,e.kz,e.d,e.li,e.s+4),p1=NR.ax==='x'?[p2[0],p0[1]]:[p0[0],p2[1]];
+   if(!e){r.v=0;if(nrUnseen(c.x,c.z))removeVehicle(c);return}
+   const p2=lanePt(e.kx,e.kz,e.d,e.li,e.s+4);if(nrMergeBusy(c,p2)){r.v=0;return} /* v4 r77: só entra na avenida com a faixa livre (antes podia nascer em cima de outro carro e travar os dois) */
+   const p0=NR.ax==='x'?[N.u,nrLaneV(NR,N.side)]:[nrLaneV(NR,N.side),N.u],p1=NR.ax==='x'?[p2[0],p0[1]]:[p0[0],p2[1]];
    const l01=Math.hypot(p1[0]-p0[0],p1[1]-p0[1]),l12=Math.hypot(p2[0]-p1[0],p2[1]-p1[1]),l02=Math.hypot(p2[0]-p0[0],p2[1]-p0[1]);N.T={p0,p1,p2,len:Math.max(1,(l01+l12+l02)/2),u:0};N.exit=e;N.ph='turn';N.vmax=Math.min(N.vmax,6)}}
  else if(N.ph==='in'){N.T.u+=adv;if(N.T.u>=N.T.len){N.ph='st';N.u=N.uStart+N.dir*(N.T.u-N.T.len);N.T=null;N.vmax=N.vmax0||N.vmax}}
  else{N.T.u+=adv;if(N.T.u>=N.T.len){const e=N.exit;r.kx=e.kx;r.kz=e.kz;r.d=e.d;r.li=e.li;r.s=e.s+4+(N.T.u-N.T.len);r.turn=null;r.nd=chooseNext(e.kx+D[e.d][0],e.kz+D[e.d][1],e.d);r.nr=null;railPose(c);return}}
@@ -188,7 +211,7 @@ function nrCapture(NR){for(const dirOut of[-1,1]){const uE=dirOut>0?NR.u1:NR.u0,
     const l01=Math.hypot(p1[0]-p0[0],p1[1]-p0[1]),l12=Math.hypot(p2[0]-p1[0],p2[1]-p1[1]),l02=Math.hypot(p2[0]-p0[0],p2[1]-p0[1]),vm=Math.min(c.vmax*.45,10);
     r.nr={ph:'in',T:{p0,p1,p2,len:Math.max(1,(l01+l12+l02)/2),u:0},dir:w,side,uStart:uIn,uEnd:w>0?NR.u1-1:NR.u0+1,vmax:Math.min(vm,6),vmax0:vm};r.v=Math.min(r.v,8);nrRailPose(c);return true}}}return false}
 function nrTrafficTick(dt){const NR=city.neonRoad;if(!NR||!NR.built||PL.inside||!running||PHOTO.on||S.style==='inverted')return; /* v2 r2.1: o Upside Down não tem trânsito nem pedestres (a rua tinha gerador próprio) */NRT.t-=dt;if(NRT.t>0)return;NRT.t=1.4;
- const f=PL.car||PL,P2=u=>NR.ax==='x'?[u,NR.c]:[NR.c,u],mid=P2((NR.u0+NR.u1)/2);if(Math.hypot(f.x-mid[0],f.z-mid[1])>170)return;
+ const f=PL.car||PL,P2=u=>NR.ax==='x'?[u,NR.c]:[NR.c,u],mid=P2((NR.u0+NR.u1)/2);if(Math.hypot(f.x-mid[0],f.z-mid[1])>170)return;nrJanitor(NR,1.4);
  /* pedestres nas calçadas da rua (até 3), nascendo longe do jogador */
  if(NR.strips&&peds.filter(p=>p.nrStrip).length<3&&R2()<.55){const st=NR.strips[Math.floor(R2()*2)],L=Math.hypot(st[2]-st[0],st[3]-st[1]),t=R2()<.5?.5:L-.5,px=st[0]+(st[2]-st[0])*t/L,pz=st[1]+(st[3]-st[1])*t/L; /* entra pela ponta da calçada, vindo da avenida */
   if(Math.hypot(f.x-px,f.z-pz)>12){try{const p=spawnPed({x:px,z:pz,min:0,max:1});p.strip=st;p.t=t;p.dir=t<1?1:-1;p.nrStrip=true;p.ri=NR.ri;p.r=perim(NR.ri);const q=pedPoint(p);p.x=q[0];p.z=q[1]}catch(e){console.error('[neon road ped]',e)}}}
