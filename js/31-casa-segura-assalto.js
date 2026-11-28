@@ -16,9 +16,7 @@ function makeArrow(){const g=new THREE.Group();const m=new THREE.MeshBasicMateri
   if(u.lx===undefined||Math.abs(x-u.lx)+Math.abs(z-u.lz)>.3||y>u.hi+.45||y<u.lo-.45){u.hi=u.lo=y}u.lx=x;u.lz=z;if(y>u.hi)u.hi=y;if(y<u.lo)u.lo=y;
   ring.position.y=(u.hi+u.lo)/2-(u.rest||1.5)+.03-y;ring.updateMatrix();ring.matrixWorld.multiplyMatrices(g.matrixWorld,ring.matrix);ring.modelViewMatrix.multiplyMatrices(arguments[2].matrixWorldInverse,ring.matrixWorld);ring.normalMatrix.getNormalMatrix(ring.modelViewMatrix)};
  g.visible=false;scene.add(g);return g}
-function applySafeSlots(sl){city.safe.slots=sl;if(!SAFE.pads)SAFE.pads=[];for(let i=0;i<2;i++){if(!SAFE.pads[i]){const mb=new MB(),y=COL('#ffd21a');mb.box(-2.9,0,-1.6,2.9,.06,-1.45,y);mb.box(-2.9,0,1.45,2.9,.06,1.6,y);mb.box(-2.9,0,-1.6,-2.75,.06,1.6,y);mb.box(2.75,0,-1.6,2.9,.06,1.6,y);
-    const mark=new MB();mark.box(-.9,0,-.7,-.6,.07,.7,y);mark.box(-.9,0,-.7,.5,.07,-.4,y);mark.box(-.9,0,-.1,.5,.07,.2,y);mark.box(.2,0,-.7,.5,.07,.2,y);SAFE.pads[i]=mb.mesh(new THREE.MeshBasicMaterial({vertexColors:true}));const letter=mark.mesh(new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide}));letter.rotation.x=0;letter.rotation.y=-Math.PI/2;// v273: letra P centrada no centro geometrico da vaga, sem deslocamento lateral.
-    letter.position.set(0,.03,.2);SAFE.pads[i].add(letter);scene.add(SAFE.pads[i])}
+function applySafeSlots(sl){city.safe.slots=sl;if(!SAFE.pads)SAFE.pads=[];for(let i=0;i<2;i++){if(!SAFE.pads[i]){/* v4 r82 (José): sem o retângulo amarelo e o P pintado; ficam só as faixas gastas da garagem (garBuild). O objeto vazio fica porque o resto do código liga/desliga .visible */SAFE.pads[i]=new THREE.Group()}
    const q=sl[i];SAFE.pads[i].visible=!!q&&S.style!=='inverted';if(q){SAFE.pads[i].position.set(q.x,groundY(q.x,q.z)+.04,q.z);SAFE.pads[i].rotation.y=-q.a}}}
 function setSafeDoor(x,z,face){if(city.haze)SAFE.slotsNext=[];const n=face==='n'?[0,-1]:face==='s'?[0,1]:face==='e'?[1,0]:[-1,0];city.safe={x:x+n[0]*1.4,z:z+n[1]*1.4,nx:n[0],nz:n[1],door:[x,z]};
  {let sl=SAFE.slotsNext||city.garSlots;SAFE.slotsNext=null;SAFE.lastSide=!!sl;const tg=[-n[1],n[0]];

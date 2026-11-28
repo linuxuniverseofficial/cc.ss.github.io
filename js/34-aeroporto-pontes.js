@@ -515,17 +515,19 @@ function dbBuild(d){const g=new THREE.Group(),st=STYLES[S.style],C=c=>new THREE.
  // Guardas e passeio neutros, sem o branco excessivo que a ponte pode mostrar ao sol.
  walk=C(st.synth?'#5a5a6a':'#888b93'),wall=C(st.synth?'#6a6a7a':'#969ba2'),under=C('#2a2a30');
  d.rural=rural;d.roadMat=roadMat;d.wetSurfaces=[];
+ /* v4 r82: ponte em rua de pista simples (a da ilha) segue a largura da rua: asfalto ±3,9 m, resto vira passeio */
+ const LT=(()=>{try{return lineType(d.q[1],d.q[2],d.q[0]==='h'?0:1).t}catch(e){return 'ave'}})(),narrow=LT!=='ave';d.narrow=narrow;
  // Shader compartilhado pelas duas folhas; uniforme conectado ao solo molhado.
  const wetMat=dbWetMaterial(rural);
  const o=RW/2,yaw=Math.atan2(d.uz,d.ux);
  for(const sd of [-1,1]){const piv=new THREE.Group();piv.position.set(d.cx-d.ux*sd*DB_G,0,d.cz-d.uz*sd*DB_G);piv.rotation.y=-(yaw+(sd<0?Math.PI:0));g.add(piv);const tilt=new THREE.Group();piv.add(tilt);
   const B=(w,h,dp,m,x,y,z)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,dp),m);b.position.set(x,y,z);tilt.add(b);return b};const L=DB_G-.03;
   // Topo de terra fica na mesma altura do decalque rural (.015); asfalto mantém o topo anterior.
-  const road=B(L,.5,2*(o-1.6),roadMat,L/2,rural?-.235:-.245,0);road.receiveShadow=true;
+  const rh=narrow?3.9:o-1.6;const road=B(L,.5,2*rh,roadMat,L/2,rural?-.235:-.245,0);road.receiveShadow=true;
   if(wetMat){
    // Topo: +.015 terra / +.005 asfalto. Deslocamento preserva a película sobre
    // o pavimento sem z-fighting, inclusive quando a folha estiver inclinada.
-   const geo=new THREE.PlaneGeometry(L,2*(o-1.6));geo.rotateX(-Math.PI/2);
+   const geo=new THREE.PlaneGeometry(L,2*rh);geo.rotateX(-Math.PI/2);
    const film=new THREE.Mesh(geo,wetMat);film.position.set(L/2,rural?.035:.025,0);
    film.renderOrder=3;film.visible=false;tilt.add(film);d.wetSurfaces.push(film);
   }
@@ -544,9 +546,12 @@ function dbBuild(d){const g=new THREE.Group(),st=STYLES[S.style],C=c=>new THREE.
    }
    uv.needsUpdate=true;
   }
-  for(const z of [-1,1]){B(L,.7,1.6,walk,L/2,-.15,z*(o-.8));B(L,1.1,.35,wall,L/2,.6,z*(o-.175))}B(L,.4,2*o,under,L/2,-.65,0);
+  for(const z of [-1,1]){B(L,.7,o-rh,walk,L/2,-.15,z*(o+rh)/2);B(L,1.1,.35,wall,L/2,.6,z*(o-.175))}B(L,.4,2*o,under,L/2,-.65,0);
   // Estradas rurais não possuem as faixas amarelas/brancas das avenidas asfaltadas.
-  if(!rural){B(L,.012,.14,C('#f2c21a'),L/2,.006,-.12);B(L,.012,.14,C('#f2c21a'),L/2,.006,.12);for(let k=0;k<L-2;k+=4)for(const z of [-o/2,o/2])B(2,.012,.14,C('#f4f4f0'),k+1.2,.006,z*.95)}
+  if(!rural&&narrow){ /* pista simples: linha central (amarela na mão dupla, tracejada branca na mão única) e bordas brancas, como roadMarks */
+   if(LT==='one'){for(let k=0;k<L-2;k+=6)B(3,.012,.16,C('#f4f4f0'),k+1.5,.006,0)}else B(L,.012,.16,C('#f2c21a'),L/2,.006,0);
+   for(const z of [-1,1])B(L,.012,.15,C('#f4f4f0'),L/2,.006,z*3.675)}
+  else if(!rural){B(L,.012,.14,C('#f2c21a'),L/2,.006,-.12);B(L,.012,.14,C('#f2c21a'),L/2,.006,.12);for(let k=0;k<L-2;k+=4)for(const z of [-o/2,o/2])B(2,.012,.14,C('#f4f4f0'),k+1.2,.006,z*.95)}
   // dobradiça: dois cilindros grandes sob a junta e uma engrenagem em cada lado
   for(const z of [-1,1]){const cy=new THREE.Mesh(new THREE.CylinderGeometry(.55,.55,2.4,14),C('#4a4e56'));cy.rotation.x=Math.PI/2;cy.position.set(0,-.95,z*(o-2));piv.add(cy);
    const gear=new THREE.Mesh(new THREE.CylinderGeometry(1.05,1.05,.3,12),C('#6a5a3a'));gear.rotation.x=Math.PI/2;gear.position.set(0,-.95,z*(o+.2));piv.add(gear);for(let k=0;k<6;k++){const tth=new THREE.Mesh(new THREE.BoxGeometry(.32,.32,.32),C('#6a5a3a'));const aa=k/6*Math.PI*2;tth.position.set(Math.cos(aa)*1.15,-.95+Math.sin(aa)*1.15,z*(o+.2));piv.add(tth)}}
@@ -583,7 +588,7 @@ function dbBuild(d){const g=new THREE.Group(),st=STYLES[S.style],C=c=>new THREE.
   const sig=new THREE.Mesh(new THREE.BoxGeometry(.58,.26,.68),C('#d9b238'));
   sig.position.y=1.27;post.add(sig);
   const pivot=new THREE.Group();pivot.position.y=1.42;post.add(pivot);
-  const reach=o-1.05;
+  const reach=d.narrow?o+.45:o-1.05;
   for(let k=0;k<8;k++){
    const len=reach/8,b=new THREE.Mesh(new THREE.BoxGeometry(.15,.18,len+.01),C(k%2?'#f2f2ec':'#d72a28'));
    b.position.set(0,0,sd*(k+.5)*len);pivot.add(b);
@@ -669,7 +674,7 @@ function dbTick(dt){if(!played||!city.dbs)return;const k=S.seed+':'+S.style;if(D
   // Molhamento por posição: a ponte não depende da chuva na posição do jogador.
   // Mesmo fora do pico da chuva, a película persiste enquanto o piso seca.
   if(d.roadMat){const w=Math.max(dbWetLevel(d.cx,d.cz),S.rain?Math.min(1,rainAt(d.cx,d.cz)):0),m=d.roadMat;
-   if(d.rural){m.roughness=.8-.38*w;m.metalness=.14*w;m.color.setScalar(1-.2*w)}
+   if(d.rural){m.roughness=.8-.38*w;m.metalness=.14*w;if(!d.roadBase)d.roadBase=m.color.clone();m.color.copy(d.roadBase).multiplyScalar(1-.2*w)} /* v4 r82: era setScalar → a terra da ponte rural virava branca */
    else{m.roughness=.95-.62*w;m.metalness=.28*w;m.color.setScalar(1-.38*w)}}
   const near=Math.hypot(pc.x-d.cx,pc.z-d.cz)<420;if(d.g)d.g.visible=near;for(const L of d.leaves)L.tilt.rotation.z=d.ang;
   for(const b of d.booths){const m=b.man,showMan=near&&S.style!=='inverted';m.sp.visible=showMan;if(showMan){setFrame(m.tex,pickDir(m.mx,m.mz,m.x,m.z),0);placeSprite(m)}}

@@ -306,7 +306,7 @@ function buildChunk(ci,cj){const key=ci+','+cj;if(city.chunks.has(key))return;if
   let T=(!palmy&&TREE_RURAL_K>1&&!city.haze&&!Number.isFinite(cap)&&isRural(x,z))?TREE_RURAL_K:1;
   /* perto de casa/galpão a árvore fica no tamanho normal (a copa 2× invadiria o telhado) */
   if(T>1){const rr0=1.9*s*T+1.2;for(const b of query(x,z,rr0+2)){if(!b||b.dead||!(b.kind==='bld'||b.kind==='house'||b.kind==='roof'||b.top))continue;if(Math.hypot(x-clamp(x,b.x0,b.x1),z-clamp(z,b.z0,b.z1))<rr0){T=1;break}}}
-  let crown=y0+4.1*s*T;
+  let crown=y0+4.1*s*T,leafHex=null;
   if(palmy){ // palm
    crown=palmBuild(plantMB,x,y0,z,s,night,()=>rr(0,1));
   }else if(S.style==='inverted'){ /* dev r2.4: Mundo Invertido = árvore morta do Point Haze no lugar da comum. A comum é montada num lote descartável
@@ -317,11 +317,11 @@ function buildChunk(ci,cj){const key=ci+','+cj;if(city.chunks.has(key))return;if
    crown=y0+5.2*S2;
   }else{
    const tw=.22*s*(T>1?1.5:1),S2=s*T;plantMB.geo(GEO.cyl,mtx(x,y0+1.1*S2,z,tw,2.2*S2,tw),COL(night?'#3a2a35':'#5a4030'));
-   const g=COL(pick(night?['#1f5a4a','#1b4a52','#2a6a4c','#22605a']:['#3f7a2e','#4d8a34','#356b2a','#5a9440']));treeTone(g,x,z,night);
+   const g=COL(pick(night?['#1f5a4a','#1b4a52','#2a6a4c','#22605a']:['#3f7a2e','#4d8a34','#356b2a','#5a9440']));treeTone(g,x,z,night);leafHex=g.getHex(); /* v4 r82: folha que cai = cor da copa */
    plantMB.geo(GEO.crown,mtx(x,y0+3.1*S2,z,1.9*S2,1.6*S2,1.9*S2,rr(0,3),rr(0,3),0),g);
    plantMB.geo(GEO.crownSmall,mtx(x+rr(-.6,.6)*S2,y0+4.1*S2,z+rr(-.6,.6)*S2,1.3*S2,1.2*S2,1.3*S2,rr(0,3),rr(0,3),0),shade(g.getHexString&&('#'+g.getHexString()),1.15));
   }
-  const tr={x,z,y0,s:s*T,big:T>1,v0,v1:plantMB.p.length/3,night:palmy,ch,crown,forest:forestOnly};ch.trees=ch.trees||[];ch.trees.push(tr);
+  const tr={x,z,y0,s:s*T,big:T>1,v0,v1:plantMB.p.length/3,night:palmy,ch,crown,forest:forestOnly,leaf:leafHex};ch.trees=ch.trees||[];ch.trees.push(tr);
   if(noCol)return;const tc=addCol(x-.3,z-.3,x+.3,z+.3,'tree');tc.tree=tr;
  };
  const tree=(x,z,y0,...a)=>{const d=MB_DROP;if(d){const r=mbDropY(x,z,y0,y0+.01);if(r)y0=r[0];MB_DROP=null}try{return treeRaw(x,z,y0,...a)}finally{MB_DROP=d}};
@@ -1207,7 +1207,7 @@ function buildChunk(ci,cj){const key=ci+','+cj;if(city.chunks.has(key))return;if
   B(pa0,pa1,pz0,pz1,.03,.08,C(night?'#6a6672':'#a8a294'));for(let k=0;k<30;k++){jr();jr();jr();jr();jr()} // v78: os quadrados do deck viraram manchas suaves no shader (CITY_AGE.box)
   const planter=(a,b)=>{B(a-.75,a+.75,b-.75,b+.75,0,.45,wallLow,det);B(a-.62,a+.62,b-.62,b+.62,.45,.47,soil,det);const p=G(a,b);palmBuild(det,p[0],.45,p[1],1,night,jr,{h:6.5+jr()*2.5});colR(a-.75,a+.75,b-.75,b+.75)};
   for(let u=pa0+2.2;u<pa1-1.5;u+=6.5)planter(u,pz0+1.1);for(let v=pz0+7.5;v<pz1-1.5;v+=6.5)planter(pa0+1.1,v);
-  for(let v=pz0+3.5;v<pz1-1.5;v+=7)planter(pa1-1.0,v);
+  /* v4 r82 (José): saiu a fileira interna (pa1-1.0, voltada ao estacionamento); ficam só as das cercas da esquina/rua. jr é gerador próprio do motel, a cidade não muda */
   // ---------- PISCINA: fundo azulejado manchado, água TRANSPARENTE esverdeada (poluição da indústria) ----------
   let poolC=null;{const pw=Math.min(16,pa1-pa0-9),ph=Math.min(8,pz1-pz0-9),pu0=(pa0+pa1)/2-pw/2+1,pu1=pu0+pw,pv0=(pz0+pz1)/2-ph/2,pv1=pv0+ph;
    if(pw>=7&&ph>=4){poolC=G((pu0+pu1)/2,(pv0+pv1)/2);const cop=C(night?'#8c8896':'#e0d8c8'),tileA=C(night?'#3a5a6a':'#7eb0b8'),tileB=C(night?'#2c4652':'#5e8e98'),gunk=C(night?'#3a3a20':'#6a6a30');
