@@ -172,6 +172,7 @@ function carData(array $e, ?array $old): array {
   if (isset($e['t'])) $d['t'] = mb_substr(preg_replace('/[^a-z0-9_]/', '', (string)$e['t']), 0, 16);
   if (isset($e['col'])) $d['col'] = preg_match('/^#[0-9a-fA-F]{6}$/', (string)$e['col']) ? (string)$e['col'] : null;
   if (isset($e['ne'])) $d['ne'] = preg_match('/^#[0-9a-fA-F]{6}$/', (string)$e['ne']) ? (string)$e['ne'] : '';
+  if (isset($e['tk'])) $d['tk'] = preg_match('/^(?:(?:sp|sd|hd|st|rb|flame|stripes)[0-9a-fA-F]{6}\.?){0,7}$/', (string)$e['tk']) ? substr((string)$e['tk'], 0, 120) : ''; /* v4 r76: peças da oficina */
   if (isset($e['pl'])) $d['pl'] = mb_substr(preg_replace('/[^A-Z0-9 \-]/', '', strtoupper((string)$e['pl'])), 0, 8);
   foreach (['x', 'z'] as $c) if (isset($e[$c])) $d[$c] = round(num($e[$c], -2000, 4000), 2);
   if (isset($e['a'])) $d['a'] = round(num($e['a'], -7, 7), 3);

@@ -66,7 +66,7 @@ function netPeerShown(s){return !!s&&!s.w&&(s.wk||'modern')===netWorldKey()}
 function netWorldOk(){return S.style==='modern'&&!city.haze&&!HAZE.switching&&!INVERT.switching&&!TIMEJUMP.busy}
 function netState(){const c=PL.car,s={x:+PL.x.toFixed(2),z:+PL.z.toFixed(2),f:+Math.atan2(PL.face[1],PL.face[0]).toFixed(3),m:Math.hypot(PL.vx||0,PL.vz||0)>.4?1:0,st:PL.dead?'dead':ONLINE.ride?'ride':c?'car':'foot',w:netHidden()&&!(PL.inside==='backrooms'&&!BR.busy)?1:0,wk:PL.inside==='backrooms'?'backrooms':netWorldKey()};if(netTransit())s.tj=1;if(netProt())s.g=1; /* r14: nas Backrooms aparece para quem também está lá */
  if(ONLINE.ride){s.r=ONLINE.ride;s.rt=ONLINE.rideT||0}if(PL.inside&&PL.inside!=='backrooms')s.in=1;
- if(c&&!c.t.boat){s.c={t:c.type,col:c.color,pl:c.plate||'',x:+c.x.toFixed(2),z:+c.z.toFixed(2),a:+c.a.toFixed(3),v:+(c.fwd||0).toFixed(2),f:c.onFire||!c.alive?1:0};if(c.neon&&c.neonCol)s.c.ne=c.neonCol;if(c.spotId)s.c.sid=c.spotId;netCarDmgOut(c,s.c)}return s}
+ if(c&&!c.t.boat){s.c={t:c.type,col:c.color,pl:c.plate||'',x:+c.x.toFixed(2),z:+c.z.toFixed(2),a:+c.a.toFixed(3),v:+(c.fwd||0).toFixed(2),f:c.onFire||!c.alive?1:0};if(c.neon&&c.neonCol)s.c.ne=c.neonCol;if(c.tkSig)s.c.tk=c.tkSig;if(c.spotId)s.c.sid=c.spotId;netCarDmgOut(c,s.c)}return s}
 function netPost(a,body){return fetch(ONLINE.url+'?a='+a,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(body),cache:'no-store'}) /* text/plain = pedido "simples": servidor em outro endereço não precisa de preflight CORS */.then(r=>r.json().catch(()=>({ok:false,http:r.status,err:netSrvErr(r.status)})))}
 /* ---------- tela de entrada: personagem (Nathan ou Claire) + roupas, exportar/importar ---------- */
 const NET_BASE0={art:null,cap:'#d62828',capDark:null,skin:'#f1c27d',hair:'#4a2a12',shirt:'#2f6fd6',pants:'#2b3550',swim:null,headphone:null,bag:null,pack:false,shoes:'#1b1b1b',belt:'#3a2a1a',stripe:null,glasses:null,necklace:null};
@@ -292,11 +292,11 @@ function netCarApply(sid){if(!netWorldOk())return;const r=ONLINE.cars.get(sid);i
  if(r.o===ONLINE.id||!Number.isFinite(d.x)||!Number.isFinite(d.z))return;
  if(c){if(c===PL.car||!c.alive)return;
   /* tunado por outro jogador: cor, neon e placa iguais para todos */
-  const nc=/^#[0-9a-f]{6}$/i.test(d.col||'')?d.col:null,nn=d.ne||'';if((nc&&c.color!==nc)||(c.neon?c.neonCol:'')!==nn){if(nc){c.color=nc;c.icol=COL(nc)}c.neon=!!nn;c.neonCol=nn||c.neonCol;if(c.g){try{dropCarMesh(c);buildCarMesh(c)}catch(e){}}}if(d.pl&&c.plate!==d.pl)try{setCarPlate(c,d.pl)}catch(e){}
+  const nc=/^#[0-9a-f]{6}$/i.test(d.col||'')?d.col:null,nn=d.ne||'';if((nc&&c.color!==nc)||(c.neon?c.neonCol:'')!==nn){if(nc){c.color=nc;c.icol=COL(nc)}c.neon=!!nn;c.neonCol=nn||c.neonCol;if(c.g){try{dropCarMesh(c);buildCarMesh(c)}catch(e){}}}if(d.pl&&c.plate!==d.pl)try{setCarPlate(c,d.pl)}catch(e){}if(typeof d.tk==='string'&&(c.tkSig||'')!==d.tk)try{tkSet(c,d.tk)}catch(e){} /* v4 r76: peças da oficina */
   netCarDmgIn(c,d,false);if(Math.hypot(c.x-d.x,c.z-d.z)>1.2){c.x=d.x;c.z=d.z;c.a=d.a||0;c.vx=c.vz=c.fwd=c.w=0;c.sleep=true;c.hand=true;c.gy=groundY(c.x,c.z);try{syncCar(c,0)}catch(e){}}return}
- const t=VT[d.t]&&!VT[d.t].boat?d.t:'sedan',n=makeVehicle(t,d.x,d.z,d.a||0,d.col||parkedCityColor(t,sid));if(d.pl)try{setCarPlate(n,d.pl)}catch(e){}if(d.ne){n.neon=true;n.neonCol=d.ne}n.spotId=sid;n.hand=true;n.sleep=true;netCarDmgIn(n,d,false);
+ const t=VT[d.t]&&!VT[d.t].boat?d.t:'sedan',n=makeVehicle(t,d.x,d.z,d.a||0,d.col||parkedCityColor(t,sid));if(d.pl)try{setCarPlate(n,d.pl)}catch(e){}if(d.ne){n.neon=true;n.neonCol=d.ne}if(d.tk)try{tkSet(n,d.tk)}catch(e){}n.spotId=sid;n.hand=true;n.sleep=true;netCarDmgIn(n,d,false);
  const pv=ONLINE.pv;if(pv&&pv!==n&&pv!==PL.car&&vehicles.includes(pv)&&pv.alive&&Math.hypot(pv.x-n.x,pv.z-n.z)<5.6&&netPvFree(pv))ONLINE.out.push(netCarRec(pv,{drv:0})) /* v3 r30: carro de outro jogador chegou em cima do meu: o meu vai para a vaga livre */}
-function netCarRec(c,o){return{k:'car',id:c.spotId,t:c.type,col:/^#[0-9a-f]{6}$/i.test(c.color||'')?c.color:null,ne:c.neon&&/^#[0-9a-f]{6}$/i.test(c.neonCol||'')?c.neonCol:'',pl:c.plate||'',x:+c.x.toFixed(2),z:+c.z.toFixed(2),a:+c.a.toFixed(3),...netCarDmgOut(c,{}),...o}}
+function netCarRec(c,o){return{k:'car',id:c.spotId,t:c.type,col:/^#[0-9a-f]{6}$/i.test(c.color||'')?c.color:null,ne:c.neon&&/^#[0-9a-f]{6}$/i.test(c.neonCol||'')?c.neonCol:'',tk:c.tkSig||'',pl:c.plate||'',x:+c.x.toFixed(2),z:+c.z.toFixed(2),a:+c.a.toFixed(3),...netCarDmgOut(c,{}),...o}}
 function netCarTick(){const c=PL.car&&!PL.car.net&&PL.car.alive&&!PL.car.t.boat&&VT[PL.car.type]?PL.car:null;
  if(c&&!c.spotId)c.spotId='u'+ONLINE.id+'-'+(++ONLINE.carN)+'-'+(Date.now()%1e6);
  const sid=c?c.spotId:null;
@@ -487,8 +487,9 @@ function netFrame(dt){if(!ONLINE.on)return;const hideAll=netHidden(),k=1-Math.ex
    /* carro do servidor: a minha cópia parada some enquanto ele dirige */
    if(C.sid&&C.sid!==p.sid){p.sid=C.sid;const lc=netCarFind(C.sid);if(lc&&lc!==PL.car){if(PL.lastCar===lc)PL.lastCar=null;removeVehicle(lc)}}
    if(!p.car||!vehicles.includes(p.car)||p.car.type!==C.t||p.car.color!==C.col||(p.car.neon?p.car.neonCol:0)!==(C.ne||0)){if(p.car&&vehicles.includes(p.car))removeVehicle(p.car);
-    const t=VT[C.t]&&!VT[C.t].boat?C.t:'sedan',c=makeVehicle(t,C.x,C.z,C.a,C.col);c.net=p.id;c.mode='net';c.rail=null;c.ai=null;c.keep=true;c.hand=true;c.sleep=true;c.hp=1e6;c.legal=true;if(C.ne){c.neon=true;c.neonCol=C.ne}if(C.pl)setCarPlate(c,C.pl);p.car=c;p.rx=C.x;p.rz=C.z;p.ra=C.a}
+    const t=VT[C.t]&&!VT[C.t].boat?C.t:'sedan',c=makeVehicle(t,C.x,C.z,C.a,C.col);c.net=p.id;c.mode='net';c.rail=null;c.ai=null;c.keep=true;c.hand=true;c.sleep=true;c.hp=1e6;c.legal=true;if(C.ne){c.neon=true;c.neonCol=C.ne}if(C.pl)setCarPlate(c,C.pl);p.car=c;p.carTk=null;p.rx=C.x;p.rz=C.z;p.ra=C.a}
    if(C.pl&&p.car.plate!==C.pl)try{setCarPlate(p.car,C.pl)}catch(e){}
+   if((C.tk||'')!==(p.car.tkSig||''))try{tkSet(p.car,C.tk||'')}catch(e){} /* v4 r76: peças da oficina do outro jogador */
    const c=p.car,tx=C.x+Math.cos(C.a)*C.v*lag,tz=C.z+Math.sin(C.a)*C.v*lag;if(Math.hypot(tx-c.x,tz-c.z)>25){c.x=tx;c.z=tz}else{c.x+=(tx-c.x)*k;c.z+=(tz-c.z)*k}c.a=netAngLerp(c.a,C.a,k);c.fwd=C.v;c.vx=Math.cos(c.a)*C.v;c.vz=Math.sin(c.a)*C.v;c.gy=groundY(c.x,c.z);
    if(c.alive)c.hp=1e6;netCarDmgIn(c,C,true);netCarSmoke(c,dt);netTagCar(p,c);if(c.g&&c.sleep)try{syncCar(c,dt)}catch(e){} /* r16: carro parado (sleep) não passa pelo syncCar do laço: a malha ficava onde nasceu */if(C.f&&c.alive&&!c.onFire){c.netFire=true;setOnFire(c)}p.carT=C.sid?0:8;ax=c.x;az=c.z;ay=(c.gy||0)+c.t.H+.9;
    /* atropelado pelo carro de outro jogador: a vítima (eu) aplica o dano */

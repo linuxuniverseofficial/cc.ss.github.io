@@ -64,7 +64,7 @@ mecânicas houver (20, 30…). Coisas pequenas podem dividir canal (ex.: eclipse
 | 29 | DISCOS RAROS | 2 | disco girando (HTML) · int_pawn2 |
 | 30 | CASA SEGURA | 1 | poi_safe |
 | 31 | MOTEL MIRAGEM | 1 | poi_motel |
-| 32 | OFICINA | 1 | poi_tune |
+| 32 | OFICINA | 1 | poi_tune, tune_pecas, tune_pinturas (r76: peças e pinturas) |
 | 33 | CONCESSIONÁRIA | 1 | car_dmc escurecido + cartão de preços (falta quadro bom da plataforma: a câmera fica preta lá) |
 | 34 | CORRIDA E ARRANCADA | 2 | side_race · side_drag |
 | 35 | RAMPAGE | 1 | side_skull |
@@ -131,7 +131,7 @@ mesas do cassino (sinuca, Liar's Dice), Skate Shop, online com 2 jogadores (prec
 | HOSPITAL / PARAMÉDICO | poi_hosp |
 | CASA SEGURA | poi_safe |
 | MOTEL | poi_motel |
-| OFICINA (turbo/neon) | poi_tune |
+| OFICINA (turbo/neon, peças e pinturas r76) | poi_tune, tune_pecas, tune_pinturas |
 | CORRIDAS / ARRANCADA | side_race, side_drag |
 | RAMPAGE (caveira) | side_skull |
 | OBRAS NA RUA | obra |

@@ -253,7 +253,7 @@ function carParts(type,colHex,st,body,li,cargoHex,riderMB,detail=false){
    for(const x of xs){const yt=x<xr1?yb+.03+(yR-yb-.03)*Math.sin(Math.PI/2*(x-xr0)/Math.max(.01,xr1-xr0)):x>xf1?yb+.01+(yR-yb-.01)*Math.cos(Math.PI/2*(x-xf1)/Math.max(.01,xf0-xf1)):yR;const hb=hw-inB,ht=hw-inT;
     CS.push({x,cy:(yb+yt)/2,p:[[hb,yb],[ht+.02,Math.max(yb+.01,yt-.12)],[ht-.1,yt],[-ht+.1,yt],[-ht-.02,Math.max(yb+.01,yt-.12)],[-hb,yb]]})}
    const start=body.p.length;body.loft(CS,(a,i)=>{if(a<0||a>=CS.length)return o.capCol||glass;const A=CS[Math.max(0,a)],Bq=CS[Math.min(CS.length-1,a+1)],dy=Math.abs(Bq.p[2][1]-A.p[2][1])/Math.max(.01,Bq.x-A.x);
-    if(i===2)return dy>.35?glass:rc;if(i===5)return col;if(i===1||i===3)return rc;if(i===0||i===4)return((o.B&&A.x>=o.B[0]&&A.x<o.B[1])||a===0||a===CS.length-2||(o.solidSide&&o.solidSide(A.x)))?col:glass;return glass});softShell(start);return CS};
+    if(i===2)return dy>.35?glass:rc;if(i===5)return col;if(i===1||i===3)return rc;if(i===0||i===4)return((o.B&&A.x>=o.B[0]&&A.x<o.B[1])||a===0||a===CS.length-2||(o.solidSide&&o.solidSide(A.x)))?col:glass;return glass});softShell(start);o.CS=CS;return CS};
   let LB=null,LO=null,CO=null,BU=null,OV=null;
   const bump=(yf,yr,h)=>{BU={yf,yr,h};body.cbox(L/2-.16,yf,-hw+.12,L/2+.05,yf+h,hw-.12,dark,.06);body.cbox(-L/2-.05,yr,-hw+.12,-L/2+.16,yr+h,hw-.12,dark,.06)};
   const ovals=(yh,yt,ins,sz)=>{sz=sz||1;OV={yh,yt,ins,sz};for(const zs of [-1,1]){li.geo(CARG.lamp,mtx(L/2-.04,yh,zs*(hw-ins),.06,.075*sz,.2*sz),hl);li.geo(CARG.lamp,mtx(-L/2+.03,yt,zs*(hw-ins+.06),.05,.07*sz,.22*sz),tl)}};
@@ -284,11 +284,11 @@ function carParts(type,colHex,st,body,li,cargoHex,riderMB,detail=false){
     li.box(-L/2-.03,.5,-hw+.3,-L/2+.03,.56,hw-.3,COL('#ff1a2a'));
    }
    else{
-    body.cbox(-L/2+.02,.8,-hw+.15,-L/2+.4,.85,hw-.15,dark,.02);
+    /* v4 r76: a placa preta da tampa (aerofólio) e as entradas laterais pretas viraram peças da oficina (js/57, TK) */
     // Sculpted hood rails and discreet side vents; no brand badges or copied body panels.
     for(const zs of [-1,1]){
      if(detail)body.geo(CARG.mid,mtx(L*.27,.70,zs*.48,L*.21,.045,.11),col.clone().multiplyScalar(1.06));
-     if(detail){body.cbox(L*.015,.43,zs>0?hw*.94:-hw*.98,L*.18,.59,zs>0?hw*.98:-hw*.94,dark,.025);body.cbox(-L*.13,.28,zs>0?hw*.88:-hw*.96,L*.18,.36,zs>0?hw*.96:-hw*.88,col,.03)}
+     if(detail)body.cbox(-L*.13,.28,zs>0?hw*.88:-hw*.96,L*.18,.36,zs>0?hw*.96:-hw*.88,col,.03)
     }
     body.cbox(L/2-.03,.32,-.48,L/2+.04,.47,.48,dark,.045);
    }
@@ -419,9 +419,8 @@ function carParts(type,colHex,st,body,li,cargoHex,riderMB,detail=false){
    const rails=(x0,x1)=>{const zr=hw-(CO.inT||.3)-.1,n=Math.max(2,Math.ceil((x1-x0)/.2));for(const zs of [-1,1]){for(let k=0;k<n;k++){const xa=x0+(x1-x0)*k/n,xb=x0+(x1-x0)*(k+1)/n,y=Math.min(roofY(xa),roofY(xb));body.box(xa,y-.01,zs*zr-.025,xb,y+.035,zs*zr+.025,dark)}
      for(const xf of [x0+.04,x1-.04]){const y=roofY(xf);body.box(xf-.05,y-.02,zs*zr-.035,xf+.05,y+.045,zs*zr+.035,dark)}}};
    if(CO&&(type==='crossover'||type==='wagon'||type==='suv'))rails(Math.max(CO.xr0+.1,CO.xr1-.25),CO.xf1+.02);
-   if(type==='hatch'&&CO)body.cbox(CO.xr1-.18,CO.yR-.03,-hw+.24,CO.xr1+.04,CO.yR+.025,hw-.24,col.clone().multiplyScalar(.9),.02);
-   if(type==='pickup'){// santantônio, frisos da caçamba e maçaneta da tampa
-    for(const zs of [-1,1])body.geo(CARG.rod,mtx(-.55,1.5,zs*(hw-.07),.035,.42,.035),trim);body.geo(CARG.rod,mtx(-.55,1.71,0,.035,(hw-.07)*2+.07,.035,Math.PI/2,0,0),trim);
+   /* v4 r76: aerofólio de teto do hatch e santantônio da picape agora são peças da oficina (js/57) */
+   if(type==='pickup'){// frisos da caçamba e maçaneta da tampa
     for(const z of [-.5,-.17,.17,.5])body.box(-L/2+.2,1.04,z-.025,-.5,1.055,z+.025,COL('#2c2c30'));body.box(-L/2+.004,1.19,-.15,-L/2+.022,1.23,.15,trim)}
    if(type==='van'){// porta corrediça, trilho, porta dianteira e portas traseiras com vidro
     seam(L/2-1.05,yBase+.09,1.95);seam(L/2-2.3,yBase+.09,1.95);seam(L/2-3.5,yBase+.09,1.95);strip(-L/2+.35,L/2-3.5,1.2,1.24,trim,.01,.01);
@@ -434,6 +433,8 @@ function carParts(type,colHex,st,body,li,cargoHex,riderMB,detail=false){
     for(const zs of [-1,1]){body.geo(CARG.cyl,mtx(1.85,2.0,zs*(hw+.07),.055,2.6,.055),chrome);body.geo(CARG.cyl,mtx(1.85,3.31,zs*(hw+.07),.06,.04,.06),COL('#222'));
      body.geo(CARG.cyl,mtx(.9,.48,zs*.92,.22,1.1,.22,0,0,Math.PI/2),COL('#a7abb2'));body.box(-t.wb-t.wr-.11,.12,zs>0?.75:-1.15,-t.wb-t.wr-.08,.62,zs>0?1.15:-.75,trim);
      for(let x=-L/2+.4;x<1.4;x+=1.1)li.box(x,.68,zs>0?hw:-hw-.012,x+.1,.73,zs>0?hw+.012:-hw,COL('#ffa21a'))}}
+   /* v4 r76: peças e pinturas da oficina (aerofólio, faixas, estribos, santantônio, capô, fogo, listras) — js/57 */
+   if(CAR_KIT_CUR&&typeof carKitParts==='function')carKitParts(CAR_KIT_CUR,{type,t,L,W,hw,body,li,LB,LO,CO,S,strip,yBase,col,dark,R0,R1});
   }
  }
  if(type!=='boat'&&type!=='moto'){const yb=({bus:.45,suv:.42,pickup:.36,truck:.42,sports:.26,super:.26,van:.3})[type]||.28,e=.12;body.quad([-L/2+e,yb,-hw+e],[L/2-e,yb,-hw+e],[L/2-e,yb,hw-e],[-L/2+e,yb,hw-e],0,-1,0,[0,0,1,1],dark)}
@@ -528,8 +529,9 @@ const CAR_GEO=new Map();
 /* v3 r5: geometria do carro detalhado montada ANTES de ele chegar perto (tempo ocioso do navegador).
    Antes ela era montada no quadro em que o carro cruzava os ~118 m — no perfil, ~68 KB/quadro de lixo e o maior pico
    do lado do jogo. Mesma chave, mesmo cache (limite de 400), mesma malha: só muda QUANDO é montada. */
-function carGeoKey(c){if(c._gkC!==c.color||c._gkT!==c.type||c._gkG!==c.cargo||c._gkS!==S.style){c._gkC=c.color;c._gkT=c.type;c._gkG=c.cargo;c._gkS=S.style;c._gk=c.type+'|'+c.color+'|'+(c.cargo||'')+'|'+S.style}return c._gk}
-function carGeoBuild(c,gk){const st=STYLES[S.style];const body=new MB(),li=new MB(),rid=new MB();carParts(c.type,c.color,st,body,li,c.cargo,rid,true);const keep=CAR_GEO.size<400,geo=mb=>{if(!mb||!mb.p.length)return null;const gg=mb.mesh(carBodyMat).geometry;gg.userData.cached=keep;return gg};
+let CAR_KIT_CUR=null; /* v4 r76: peças da oficina do carro em montagem (carGeoBuild → carParts → carKitParts, js/57) */
+function carGeoKey(c){const tk=c.tkSig||'';if(c._gkC!==c.color||c._gkT!==c.type||c._gkG!==c.cargo||c._gkS!==S.style||c._gkK!==tk){c._gkC=c.color;c._gkT=c.type;c._gkG=c.cargo;c._gkS=S.style;c._gkK=tk;c._gk=c.type+'|'+c.color+'|'+(c.cargo||'')+'|'+S.style+(tk?'|'+tk:'')}return c._gk}
+function carGeoBuild(c,gk){const st=STYLES[S.style];const body=new MB(),li=new MB(),rid=new MB();CAR_KIT_CUR=c.tk||null;try{carParts(c.type,c.color,st,body,li,c.cargo,rid,true)}finally{CAR_KIT_CUR=null}const keep=CAR_GEO.size<400,geo=mb=>{if(!mb||!mb.p.length)return null;const gg=mb.mesh(carBodyMat).geometry;gg.userData.cached=keep;return gg};
  const G={b:geo(body),a:geo(body.arch),l:geo(li)};if(keep)CAR_GEO.set(gk,G);return G}
 const CARPW={t:0,busy:false,n:0};
 function carGeoPrewarmTick(dt){if((CARPW.t-=dt)>0||CARPW.busy||CAR_GEO.size>=400||!played)return;CARPW.t=.25;CARPW.busy=true;
