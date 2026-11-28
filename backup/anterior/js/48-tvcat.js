@@ -18,7 +18,7 @@ function tvcP(i,t,f,o){return Object.assign({i,t,f},o||{})}
 const TVCAT=[
  {k:'police',ic:'🚨',c:'#ff4a4a',l:'4',n:['POLÍCIA · PROCURADO','POLICE · WANTED'],
   g:['A polícia só persegue o crime que ela vê. Troque de roupa e de carro para sumir: a área vermelha vira azul-marinho e esmaece, e um crime ali dentro devolve as estrelas.','Police only chase the crimes they see. Change outfit and car to vanish: the red area turns navy blue and fades, and a crime inside it brings the stars back.'],
-  p:[tvcP('pol_chase',['PERSEGUIÇÃO','CHASE']),tvcP('pol_chase',['ROUPA E CARRO RECONHECIDOS','OUTFIT AND CAR RECOGNIZED'],'disguise',{dim:1}),tvcP('map_red',['ÁREA DO CRIME','CRIME AREA'],'ringR',{zoom:1}),tvcP('map_blue',['BUSCA ENCERRANDO','SEARCH ENDING'],'ringB',{zoom:1})]},
+  p:[tvcP('pol_chase',['PERSEGUIÇÃO','CHASE']),tvcP('pol_chase',['ROUPA E CARRO RECONHECIDOS','OUTFIT AND CAR RECOGNIZED'],'disguise',{dim:1}),tvcP('map_red',['ÁREA DO CRIME','CRIME AREA'],null,{zoom:1}),tvcP('map_blue',['BUSCA ENCERRANDO','SEARCH ENDING'],null,{zoom:1})]},
  {k:'levels',ic:'★',c:'#ffd200',l:'2',n:['NÍVEIS DE PROCURADO','WANTED LEVELS'],
   g:['Explodir 3 coisas na fuga sobe um nível e roubar um helicóptero vai direto para ★★★. Na água vem a lancha da polícia; voar ou navegar até Point Haze despista tudo.','Blowing up 3 things during a chase adds a level and stealing a helicopter jumps straight to ★★★. On water the police boat comes; flying or sailing to Point Haze shakes everyone.'],
   p:[tvcP('tv_chase',['AO VIVO NA TV','LIVE ON TV']),tvcP(null,['O QUE CADA NÍVEL CHAMA','WHAT EACH LEVEL CALLS'],'levels')]},

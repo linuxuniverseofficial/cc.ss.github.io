@@ -103,12 +103,16 @@ function stagePreload(){if(PRELOAD.stageCity===city)return 0;PRELOAD.stageCity=c
    (farol do jogador à noite, luz da explosão) e no palco dos interiores não há fog → 1–2 programas novos no meio do jogo.
    Compila um boneco de amostra numa cena temporária com as luzes reais do mundo em todas as combinações. */
 function lightVariantsCompile(objs){const tmp=new THREE.Scene(),moved=[],L=scene.children.filter(o=>o.isLight&&!o.isAmbientLight);
- for(const o of L)moved.push([o,scene.children.indexOf(o),o.visible]);for(const o of L)tmp.add(o);const back=[];for(const o of objs){back.push([o,o.parent]);tmp.add(o)}
+ /* v4 r79: luzes pontuais DENTRO de grupos (luminárias da oficina de tuning e da garagem TOP SECRET, em city.group) também entram na
+    contagem do three → contagem pontual na rua = as da cena + essas. Sem elas a 1ª chuva compilava a poça com 2 pontuais no meio do jogo.
+    Põe pontuais falsas (intensidade 0) para cobrir até 2 luminárias aninhadas. */
+ let nest=0;scene.traverse(o=>{if(o.isPointLight&&o.parent&&o.parent!==scene)nest++});const fake=[];for(let i=0;i<Math.max(2,nest);i++){const f=new THREE.PointLight(0,0,1,2);f.position.set(0,-9999,0);fake.push(f)}
+ for(const o of L)moved.push([o,scene.children.indexOf(o),o.visible]);for(const o of L)tmp.add(o);for(const f of fake){tmp.add(f);L.push(f)}const back=[];for(const o of objs){back.push([o,o.parent]);tmp.add(o)}
  const D=L.filter(o=>o.isDirectionalLight),P=L.filter(o=>o.isPointLight),SP=L.filter(o=>o.isSpotLight),H=L.filter(o=>o.isHemisphereLight);
  try{for(const f of [scene.fog,null])for(let q=0;q<=P.length;q++)for(const sp of SP.length?[1,0]:[0]){ /* sol e hemisférica ficam sempre ligados (rua e palco) */
    tmp.fog=f;D.forEach(o=>o.visible=true);H.forEach(o=>o.visible=true);P.forEach((o,i)=>o.visible=i<q);SP.forEach(o=>o.visible=!!sp);renderer.compile(tmp,camera)}}
  catch(e){console.warn('lightVariantsCompile',e)}
- finally{for(const [o,par] of back){tmp.remove(o);if(par)par.add(o)}for(const [o,idx,vis] of moved.sort((a,b)=>a[1]-b[1])){tmp.remove(o);scene.children.splice(Math.min(idx,scene.children.length),0,o);o.parent=scene;o.visible=vis}tmp.fog=null}}
+ finally{for(const [o,par] of back){tmp.remove(o);if(par)par.add(o)}for(const f of fake)tmp.remove(f);for(const [o,idx,vis] of moved.sort((a,b)=>a[1]-b[1])){tmp.remove(o);scene.children.splice(Math.min(idx,scene.children.length),0,o);o.parent=scene;o.visible=vis}tmp.fog=null}}
 function c3LightPreload(){if(typeof C3_ON!=='function'||!C3_ON()||typeof c3Material!=='function')return 0;const t0=performance.now();
  if(!PRELOAD.c3m){PRELOAD.c3m=new THREE.Mesh(c3Geo(),c3Material());PRELOAD.c3m.frustumCulled=false}
  lightVariantsCompile([PRELOAD.c3m]);return PRELOAD.ms.c3=Math.round(performance.now()-t0)}
@@ -134,4 +138,6 @@ function dbPreload(){if(!city.dbs||!city.dbs.length||typeof dbBuild!=='function'
    As 2 malhas do WET (rua e calçada) nascem invisíveis e só compilavam na 1ª chuva (pico no meio do jogo). Depois de cada buildWet
    (no generateCity) são compiladas numa cena temporária (só elas, mesma neblina). */
 buildWet=(f=>function(){const r=f.apply(this,arguments);try{if(typeof WET!=='undefined'&&WET.mesh){const ms=[WET.mesh,WET.mesh2].filter(Boolean),vis=ms.map(m=>m.visible),tmp=new THREE.Scene();tmp.fog=scene.fog;
- ms.forEach(m=>{m.visible=true;tmp.add(m)});try{renderer.compile(tmp,camera)}finally{ms.forEach((m,i)=>{m.visible=vis[i];scene.add(m)})}}}catch(e){console.warn('wetPreload',e)}return r})(buildWet);
+ ms.forEach(m=>{m.visible=true;tmp.add(m)});try{renderer.compile(tmp,camera)}finally{ms.forEach((m,i)=>{m.visible=vis[i];scene.add(m)})}
+  /* v4 r79: e com as luzes reais da rua (sol, explosão, poste perto, luminárias) em todas as contagens */
+  try{ms.forEach(m=>m.visible=true);lightVariantsCompile(ms)}finally{ms.forEach((m,i)=>{m.visible=vis[i];if(m.parent!==scene)scene.add(m)})}}}catch(e){console.warn('wetPreload',e)}return r})(buildWet);
