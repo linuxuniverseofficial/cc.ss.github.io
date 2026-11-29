@@ -60,13 +60,16 @@ function recoverBenchmarkHUD(c){
  console.info('PixelCity: HUD/minimapa restaurados após preset de benchmark antigo');
  return fixed;
 }
+/* v5 r5 (José): sem configuração salva (1ª vez, sem save/cache) o jogo começa no preset ALTO (o máximo: tudo no topo, personagens 3D), em qualquer aparelho; quem já salvou continua com a sua */
+let CFG_FIRST=true;try{CFG_FIRST=!localStorage.getItem('ps_cfg')}catch(e){}
+if(CFG_FIRST)try{applyCfgObj({...GRAPHICS_PRESETS.HIGH,iv2:1,mv2:1})}catch(e){console.warn("[cfg alto]",e);Object.assign(S,GRAPHICS_PRESETS.HIGH)}
 try{applyCfgObj(recoverBenchmarkHUD(JSON.parse(localStorage.getItem('ps_cfg')||'null')))}catch(e){}
 // Reconnect silently only when the player already opted in and the site has HID permission.
 if(PAD.adaptive||MOTION.mode==='dual')dualReconnect();
 try{applyRenderScale()}catch(e){}
 /* MODO MOBILE: iniciar com iluminacao dos postes e reflexos desligados,
    preservando ajustes manuais salvos (inclusive de versoes anteriores). */
-if(MOB_LITE){
+if(MOB_LITE&&!CFG_FIRST){
  sun.shadow.mapSize.set(512,512);rainMat.defines.RAIN_LIGHTS=4;rainMat.needsUpdate=true; /* v78: celular também começa em 14×14; 7×7 fica no seletor TAMANHO */
  let saved=null;try{saved=JSON.parse(localStorage.getItem('ps_cfg')||'null')}catch(e){}
  if(!saved||typeof saved.shadows!=='boolean')S.shadows=false;
