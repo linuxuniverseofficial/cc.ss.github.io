@@ -101,7 +101,7 @@ const HOLE_MATS=new Map();
 function carHoleMat(c,burnt){const t=c.t,k=c.type+(burnt?'#b':'');let m=HOLE_MATS.get(k);if(m)return m;
  m=(burnt?burntMat:carBodyMat).clone();const A=t.arch||{r0:t.wr+.042,zi:t.tw-.18,capF:9,capR:9},U={hWb:{value:t.wb},hWr:{value:t.wr},hR0:{value:A.r0},hZi:{value:A.zi},hRear:{value:c.type==='truck'?0:1},hCapF:{value:A.capF},hCapR:{value:A.capR},cBurnt:{value:burnt?1:0}};
  m.onBeforeCompile=sh=>{carLampInject(sh);Object.assign(sh.uniforms,U);sh.vertexShader='varying vec3 vLp;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vLp=position;');
-  sh.fragmentShader='uniform float hWb,hWr,hR0,hZi,hRear,hCapF,hCapR;varying vec3 vLp;\n'+sh.fragmentShader.replace('void main() {','void main() {\n if(abs(vLp.z)>hZi){float dy=vLp.y-hWr,r2=hR0*hR0*.998,df=vLp.x-hWb,dr=vLp.x+hWb;if((df*df+dy*dy<r2&&vLp.y<hCapF-.001)||(hRear>.5&&dr*dr+dy*dy<r2&&vLp.y<hCapR-.001))discard;}')};
+  sh.fragmentShader='uniform float hWb,hWr,hR0,hZi,hRear,hCapF,hCapR;varying vec3 vLp;\n'+sh.fragmentShader.replace('void main() {','void main() {\n if(abs(vLp.z)>hZi){float dy=vLp.y-hWr,r2=hR0*hR0*.998,df=vLp.x-hWb,dr=vLp.x+hWb;if((df*df+dy*dy<r2&&vLp.y<hCapF-.001)||(hRear>.5&&dr*dr+dy*dy<r2&&vLp.y<hCapR-.001))discard;}').replace('vec3 totalEmissiveRadiance = emissive;','vec3 totalEmissiveRadiance = emissive;\n if(!gl_FrontFacing)diffuseColor.rgb*=.28;')};m.side=THREE.DoubleSide; /* v5 r26b (José): lado de dentro da lataria desenhado escuro (forro): pelo vidro não se vê o mundo através da carcaça nem das colunas */
  m.customProgramCacheKey=()=>'carHoleL';m.userData.carBody=true;HOLE_MATS.set(k,m);return m}
 const wheelMat=new THREE.MeshStandardMaterial({color:0x151515,roughness:.8});
 const hubMat=new THREE.MeshStandardMaterial({color:0x9a9a9a,roughness:.4,metalness:.5});
@@ -608,7 +608,7 @@ function carGlassSplit(g){const U=g.attributes.uv.array,I=g.index?g.index.array:
  /* os dois pedaços dividem os mesmos atributos (só o índice muda) */
  const mk=(want,cnt)=>{const o=new THREE.BufferGeometry();for(const k in g.attributes)o.setAttribute(k,g.attributes[k]);const ix=new (nv>65535?Uint32Array:Uint16Array)(cnt*3);let w=0;for(let t=0;t<nt;t++){if(isG[t]!==want)continue;ix[w++]=vi(t,0);ix[w++]=vi(t,1);ix[w++]=vi(t,2)}o.setIndex(new THREE.BufferAttribute(ix,1));o.computeBoundingSphere();return o};
  return[mk(0,nt-ng),mk(1,ng)]}
-const carGlassMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.42,metalness:.18,transparent:true,opacity:.5,depthWrite:false,side:THREE.DoubleSide});carGlassMat.userData.cached=true;carGlassMat.onBeforeCompile=carLampInject;carGlassMat.customProgramCacheKey=()=>'carLampGlass';
+const carGlassMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.42,metalness:.18,transparent:true,opacity:.75,depthWrite:false,side:THREE.DoubleSide});carGlassMat.userData.cached=true;carGlassMat.onBeforeCompile=carLampInject;carGlassMat.customProgramCacheKey=()=>'carLampGlass';
 /* v4 r89 · vidros dos carros com reflexo único: os vidros são feitos de placas (faces planas do loft/cbox) e cada placa refletia
    o céu/sol num ângulo diferente ("quebras"). Aqui só os vértices de vidro (u=-8) ganham a normal média dos vidros vizinhos na mesma
    posição (vinco de ~32°: chanfro de 45° dos vidros em caixa, para-brisa × janela lateral e frente × verso continuam separados). Mesmo material e shader; lataria intacta. */

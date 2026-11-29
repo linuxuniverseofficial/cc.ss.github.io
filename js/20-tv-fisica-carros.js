@@ -202,9 +202,9 @@ function convRiderTick(){
   const other=CHAR.list[1-CHAR.cur],st=other.st;
   const parked=!active&&charFresh(other)&&st?.car?.ref===c;
   const selfSt=!active&&!parked&&SWITCH.on&&charFresh(CHAR.list[CHAR.cur])&&CHAR.list[CHAR.cur].st?.car?.ref===c,/* r38: só durante a troca de personagem; fora dela um st antigo punha um segundo Nathan sentado no conversível com o jogador do lado de fora */mine=!active&&!parked&&!selfSt&&(c.owned||c===PL.lastCar||c===(typeof PROLOGUE!=='undefined'&&PROLOGUE.car)||(SAFE.cars||[]).includes(c)); /* v79r16: carro do jogador nunca ganha motorista sorteado (antes o conversível da história mostrava um NPC qualquer no lugar do Nathan) */
-  const n=active?(duo?2:1):parked||selfSt?1:mine?0:c.convN;
+  const occ=!active&&!parked&&!selfSt&&!mine&&c.occ&&c.occ.length?c.occ:null,n=active?(duo?2:1):parked||selfSt?1:mine?0:occ?occ.length:c.convN;
   const sign=active?(duo?CONV_SIGN.duo[DUO.drv]:CONV_SIGN.solo[CHAR.cur]):parked?CONV_SIGN.park[1-CHAR.cur]:selfSt?CONV_SIGN.self[CHAR.cur]:CONV_SIGN.npc[n];
-  const show=n>0&&(active||parked||selfSt||c.hasRider!==false)&&c.alive&&(active||parked||selfSt||!!c.ai||c.mode==='rail')&&Math.hypot(c.x-PL.x,c.z-PL.z)<(open?165:70)&&(open||!!(c.g&&c.g.visible&&c.glassMesh));
+  const show=n>0&&(active||parked||selfSt||c.hasRider!==false||!!occ)&&c.alive&&(active||parked||selfSt||!!c.ai||c.mode==='rail'||!!occ)&&Math.hypot(c.x-PL.x,c.z-PL.z)<(open?165:70)&&(open||!!(c.g&&c.g.visible&&c.glassMesh));
   if(!show||c.convSign!==sign||c.convRs&&c.convRs.length!==n){
    if(c.convRs){for(const r of c.convRs){CONVR.delete(r);riderFree(r)}c.convRs=null}
    c.convSign=null;
@@ -215,12 +215,13 @@ function convRiderTick(){
     pal=ix===CHAR.cur?PLAYER_PAL:(CHAR.list[ix].look||(ix?LUCIA_PAL:PLAYER_PAL));}
    else if(parked)pal=st.look||other.look||(CHAR.cur===0?LUCIA_PAL:PLAYER_PAL);
    else if(selfSt)pal=PLAYER_PAL;
-   else pal=pick2(PED_PALS);
+   else{if(!c.occ||c.occ.length!==n){c.occ=[];for(let i=0;i<n;i++)c.occ.push({pal:pick2(PED_PALS),seat:i,dead:false})}pal=c.occ[k].pal} /* v5 r27: ocupantes guardados (roupa, banco, morto) */
    const r=riderMake(convNoPack(pal));r.rpal=pal;r.rot=0;c.convRs.push(r);CONVR.set(r,c);
   }}
   const ca=Math.cos(c.a),sa=Math.sin(c.a),y=c.gy+(c.hopY||0)+(c.airY||0)+(c.rampY||0)+(c.type==='roadster'?.12:.2);
   const ws=c.t.ws,seat=open?null:(c.t.seat||(c.t.seat=carSeatSpec(c.t)));
-  for(let k=0;k<c.convRs.length;k++){const o=c.convRs[k];const xl=open?(k?-.65:-.18):seat.x,zl=open?(k?.40:-.40):(k?seat.z:-seat.z);o.x=c.x+xl*ca-zl*sa;o.z=c.z+xl*sa+zl*ca;o.gy=open?y:y-(c.type==='roadster'?.12:.2)+seat.y;o.rot=-((c.roll||0)+(c.susp?c.susp.r:0))*.9;
+  for(let k=0;k<c.convRs.length;k++){const o=c.convRs[k],oq=occ&&occ[k],sd=oq?oq.seat:k;const xl=open?(sd?-.65:-.18):seat.x,zl=open?(sd?.40:-.40):(sd?seat.z:-seat.z);o.x=c.x+xl*ca-zl*sa;o.z=c.z+xl*sa+zl*ca;o.gy=open?y:y-(c.type==='roadster'?.12:.2)+seat.y;o.rot=-((c.roll||0)+(c.susp?c.susp.r:0))*.9;
+   if(oq&&oq.dead){o.rot+=(sd?-1:1)*.75;o.gy-=.1*(open?.78:seat.s)} /* v5 r27: morto tomba de lado no banco */
    setFrame(o.tex,pickDir(ca,sa,o.x,o.z),0);placeSprite(o);o.sp.scale.multiplyScalar(open?.78:seat.s);o.sh.visible=false}
  }
 }

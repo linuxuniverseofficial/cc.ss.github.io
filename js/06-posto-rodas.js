@@ -38,12 +38,24 @@ function trafficCabinFlee(c){
   const ped=spawnPed(null,{x,z,pal,vx:6*dx/l,vz:6*dz/l});
   ped.timer=5;
  };
- for(let k=0;k<count;k++)exit((k?1:-1)*(c.t.W/2+.9),-.2,c.convRs?.[k]?.rpal||c.rpal);
+ if(c.occ){const keep=[];for(const q of c.occ){if(q.dead)keep.push(q);else exit((q.seat?1:-1)*(c.t.W/2+.9),-.2,q.pal)}c.occ=keep.length?keep:null;c.convN=keep.length} /* v5 r27: ocupantes vistos pelo vidro saem com a própria roupa; morto fica no banco */
+ else for(let k=0;k<count;k++)exit((k?1:-1)*(c.t.W/2+.9),-.2,c.convRs?.[k]?.rpal||c.rpal);
  if(c.type==='pickup'){
   for(let k=0;k<(c.bedN||0);k++)exit((k?1:-1)*(c.t.W/2+.9),-c.t.L*.35,c.bedRs?.[k]?.rpal);
   c.bedN=0;
  }
 }
+/* v5 r27 (José): tiro pela janela acerta o ocupante mais perto da linha do tiro: ele morre e tomba no banco (fica lá até alguém tirar);
+   se era o motorista e há carona, o carona sai correndo (se era o carona, o motorista foge a pé). O carro fica largado. */
+function carOccShot(c,o,d){const R=c.convRs,Q=c.occ;if(!R||!Q||R.length!==Q.length||policeTrafficCar(c))return false;
+ const sc=c.t.seat?c.t.seat.s:.78;let k=-1,bd=1e9;
+ for(let i=0;i<R.length;i++){if(Q[i].dead)continue;const r=R[i],vx=r.x-o.x,vy=r.gy+1.15*sc-o.y,vz=r.z-o.z,t=Math.max(0,vx*d.x+vy*d.y+vz*d.z),ex=vx-d.x*t,ey=vy-d.y*t,ez=vz-d.z*t,q=ex*ex+ey*ey+ez*ez;if(q<bd){bd=q;k=i}}
+ if(k<0)return false;const r=R[k],v=Q[k];v.dead=true;bloodHit(r.x,r.gy+1.15*sc,r.z,d);ouch(r.x,r.z,1);registerKill({x:r.x,z:r.z,pal:v.pal},true);
+ if(c.mode==='rail')toPhys(c);c.ai=null;c.hasRider=false;c.hand=true;c.thr=0;
+ trafficCabinFlee(c);return true}
+function carOccDrag(c){if(!c.occ)return;const ca=Math.cos(c.a),sa=Math.sin(c.a); /* v5 r27: jogador entra num carro com morto no banco = o corpo vai para o chão do lado da porta */
+ for(const q of c.occ){if(!q.dead)continue;const side=(q.seat?1:-1)*(c.t.W/2+.8),p=spawnPed(null,{x:c.x-.2*ca-side*sa,z:c.z-.2*sa+side*ca,pal:q.pal});if(p){p.roadLoot=true;killPed(p)}}
+ c.occ=null;c.convN=0}
 function carBlocksMelee(c,q){
  const ca=Math.cos(c.a),sa=Math.sin(c.a);
  const local=(x,y,z)=>({x:(x-c.x)*ca+(z-c.z)*sa,y,z:-(x-c.x)*sa+(z-c.z)*ca});

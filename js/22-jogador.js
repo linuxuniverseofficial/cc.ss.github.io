@@ -42,7 +42,7 @@ function enterExit(){if(ONLINE.on&&netEnterHook())return;if(PL.inside==='ammo'){
   const exitPed=(x,z,pal)=>{const dx=x-PL.x,dz=z-PL.z,l=Math.hypot(dx,dz)||1;
    const jp=spawnPed(null,{x,z,vx:dx/l*6.8,vz:dz/l*6.8,pal});if(jp){jp.timer=4.5;jp.spd=1.5;escaped.push(jp)}return jp};
   const x=best.x+sa*(best.t.W/2+.9),z=best.z-ca*(best.t.W/2+.9);
-  const driver=exitPed(x,z,best.rpal);if(driver)say(driver,SAY.jack);if(driver&&best.type!=='pickup')pedevReact(driver,best);
+  const driver=exitPed(x,z,best.occ&&best.occ[0]&&!best.occ[0].dead&&!best.occ[0].seat?best.occ[0].pal:best.rpal);if(driver)say(driver,SAY.jack);if(driver&&best.type!=='pickup')pedevReact(driver,best);
   if(best.type==='pickup'&&best.bedN>0){
    // Dois caronas ja renderizados na caçamba saem junto com o motorista.
    const riders=best.bedRs||[];
@@ -57,7 +57,9 @@ function enterExit(){if(ONLINE.on&&netEnterHook())return;if(PL.inside==='ammo'){
   if((best.type==='conv'||best.type==='roadster')&&best.convRs){const riders=best.convRs;
    riders.forEach((r,k)=>{const side=(k?1:-1)*(best.t.W*.5+.9);exitPed(best.x-.2*ca-side*sa,best.z-.2*sa+side*ca,r.rpal)});
    best.convN=0;for(const r of riders){CONVR.delete(r);killChar(r)}best.convRs=null}
+  else if(best.occ){for(const q of best.occ)if(q.seat&&!q.dead){const side=best.t.W*.5+.9;exitPed(best.x-.2*ca-side*sa,best.z-.2*sa+side*ca,q.pal)}best.occ=best.occ.filter(q=>q.dead)} /* v5 r27: carona do carro fechado (visto pelo vidro) sai junto */
   best.ai=null;best.hasRider=false;}
+ carOccDrag(best);
  if(RADIO.list.length){RADIO.lastCar=best}
  if(GUN.has&&GUN.ammo>0&&camMode==='fps')setTimeout(()=>toast('DRIVE-BY<br><small style="font-size:11px;color:#fff">mouse mira · clique atira · V troca 1ª/3ª pessoa</small>'),900);
  if(!best.owned&&!best.vinylCar&&!(SAFE.cars||[]).includes(best)&&!best.net)STATS.stolen++;

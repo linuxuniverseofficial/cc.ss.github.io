@@ -307,6 +307,7 @@ Estágios (`PROLOGUE`, Ctrl+Shift+F9 pula em debug): `dealer` → `driveFirst` (
 - IA física do trânsito (`aiUpdate`): alvo de qualquer manobra (desvio, curva) fica dentro da rua (|lateral| ≤ RW/2−1,5); curva só começa na boca do cruzamento (v5 r19).
 - Lanterna traseira (`ovals` → `tailAt`, v5 r15): tamanho no máximo o dos carros antigos (`sz` traseiro ≤1, e ≤ meia-largura da traseira/0,85), afastada da borda real da traseira e com x onde a lataria (loft `LB`) alcança a lanterna (metade dentro). A seta traseira (`turnSignalMount`) e a luz de ré seguem `t.sigR`. Retrovisor: `mirrors` usa a lateral real (`sideAt`). Limpador de para-brisa: só o animado (`WIPER_IM`, instanciado, material das rodas); posição em `t.ws` (montado no `cab`/conv/roadster). Tipo novo de carro com para-brisa precisa de `t.ws`.
 - Chapisco da pintura: no `carLampInject` (só fora do vidro, até 9 m da câmera). Não criar outro shader de pintura para isso.
+- Vidro do carro é malha separada (`G.g`, `carGlassMat`, v5 r26). Efeito novo no vidro: mexer no `carGlassMat`/`carLampInject` (com `vCarGlass`), não na lataria; passar a malha `glass` para amassado/explosão.
 - Veículo de serviço (táxi, viatura, ônibus, caminhão, van) nunca nasce tunado (neon/peças); só o jogador tuna na oficina (v5 r6).
 
 ## 7. Interiores e lugares (o que tem regra)
@@ -399,6 +400,11 @@ Estágios (`PROLOGUE`, Ctrl+Shift+F9 pula em debug): `dealer` → `driveFirst` (
 
 ## 9. Registro recente (v79 r1–r49 → v1)
 
+- **v5 r26 · Vidros dos veículos 50% transparentes, com motorista e passageiro aparecendo.** Pedido do José.
+  - `js/17-veiculos.js`: `carGlassSplit` tira da lataria (`G.b`) os triângulos de vidro (u=−8) para `G.g` (mesmos atributos, só o índice muda; amassado em `carDmgVariant` também deforma `g`), desenhado com `carGlassMat` (cópia da lataria: mesmo `carLampInject`, transparente 0,5, 2 faces, sem escrever profundidade, `customProgramCacheKey` 'carLampGlass'). Explodiu → o vidro some (`explode` em `js/14` e `buildCarMesh`).
+  - Ocupantes (`js/20-tv-fisica-carros.js` `convRiderTick`): o mesmo sistema dos pilotos do conversível agora vale para carro fechado (até 70 m, carro visível com vidro): 1 ou 2 NPCs sorteados (motorista + carona ao lado), o jogador e a dupla no carro dele. `carSeatSpec(t)`: banco ~0,72 m atrás da base do para-brisa (`t.ws`); van/ônibus/caminhão sem `t.ws` usam cabine reta na frente. Cintura do boneco na linha da janela (pernas atrás da porta = só da cintura para cima no vidro) e escala para a cabeça não passar do teto (0,45–0,78).
+  - Pré-carga: `miscPreload` (`js/56-precarga.js`) compila o `carGlassMat`; programas 334 → 334.
+  - Testado (headless, seed 716540): sedã, SUV, van, esportivo, ônibus e picape com 1/2 ocupantes, van de frente com motorista da cintura para cima, programas iguais. NÃO testado: celular (cada carro perto ganha 1–2 sprites a mais), 3D/2,5D dos personagens dentro do carro, carros tunados/amassados de perto.
 - **v5 r25 · Mapa: carro do Nathan com "N", cores dos carros e das setinhas.** Pedido do José.
   - Causa do "sem N": `ownMapIcons` (`js/58-carros-proprios.js`) não desenhava nada antes de a Claire ficar livre (`claireFree`), então o carro do Nathan aparecia só como o ícone ciano de "último veículo", sem letra. Agora o do Nathan sempre aparece com o N; o da Claire só quando ela está livre.
   - Cores: ícone do carro do Nathan ciano (`owncar0`), da Claire rosa claro (`owncar1`, `js/15-mapa.js`); letra no círculo na cor da setinha de cada um; setinha do jogador (`plArrowCol`, `js/18-barcos-ceu-personagens.js`) azul-marinho (Nathan) e rosa escuro (Claire). Nomes no `mapIconName` + EN.

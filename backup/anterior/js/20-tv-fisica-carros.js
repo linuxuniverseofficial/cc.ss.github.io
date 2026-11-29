@@ -187,9 +187,16 @@ function bedRiderTick(){if(BEDR.size){for(const[rs,c] of BEDR)if(!vehicles.inclu
 const CONVR=new Map();
 /* v3 r5: assinaturas prontas (antes era 'npc-'+n montado a cada quadro por carro) */
 const CONV_SIGN=(()=>{const o={};for(const k of ['duo','solo','park','self','npc']){o[k]=[];for(let i=0;i<4;i++)o[k][i]=k+'-'+i}return o})();
+/* v5 r26: banco do carro fechado a partir do para-brisa (t.ws): motorista ~.7 m atrás da base do vidro, sentado abaixo da linha da janela;
+   escala para a cabeça não passar do teto (o corpo abaixo da janela fica escondido pela porta = só da cintura para cima pelo vidro) */
+function carSeatSpec(t){const hw=t.W/2,ws=t.ws;let belt,roof,x;
+ if(ws){belt=ws.by;x=ws.bx-.72;roof=(t.roofY?t.roofY(x):t.H)||t.H}else{belt=t.H*.47;roof=t.H;x=t.L/2-(t.L>6?1.1:1.35)} /* van/ônibus/caminhão: cabine reta na frente */
+ /* cintura (~53% da altura do boneco) na linha da janela: as pernas ficam atrás da porta/painel = só da cintura para cima no vidro; cabeça abaixo do teto */
+ const s=Math.max(.45,Math.min(.78,(roof-.08-belt)/.85)),y=Math.max(.1,belt-.95*s);return{x,y,s,z:Math.min(ws?.42:.5,hw-.42)}}
 function convRiderTick(){
  if(CONVR.size){for(const [rs,c] of CONVR){if(!vehicles.includes(c)||!c.convRs||!c.convRs.includes(rs)){riderFree(rs);CONVR.delete(rs)}}}
- for(const c of vehicles){if(c.type!=='conv'&&c.type!=='roadster')continue;
+ for(const c of vehicles){const open=c.type==='conv'||c.type==='roadster',closed=!open&&!c.t.boat&&!c.t.hover&&c.type!=='moto'&&!c.glassGone; /* v5 r26 (José): carro fechado também mostra motorista/passageiro pelo vidro 50% */
+  if(!open&&!closed)continue;
   if(c.convN===undefined)c.convN=1+(R2()<.5?1:0);
   const active=c===PL.car,duo=active&&DUO.on&&DUO.car===c;
   const other=CHAR.list[1-CHAR.cur],st=other.st;
@@ -197,7 +204,7 @@ function convRiderTick(){
   const selfSt=!active&&!parked&&SWITCH.on&&charFresh(CHAR.list[CHAR.cur])&&CHAR.list[CHAR.cur].st?.car?.ref===c,/* r38: só durante a troca de personagem; fora dela um st antigo punha um segundo Nathan sentado no conversível com o jogador do lado de fora */mine=!active&&!parked&&!selfSt&&(c.owned||c===PL.lastCar||c===(typeof PROLOGUE!=='undefined'&&PROLOGUE.car)||(SAFE.cars||[]).includes(c)); /* v79r16: carro do jogador nunca ganha motorista sorteado (antes o conversível da história mostrava um NPC qualquer no lugar do Nathan) */
   const n=active?(duo?2:1):parked||selfSt?1:mine?0:c.convN;
   const sign=active?(duo?CONV_SIGN.duo[DUO.drv]:CONV_SIGN.solo[CHAR.cur]):parked?CONV_SIGN.park[1-CHAR.cur]:selfSt?CONV_SIGN.self[CHAR.cur]:CONV_SIGN.npc[n];
-  const show=n>0&&(active||parked||selfSt||c.hasRider!==false)&&c.alive&&(active||parked||selfSt||!!c.ai||c.mode==='rail')&&Math.hypot(c.x-PL.x,c.z-PL.z)<165;
+  const show=n>0&&(active||parked||selfSt||c.hasRider!==false)&&c.alive&&(active||parked||selfSt||!!c.ai||c.mode==='rail')&&Math.hypot(c.x-PL.x,c.z-PL.z)<(open?165:70)&&(open||!!(c.g&&c.g.visible&&c.glassMesh));
   if(!show||c.convSign!==sign||c.convRs&&c.convRs.length!==n){
    if(c.convRs){for(const r of c.convRs){CONVR.delete(r);riderFree(r)}c.convRs=null}
    c.convSign=null;
@@ -212,8 +219,9 @@ function convRiderTick(){
    const r=riderMake(convNoPack(pal));r.rpal=pal;r.rot=0;c.convRs.push(r);CONVR.set(r,c);
   }}
   const ca=Math.cos(c.a),sa=Math.sin(c.a),y=c.gy+(c.hopY||0)+(c.airY||0)+(c.rampY||0)+(c.type==='roadster'?.12:.2);
-  for(let k=0;k<c.convRs.length;k++){const o=c.convRs[k];const xl=k?-.65:-.18,zl=k?.40:-.40;o.x=c.x+xl*ca-zl*sa;o.z=c.z+xl*sa+zl*ca;o.gy=y;o.rot=-((c.roll||0)+(c.susp?c.susp.r:0))*.9;
-   setFrame(o.tex,pickDir(ca,sa,o.x,o.z),0);placeSprite(o);o.sp.scale.multiplyScalar(.78);o.sh.visible=false}
+  const ws=c.t.ws,seat=open?null:(c.t.seat||(c.t.seat=carSeatSpec(c.t)));
+  for(let k=0;k<c.convRs.length;k++){const o=c.convRs[k];const xl=open?(k?-.65:-.18):seat.x,zl=open?(k?.40:-.40):(k?seat.z:-seat.z);o.x=c.x+xl*ca-zl*sa;o.z=c.z+xl*sa+zl*ca;o.gy=open?y:y-(c.type==='roadster'?.12:.2)+seat.y;o.rot=-((c.roll||0)+(c.susp?c.susp.r:0))*.9;
+   setFrame(o.tex,pickDir(ca,sa,o.x,o.z),0);placeSprite(o);o.sp.scale.multiplyScalar(open?.78:seat.s);o.sh.visible=false}
  }
 }
 // tiro na moto: o piloto cai (não morre), levanta e sai andando
