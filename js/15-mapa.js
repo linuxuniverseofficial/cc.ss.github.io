@@ -349,15 +349,38 @@ for(const q of mapPoiEntries()){if(q.k==='quest')continue;if(!storyMap(q.k))cont
 function mapInfoLayout(W,H,v){
  const side=Math.min(W,H)*.94,r=Math.min(27,Math.max(14,side*.044));
  const northX=v.ox+side-r-8,northY=v.oy+2*r+8;
- const w=Math.min(188,Math.max(136,W*.32)),x=W-w-14,h=104;
+ const w=Math.min(188,Math.max(136,W*.32)),x=W-w-14,h=270; /* v4 r87: 4 janelinhas */
  const overlap=x<northX+r+6 && 18+h>northY-2*r;
  const y=overlap?northY+r+8:18;
  return {x,y,w,h,cx:x+w/2,northX,northY,r};
 }
+/* v4 r87 (José): 4 janelinhas de borda amarela no mapa cheio — 1) hora; 2) Bolso e Conta; 3) vida, fôlego e sorte;
+   4) veículo atual (saúde e gasolina). Tudo encolhe junto (k) quando a tela é baixa (celular deitado). */
+function mapInfoBoxes(){return[46,56,80,60]}
 function drawMapClockUI(g,W,H,v){
- const q=mapInfoLayout(W,H,v);g.save();g.fillStyle='rgba(9,8,16,.91)';g.strokeStyle='#f4e4b0';g.lineWidth=2;roundRectPath(g,q.x,q.y,q.w,q.h,10);g.fill();g.stroke();g.textAlign='center';g.textBaseline='top';
- g.fillStyle='#a8a0c2';g.font='11px Segoe UI,Arial,sans-serif';g.fillText('HORA ATUAL',q.cx,q.y+10);g.fillStyle='#f3d66a';g.font='700 25px Segoe UI,Arial,sans-serif';g.fillText(mapClockLabel(),q.cx,q.y+26);
- g.strokeStyle='#4b4359';g.beginPath();g.moveTo(q.x+12,q.y+58);g.lineTo(q.x+q.w-12,q.y+58);g.stroke();g.fillStyle='#7dff9e';g.font='700 19px Segoe UI,Arial,sans-serif';g.fillText('$ '+Math.max(0,Math.round(PL.money||0)).toLocaleString(S.lang==='en'?'en-US':'pt-BR'),q.cx,q.y+72,q.w-18);g.restore();drawNorth(g,q.northX,q.northY,q.r,0);
+ const q=mapInfoLayout(W,H,v),en=S.lang==='en',B=mapInfoBoxes(),gap=6,tot=B.reduce((a,b)=>a+b,0)+gap*(B.length-1),k=Math.max(.62,Math.min(1,(H-q.y-12)/tot)),w=q.w/k;
+ const loc=en?'en-US':'pt-BR',fmt=n=>'$ '+Math.max(0,Math.round(n||0)).toLocaleString(loc);
+ g.save();g.translate(q.x,q.y);g.scale(k,k);g.textBaseline='top';
+ const box=(y,h)=>{g.fillStyle='rgba(9,8,16,.91)';g.strokeStyle='#f4e4b0';g.lineWidth=2;roundRectPath(g,0,y,w,h,10);g.fill();g.stroke()};
+ const bar=(y,ic,lab,f,col,txt)=>{g.textAlign='left';g.font='13px Segoe UI Emoji,Apple Color Emoji,sans-serif';g.fillStyle='#fff';g.fillText(ic,10,y-2);
+  g.fillStyle='#c9c2dc';g.font='10px Segoe UI,Arial,sans-serif';g.fillText(lab,30,y-1);if(txt){g.textAlign='right';g.fillText(txt,w-10,y-1)}
+  const bx=30,bw=w-40,by=y+12;g.fillStyle='rgba(0,0,0,.6)';g.fillRect(bx,by,bw,6);if(f!=null){g.fillStyle=col;g.fillRect(bx,by,bw*Math.max(0,Math.min(1,f)),6)}g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=1;g.strokeRect(bx+.5,by+.5,bw-1,5)};
+ let y=0;
+ /* 1 · hora */
+ box(y,B[0]);g.textAlign='center';g.fillStyle='#a8a0c2';g.font='10px Segoe UI,Arial,sans-serif';g.fillText(en?'TIME':'HORA ATUAL',w/2,y+7);g.fillStyle='#f3d66a';g.font='700 23px Segoe UI,Arial,sans-serif';g.fillText(mapClockLabel(),w/2,y+19);y+=B[0]+gap;
+ /* 2 · bolso e conta */
+ box(y,B[1]);g.font='12px Segoe UI,Arial,sans-serif';for(const [r,lab,val,col] of [[0,en?'Cash':'Bolso',PL.money,'#7dff9e'],[1,en?'Bank':'Conta',typeof BANKACC!=='undefined'?BANKACC.bal:0,'#9fe8c0']]){const yy=y+9+r*21;
+  g.textAlign='left';g.fillStyle='#c9c2dc';g.font='12px Segoe UI,Arial,sans-serif';g.fillText(lab,12,yy+2);g.textAlign='right';g.fillStyle=col;g.font='700 16px Segoe UI,Arial,sans-serif';g.fillText(fmt(val),w-12,yy,w-70)}
+ y+=B[1]+gap;
+ /* 3 · status */
+ box(y,B[2]);bar(y+8,'❤️',en?'HEALTH':'VIDA',(PL.hp||0)/100,'#e8453c');bar(y+31,'💨',en?'STAMINA':'FÔLEGO',typeof STAM!=='undefined'?STAM.v:1,'#f2f2f2');bar(y+54,'🍀',en?'LUCK':'SORTE',typeof LUCK!=='undefined'?LUCK.v/100:.5,'#4fd26a');
+ y+=B[2]+gap;
+ /* 4 · veículo atual (ou o último usado, apagado) */
+ box(y,B[3]);{const c=PL.car||lastVehicleForMap(),cur=!!PL.car;g.globalAlpha=c&&!cur?.6:1;
+  if(c){const fu=c.fuel,fuOk=Number.isFinite(fu)&&!(c.t&&(c.t.boat||c.t.heli));bar(y+8,'🔧',(en?'VEHICLE':'VEÍCULO')+(cur?'':en?' (LAST)':' (ÚLTIMO)'),Math.max(0,c.hp||0)/100,'#ffb347',Math.max(0,Math.round(c.hp||0))+'%');
+   bar(y+32,'⛽',en?'FUEL':'GASOLINA',fuOk?fu/100:null,'#f2c21a',fuOk?Math.round(fu)+'%':'—')}
+  else{g.textAlign='center';g.fillStyle='#8a83a0';g.font='12px Segoe UI,Arial,sans-serif';g.fillText(en?'NO VEHICLE':'SEM VEÍCULO',w/2,y+B[3]/2-7)}g.globalAlpha=1}
+ g.restore();drawNorth(g,q.northX,q.northY,q.r,0);
 }
 // Nome da região no topo do mapa completo, numa fonte com a cara de cada mundo.
 const MAP_TITLE={modern:{t:'Sunset Shores',f:"Pacifico,'Brush Script MT',cursive",c:'#ffd27a',s:'#c2410c',k:1},synthwave:{t:'SUNSET SHORES',f:"Monoton,'Arial Black',sans-serif",c:'#ff5fd2',s:'#2ad8ff',k:.78},

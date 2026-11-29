@@ -77,13 +77,7 @@ function luckTick(dt){if(!played||!dt)return;try{LUCK.v+=Math.sign(50-LUCK.v)*Ma
 {const f0=registerKill;registerKill=function(p){const c=PL.car;if(p&&!p.cop&&!p.gang&&!p.net&&!p.demo&&c&&Math.hypot(c.vx||0,c.vz||0)>3&&Math.hypot(c.x-p.x,c.z-p.z)<6)luckAdd(-1,'atropelou');return f0.apply(this,arguments)}}
 {const f0=killPlayer;killPlayer=function(){const was=PL.dead,r=f0.apply(this,arguments);if(!was&&PL.dead)luckAdd(-5,'morte');return r}}
 {const f0=busted;busted=function(){luckAdd(-5,'preso');return f0.apply(this,arguments)}}
-/* painel do mapa: conta + sorte numa caixinha embaixo da hora/dinheiro */
-{const f0=drawMapClockUI;drawMapClockUI=function(g,W,H,v){f0.apply(this,arguments);try{const q=mapInfoLayout(W,H,v),en=S.lang==='en',y=q.y+q.h+6,h=50;g.save();
-  g.fillStyle='rgba(9,8,16,.91)';g.strokeStyle='#f4e4b0';g.lineWidth=2;roundRectPath(g,q.x,y,q.w,h,10);g.fill();g.stroke();g.textAlign='center';g.textBaseline='top';
-  g.fillStyle='#9fe8c0';g.font='12px Segoe UI,Arial,sans-serif';g.fillText((en?'BANK':'CONTA')+' $ '+Math.round(BANKACC.bal||0).toLocaleString(en?'en-US':'pt-BR'),q.cx,y+8,q.w-18);
-  const bx=q.x+34,bw=q.w-52,by=y+30;g.font='14px Segoe UI Emoji,Apple Color Emoji,sans-serif';g.textAlign='left';g.fillText('🍀',q.x+12,by-5);
-  g.fillStyle='rgba(0,0,0,.6)';g.fillRect(bx,by,bw,8);g.fillStyle='#4fd26a';g.fillRect(bx,by,bw*Math.max(0,Math.min(1,LUCK.v/100)),8);g.strokeStyle='rgba(255,255,255,.4)';g.lineWidth=1;g.strokeRect(bx+.5,by+.5,bw-1,7);
-  g.fillStyle='rgba(255,255,255,.35)';g.fillRect(bx+bw/2,by-1,1,10);g.restore()}catch(e){}}}
+/* painel do mapa: conta e sorte passaram para as janelinhas do drawMapClockUI (js/15-mapa.js, v4 r87) */
 Object.assign(MAP_ICON_DEFS,{clover:{c:'#4fd26a',p:'M12 9.6A2.7 2.7 0 1 1 12 4.2A2.7 2.7 0 1 1 12 9.6ZM14.4 12A2.7 2.7 0 1 1 19.8 12A2.7 2.7 0 1 1 14.4 12ZM12 14.4A2.7 2.7 0 1 1 12 19.8A2.7 2.7 0 1 1 12 14.4ZM9.6 12A2.7 2.7 0 1 1 4.2 12A2.7 2.7 0 1 1 9.6 12Z',d:'M12 12L15.5 21'}});
 {const f0=mapPoiEntries;mapPoiEntries=function(){const A=f0.apply(this,arguments);if(!mapPoiEntries.base)for(const c of LUCK.clov)if(c.seen&&!c.taken)A.push({k:'clover',x:c.x,z:c.z});return A}}
 {const f0=storyMap;storyMap=function(k){return k==='clover'?true:f0.apply(this,arguments)}}
