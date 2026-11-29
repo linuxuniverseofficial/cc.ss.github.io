@@ -618,7 +618,8 @@ function pedBlockAt(x,z){if(PEDOBS.city!==city||PEDOBS.n!==((typeof METRO!=='und
    global com o mesmo glowTex, o mesmo tamanho (L+3,2 × W+3,2) e a mesma cor → sem "salto" ao trocar. Vale para carro tunado do jogador também.
    UG fica sempre na cena com instâncias zeradas (compila no loading); o material do carNeonMesh tem guardião no miscPreload (js/56). */
 const UG={N:24,cols:['#ff2ad4','#2af0ff','#7a3cff','#39ff6a','#ff3a3a','#ffd23a','#2a6aff','#ff7a1a'],
- types:new Set(['sedan','sports','hatch','conv','suv','pickup','taxi']),m:new THREE.Matrix4(),q:new THREE.Quaternion(),e:new THREE.Euler(),v:new THREE.Vector3(),s:new THREE.Vector3(),c:new THREE.Color(),list:[]};
+ types:new Set(['sedan','sports','hatch','conv','suv','pickup']), /* v5 r6 (José): táxi (e viatura/ônibus/caminhão/van, que já não estavam) nunca nasce com neon nem peças; na oficina continua liberado */
+ m:new THREE.Matrix4(),q:new THREE.Quaternion(),e:new THREE.Euler(),v:new THREE.Vector3(),s:new THREE.Vector3(),c:new THREE.Color(),list:[]};
 {const g=new THREE.PlaneGeometry(1,1);g.rotateX(-Math.PI/2);
  UG.glowMat=new THREE.MeshBasicMaterial({map:glowTex,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,opacity:1});UG.glowMat.userData.cached=true;
  UG.glow=new THREE.InstancedMesh(g,UG.glowMat,UG.N);UG.glow.frustumCulled=false;UG.glow.renderOrder=3;
