@@ -1,0 +1,24 @@
+COASTAL CHAOS · SITE QUE RODA O JOGO DE DENTRO DO ZIP (gta.linuxuniverse.com.br)
+
+1. Na pasta raiz do site (a do domínio), deixe assim:
+
+   index.php                      <- deste pacote
+   .htaccess                      <- deste pacote (arquivo oculto, começa com ponto)
+   coastal-chaos-v5-r31.zip       <- o zip da entrega, do jeito que sai (não descompacte)
+   online/api.php                 <- o servidor online, que você já tem
+   online/data/                   <- o banco, que você já tem
+
+   Apague o index.html e as pastas js/, css/ etc. que estiverem soltas na raiz:
+   agora o jogo sai de dentro do zip.
+
+2. Para atualizar, suba o zip novo (por exemplo, coastal-chaos-v5-r32.zip). O index.php
+   pega sozinho o zip de número mais alto da pasta (v5-r32 ganha de v5-r31). Os zips
+   antigos podem ficar ou ser apagados. Quem estiver jogando recebe a versão nova ao recarregar.
+
+3. O PHP precisa da extensão zip. No Debian/Ubuntu:
+   sudo apt install php-zip && sudo systemctl restart apache2
+
+4. Teste: abra https://gta.linuxuniverse.com.br/ e o jogo deve carregar.
+   Se o Apache ignorar o .htaccess, o endereço muda para /index.php/ e o jogo funciona do mesmo jeito.
+
+Para forçar um zip específico: defina a variável de ambiente CCSS_ZIP=/caminho/do/arquivo.zip.

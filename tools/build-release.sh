@@ -17,7 +17,7 @@ go_bin=${GO_BIN:-go}
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 ser=v$(grep -o 'const GAME_VER=[0-9]*' js/37-save-garagem.js | grep -o '[0-9]*$')
-stem="coastal-chaos-$ser-$tag"
+stem="ccss-$ser-$tag"
 template="$work/android-r67.apk"
 if [[ -n ${ANDROID_TEMPLATE_APK:-} ]]; then
  cp "$ANDROID_TEMPLATE_APK" "$template"
@@ -44,7 +44,7 @@ with ZipFile(work / 'windows/game.zip', 'w', ZIP_DEFLATED) as bundle:
         if not name or name.startswith('online/data/'):
             continue
         p = Path(name)
-        bundle.write(p, 'v77/' + name)
+        bundle.write(p, 'v1/' + name)
         if p.parts[0] in web:
             dest = android / 'assets' / p
             dest.parent.mkdir(parents=True, exist_ok=True)
@@ -98,19 +98,19 @@ python3 tools/windows-launcher/package.py "$win_engine" "$work/windows"
 cp tools/windows-launcher/{main.go,go.mod} "$work/windows/"
 (cd "$work/windows" && GOOS=windows GOARCH=amd64 CGO_ENABLED=0 "$go_bin" build \
  -trimpath -ldflags='-s -w -H windowsgui' -o "$work/$stem-windows-x64.exe" .)
-mv "$work/windows/game.zip" "$work/$stem.zip"
+mv "$work/windows/game.zip" "$work/ccss.zip"
 python3 - "$work" "$stem" "$tag" <<'PY'
 from pathlib import Path
 import sys
 from zipfile import ZipFile
 root, stem, tag = Path(sys.argv[1]), sys.argv[2], sys.argv[3]
-bundle = root / (stem + '.zip')
-for file, prefix in [(bundle, 'v77/'), (root / (stem + '-android-debug.apk'), 'assets/')]:
+bundle = root / 'ccss.zip'
+for file, prefix in [(bundle, 'v1/'), (root / (stem + '-android-debug.apk'), 'assets/')]:
     with ZipFile(file) as z:
         assert z.testzip() is None, file
         assert z.read(prefix + 'version.txt').decode().strip() == tag, file
 exe = (root / (stem + '-windows-x64.exe')).read_bytes()
 assert exe[:2] == b'MZ' and (root / 'windows/desktop.zip').read_bytes() in exe
 PY
-mv "$work/$stem.zip" "$work/$stem-android-debug.apk" "$work/$stem-windows-x64.exe" "$out/"
+mv "$work/ccss.zip" "$work/$stem-android-debug.apk" "$work/$stem-windows-x64.exe" "$out/"
 printf 'Pacotes conferidos em %s\n' "$out"

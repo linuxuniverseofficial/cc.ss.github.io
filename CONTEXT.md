@@ -20,6 +20,7 @@ Regras de edição e funções comuns: `CLAUDE.md`. Em conflito vale: pedido atu
 
 ## 0. Como registrar mudanças
 
+- **v1 r1 (29/11/2026, José): depois da v5 r36 a numeração volta para v1 r1** (`GAME_VER=1`; 1–79 seguem em `saveVersionCompatible`, saves da v5 abrem). Zip de entrega = sempre `ccss.zip` (substitui o anterior em `/mnt/project-files/entregas/`), pasta interna `v1/` (era `v77/`). A versão fica só na mensagem. Release: tag `ccss-v1-rN`, arquivos `ccss-v1-rN-…`.
 - **v3 r1 (21/11/2026): depois da v2 r70 a numeração passou para v3 r1** (`GAME_VER=3`, zip `coastal-chaos-v3-rN.zip`; saves v1/v2 continuam abrindo).
 - **v3 r37: o jogo foi dividido em arquivos (§0b).** Daqui pra frente: editar só o arquivo afetado, subir a build com `sh tools/nova-build.sh rN` e dizer na entrega quais arquivos mudaram.
 - Cada entrega = `rN` novo. **Numeração reorganizada: depois da v79 r49 vem v1 r1** (`GAME_VER=1`). Subir `BUILD_TAG` (topo do `index.html`) e `version.txt` juntos. Zip `coastal-chaos-v1-rN.zip` com a pasta `v77/`. `backup/index.anterior.html` = build entregue anterior.
@@ -33,10 +34,10 @@ Regras de edição e funções comuns: `CLAUDE.md`. Em conflito vale: pedido atu
 | **git (main)** + GitHub Pages | Código-fonte; o Pages serve só o **cliente** (sem PHP, sem servidor) | Commit + push no main a cada entrega |
 | **Releases do GitHub** | EXE Windows e AppImage Linux (Electron + Chromium, com o **servidor próprio** `tools/desktop/server.cjs`, banco em `~/.ccss`), APK (só cliente, só servidor https) e o zip | Scripts `tools/build-release.sh` e `tools/build-appimage.sh` (ver `RELEASES.md`) |
 | **itch.io** | O zip, como **cliente** (sem PHP). Automático = gta.linuxuniverse | O José sobe o zip |
-| **gta.linuxuniverse.com.br** | Jogo + **servidor de verdade**, num container `php:apache` com `php-zip` e rewrite. Na raiz: `index.php` + `.htaccess` (de `hospedagem/`), o zip da entrega sem descompactar e `online/api.php`; o banco fica fora do site (`CCSS_DATA`) | O José sobe o zip novo (o `index.php` pega o de número mais alto) e, quando mudar, o `api.php` |
+| **gta.linuxuniverse.com.br** | Jogo + **servidor de verdade**, num container `php:apache` com `php-zip` e rewrite. Na raiz: `index.php` + `.htaccess` (de `hospedagem/`), o `ccss.zip` da entrega sem descompactar e `online/api.php`; o banco fica fora do site (`CCSS_DATA`) | O José substitui o `ccss.zip` (sem ele, o `index.php` pega o `coastal-chaos-vN-rNN.zip` de número mais alto) e, quando mudar, o `api.php` |
 
 - **Regra (José):** SEMPRE que o `online/api.php` mudar, entregar o zip completo **e** o `api.php` avulso em `/mnt/project-files/entregas/` (ex.: `api-v5-rN.php`) e avisar no chat que ele precisa subir o api.php. Mudou o `api.php`? Repetir a mudança no `tools/desktop/server.cjs` (e vice-versa).
-- `hospedagem/index.php` e `.htaccess` não mudam a cada entrega: só se o formato do zip mudar (pasta `v77/`, nome `coastal-chaos-vN-rNN.zip`). Se mudarem, entregar avulsos também.
+- `hospedagem/index.php` e `.htaccess` não mudam a cada entrega: só se o formato do zip mudar (desde a v1 r1: nome `ccss.zip`, pasta `v1/`; mudou na v1 r1 e foi entregue avulso). Se mudarem, entregar avulsos também.
 
 ## 0b. Mapa dos arquivos (desde a v3 r37)
 
@@ -434,6 +435,7 @@ Estágios (`PROLOGUE`, Ctrl+Shift+F9 pula em debug): `dealer` → `driveFirst` (
 
 ## 9. Registro recente (v79 r1–r49 → v1)
 
+- **v1 r1 · Numeração nova, zip `ccss.zip` com a pasta `v1/`.** Pedido do José. `js/37-save-garagem.js`: `GAME_VER=1` (saves da v5 continuam abrindo: a lista aceita 1–79). `hospedagem/index.php`: procura primeiro `ccss.zip` (depois o `coastal-chaos-vN-rNN.zip` de número mais alto); a pasta interna é achada sozinha (`v1/` ou `v77/`). `hospedagem/LEIA-ME.txt`, `tools/build-release.sh` (zip `ccss.zip` com `v1/`, arquivos `ccss-v1-rN-…`), `tools/windows-launcher/package.py` (tira `v1/`), `tools/build-appimage.sh` (`ccss-v1-rN-linux-x86_64.AppImage`), `RELEASES.md` (tag `ccss-v1-rN`), `online/LEIA-ME.md`, `CLAUDE.md`, `CONTEXT.md` §0/§0c. Testado: `index.php` (php -S) com `ccss.zip`/`v1/` e com um zip antigo `v77/` ao lado (escolhe o ccss.zip), jogo carrega no Chromium; menu mostra v1 · r1. NÃO testado: build de release/AppImage com os nomes novos (só `bash -n`).
 - **v5 r36 · Checklist obrigatório de veículo novo no CONTEXT (§6).** Pedido do José: todo veículo novo sai com tudo o que entrou nas últimas versões (vidro com reflexo e forro, ocupantes, tiro pela janela, trincas/furo, lanternas, retrovisores, limpador, colisão, dano, peças caindo, roda torta, explosão com mancha, tuning, pré-carga, mundos-reflexo, TV). Só documentação; nenhum arquivo do jogo mudou além da versão.
 - **v5 r35 · Distribuição anotada.** Pedido do José: nova seção §0c (git/Pages, Releases, itch.io, gta.linuxuniverse) e a regra do `api.php` avulso; a mesma regra entrou no `CLAUDE.md`. Só documentação.
 - **v5 r34 · Conversível com cabine funda.** Pedido do José (banco na altura da janela, assoalho alto demais).

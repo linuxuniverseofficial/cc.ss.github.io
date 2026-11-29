@@ -32,7 +32,7 @@ Carregue as variáveis a seguir no ambiente local. Use caminhos absolutos para o
 bash tools/build-release.sh ../entregas
 ```
 
-O script gera o ZIP web com a pasta `v77/`, o APK de teste e o EXE portátil Windows x64. Ele valida a integridade das versões e a assinatura do APK.
+O script gera o ZIP web `ccss.zip` com a pasta `v1/`, o APK de teste e o EXE portátil Windows x64. Ele valida a integridade das versões e a assinatura do APK.
 
 - **Android.** O script reutiliza a atividade nativa comprovada do APK r67, fixada por SHA-256, recompila manifesto e ícone e inclui os arquivos da revisão atual. Para alterar a própria atividade nativa, será preciso preparar um novo launcher e atualizar a referência do template. A chave original da série r65–r67 deve ser recuperada de um backup privado para manter atualizações em cima desses APKs. Se estiver indisponível, use uma nova chave para instalações novas e informe que ela não atualiza as instalações assinadas com a anterior. Guarde a nova chave em local privado.
 - **Windows.** O EXE portátil inclui Electron e Chromium e abre em tela cheia. Na inicialização, extrai o runtime no diretório temporário do usuário e o remove ao sair. Os saves do Electron ficam no perfil do usuário. O build verifica o SHA-256 da distribuição oficial. Para reutilizar um download local, defina `ELECTRON_WINDOWS_ZIP`. A opção explícita `--browser` abre o navegador padrão. O EXE é distribuído sem assinatura digital. Quem migrar do launcher WebView2 da r68 deve exportar o save dentro do jogo e carregá-lo na r69.
@@ -42,18 +42,18 @@ O script gera o ZIP web com a pasta `v77/`, o APK de teste e o EXE portátil Win
 
 Confira a sessão com `gh auth status --hostname github.com`. Se o GitHub CLI já estiver autorizado neste ambiente, reutilize a sessão. Caso contrário, rode `gh auth login --hostname github.com --git-protocol https --web` e solicite que o usuário aprove o código de dispositivo em [github.com/login/device](https://github.com/login/device), no próprio navegador. Nunca peça senha ou token pelo chat.
 
-Publique primeiro o commit da revisão na `main` e anote o SHA remoto. Prepare um arquivo Markdown com resumo das mudanças e instruções dos três downloads. Use a tag no formato `v4-rNN`.
+Publique primeiro o commit da revisão na `main` e anote o SHA remoto. Prepare um arquivo Markdown com resumo das mudanças e instruções dos três downloads. Use a tag no formato `ccss-v1-rNN` (desde a v1 r1; antes era `v4-rNN`).
 
 ```bash
 repo=linuxuniverseofficial/cc.ss.github.io
 rev=$(cat version.txt)
-tag="v4-$rev"
-stem="coastal-chaos-$tag"
+tag="ccss-v1-$rev"
+stem="$tag"
 # Defina COMMIT com o SHA remoto da build e NOTES com o caminho das notas Markdown.
 gh release create "$tag" \
   "../entregas/$stem-android-debug.apk" \
   "../entregas/$stem-windows-x64.exe" \
-  "../entregas/$stem.zip" \
+  "../entregas/ccss.zip" \
   --repo "$repo" --target "$COMMIT" \
   --title "Coastal Chaos: Sunset Shores $tag" --notes-file "$NOTES"
 gh release view "$tag" --repo "$repo" --json url,tagName,isDraft,assets
@@ -63,9 +63,9 @@ Se a release já existir e faltar um download, use `gh release upload "$tag" CAM
 
 ## AppImage para Linux x86_64
 
-Desde a v5 r31 o app de PC (EXE e AppImage) traz `tools/desktop/server.cjs`, o servidor online próprio (aba SERVIDOR da tela ONLINE, banco em `~/.ccss`). O nome do arquivo usa a série do `GAME_VER` (`coastal-chaos-v5-rNN-…`). `./….AppImage --server --port 8080` roda só o servidor.
+Desde a v5 r31 o app de PC (EXE e AppImage) traz `tools/desktop/server.cjs`, o servidor online próprio (aba SERVIDOR da tela ONLINE, banco em `~/.ccss`). O nome do arquivo usa a série do `GAME_VER` (`ccss-v1-rNN-…` desde a v1 r1). `./….AppImage --server --port 8080` roda só o servidor.
 
 
 Execute `bash tools/build-appimage.sh ../entregas` na revisão do jogo. O script usa Bash, curl, unzip e appimagetool x86_64. Defina `APPIMAGETOOL` para indicar o executável e, opcionalmente, `APPIMAGE_RUNTIME` para usar uma cópia local do runtime Type 2. O pacote inclui Electron com Chromium, os avisos de licença do fornecedor e os dados do jogo. O launcher abre em tela cheia e usa uma origem local estável para os saves.
 
-Teste o menu e a geração da cidade antes de anexar o arquivo à release com `gh release upload v4-rNN ../entregas/coastal-chaos-v4-rNN-linux-x86_64.AppImage`. Para jogar, dê permissão de execução ao arquivo e abra-o. Em sistemas sem FUSE, use a opção `--appimage-extract-and-run`.
+Teste o menu e a geração da cidade antes de anexar o arquivo à release com `gh release upload ccss-v1-rNN ../entregas/ccss-v1-rNN-linux-x86_64.AppImage`. Para jogar, dê permissão de execução ao arquivo e abra-o. Em sistemas sem FUSE, use a opção `--appimage-extract-and-run`.

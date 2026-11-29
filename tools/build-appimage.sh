@@ -26,4 +26,4 @@ cp appicons/icon-512.png "$dir/coastal-chaos.png"
 ln -s coastal-chaos.png "$dir/.DirIcon"
 options=()
 if [[ -n ${APPIMAGE_RUNTIME:-} ]]; then options+=(--runtime-file "$APPIMAGE_RUNTIME"); fi
-ARCH=x86_64 "${APPIMAGETOOL:-appimagetool}" "${options[@]}" "$dir" "$out/coastal-chaos-$ser-$rev-linux-x86_64.AppImage"
+ARCH=x86_64 "${APPIMAGETOOL:-appimagetool}" "${options[@]}" "$dir" "$out/ccss-$ser-$rev-linux-x86_64.AppImage"

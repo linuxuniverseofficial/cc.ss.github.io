@@ -2,14 +2,16 @@
 /* Coastal Chaos: Sunset Shores — roda o jogo direto de dentro do zip de entrega (v5 r31), sem descompactar.
    Pasta do site (ex.: gta.linuxuniverse.com.br):
      index.php  .htaccess              ← estes dois arquivos (pasta hospedagem/ do repositório)
-     coastal-chaos-v5-rNN.zip          ← o zip da entrega, do jeito que sai (pasta v77/ dentro). Vale o de número mais alto.
+     ccss.zip                          ← o zip da entrega, do jeito que sai (pasta v1/ dentro). Trocar de versão = substituir o ccss.zip.
      online/api.php  online/data/      ← o servidor online continua FORA do zip
-   Trocar de versão = subir o zip novo (pode apagar o velho). O jogo aberto percebe a build nova e recarrega sozinho.
+   v1 r1: o nome passou a ser sempre ccss.zip; sem ele, vale o coastal-chaos-vN-rNN.zip de número mais alto (entregas antigas).
+   O jogo aberto percebe a build nova e recarrega sozinho.
    CCSS_ZIP (variável de ambiente) fixa um zip específico. Precisa da extensão zip do PHP (php-zip). */
 declare(strict_types=1);
 
 function ccss_zip_path(): ?string {
   $e = getenv('CCSS_ZIP'); if (is_string($e) && $e !== '' && is_file($e)) return $e;
+  if (is_file(__DIR__ . '/ccss.zip')) return __DIR__ . '/ccss.zip';
   $best = null; $bv = [-1, -1];
   foreach (glob(__DIR__ . '/*.zip') ?: [] as $f) {
     if (!preg_match('/v(\d+)-r(\d+)\.zip$/i', basename($f), $m)) { if ($best === null) $best = $f; continue; }
@@ -45,9 +47,9 @@ if (preg_match('#^online/#', $rel)) {
 if (preg_match('#^(backup|tools|hospedagem|online)/#', $rel)) ccss_fail(404, 'não encontrado');
 
 if (!class_exists('ZipArchive')) ccss_fail(500, 'PHP sem a extensão zip (instale php-zip e reinicie o Apache).');
-$zf = ccss_zip_path(); if (!$zf) ccss_fail(503, 'Nenhum zip do jogo nesta pasta. Suba o coastal-chaos-vN-rNN.zip ao lado do index.php.');
+$zf = ccss_zip_path(); if (!$zf) ccss_fail(503, 'Nenhum zip do jogo nesta pasta. Suba o ccss.zip ao lado do index.php.');
 $zip = new ZipArchive(); if ($zip->open($zf, ZipArchive::RDONLY) !== true) ccss_fail(500, 'Não deu para abrir ' . basename($zf));
-/* pasta de dentro do zip (v77/ nas entregas; aceita zip sem pasta também) */
+/* pasta de dentro do zip (v1/ desde a v1 r1, v77/ antes; acha sozinha a pasta que tem o index.html; aceita zip sem pasta também) */
 $pre = '';
 if ($zip->locateName('index.html') === false) {
   for ($i = 0, $n = $zip->numFiles; $i < $n; $i++) { $nm = (string)$zip->getNameIndex($i); if (preg_match('#^([^/]+/)index\.html$#', $nm, $m)) { $pre = $m[1]; break; } }
