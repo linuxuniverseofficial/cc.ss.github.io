@@ -26,6 +26,18 @@ Regras de edição e funções comuns: `CLAUDE.md`. Em conflito vale: pedido atu
 - Registrar no **§9 Registro recente** (topo da lista): causa, o que mudou, o que foi testado e o que NÃO foi. Quando uma regra nova nascer de uma correção, levar a regra para a seção do sistema (§2–§8) e enxugar o registro.
 - Saves: `GAME_VER=1` (era 79; a lista de compatíveis aceita 1–79, então saves antigos abrem), schema `v:1`, série `pixelcity-restart-1`. `saveVersionCompatible` lista as versões aceitas; não confundir com `BUILD_TAG`.
 
+## 0c. Onde o jogo é distribuído (José, v5 r35)
+
+| Lugar | O que roda | Como atualiza |
+| --- | --- | --- |
+| **git (main)** + GitHub Pages | Código-fonte; o Pages serve só o **cliente** (sem PHP, sem servidor) | Commit + push no main a cada entrega |
+| **Releases do GitHub** | EXE Windows e AppImage Linux (Electron + Chromium, com o **servidor próprio** `tools/desktop/server.cjs`, banco em `~/.ccss`), APK (só cliente, só servidor https) e o zip | Scripts `tools/build-release.sh` e `tools/build-appimage.sh` (ver `RELEASES.md`) |
+| **itch.io** | O zip, como **cliente** (sem PHP). Automático = gta.linuxuniverse | O José sobe o zip |
+| **gta.linuxuniverse.com.br** | Jogo + **servidor de verdade**, num container `php:apache` com `php-zip` e rewrite. Na raiz: `index.php` + `.htaccess` (de `hospedagem/`), o zip da entrega sem descompactar e `online/api.php`; o banco fica fora do site (`CCSS_DATA`) | O José sobe o zip novo (o `index.php` pega o de número mais alto) e, quando mudar, o `api.php` |
+
+- **Regra (José):** SEMPRE que o `online/api.php` mudar, entregar o zip completo **e** o `api.php` avulso em `/mnt/project-files/entregas/` (ex.: `api-v5-rN.php`) e avisar no chat que ele precisa subir o api.php. Mudou o `api.php`? Repetir a mudança no `tools/desktop/server.cjs` (e vice-versa).
+- `hospedagem/index.php` e `.htaccess` não mudam a cada entrega: só se o formato do zip mudar (pasta `v77/`, nome `coastal-chaos-vN-rNN.zip`). Se mudarem, entregar avulsos também.
+
 ## 0b. Mapa dos arquivos (desde a v3 r37)
 
 O antigo `index.html` de 3,5 MB virou: `index.html` (só HTML, 116 KB) + `css/` + `js/`. **Editar só o arquivo afetado**; cada entrega continua sendo o zip completo, dizendo quais arquivos mudaram.
@@ -407,6 +419,7 @@ Estágios (`PROLOGUE`, Ctrl+Shift+F9 pula em debug): `dealer` → `driveFirst` (
 
 ## 9. Registro recente (v79 r1–r49 → v1)
 
+- **v5 r35 · Distribuição anotada.** Pedido do José: nova seção §0c (git/Pages, Releases, itch.io, gta.linuxuniverse) e a regra do `api.php` avulso; a mesma regra entrou no `CLAUDE.md`. Só documentação.
 - **v5 r34 · Conversível com cabine funda.** Pedido do José (banco na altura da janela, assoalho alto demais).
   - `js/17-veiculos.js` (`type==='conv'`): o topo do casco dentro da cabine é recortado no shader do `carHoleMat` (uniforme `hCab` = `t.cabCut` [x0,x1,meia-largura]; descarta só a faixa y .6–.92, onde fica o topo do casco). O interior saiu da lataria e foi para `body.arch` (carBodyMat, fora do recorte): assoalho de .08 a .42 (esconde as pernas do sprite abaixo do casco), bancos em L rebaixados (assento ~.62), painel descendo até o assoalho, parede de trás e friso na cor do carro na borda das portas. As laterais por dentro são o avesso da lataria (escuro desde a r27). `body.arch` agora pode vir criado pelo tipo (`body.arch||new MB()`).
   - `js/20-tv-fisica-carros.js`: ocupantes do conversível descidos (quadril perto da linha da porta: só tronco e cabeça acima). Câmera quase de cima (>60°): quadro com pivô no meio, posto a 1,35 m (senão ficava embaixo do assoalho).

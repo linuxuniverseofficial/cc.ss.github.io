@@ -328,6 +328,21 @@ Estágios (`PROLOGUE`, Ctrl+Shift+F9 pula em debug): `dealer` → `driveFirst` (
 - Decalque no vidro do carro = filho de `c.glassMesh` e registro em `c.cracks` (senão some quando a malha é refeita); usar `crackAdd`.
 - Marcas no mundo (bala, fuligem) = InstancedMesh em anel do `js/62-marcas.js`; marca nova do mesmo tipo usa esse pool (não criar mesh por marca).
 - Veículo de serviço (táxi, viatura, ônibus, caminhão, van) nunca nasce tunado (neon/peças); só o jogador tuna na oficina (v5 r6).
+- **CHECKLIST OBRIGATÓRIO DE VEÍCULO NOVO (José, v5 r36).** Todo tipo novo (ou carro de kit/tuning novo) sai com TUDO o que os outros têm; conferir item por item com print de perto, de lado, de frente e na câmera de cima:
+  1. **Modelo e textura**: peças redondas com `CARG` (nunca `GEO.sph`/`cyl16`), cantos chanfrados; nada liso: chapisco da pintura vem do `carLampInject` (não criar outro shader). Cor da pintura certa (inclusive cores fixas de modelo e o carro do Nathan/Claire), placa, faróis.
+  2. **Vidro**: faces de vidro com a cor `glass` (u=−8) para virarem a malha `G.g` (`carGlassMat`, 75% opaco, reflexo/Fresnel do `CAR_GLASS_GLSL`, 2 faces). Precisa enxergar o vidro do outro lado e o **forro escuro** por dentro (lataria `carHoleMat` de 2 faces), nunca a rua através da carcaça.
+  3. **Para-brisa e limpador**: `t.ws` definido (base, inclinação, largura) → palhetas animadas na chuva (`wiperTick`) e banco dos ocupantes (`carSeatSpec`).
+  4. **Ocupantes**: 1–2 NPCs sorteados (`c.convN`/`c.occ`), o jogador e a dupla no carro dele, sentados com a cintura na linha da janela (só tronco e cabeça aparecendo); conversível/aberto com cabine funda (`t.cabCut`) e banco em L. Van/ônibus/caminhão sem `t.ws` usam cabine reta na frente — conferir.
+  5. **Tiro e vidro**: `trafficCabinHit` cobre a cabine do tipo; tiro pela janela mata o ocupante (`carOccShot`), carona/motorista foge, corpo vai ao chão ao entrar (`carOccDrag`); furo de bala e trincas de batida (≤55/≤30 de vida) no vidro (`js/61`); vidro some na explosão.
+  6. **Luzes**: lanternas traseiras no tamanho dos antigos (`ovals`→`tailAt`), seta/pisca (`turnSignalMount`, `t.sigR`), luz de freio/ré, farol que acende à noite; viatura com giroflex e sirene; retrovisores na proporção (`mirrors`).
+  7. **Colisão e física**: `t.L/W/H`, massa, `wr`/`wb`/`tw` certos; caixa de roda recortada (`t.arch`, `carHoleMat`), rodas inteiras esterçando dentro do arco; colisor bate com o visual (carro, ped, parede).
+  8. **Dano**: amassados (`carDmgVariant`/`carDent`, `dentParts` shell/lamp/glass), peças que caem (para-choque/calotas, `vehPartsHit`/`vehDebDetach`, `c.partLost`/`c.hubGone`), roda torta puxando (`c.bent`/`c.pull`), perda de desempenho com a vida (`carDmgK`), fumaça/fogo (`setOnFire`), explosão (lataria queimada, roda voando `c.wheelGone`, mancha negra no chão `scorchAt`, ragdoll de quem está perto), conserto limpa tudo (`repairCar`).
+  9. **Tuning**: todo item da oficina oferecido para o tipo aparece nele (neon, peças `carKitParts`, rodas, pintura, nitro com chama); veículo de serviço nunca nasce tunado.
+  10. **Câmera/efeitos**: `vmax` coerente (régua da lente de velocidade = 80 km/h → 95% da vel. máx.), som do motor no perfil certo (`ENG_OF`), rádio de quem passa.
+  11. **Mapa e garagem**: ícone/cor no mapa se for carro próprio, cabe na vaga da garagem (`safeGarage`), `carRec` salva e restaura.
+  12. **Pré-carga e desempenho**: nada compila no meio do jogo (programas iguais antes/depois); peça repetida em lote; sem z-fight (`tools/zfight-detector.js`).
+  13. **Mundos-reflexo**: Synthwave e Mundo Invertido (e Point Haze/Backrooms quando fizer sentido).
+  14. **TV de recursos**: se o veículo trouxer mecânica nova, canal ou quadro novo (`js/48-tvcat.js`).
 
 ## 7. Interiores e lugares (o que tem regra)
 - **Interação nova (v3 r18):** o △ do controle e o botão de contexto do toque só interagem se `ctxNearMode()` achar algo (aviso `#ctxp` visível, `CTX.shop/mall/club`, guarda-roupa, médico, `jailp/heistp/mallTag/tvp`). Ponto novo de interação precisa mostrar o aviso `#ctxp` (com `<kbd>E</kbd><kbd>F</kbd><kbd>→</kbd>`, que vira △ com o controle) ou entrar nessa lista; senão o △ cai em `enterExit`. Não devolver interação ao ✕ (é correr).
@@ -419,6 +434,7 @@ Estágios (`PROLOGUE`, Ctrl+Shift+F9 pula em debug): `dealer` → `driveFirst` (
 
 ## 9. Registro recente (v79 r1–r49 → v1)
 
+- **v5 r36 · Checklist obrigatório de veículo novo no CONTEXT (§6).** Pedido do José: todo veículo novo sai com tudo o que entrou nas últimas versões (vidro com reflexo e forro, ocupantes, tiro pela janela, trincas/furo, lanternas, retrovisores, limpador, colisão, dano, peças caindo, roda torta, explosão com mancha, tuning, pré-carga, mundos-reflexo, TV). Só documentação; nenhum arquivo do jogo mudou além da versão.
 - **v5 r35 · Distribuição anotada.** Pedido do José: nova seção §0c (git/Pages, Releases, itch.io, gta.linuxuniverse) e a regra do `api.php` avulso; a mesma regra entrou no `CLAUDE.md`. Só documentação.
 - **v5 r34 · Conversível com cabine funda.** Pedido do José (banco na altura da janela, assoalho alto demais).
   - `js/17-veiculos.js` (`type==='conv'`): o topo do casco dentro da cabine é recortado no shader do `carHoleMat` (uniforme `hCab` = `t.cabCut` [x0,x1,meia-largura]; descarta só a faixa y .6–.92, onde fica o topo do casco). O interior saiu da lataria e foi para `body.arch` (carBodyMat, fora do recorte): assoalho de .08 a .42 (esconde as pernas do sprite abaixo do casco), bancos em L rebaixados (assento ~.62), painel descendo até o assoalho, parede de trás e friso na cor do carro na borda das portas. As laterais por dentro são o avesso da lataria (escuro desde a r27). `body.arch` agora pode vir criado pelo tipo (`body.arch||new MB()`).
