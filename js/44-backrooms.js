@@ -295,7 +295,8 @@ async function brClipOut(){if(BR.busy)return;BR.busy=true;BR.fall=true;BR.fv=0;B
  brLeave();const pt=brCityPoint();BR.fall=false;
  if(pt){PL.x=pt.x;PL.z=pt.z}else{const s=city.safe||{x:city.ext/2,z:city.ext/2};PL.x=s.x;PL.z=s.z}
  PL.gy=groundY(PL.x,PL.z);PL.jy=PL.jv=0;PL.vx=PL.vz=0;camT.x=PL.x;camT.z=PL.z;BR.segK=-1;
- await brWait(300);brLoadBar(1);try{updateCamera(0,true)}catch(e){}await brWait(250);brFxSet(0);brLoadShow(false);BR.busy=false}
+ await brWait(300);brLoadBar(1);try{updateCamera(0,true)}catch(e){}await brWait(250);brFxSet(0);brLoadShow(false);BR.busy=false;
+ if(!PL.dead)money(3000,'VOCÊ SAIU DAS BACKROOMS · +$3.000')} /* v5 r22 (José): prêmio por sair = dobro do Upside Down ($1.500) */
 function brLeave(){brEntClear();try{brNetClear()}catch(e){}brHum(false);brFxSet(0);BR.on=false;BR.exit=null;if(BR.grp)BR.grp.visible=false;if(PL.inside==='backrooms')PL.inside=false}
 function brCityPoint(){const n=city.rects.length;for(let k=0;k<80;k++){const ri=(Math.random()*n)|0,r=city.rects[ri];if(!r)continue;const pt=perimPoint(perim(ri),Math.random()*400),x=pt[0],z=pt[1];
   if(inWater(x,z)||isRural(x,z)||brInBlock(x,z,40))continue;if(query(x,z,1).some(c=>!c.dead&&x>c.x0-.6&&x<c.x1+.6&&z>c.z0-.6&&z<c.z1+.6))continue;return{x,z}}return null}

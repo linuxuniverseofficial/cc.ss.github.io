@@ -399,6 +399,9 @@ Estágios (`PROLOGUE`, Ctrl+Shift+F9 pula em debug): `dealer` → `driveFirst` (
 
 ## 9. Registro recente (v79 r1–r49 → v1)
 
+- **v5 r22 · Prêmio por sair das Backrooms: $3.000.** Pedido do José (dobro do Upside Down, que paga $1.500 em `invertShiftWorld`).
+  - `js/44-backrooms.js` `brClipOut`: no fim da volta à cidade, vivo → `money(3000,'VOCÊ SAIU DAS BACKROOMS · +$3.000')` (EN no `js/41-lang-en.js`). Canal BACKROOMS da TV (`js/48-tvcat.js`): legenda cita a espreita da r21 e o prêmio.
+  - Testado (headless): entrar e sair pela saída → +$3.000 e aviso em EN. NÃO testado: online (cada jogador recebe o seu ao sair).
 - **v5 r21 · Backrooms: a entidade espreita no canto da tela antes de atacar.** Pedido do José.
   - `js/44-backrooms.js`: entre 2 e 10 min lá dentro (antes das entidades de verdade), a cada 30–65 s `brPeekTry` põe uma entidade parada num corredor a 2–7 células, só onde ela cai no canto da tela (|x| 0,58–0,92 na tela) e com linha de visão livre (raio contra `BR.grp`). Fica 2–3 s olhando para o jogador e some com falha quando ele olha para ela (|x|<0,3) ou o tempo acaba (`e.peek`, `brEntDrop`). Não anda, não machuca, não aparece no minimapa e não conta para o aviso "VOCÊ NÃO ESTÁ SOZINHO". Som `ghostSnd(.32)`.
   - Mesmos materiais das entidades (programas 341 → 341 com ela na tela). `brEntSpawn(cell,peek)` aceita célula e o modo espreita.

@@ -399,6 +399,10 @@ Estágios (`PROLOGUE`, Ctrl+Shift+F9 pula em debug): `dealer` → `driveFirst` (
 
 ## 9. Registro recente (v79 r1–r49 → v1)
 
+- **v5 r21 · Backrooms: a entidade espreita no canto da tela antes de atacar.** Pedido do José.
+  - `js/44-backrooms.js`: entre 2 e 10 min lá dentro (antes das entidades de verdade), a cada 30–65 s `brPeekTry` põe uma entidade parada num corredor a 2–7 células, só onde ela cai no canto da tela (|x| 0,58–0,92 na tela) e com linha de visão livre (raio contra `BR.grp`). Fica 2–3 s olhando para o jogador e some com falha quando ele olha para ela (|x|<0,3) ou o tempo acaba (`e.peek`, `brEntDrop`). Não anda, não machuca, não aparece no minimapa e não conta para o aviso "VOCÊ NÃO ESTÁ SOZINHO". Som `ghostSnd(.32)`.
+  - Mesmos materiais das entidades (programas 341 → 341 com ela na tela). `brEntSpawn(cell,peek)` aceita célula e o modo espreita.
+  - Testado (headless, seed 716540): espreita aparecendo no canto esquerdo e sumindo sozinha. NÃO testado: online nas Backrooms, celular.
 - **v5 r20 · Motoqueiro NPC cai na batida do jogador (ragdoll) e morre se for forte.** Pedido do José.
   - `js/20-tv-fisica-carros.js`: na colisão carro×carro, se um é o carro do jogador e o outro uma moto de NPC com piloto (`hasRider`, IA/trilho/perseguição) e a batida passa de 4 m/s, `motoCrashRider`: piloto sai com `motoThrow` (que agora devolve o ped), voa no sentido da batida; acima de 11 m/s (~40 km/h) morre (`killPed` → ragdoll da morte); abaixo, cai (`down`, 2,6–4 s) e levanta. A moto tomba (`c.mTip` ±1,25 rad na rolagem; volta ao normal quando alguém monta).
   - `js/49-personagens-3d.js`: ragdoll também para ped caído com `p.ragDown` (antes só morto): largada espera o boneco 3D do ped recém-criado ficar pronto; o `c3Place` não encerra o ragdoll dele enquanto está no chão; levantou → acaba e ele fica de pé onde o quadril parou.
