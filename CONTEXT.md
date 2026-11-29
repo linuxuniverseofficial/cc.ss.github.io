@@ -407,6 +407,11 @@ Estágios (`PROLOGUE`, Ctrl+Shift+F9 pula em debug): `dealer` → `driveFirst` (
 
 ## 9. Registro recente (v79 r1–r49 → v1)
 
+- **v5 r32 · Banco do conversível em L e carona alinhado.** Pedido do José (print do carona fora do banco).
+  - `js/17-veiculos.js` (`type==='conv'`): os dois bancos da frente viraram peças inteiras em L (assento com almofada, encosto inclinado e apoio de cabeça), no lugar das placas soltas.
+  - `js/20-tv-fisica-carros.js` `convRiderTick`: no conversível motorista e carona ficam lado a lado no banco da frente (antes o carona ficava 0,47 m atrás, quase dentro do encosto), sentados sobre o assento (+0,17).
+  - Sprite do ocupante do conversível com o pivô no peito (`sp.center.y=.6`) quando a câmera está oblíqua: com o pivô nos pés o sprite (que encara a câmera) deitava para trás e o tronco sumia dentro do encosto. Câmera quase de cima (>60°) fica com o pivô nos pés, como antes (senão as pernas saem pela porta). `riderFree` volta o pivô para (.5,0) antes de devolver ao pool.
+  - Testado (headless, seed 716540): de frente, de lado e de cima com 2 ocupantes; programas 336 → 336. NÃO testado: roadster (não mudou), 3D dos personagens, celular.
 - **v5 r31 · Servidor próprio: aba CLIENTE/SERVIDOR, servidor no app de PC, index.php que roda o zip.** Pedido do José (estava confuso com git, releases, itch.io e domínio).
   - Tela ONLINE (`js/39-online.js`, `index.html`, `css/01-base.css`): abas **CLIENTE** (o login de sempre) e **SERVIDOR**. Ao abrir, `netEnvDetect` vê onde o jogo está: site com `online/api.php` respondendo (`NETENV.kind='site'`, a aba mostra o endereço), app de PC (`'app'`, `window.CoastalDesktop.server`: porta + LIGAR/DESLIGAR + IPs da LAN + pasta do banco + senha do admin) ou lugar sem servidor (`'static'`: itch.io, Pages, APK, `file://`): botão SERVIDOR apagado e aviso amarelo "servidor não iniciado" (o aviso também aparece no app enquanto não liga).
   - Campo SERVIDOR: vazio (Automático) = o próprio site quando ele tem api.php; app com servidor ligado = `127.0.0.1:porta`; o resto = `NET_PUBLIC` (gta.linuxuniverse.com.br). Sem esquema: IP, localhost, nome sem ponto, `.local/.lan` ou porta ≠443 vira `http://`. `netMixedBlocked`: página https (Pages, itch.io) ou APK + servidor http que não é localhost = aviso amarelo e não tenta (o navegador bloqueia). O app de PC libera (`allowRunningInsecureContent`).

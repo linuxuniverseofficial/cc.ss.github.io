@@ -312,7 +312,9 @@ function carParts(type,colHex,st,body,li,cargoHex,riderMB,detail=false){
    }
   }else if(type==='conv'){
    low({y0:.3,yF:.8,dF:.1,yR:.82,dR:.04});const it=COL('#3a2a24');
-   body.cbox(-L*.32,.6,-hw+.16,L*.12,.84,hw-.16,it,.06);for(const zs of [-1,1]){body.cbox(-L*.22,.84,zs>0?.14:-hw+.28,-L*.22+.22,1.22,zs>0?hw-.28:-.14,it,.07);body.cbox(-L*.2,1.22,zs>0?.22:-hw+.34,-L*.2+.16,1.32,zs>0?hw-.34:-.22,it,.05)}
+   body.cbox(-L*.32,.6,-hw+.16,L*.12,.84,hw-.16,it,.06);for(const zs of [-1,1]){const z0=zs>0?.12:-hw+.24,z1=zs>0?hw-.24:-.12,xb=-L*.22; /* v5 r31 (José): banco inteiro em L (assento + encosto inclinado + apoio de cabeça) */
+    body.cbox(xb+.12,.82,z0,xb+.7,1.0,z1,it,.07);body.cbox(xb+.16,.98,z0+.03,xb+.68,1.02,z1-.03,it.clone().multiplyScalar(1.18),.04);
+    body.geo(GEO.box,mtx(xb+.06,1.22,(z0+z1)/2,.2,.62,z1-z0,0,0,.16),it);body.geo(GEO.box,mtx(xb+.02,1.6,(z0+z1)/2,.14,.18,(z1-z0)*.62,0,0,.16),it)}
    {const W0=[L*.12,.8],W1=[L*.06,1.2];t.ws={bx:W0[0]-.03,by:W0[1]+.03,dx:W1[0]-W0[0],dy:W1[1]-W0[1],off:.012,w0:hw-.24};const g=glass;body.qa([W0[0],W0[1],-hw+.12],[W0[0],W0[1],hw-.12],[W1[0],W1[1],hw-.14],[W1[0],W1[1],-hw+.14],g,[L,1,0]);body.qa([W0[0],W0[1],-hw+.12],[W0[0],W0[1],hw-.12],[W1[0],W1[1],hw-.14],[W1[0],W1[1],-hw+.14],g,[-L,1,0]);
     body.cbox(W1[0]-.04,1.18,-hw+.12,W1[0]+.06,1.24,hw-.12,dark,.02)}
    body.cbox(-L/2+.12,.8,-hw+.12,-L*.34,.86,hw-.12,col.clone().multiplyScalar(.85),.03);bump(.3,.3,.18);mirrors(L*.12-.05,.88);ovals(.6,.64,.42);
