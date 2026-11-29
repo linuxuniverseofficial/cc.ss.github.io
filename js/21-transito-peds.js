@@ -333,6 +333,7 @@ function aiUpdate(c,dt){
  const LOOK=6+Math.abs(c.fwd)*.45;let tx,tz;
  const straight=nd===ai.d;
  if(straight?s+LOOK<P:s+LOOK<P-RW/2-2){tx=ax+dx*(s+LOOK);tz=az+dz*(s+LOOK)}
+ else if(!straight&&s<P-RW/2-2-c.t.L*.25){const q=P-RW/2+1;tx=ax+dx*q;tz=az+dz*q} /* v5 r19: só começa a virar na boca do cruzamento; antes mirava a faixa nova 10 m antes e cortava a quina da calçada */
  else{const q=Math.max(sn,0)+(straight?LOOK:4.5);tx=bax+ndx*q;tz=baz+ndz*q}
  if(sn>RW/2+1){ai.kx=bkx;ai.kz=bkz;ai.d=nd;ai.li=nli;ai.nd=null}
  // Com medo, o motorista acelera tudo nas retas, mas reduz nas curvas para continuar na rua.
@@ -346,7 +347,7 @@ function aiUpdate(c,dt){
  for(const o of nearbyCars)if(o!==c&&o.alive)block=aiChk(c,ca,sa,scan,o.x,o.z,o.t.L/2,block);
  if(!PL.car&&!PL.dead)block=aiChk(c,ca,sa,scan,PL.x,PL.z,.4,block);
  for(const p of peds)if(p.state==='flee'||p.state==='down'||p.blitzCop)block=aiChk(c,ca,sa,scan,p.x,p.z,.4,block);
- if(c.crim&&block<14){ai.dodge=Math.max(ai.dodge||0,.5);ai.side=ai.side||(R2()<.5?1:-1)}
+ if(c.crim&&block<14){ai.dodge=Math.max(ai.dodge||0,.5);ai.side=ai.side||(off>3?-1:off<-3?1:(R2()<.5?1:-1))}
  if(panic&&block<17&&block>0&&s>RW/2+9&&s<SEG_END-20&&(ai.panicLaneCd||0)<=0){
   // Só ultrapassa pela OUTRA faixa do MESMO sentido e se houver espaço lateral.
   // Ruas estreitas ou faixa ocupada: freia e espera, sem usar calçada ou contramão.
@@ -376,12 +377,12 @@ function aiUpdate(c,dt){
  if(vt<.5&&block<99&&block<4){ai.blockT+=dt;const near=Math.hypot(c.x-PL.x,c.z-PL.z)<40;
   if(ai.blockT>2.2&&(ai.hornT=(ai.hornT||0)-dt)<=0){ai.hornT=3+R2()*2.5;if(near)horn(.16)}
   if(!ai.patience)ai.patience=10+R2()*5;
-  if(!panic&&!checkpoint&&ai.blockT>ai.patience){ai.blockT=0;ai.patience=0;ai.side=R2()<.5?1:-1;ai.rev=1.1;if(near)horn(.22);return}}else{ai.blockT=0;ai.hornT=0}
- if(ai.dodge>0){ai.dodge-=dt;if(!panic){tx+=-sa*ai.side*3.4;tz+=ca*ai.side*3.4}}
+  if(!panic&&!checkpoint&&ai.blockT>ai.patience){ai.blockT=0;ai.patience=0;ai.side=off>3?-1:off<-3?1:(R2()<.5?1:-1);ai.rev=1.1;if(near)horn(.22);return}}else{ai.blockT=0;ai.hornT=0}
+ if(ai.dodge>0){ai.dodge-=dt;if(!panic){const lim=RW/2-1.5,sh=clamp(off+ai.side*3.4,-lim,lim)-off;tx+=rx*sh;tz+=rz*sh}} /* v5 r19: o desvio não passa da guia (antes: faixa de fora 5,6 m + 3,4 m = 9 m, na calçada) */
  if(ai.ignore>0)ai.ignore-=dt;
  if(checkpoint){const b=checkpoint.b,along=checkpoint.a+Math.max(5,Math.abs(c.fwd)*.5),k=checkpointOffset(along),lat=off+(2.8-off)*k;tx=b.x+b.ux*along-b.uz*lat;tz=b.z+b.uz*along+b.ux*lat;vt=Math.min(vt,checkpointSpeed(c,checkpoint));ai.rev=0;ai.dodge=0;}
  const ex=tx-c.x,ez=tz-c.z;const lx=ex*ca+ez*sa,lz=-ex*sa+ez*ca;
- c.steerT=clamp(Math.atan2(lz,lx)/(c.t.steer*.85),-1,1);
+ c.steerT=clamp(Math.atan2(lz,lx)/(c.t.steer*.85)-(c.pull||0)/c.t.steer,-1,1); /* v5 r19: motorista compensa a roda torta (c.pull, r12) */
  const v=c.fwd;
  if(v<vt)c.thr=panic?clamp((vt-v)*.75,0,1):clamp((vt-v)*.45,0,.85);else if(v>vt+.8)c.thr=-clamp((v-vt)*.35,.1,1);else c.thr=0;
  c.hand=vt<.3&&v<.6;if(c.hand)c.thr=0;
