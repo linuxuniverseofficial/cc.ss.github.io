@@ -15,8 +15,8 @@ __CC_CARGA.fim();
 {const f0=roomStageLocalTick;roomStageLocalTick=function(dt){const r=f0.apply(this,arguments);try{dmgFxTick()}catch(e){}return r}}
 /* v5 r15: lente de velocidade (js/60-lente.js) depois de cada atualização de câmera */
 {const f0=convRiderTick;convRiderTick=function(){const r=f0.apply(this,arguments);try{crackTick()}catch(e){if(!crackTick.err){crackTick.err=1;console.error('[crack]',e)}}return r}} /* v5 r28: vidro trincado */
-{const f2=weaponTick;weaponTick=function(dt){const r=f2.apply(this,arguments);try{markTick(dt||0)}catch(e){if(!markTick.err){markTick.err=1;console.error('[marks]',e)}}return r}} /* v5 r29: marcas de bala */
+{const f2=weaponTick;weaponTick=function(dt){const r=f2.apply(this,arguments);try{markTick(dt||0);carMarkTick()}catch(e){if(!markTick.err){markTick.err=1;console.error('[marks]',e)}}return r}} /* v5 r29: marcas de bala */
 {const f4=blastAt;blastAt=function(cx,cz,c){const r=f4.apply(this,arguments);try{scorchAt(cx,cz,c&&c.t?Math.max(4.5,c.t.L*1.45):5.6)}catch(e){console.error(e)}return r}} /* v5 r30: mancha negra da explosão */
 {const f3=clearDecals;clearDecals=function(){try{markClear()}catch(e){}return f3.apply(this,arguments)}}
-{const f1=repairCar;repairCar=function(c){try{crackClear(c)}catch(e){}return f1.apply(this,arguments)}}
+{const f1=repairCar;repairCar=function(c){try{crackClear(c);carMarkClear(c)}catch(e){}return f1.apply(this,arguments)}}
 {const f0=updateCamera;updateCamera=function(dt){const r=f0.apply(this,arguments);try{lensTick(dt||0)}catch(e){if(!lensTick.err){lensTick.err=1;console.error('[lens]',e)}}return r}}

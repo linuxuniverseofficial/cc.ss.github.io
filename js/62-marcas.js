@@ -51,3 +51,22 @@ function scorchTick(dt){const M=SCORCH;if(!M.added)return;let dm=false,dc=false;
  for(let k=0;k<M.max;k++){if(M.t[k]<=0)continue;M.t[k]-=dt;if(M.t[k]<=0){M.im.setMatrixAt(k,_mkM.makeTranslation(0,-9999,0));dm=true}else if(M.t[k]<12){M.im.setColorAt(k,_scC.setRGB(M.t[k]/12,1,1));dc=true}}
  if(dm)M.im.instanceMatrix.needsUpdate=true;if(dc)M.im.instanceColor.needsUpdate=true}
 function scorchClear(){const M=SCORCH;_mkM.makeTranslation(0,-9999,0);for(let k=0;k<M.max;k++){M.t[k]=0;M.im.setMatrixAt(k,_mkM)}M.im.instanceMatrix.needsUpdate=true}
+/* v1 r6 (José) · MARCAS DE BALA NA LATARIA. Tiro do jogador que pega na carroceria (raio contra as malhas do carro, vidro e
+   lanternas não) deixa uma marca presa ao carro (filha de c.ch: anda junto). 30 no mundo todo: a 31ª apaga a mais antiga,
+   esteja em que carro estiver. Mesma textura/material das marcas de parede (MARKS.mat, já pré-compilado), uma malha por marca.
+   Dados em espaço local de c.ch (c.bmarks) para recolocar quando a malha do carro é refeita (LOD/tuning). Conserto limpa;
+   explosão, carro removido ou troca de cidade apagam. */
+const CARMARK={max:30,list:[]};const _cmRay=new THREE.Raycaster();
+function carMarkMesh(c,q){if(!c.ch)return null;const m=new THREE.Mesh(MARKS.geo,MARKS.mat);const n=_mkN.fromArray(q.n);m.position.fromArray(q.p).addScaledVector(n,.01);
+ m.quaternion.setFromUnitVectors(_mkZ,n);m.rotateZ(q.r);m.scale.setScalar(q.s);m.renderOrder=2;m.castShadow=m.receiveShadow=false;m.userData.bmark=true;m.raycast=()=>{};c.ch.add(m);return m}
+function carBulletMark(c,o,d){if(!c||!c.ch||!c.g||!c.g.visible||c.exploded||!c.alive)return;c.ch.updateWorldMatrix(true,true);_cmRay.set(o,d);_cmRay.far=250;
+ const hs=_cmRay.intersectObjects(c.ch.children,false);let h=null;for(const x of hs){if(x.object.userData.bmark||x.object.userData.crack)continue;h=x;break}
+ if(!h||!h.face||h.object===c.glassMesh||h.object===c.lampMesh)return;
+ const p=c.ch.worldToLocal(h.point.clone()),n=h.face.normal.clone().transformDirection(h.object.matrix);if(n.dot(_mkN.copy(d).transformDirection(c.ch.matrixWorld.clone().invert()))>0)n.negate();
+ const q={p:p.toArray(),n:n.toArray(),r:Math.random()*6.283,s:.12+Math.random()*.05};(c.bmarks||(c.bmarks=[])).push(q);c.bmOn=c.ch;q.mesh=carMarkMesh(c,q);
+ CARMARK.list.push({c,q});while(CARMARK.list.length>CARMARK.max){const e=CARMARK.list.shift();carMarkDrop(e.c,e.q)}}
+function carMarkDrop(c,q){if(q.mesh&&q.mesh.parent)q.mesh.parent.remove(q.mesh);q.mesh=null;if(c.bmarks){const i=c.bmarks.indexOf(q);if(i>=0)c.bmarks.splice(i,1)}}
+function carMarkClear(c){if(!c||!c.bmarks)return;for(const q of c.bmarks.slice())carMarkDrop(c,q);c.bmarks=null;CARMARK.list=CARMARK.list.filter(e=>e.c!==c)}
+function carMarkTick(){const L=CARMARK.list;if(!L.length)return;
+ for(let i=L.length-1;i>=0;i--){const {c,q}=L[i];if(!c.alive||c.exploded||!vehicles.includes(c)){carMarkClear(c);continue}
+  if(c.ch&&c.bmOn!==c.ch){c.bmOn=c.ch;for(const k of c.bmarks||[])k.mesh=carMarkMesh(c,k)}}} /* malha refeita: recoloca */

@@ -326,7 +326,7 @@ function updatePlayer(dt){
   if(wet||PL.ubr)sy=waterLevel(PL.x,PL.z)+.02} /* v78: só fora de interiores (o lab fica em coordenada de mar) */ /* v78: Maskara corre por cima de rio e mar */if(SKATE.ride)sy=SKATE.ride.dbFlight?skRideHeight():sy+skRideHeight();PL.gy+=(sy-PL.gy)*Math.min(1,dt*10)}
  const moving=Math.hypot(PL.vx,PL.vz)>.5&&PL.down<=0;const ph=Math.floor(PL.anim)%4;const fr=PL.jy>.05?1:moving?(ph===1?1:ph===3?2:0):0;
  setFrame(PL.tex,pickDir(PL.face[0],PL.face[1],PL.x,PL.z),fr);
- placeSprite(PL);const vis=(camMode!=='fps'||VIEW.tp)&&!PL.ubrIn&&!(typeof PHOTO!=='undefined'&&PHOTO.hidePl);PL.sp.visible=vis;PL.sh.visible=vis;
+ placeSprite(PL);const vis=(camMode!=='fps'||VIEW.tp||typeof c3Fp==='function'&&c3Fp())&&!PL.ubrIn&&!(typeof PHOTO!=='undefined'&&PHOTO.hidePl);PL.sp.visible=vis;PL.sh.visible=vis;
 }
 
 /* ================= PARTICLES & SKIDS ================= */

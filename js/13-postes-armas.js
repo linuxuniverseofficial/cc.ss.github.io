@@ -596,8 +596,8 @@ function wpnMats(){if(WMOD.mats)return WMOD.mats;const S=(o)=>{const m=new THREE
   for(let i=0;i<300;i++){g.fillStyle='rgba(25,28,14,'+(.06+rnd()*.12)+')';g.fillRect(rnd()*w,rnd()*h,1+rnd()*3,1+rnd()*2)}
   g.fillStyle='#b8402a';g.fillRect(0,h*.52,w,10);g.fillStyle='#d8c060';g.fillRect(0,h*.6,w,4);g.fillStyle='#2a2c24';g.fillRect(0,h*.86,w,h*.14)});
  const wood=tex(128,64,(g,w,h)=>{const rnd=mulberry32(3301);g.fillStyle='#7a4a28';g.fillRect(0,0,w,h);for(let i=0;i<26;i++){g.strokeStyle='rgba('+(40+rnd()*30|0)+',20,8,'+(.25+rnd()*.3)+')';g.lineWidth=1+rnd()*2;const y=rnd()*h;g.beginPath();g.moveTo(0,y);for(let x=0;x<=w;x+=16)g.lineTo(x,y+Math.sin(x*.05+i)*3);g.stroke()}});
- WMOD.mats={steel:S({color:0x3a3c44,metalness:.55,roughness:.36}),poly:S({color:0x222327,metalness:.15,roughness:.66}),edge:S({color:0x55575e,metalness:.8,roughness:.3}),
-  chrome:S({color:0xc8ccd4,metalness:.88,roughness:.22}),wood:S({color:0xffffff,map:wood,roughness:.6}),tube:S({color:0xffffff,map:tube,roughness:.66,metalness:.1}),
+ WMOD.mats={steel:S({color:0x50545e,metalness:.3,roughness:.42}),poly:S({color:0x303238,metalness:.1,roughness:.62}),edge:S({color:0x8a8e98,metalness:.4,roughness:.3}),
+  chrome:S({color:0xd4d8e0,metalness:.35,roughness:.28}),wood:S({color:0xffffff,map:wood,roughness:.6}),tube:S({color:0xffffff,map:tube,roughness:.66,metalness:.1}),
   war:S({color:0xffffff,map:war,roughness:.55,metalness:.15}),glass:S({color:0x1a3a4a,metalness:.4,roughness:.1,emissive:0x0a2030,emissiveIntensity:.6})};
  return WMOD.mats}
 /* peças: [material, geometria, x,y,z, rx,ry,rz, sx?,sy?,sz?] → uma geometria fundida por material */
@@ -856,7 +856,7 @@ function vinylTick(dt){if(VINYL.got.size<VINYL.N||city.haze||S.style==='inverted
  const cx=s.x+s.nx*4.6,cz=s.z+s.nz*4.6,c=VINYL.car;if(c&&c.alive&&Math.hypot(c.x-cx,c.z-cz)<6)return;if(PL.car&&PL.car===c&&dp<40)return;if(dp<40&&VINYL.carInit)return;
  if(carsNear(cx,cz,3).length)return;const v=makeVehicle('sports',cx,cz,Math.atan2(tz,tx),'#ff3ea5');v.hand=true;v.sleep=true;v.hasNitro=true;v.vinylCar=true;VINYL.car=v;VINYL.carInit=true}
 
-function heldGunTick(){const hw=GUN.has?GUN.w:meleeW(),melee=!GUN.has&&hw!=='fist',show=(GUN.has||melee)&&!PL.car&&!PL.heli&&!PL.dead&&!PL.down&&!PARA.active&&!TVM.on&&(camMode==='top'||VIEW.tp)&&running;HELD.melee=melee;
+function heldGunTick(){const hw=GUN.has?GUN.w:meleeW(),melee=!GUN.has&&hw!=='fist',show=(GUN.has||melee)&&!PL.car&&!PL.heli&&!PL.dead&&!PL.down&&!PARA.active&&!TVM.on&&(camMode==='top'||VIEW.tp||typeof c3Fp==='function'&&c3Fp())&&running;HELD.melee=melee;
  if(!show||HELD.w!==hw){if(HELD.g){scene.remove(HELD.g);HELD.g.traverse(o=>{if(o.userData.shared)return;if(o.geometry&&!o.isSprite)o.geometry.dispose();if(o.material)o.material.dispose()});HELD.g=null;HELD.w=null}if(!show)return}
  if(!HELD.g){const p=hw==='flame'?{g:ammoShowcaseWeapon('flame')}:makePickup('__held',0,0,0,{pickups:[]},hw==='pistol'?'gun':hw);const i=pickups.indexOf(p);if(i>=0)pickups.splice(i,1);
   // O brilho agora é independente da arma/ícone: não deve seguir a mão do jogador.
@@ -1019,7 +1019,7 @@ function playerShoot(useFace){if(PL.heli){GUN.firing=false;return}if(!GUN.has||P
  if(h.animal){h.animal.dead=true;h.animal.deadT=0;h.animal.shot=true;bloodHit(h.pt.x,h.pt.y,h.pt.z,d)}
  if(h.ped&&h.ped.state!=='dead')bloodHit(h.pt.x,Math.max(.6,h.pt.y),h.pt.z,d);
  if(h.car&&h.car.net){if(h.car!==netRideCar())netHit(h.car.net,W.dmg*(1+.10*ammoUpgrade(GUN.w,'damage')),true,GUN.w)}
- else if(h.car){const c=h.car;if(h.cabin&&!carOccShot(c,o,d))trafficCabinFlee(c);if(c.mode==='rail')toPhys(c);if(c.type==='moto'&&c!==PL.car&&c.hasRider!==false&&(c.ai||c.chase))motoThrow(c,d);c.hp-=W.dmg*(1+.10*ammoUpgrade(GUN.w,'damage'))*VEH_DUR;c.sleep=false;if(c.hp<=0&&c.alive)setOnFire(c);if(policeTrafficCar(c))startWanted();if(c.ai)c.ai.stun=.8}
+ else if(h.car){const c=h.car;if(h.cabin&&!carOccShot(c,o,d))trafficCabinFlee(c);if(!h.cabin)try{carBulletMark(c,o,d)}catch(e){}if(c.mode==='rail')toPhys(c);if(c.type==='moto'&&c!==PL.car&&c.hasRider!==false&&(c.ai||c.chase))motoThrow(c,d);c.hp-=W.dmg*(1+.10*ammoUpgrade(GUN.w,'damage'))*VEH_DUR;c.sleep=false;if(c.hp<=0&&c.alive)setOnFire(c);if(policeTrafficCar(c))startWanted();if(c.ai)c.ai.stun=.8}
  if(h.ped&&h.ped.state!=='dead'&&h.ped.net){const q=h.ped,head=h.pt.y-((q.gy||0)+(q.jy||0))>1.42;if(head)toast('TIRO NA CABEÇA');netHitPed(q,head||GUN.w==='magnum'?100:20*(1+.10*ammoUpgrade(GUN.w,'damage')),GUN.w)}
  else if(h.ped&&h.ped.state!=='dead'){const q=h.ped,head=h.pt.y-((q.gy||0)+(q.jy||0))>1.42&&q.state!=='down'&&q.state!=='lie',dmg=head||GUN.w==='magnum'?(q.tommy!==undefined?3:99):.61*(1+.10*ammoUpgrade(GUN.w,'damage'));if(q.hp===undefined)q.hp=3;q.hp-=dmg;if(q.cop)startWanted();
   if(head)toast('TIRO NA CABEÇA');if(q.hp<=0){killPed(q);registerKill(q,true)}else if(!q.cop&&!q.demo&&!q.gang&&!q.balcony&&q.tommy===undefined){const dx=q.x-src.x,dz=q.z-src.z,l=Math.hypot(dx,dz)||1;q.strip=null;q.fixed=false;q.state='flee';q.timer=5+R2()*3;q.vx=dx/l*4.8;q.vz=dz/l*4.8;q.rot=0;dropUmbrella(q);ouch(q.x,q.z,q.pitch);if(Math.random()<.45)say(q,SAY.hurt,2)}}

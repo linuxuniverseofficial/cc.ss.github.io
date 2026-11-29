@@ -573,6 +573,101 @@ const pickups=[];
 // Mesmo afastamento vertical (.075) dos halos dos postes: luz fica no piso/água,
 // enquanto a malha do colecionável pode oscilar livremente acima da superfície.
 function pickupSurfaceY(x,z){return inWater(x,z)?waterLevel(x,z):groundY(x,z)}
+/* v1 r5 (José) · ARMAS COM MAIS ACABAMENTO: pistola, submetralhadora, Colt e bazuca deixam de ser caixas e cilindros de 10 lados.
+   Perfis extrudados com chanfro (ferrolho, armação com guarda-mato vazado, cabo inclinado, carregador curvo), canos de 8 lados,
+   tambor com caneluras, trilho, mira, coronha dobrável. Bazuca com textura pintada (tubo oliva gasto, inscrições, rebites),
+   protetor de calor de madeira, saída traseira alargada, ogiva torneada com aletas e luneta.
+   Cada arma = poucas malhas (uma por material: as peças do mesmo material são fundidas numa geometria só), geometria e materiais
+   COMPARTILHADOS e criados uma vez (userData.shared/cached: removePickup/heldGunTick/disposeGroup não descartam).
+   Usado por makePickup (coletável, arma na mão, pré-carga), ammoShowcaseWeapon (vitrine) e c3GunMake (arma do NPC no 3D).
+   Convenção mantida: cano para +x, mesmo tamanho dos modelos antigos. */
+const WMOD={mats:null,cache:{}};
+function wpnMats(){if(WMOD.mats)return WMOD.mats;const S=(o)=>{const m=new THREE.MeshStandardMaterial(o);m.userData.cached=true;return m};
+ const tex=(w,h,draw)=>{const cv=document.createElement('canvas');cv.width=w;cv.height=h;const g=cv.getContext('2d');draw(g,w,h);const t=new THREE.CanvasTexture(cv);t.anisotropy=4;t.isWpnTex=true;return t};
+ /* tubo da bazuca: u = volta do cilindro, v = comprimento (v=0 atrás, v=1 na boca) */
+ const tube=tex(256,512,(g,w,h)=>{const rnd=mulberry32(5521);g.fillStyle='#4d5a2c';g.fillRect(0,0,w,h);
+  for(let i=0;i<900;i++){const x=rnd()*w,y=rnd()*h,l=rnd();g.fillStyle=l<.5?'rgba(30,36,16,'+(.08+rnd()*.12)+')':'rgba(120,130,80,'+(.05+rnd()*.1)+')';g.fillRect(x,y,1+rnd()*5,1+rnd()*2)}
+  g.strokeStyle='rgba(170,170,140,.35)';g.lineWidth=1;for(let i=0;i<40;i++){const x=rnd()*w,y=rnd()*h;g.beginPath();g.moveTo(x,y);g.lineTo(x+(rnd()-.5)*30,y+(rnd()-.5)*8);g.stroke()}
+  for(const y of [10,h-14]){g.fillStyle='#262a1c';g.fillRect(0,y-8,w,16)}
+  g.fillStyle='rgba(20,22,14,.6)';for(const y of [40,h-48])for(let x=8;x<w;x+=32){g.beginPath();g.arc(x,y,3,0,6.283);g.fill()}
+  g.save();g.translate(w*.72,h*.36);g.rotate(-Math.PI/2);g.fillStyle='rgba(225,215,170,.8)';g.font='bold 22px monospace';g.fillText('PG-7  85mm',0,0);g.font='14px monospace';g.fillText('03-77  ▲ 2',0,20);g.restore();
+  g.fillStyle='rgba(225,210,120,.75)';g.fillRect(0,h*.82,w,5)});
+ const war=tex(64,256,(g,w,h)=>{const rnd=mulberry32(7741);g.fillStyle='#5d6738';g.fillRect(0,0,w,h);
+  for(let i=0;i<300;i++){g.fillStyle='rgba(25,28,14,'+(.06+rnd()*.12)+')';g.fillRect(rnd()*w,rnd()*h,1+rnd()*3,1+rnd()*2)}
+  g.fillStyle='#b8402a';g.fillRect(0,h*.52,w,10);g.fillStyle='#d8c060';g.fillRect(0,h*.6,w,4);g.fillStyle='#2a2c24';g.fillRect(0,h*.86,w,h*.14)});
+ const wood=tex(128,64,(g,w,h)=>{const rnd=mulberry32(3301);g.fillStyle='#7a4a28';g.fillRect(0,0,w,h);for(let i=0;i<26;i++){g.strokeStyle='rgba('+(40+rnd()*30|0)+',20,8,'+(.25+rnd()*.3)+')';g.lineWidth=1+rnd()*2;const y=rnd()*h;g.beginPath();g.moveTo(0,y);for(let x=0;x<=w;x+=16)g.lineTo(x,y+Math.sin(x*.05+i)*3);g.stroke()}});
+ WMOD.mats={steel:S({color:0x3a3c44,metalness:.55,roughness:.36}),poly:S({color:0x222327,metalness:.15,roughness:.66}),edge:S({color:0x55575e,metalness:.8,roughness:.3}),
+  chrome:S({color:0xc8ccd4,metalness:.88,roughness:.22}),wood:S({color:0xffffff,map:wood,roughness:.6}),tube:S({color:0xffffff,map:tube,roughness:.66,metalness:.1}),
+  war:S({color:0xffffff,map:war,roughness:.55,metalness:.15}),glass:S({color:0x1a3a4a,metalness:.4,roughness:.1,emissive:0x0a2030,emissiveIntensity:.6})};
+ return WMOD.mats}
+/* peças: [material, geometria, x,y,z, rx,ry,rz, sx?,sy?,sz?] → uma geometria fundida por material */
+const _wpM=new THREE.Matrix4(),_wpQ=new THREE.Quaternion(),_wpE=new THREE.Euler(),_wpV=new THREE.Vector3(),_wpS=new THREE.Vector3();
+function wpnMerge(list){const P=[],N=[],U=[];for(const [g0,m] of list){const g=g0.index?g0.toNonIndexed():g0;g.applyMatrix4(m);const p=g.attributes.position.array,n=g.attributes.normal.array,uv=g.attributes.uv?g.attributes.uv.array:null,c=p.length/3;
+  for(let i=0;i<p.length;i++){P.push(p[i]);N.push(n[i])}for(let i=0;i<c;i++){U.push(uv?uv[i*2]:0,uv?uv[i*2+1]:0)}if(g!==g0)g.dispose();g0.dispose()}
+ const ge=new THREE.BufferGeometry();ge.setAttribute('position',new THREE.Float32BufferAttribute(P,3));ge.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));ge.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));ge.computeBoundingSphere();ge.userData.cached=true;return ge}
+function wpnBuild(parts){const by={};for(const q of parts){const [mk,g,x,y,z,rx,ry,rz,sx,sy,sz]=q;_wpE.set(rx||0,ry||0,rz||0);_wpQ.setFromEuler(_wpE);_wpM.compose(_wpV.set(x||0,y||0,z||0),_wpQ,_wpS.set(sx||1,sy||1,sz||1));(by[mk]||(by[mk]=[])).push([g,_wpM.clone()])}
+ const M=wpnMats();return Object.keys(by).map(k=>({geo:wpnMerge(by[k]),mat:M[k]}))}
+/* perfil 2D (x,y) extrudado na espessura d (centrado em z), com chanfro b; holes = furos (guarda-mato) */
+function wpnEx(pts,d,b,holes){const s=new THREE.Shape();pts.forEach((p,i)=>i?s.lineTo(p[0],p[1]):s.moveTo(p[0],p[1]));s.closePath();
+ if(holes)for(const h of holes){const pa=new THREE.Path();h.forEach((p,i)=>i?pa.lineTo(p[0],p[1]):pa.moveTo(p[0],p[1]));pa.closePath();s.holes.push(pa)}
+ b=b||0;const g=new THREE.ExtrudeGeometry(s,{depth:Math.max(.005,d-2*b),steps:1,curveSegments:4,bevelEnabled:b>0,bevelThickness:b,bevelSize:b*.8,bevelSegments:1});g.translate(0,0,-(d-2*b)/2);return g}
+const wpnBox=(x,y,z)=>new THREE.BoxGeometry(x,y,z),wpnCyl=(r0,r1,h,n)=>new THREE.CylinderGeometry(r0,r1,h,n||8),WHX=Math.PI/2;
+function wpnParts(kind){
+ if(kind==='smg')return [
+  ['steel',wpnEx([[-.52,-.1],[.62,-.1],[.62,.08],[.56,.13],[-.46,.13],[-.52,.07]],.15,.022)],
+  ['poly',wpnBox(.72,.03,.08),.04,.155,0],...[0,1,2,3,4,5,6,7].map(i=>['poly',wpnBox(.03,.025,.1),-.28+i*.09,.18,0]),
+  ['steel',wpnBox(.05,.06,.07),-.4,.2,0],['steel',wpnBox(.03,.07,.025),.56,.2,0],
+  ['poly',wpnCyl(.068,.068,.32,6),.78,.02,0,0,0,-WHX],['steel',wpnCyl(.042,.042,.2,8),1.02,.02,0,0,0,-WHX],['poly',wpnCyl(.022,.022,.012,8),1.125,.02,0,0,0,-WHX],
+  ...[0,1,2].map(i=>['steel',wpnCyl(.071,.071,.02,6),.68+i*.09,.02,0,0,0,-WHX]),
+  ['poly',wpnEx([[-.04,-.08],[.12,-.08],[.19,-.6],[.17,-.64],[.03,-.66],[.0,-.62]],.1,.014)],
+  ['poly',wpnEx([[-.36,-.08],[-.17,-.08],[-.25,-.46],[-.29,-.49],[-.42,-.47],[-.44,-.43]],.13,.022)],
+  ['poly',wpnEx([[-.17,-.08],[-.05,-.08],[-.05,-.12],[-.08,-.22],[-.2,-.22]],.07,.008,[[[-.15,-.1],[-.08,-.1],[-.1,-.19],[-.17,-.19]]])],
+  ['steel',wpnBox(.02,.07,.03),-.12,-.13,0,0,0,.25],
+  ['steel',wpnCyl(.016,.016,.44,6),-.74,.04,.055,0,0,-WHX],['steel',wpnCyl(.016,.016,.44,6),-.74,-.06,.055,0,0,-WHX],['steel',wpnCyl(.016,.016,.44,6),-.74,.04,-.055,0,0,-WHX],['steel',wpnCyl(.016,.016,.44,6),-.74,-.06,-.055,0,0,-WHX],
+  ['poly',wpnEx([[-.99,-.14],[-.93,-.14],[-.93,.1],[-.99,.12]],.15,.015)],
+  ['edge',wpnCyl(.02,.02,.06,6),.3,.06,.1,WHX,0,0],['edge',wpnBox(.3,.012,.155),.1,-.04,0]];
+ if(kind==='magnum')return [
+  ['chrome',wpnCyl(.062,.062,.8,8),.39,.07,0,Math.PI/8,0,-WHX],['chrome',wpnBox(.8,.045,.055),.39,.14,0],
+  ['chrome',wpnEx([[.06,-.05],[.74,-.05],[.78,-.01],[.78,.06],[.06,.06]],.09,.012)],['steel',wpnCyl(.02,.02,.012,8),.79,.07,0,0,0,-WHX],
+  ['chrome',wpnEx([[.72,.16],[.77,.16],[.77,.21],[.74,.21]],.025,0)],
+  ['chrome',wpnCyl(.15,.15,.26,12),-.18,.0,0,0,0,-WHX],
+  ...[0,1,2,3,4,5].map(i=>{const a=i/6*Math.PI*2+Math.PI/6;return ['steel',wpnBox(.18,.03,.035),-.18,Math.cos(a)*.142,Math.sin(a)*.142,a,0,0]}),
+  ...[0,1,2,3,4,5].map(i=>{const a=i/6*Math.PI*2;return ['poly',wpnCyl(.028,.028,.012,8),-.045,Math.cos(a)*.09,Math.sin(a)*.09,0,0,-WHX]}),
+  ['chrome',wpnEx([[-.44,-.15],[.09,-.15],[.09,.19],[-.36,.19],[-.44,.11]],.1,.014,[[[-.32,-.12],[-.04,-.12],[-.04,.16],[-.32,.16]]])],
+  ['chrome',wpnEx([[-.25,-.15],[-.02,-.15],[-.05,-.3],[-.1,-.33],[-.2,-.33],[-.24,-.28]],.06,.008,[[[-.2,-.17],[-.06,-.17],[-.08,-.28],[-.18,-.28]]])],
+  ['steel',wpnBox(.025,.09,.03),-.14,-.2,0,0,0,.3],['steel',wpnBox(.09,.07,.04),-.44,.2,0,0,0,.6],
+  ['wood',wpnEx([[-.44,-.13],[-.24,-.13],[-.29,-.36],[-.36,-.56],[-.47,-.6],[-.57,-.52],[-.52,-.3]],.15,.03)],
+  ['chrome',wpnEx([[-.58,-.55],[-.45,-.62],[-.43,-.58],[-.56,-.5]],.12,.008)]];
+ if(kind==='rpg'){const lat=(pts,n)=>{const g=new THREE.LatheGeometry(pts.map(p=>new THREE.Vector2(p[0],p[1])),n||16);return g};
+  return [
+  ['tube',wpnCyl(.14,.14,1.32,16),.06,0,0,0,0,-WHX],
+  ['wood',wpnCyl(.168,.168,.46,16),-.12,0,0,0,0,-WHX],['poly',wpnCyl(.176,.176,.04,16),.13,0,0,0,0,-WHX],['poly',wpnCyl(.176,.176,.04,16),-.37,0,0,0,0,-WHX],
+  ['tube',lat([[.0,0],[.13,0],[.145,.02],[.15,.1],[.2,.32],[.215,.36],[.2,.37],[.17,.37]],16),-.6,0,0,0,0,WHX],
+  ['poly',wpnCyl(.17,.17,.01,16),-.975,0,0,0,0,-WHX],
+  ['steel',wpnCyl(.155,.155,.06,16),.72,0,0,0,0,-WHX],
+  ['steel',wpnCyl(.045,.05,.24,8),.85,0,0,0,0,-WHX],
+  ...[0,1,2,3].map(i=>['steel',wpnBox(.16,.012,.12),.84,0,0,i*Math.PI/4,0,0]),
+  ['war',lat([[.05,0],[.12,.03],[.2,.13],[.205,.27],[.19,.36],[.13,.47],[.06,.56],[.03,.6],[0,.61]],14),.95,0,0,0,0,-WHX],
+  ['poly',wpnEx([[-.08,-.13],[.06,-.13],[.04,-.2],[-.02,-.5],[-.07,-.52],[-.14,-.49],[-.11,-.2]],.12,.02)],
+  ['steel',wpnEx([[.06,-.13],[.24,-.13],[.24,-.17],[.2,-.3],[.08,-.3]],.06,.008,[[[.09,-.15],[.21,-.15],[.18,-.27],[.1,-.27]]])],['steel',wpnBox(.025,.09,.03),.14,-.19,0,0,0,.3],
+  ['poly',wpnEx([[.42,-.13],[.54,-.13],[.52,-.36],[.47,-.39],[.42,-.36],[.41,-.2]],.1,.02)],
+  ['steel',wpnEx([[.52,.13],[.58,.13],[.58,.24],[.555,.25]],.03,0)],['steel',wpnEx([[-.02,.13],[.08,.13],[.06,.22],[.0,.22]],.07,.006)],
+  ['steel',wpnBox(.24,.07,.05),.05,.07,-.19],['poly',wpnCyl(.05,.05,.3,8),.05,.13,-.22,0,0,-WHX],['glass',wpnCyl(.04,.04,.01,8),.205,.13,-.22,0,0,-WHX],['poly',wpnCyl(.035,.045,.08,8),-.12,.13,-.22,0,0,-WHX],
+  ...[-.5,.45].map(x=>['edge',wpnCyl(.146,.146,.03,16),x,0,0,0,0,-WHX])]}
+ /* pistola */
+ return [
+  ['steel',wpnEx([[-.3,0],[.58,0],[.58,.1],[.545,.135],[-.26,.135],[-.3,.095]],.14,.016)],
+  ...[0,1,2,3,4].map(i=>['poly',wpnBox(.014,.09,.15),-.25+i*.03,.07,0]),
+  ['steel',wpnBox(.03,.035,.03),.53,.15,0],['steel',wpnEx([[-.27,.13],[-.19,.13],[-.2,.175],[-.25,.175]],.09,0)],
+  ['poly',wpnCyl(.032,.032,.012,8),.585,.065,0,0,0,-WHX],
+  ['poly',wpnEx([[-.3,.0],[.55,.0],[.55,-.07],[.22,-.07],[.2,-.2],[.16,-.235],[.02,-.235],[-.02,-.09],[-.3,-.08]],.12,.012,[[[.04,-.085],[.18,-.085],[.165,-.2],[.06,-.205]]])],
+  ...[0,1,2].map(i=>['steel',wpnBox(.05,.012,.125),.32+i*.07,-.075,0]),
+  ['steel',wpnBox(.025,.08,.03),.09,-.13,0,0,0,.25],
+  ['poly',wpnEx([[-.3,-.06],[-.04,-.06],[-.1,-.48],[-.14,-.52],[-.33,-.52],[-.37,-.47]],.14,.022)],
+  ['steel',wpnBox(.25,.035,.15),-.24,-.53,0,0,0,-.14],['edge',wpnBox(.06,.02,.15),.12,.1,0]]}
+/* grupo pronto: malhas novas sobre geometria/material compartilhados (uma por material) */
+function weaponModel(kind){const k=kind==='pistol'?'gun':kind;const L=WMOD.cache[k]||(WMOD.cache[k]=wpnBuild(wpnParts(k)));const g=new THREE.Group();
+ for(const q of L){const m=new THREE.Mesh(q.geo,q.mat);m.userData.shared=true;g.add(m)}return g}
 function makePickup(id,x,z,ammo,ch,kind){kind=kind||'gun';const g=new THREE.Group();
  if(kind==='cash'){
   const material=new THREE.MeshStandardMaterial({color:0x55c96b,metalness:.25,roughness:.45,emissive:0x123a16,emissiveIntensity:.2});
@@ -610,15 +705,7 @@ function makePickup(id,x,z,ammo,ch,kind){kind=kind||'gun';const g=new THREE.Grou
  else if(kind==='bat'){const wd=new THREE.MeshStandardMaterial({color:0xc8955a,roughness:.55}),tp=new THREE.MeshStandardMaterial({color:0x1e1e24,roughness:.9});
   const b=new THREE.Mesh(new THREE.CylinderGeometry(.11,.045,1.5,10),wd);b.rotation.z=-Math.PI/2;b.position.x=.25;const gr=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,.4,8),tp);gr.rotation.z=-Math.PI/2;gr.position.x=-.38;
   const kn=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.05,10),tp);kn.rotation.z=-Math.PI/2;kn.position.x=-.6;const cap=new THREE.Mesh(new THREE.SphereGeometry(.11,10,6),wd);cap.scale.set(.35,1,1);cap.position.x=1;g.add(b,gr,kn,cap)}
- else if(kind==='smg'){const gm=new THREE.MeshStandardMaterial({color:0x26262a,metalness:.6,roughness:.35});
-  const b1=new THREE.Mesh(new THREE.BoxGeometry(1.25,.26,.18),gm);b1.position.x=.1;const b2=new THREE.Mesh(new THREE.BoxGeometry(.16,.55,.14),gm);b2.position.set(.05,-.36,0);const b3=new THREE.Mesh(new THREE.BoxGeometry(.18,.4,.15),gm);b3.position.set(-.38,-.25,0);b3.rotation.z=-.3;const b4=new THREE.Mesh(new THREE.BoxGeometry(.5,.1,.08),gm);b4.position.set(.85,.03,0);g.add(b1,b2,b3,b4)}
- else if(kind==='rpg'){const gm=new THREE.MeshStandardMaterial({color:0x4a5a2a,roughness:.6}),tm=new THREE.MeshStandardMaterial({color:0x2a2a2a,roughness:.5}),wm=new THREE.MeshStandardMaterial({color:0xb8402a,roughness:.5});
-  const tb=new THREE.Mesh(new THREE.CylinderGeometry(.17,.17,1.7,10),gm);tb.rotation.z=Math.PI/2;const w=new THREE.Mesh(new THREE.ConeGeometry(.2,.4,10),wm);w.rotation.z=-Math.PI/2;w.position.x=1.05;const gr=new THREE.Mesh(new THREE.BoxGeometry(.14,.4,.12),tm);gr.position.set(-.1,-.3,0);g.add(tb,w,gr)}
- else if(kind==='magnum'){const sm=new THREE.MeshStandardMaterial({color:0xc8ccd4,metalness:.85,roughness:.25}),wm=new THREE.MeshStandardMaterial({color:0x5a3a22,roughness:.6});
-  const br=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,.95,12),sm);br.rotation.z=Math.PI/2;br.position.set(.32,.05,0);const dr=new THREE.Mesh(new THREE.CylinderGeometry(.16,.16,.26,12),sm);dr.rotation.z=Math.PI/2;dr.position.set(-.18,0,0);
-  const fr=new THREE.Mesh(new THREE.BoxGeometry(.5,.16,.12),sm);fr.position.set(-.05,.08,0);const gp=new THREE.Mesh(new THREE.BoxGeometry(.18,.46,.15),wm);gp.position.set(-.42,-.24,0);gp.rotation.z=-.35;g.add(br,dr,fr,gp)}
- else{const gm=new THREE.MeshStandardMaterial({color:0x2a2a2e,metalness:.6,roughness:.35});
- const b1=new THREE.Mesh(new THREE.BoxGeometry(.9,.22,.16),gm);b1.position.x=.15;const b2=new THREE.Mesh(new THREE.BoxGeometry(.2,.44,.15),gm);b2.position.set(-.18,-.25,0);b2.rotation.z=-.25;g.add(b1,b2)}
+ else{const wm=weaponModel(kind);while(wm.children.length)g.add(wm.children[0])} /* v1 r5: pistola, smg, Colt e bazuca = weaponModel (js/13, compartilhado) */
  const ring=new THREE.Mesh(new THREE.PlaneGeometry(2.8,2.8),new THREE.MeshBasicMaterial({map:glowTex,color:kind==='hp'?0xff2a3a:kind==='rpg'?0xff7a1a:kind==='grenade'?0x8bd36a:kind==='remote'?0xff4b4f:kind==='smg'?0x8aff3a:kind==='knife'?0xd8e4ff:kind==='bat'?0xffb060:0xffd23a,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,opacity:.85,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}));
  if(kind==='armor')ring.material.color.setHex(0xd8dcff);
  const surfaceY=pickupSurfaceY(x,z),y0=surfaceY+1.1,scale=kind==='cash'?1.3/3:1.3;

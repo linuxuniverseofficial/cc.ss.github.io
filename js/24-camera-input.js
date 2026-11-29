@@ -78,7 +78,7 @@ if(DEAL.open&&city.deal){dealCam(dt);return}if(TVM.on){tvCam(dt);return}switchCa
   if((PL.inside===true||PL.inside==='heist')&&houseRooms())houseCamClamp(chasePos)
   camera.up.set(0,1,0);camera.position.copy(chasePos);camera.lookAt(PL.x+fwx*2,PL.gy+1.4-(PL.down>0?1:0),PL.z+fwz*2);fx=PL.x;fz=PL.z;
  }else{setLens(75,.25);
-  const bob=Math.hypot(PL.vx,PL.vz)>.5?Math.sin(PL.anim*1.6)*.05:0;camera.position.set(PL.x,PL.gy+(PL.jy||0)+1.62+bob-(PL.down>0?1.1:0),PL.z);
+  const bob=Math.hypot(PL.vx,PL.vz)>.5?Math.sin(PL.anim*1.6)*.05:0;camera.position.set(PL.x,PL.gy+(PL.jy||0)+1.62+bob-(PL.down>0?1.1:0),PL.z);if(typeof c3Fp==='function'&&c3Fp()&&!(PL.down>0)){const k=.12;camera.position.x-=Math.sin(PL.yaw)*k;camera.position.z-=Math.cos(PL.yaw)*k;camera.position.y=PL.gy+(PL.jy||0)+1.6+bob*.5} /* v1 r6: 1ª pessoa no boneco 3D: olho no lugar da cabeça (um pouco à frente, fora do pescoço) */
   camera.rotation.order='YXZ';camera.rotation.set(PL.pitch,PL.yaw,PL.down>0?.6:0);fx=PL.x;fz=PL.z}
  if(shake>0&&!snapCamera){shake=Math.max(0,shake-dt*1.6);const k=shake*(camMode==='top'?1.2:.35);camera.position.x+=(R2()-.5)*k;camera.position.y+=(R2()-.5)*k;camera.position.z+=(R2()-.5)*k}
  if(JUMP.active&&PL.car&&JUMP.cam){const c=PL.car;JUMP.t+=dt;camera.up.set(0,1,0);setLens(55,.3);camera.position.set(JUMP.cam[0],JUMP.cam[1],JUMP.cam[2]);camera.lookAt(c.x,c.gy+(c.airY||0)+1,c.z);if(JUMP.t>3.2){JUMP.active=false;TS=1}}
