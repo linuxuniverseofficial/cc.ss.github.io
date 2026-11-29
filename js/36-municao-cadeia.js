@@ -161,12 +161,7 @@ function ammoSign(g,x,y,z,txt,width,rot){const can=cv(512,96),c=can.getContext('
 // v267: modelos exatamente iguais aos colecionaveis de rua, mas sem registro em
 // pickups, sem halo, sem colisao ou interacao. A compra continua SOMENTE no balcao.
 function ammoShowcaseWeapon(kind){const g=new THREE.Group();
- if(kind==='flame'){
-  const dark=new THREE.MeshStandardMaterial({color:0x24252e}),tank=new THREE.MeshStandardMaterial({color:0xa54025});
-  const barrel=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,1.22,8),dark);barrel.rotation.z=Math.PI/2;barrel.position.x=.23;
-  const fuel=new THREE.Mesh(new THREE.CylinderGeometry(.16,.16,.68,10),tank);fuel.rotation.z=Math.PI/2;fuel.position.set(-.22,-.21,0);
-  g.add(barrel,fuel);return g;
- }
+ if(kind==='flame'){const wm=weaponModel('flame');while(wm.children.length)g.add(wm.children[0]);return g} /* v1 r7: lança-chamas detalhado (js/13) */
  if(kind==='grenade'||kind==='remote'){const gm=kind==='grenade'?grenadeMesh():remoteMesh();while(gm.children.length)g.add(gm.children[0])}
  else if(kind==='jammer'){const body=new THREE.MeshStandardMaterial({color:0x303b31,roughness:.72}),screen=new THREE.MeshStandardMaterial({color:0x78b69c,emissive:0x0c3530,emissiveIntensity:.32});g.add(new THREE.Mesh(new THREE.BoxGeometry(.43,.65,.15),body));const m=new THREE.Mesh(new THREE.BoxGeometry(.3,.24,.16),screen);m.position.y=.1;g.add(m);const ant=new THREE.Mesh(new THREE.BoxGeometry(.035,.35,.035),body);ant.position.set(.15,.46,0);g.add(ant)}
  else{const wm=weaponModel(kind);while(wm.children.length)g.add(wm.children[0])} /* v1 r5: mesmos modelos do coletável */

@@ -270,7 +270,7 @@ function c3HeldPlace(){if(!(C3_ON()&&typeof HELD!=='undefined'&&HELD.g&&PL.sp&&P
   C3AIM.x=nx;C3AIM.z=nz;
   /* mão direita: ombro (−0,265; 1,30) + braço esticado para a frente conforme a pose de mira (u) */
   const fpp=c3Fp()?clamp(PL.pitch||0,-1.2,1.2):0,rp=!ml&&HELD.w==='rpg',fpr=rp&&c3Fp(),fw=(rp?(fpr?.42:.285):.12+.5*u*Math.cos(fpp*u))*k,lat=(rp?(fpr?.31:.25):.27)*k,hy=(rp?(fpr?1.4:1.47):.86+.44*u+.5*u*Math.sin(fpp*u))*k; /* 1ª pessoa: bazuca um pouco mais longe do olho */ /* v1 r6: 1ª pessoa: braço e arma sobem/descem com a mira */ /* v1 r5: bazuca apoiada no ombro direito */
-  HELD.g.position.set(PL.x+fx*fw-fz*lat,PL.gy+(PL.jy||0)+hy,PL.z+fz*fw+fx*lat);HELD.g.scale.setScalar((ml?(HELD.w==='bat'?.48:.24):GUN.w==='rpg'?.5:.24)*k);HELD.g.rotation.set(0,Math.atan2(-fz,fx),ml&&typeof meleeTilt==='function'?meleeTilt(HELD.w):fpp*(rp?1:u));return true}
+  HELD.g.position.set(PL.x+fx*fw-fz*lat,PL.gy+(PL.jy||0)+hy,PL.z+fz*fw+fx*lat);HELD.g.scale.setScalar((ml?(HELD.w==='bat'?.48:.24):GUN.w==='rpg'?.5:GUN.w==='flame'?.3:.24)*k);HELD.g.rotation.set(0,Math.atan2(-fz,fx),ml&&typeof meleeTilt==='function'?meleeTilt(HELD.w):fpp*(rp?1:u));return true}
 /* v4 r14: polícia, gangue e ped que reage atiram com o braço direito erguido e uma arma na mão (igual ao jogador).
    c3Fire(p,tx,tz) é chamado em cada tiro de ped; a pose e a arma ficam 2,2 s depois do último tiro (os intervalos de tiro vão até ~1,8 s). Arma = 3 caixas com geometria/material compartilhados. */
 function c3Fire(p,tx,tz){if(!p||p===PL)return;const dx=tx-p.x,dz=tz-p.z,l=Math.hypot(dx,dz)||1;const a=p.c3aim||(p.c3aim={t:0,x:0,z:1});a.t=performance.now()+2200;a.x=dx/l;a.z=dz/l;p.mx=a.x;p.mz=a.z}
@@ -284,7 +284,15 @@ function c3NpcGun(o,st,k){if(!st.gun||st.gunSmg!==(o.wpn==='smg')){if(st.gun&&st
 copShoot=(f=>function(p){try{c3Fire(p,PL.x,PL.z)}catch(e){}return f.apply(this,arguments)})(copShoot);
 pedevGun=(f=>function(p,tgt){try{if(tgt)c3Fire(p,tgt.x,tgt.z)}catch(e){}return f.apply(this,arguments)})(pedevGun);
 eventShoot=(f=>function(from,target){try{if(from&&target&&from.sp)c3Fire(from,target.x,target.z)}catch(e){}return f.apply(this,arguments)})(eventShoot);
-heldGunTick=(f=>function(){const r=f.apply(this,arguments);C3AIM.on=c3HeldPlace()&&!HELD.melee;return r})(heldGunTick); /* v4 r29: faca/taco na mão não erguem o braço (só no golpe) */
+heldGunTick=(f=>function(){const r=f.apply(this,arguments);C3AIM.on=c3HeldPlace()&&!HELD.melee;try{c3PackTick()}catch(e){}return r})(heldGunTick);
+/* v1 r7 (José): tanque do lança-chamas nas costas do boneco 3D enquanto o lança-chamas está na mão.
+   Não aparece com a mochila de munição (PLAYER_PAL.bag) nem com o paraquedas (PLAYER_PAL.pack). Modelo compartilhado (weaponModel('flamepack')). */
+const C3PACK={g:null};
+function c3PackTick(){const st=PL.sp&&PL.sp.userData.c3,on=!!(st&&C3_ON()&&GUN.has&&GUN.w==='flame'&&!PL.car&&!PL.heli&&!PL.dead&&PL.sp.visible&&st.mesh.visible&&!PLAYER_PAL.bag&&!PLAYER_PAL.pack&&!(typeof PARA!=='undefined'&&PARA.active)&&running);
+ if(!on){if(C3PACK.g)C3PACK.g.visible=false;return}
+ if(!C3PACK.g){const g=weaponModel('flamepack');g.traverse(o=>{if(o.isMesh){o.castShadow=false;o.layers.set(1)}});g.position.set(0,-9999,0);C3PACK.g=g}
+ const g=C3PACK.g;if(g.parent!==scene)scene.add(g);g.visible=true;const k=camMode==='top'&&!VIEW.orbit?1.5:1,a=st.ang||0,lean=.12*(st.run||0)*(st.amt||0);
+ g.position.set(PL.x,PL.gy+(PL.jy||0)+.86*k,PL.z);g.rotation.set(lean,a,0,'YXZ');g.scale.setScalar(k)} /* v4 r29: faca/taco na mão não erguem o braço (só no golpe) */
 /* r45: diálogo comum pausa o jogo inteiro (update → dlgTick): o boneco do jogador continua sendo posado para abaixar a arma */
 dlgTick=(f=>function(){const r=f.apply(this,arguments);try{if(C3_ON()&&PL.sp&&PL.sp.userData.c3&&!PL.car&&PL.sp.visible)c3Place(PL)}catch(e){}return r})(dlgTick);
 /* r41: ped criado durante diálogo/cena (que pausam updatePeds) já nasce com o boneco, em vez de ficar 2D até a cena acabar */

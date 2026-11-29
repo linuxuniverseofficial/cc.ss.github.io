@@ -598,7 +598,7 @@ function wpnMats(){if(WMOD.mats)return WMOD.mats;const S=(o)=>{const m=new THREE
  const wood=tex(128,64,(g,w,h)=>{const rnd=mulberry32(3301);g.fillStyle='#7a4a28';g.fillRect(0,0,w,h);for(let i=0;i<26;i++){g.strokeStyle='rgba('+(40+rnd()*30|0)+',20,8,'+(.25+rnd()*.3)+')';g.lineWidth=1+rnd()*2;const y=rnd()*h;g.beginPath();g.moveTo(0,y);for(let x=0;x<=w;x+=16)g.lineTo(x,y+Math.sin(x*.05+i)*3);g.stroke()}});
  WMOD.mats={steel:S({color:0x50545e,metalness:.3,roughness:.42}),poly:S({color:0x303238,metalness:.1,roughness:.62}),edge:S({color:0x8a8e98,metalness:.4,roughness:.3}),
   chrome:S({color:0xd4d8e0,metalness:.35,roughness:.28}),wood:S({color:0xffffff,map:wood,roughness:.6}),tube:S({color:0xffffff,map:tube,roughness:.66,metalness:.1}),
-  war:S({color:0xffffff,map:war,roughness:.55,metalness:.15}),glass:S({color:0x1a3a4a,metalness:.4,roughness:.1,emissive:0x0a2030,emissiveIntensity:.6})};
+  war:S({color:0xffffff,map:war,roughness:.55,metalness:.15}),red:S({color:0xa8341f,roughness:.42,metalness:.25}),brass:S({color:0xb8913e,roughness:.35,metalness:.45}),hose:S({color:0x1c1c1f,roughness:.85}),glass:S({color:0x1a3a4a,metalness:.4,roughness:.1,emissive:0x0a2030,emissiveIntensity:.6})};
  return WMOD.mats}
 /* peças: [material, geometria, x,y,z, rx,ry,rz, sx?,sy?,sz?] → uma geometria fundida por material */
 const _wpM=new THREE.Matrix4(),_wpQ=new THREE.Quaternion(),_wpE=new THREE.Euler(),_wpV=new THREE.Vector3(),_wpS=new THREE.Vector3();
@@ -654,6 +654,31 @@ function wpnParts(kind){
   ['steel',wpnEx([[.52,.13],[.58,.13],[.58,.24],[.555,.25]],.03,0)],['steel',wpnEx([[-.02,.13],[.08,.13],[.06,.22],[.0,.22]],.07,.006)],
   ['steel',wpnBox(.24,.07,.05),.05,.07,-.19],['poly',wpnCyl(.05,.05,.3,8),.05,.13,-.22,0,0,-WHX],['glass',wpnCyl(.04,.04,.01,8),.205,.13,-.22,0,0,-WHX],['poly',wpnCyl(.035,.045,.08,8),-.12,.13,-.22,0,0,-WHX],
   ...[-.5,.45].map(x=>['edge',wpnCyl(.146,.146,.03,16),x,0,0,0,0,-WHX])]}
+ /* v1 r7: lança-chamas (lança com protetor de calor, bico com piloto, empunhaduras, cilindro de pressão e mangueira) */
+ const tube=(pts,r,n)=>new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(p[0],p[1],p[2]))),n||12,r,6,false);
+ if(kind==='flame')return [
+  ['steel',wpnCyl(.05,.05,1.2,8),.12,0,0,0,0,-WHX],
+  ['poly',wpnCyl(.085,.085,.42,6),.42,0,0,0,0,-WHX],...[0,1,2,3].map(i=>['edge',wpnCyl(.09,.09,.025,6),.24+i*.12,0,0,0,0,-WHX]),
+  ['steel',wpnCyl(.055,.08,.12,8),.78,0,0,0,0,-WHX],['poly',wpnCyl(.045,.045,.01,8),.845,0,0,0,0,-WHX],
+  ['steel',wpnCyl(.022,.022,.3,6),.6,-.085,0,0,0,-WHX],['red',wpnCyl(.03,.03,.05,6),.77,-.085,0,0,0,-WHX],['steel',wpnBox(.04,.04,.04),.45,-.06,0],
+  ['poly',wpnEx([[.1,-.05],[.2,-.05],[.19,-.34],[.15,-.37],[.1,-.34]],.1,.02)],
+  ['poly',wpnEx([[-.4,-.04],[-.2,-.04],[-.28,-.4],[-.32,-.43],[-.44,-.41],[-.45,-.37]],.12,.02)],
+  ['steel',wpnEx([[-.2,-.04],[-.04,-.04],[-.05,-.08],[-.08,-.18],[-.2,-.18]],.06,.008,[[[-.18,-.06],[-.07,-.06],[-.09,-.16],[-.17,-.16]]])],['steel',wpnBox(.025,.08,.03),-.13,-.1,0,0,0,.3],
+  ['red',wpnCyl(.11,.11,.42,12),-.02,-.24,0,0,0,-WHX],['brass',wpnCyl(.07,.11,.05,12),.215,-.24,0,0,0,-WHX],['brass',wpnCyl(.11,.07,.05,12),-.255,-.24,0,0,0,-WHX],
+  ['brass',wpnCyl(.02,.02,.08,6),.26,-.24,0,0,0,-WHX],['edge',wpnCyl(.115,.115,.03,12),.1,-.24,0,0,0,-WHX],['edge',wpnCyl(.115,.115,.03,12),-.14,-.24,0,0,0,-WHX],
+  ['steel',wpnBox(.04,.12,.05),.1,-.12,0],
+  ['hose',tube([[-.56,0,0],[-.7,-.06,.02],[-.68,-.24,.05],[-.5,-.3,.04],[-.3,-.26,.02]],.028,14)],['steel',wpnCyl(.04,.04,.06,8),-.56,0,0,0,0,-WHX],
+  ['brass',wpnCyl(.03,.03,.04,6),-.28,-.24,0,0,0,-WHX]];
+ /* tanque nas costas do lança-chamas: x = lados do corpo, y = altura (0 = cintura), −z = para trás (fora das costas) */
+ if(kind==='flamepack')return [
+  ...[-1,1].map(s=>['red',wpnCyl(.1,.1,.5,12),s*.11,.28,-.25]),...[-1,1].map(s=>['brass',new THREE.SphereGeometry(.1,12,6,0,Math.PI*2,0,Math.PI/2),s*.11,.53,-.25]),
+  ...[-1,1].map(s=>['brass',new THREE.SphereGeometry(.1,12,6,0,Math.PI*2,Math.PI/2,Math.PI/2),s*.11,.03,-.25]),
+  ...[-1,1].map(s=>['steel',wpnCyl(.025,.025,.08,6),s*.11,.66,-.25]),...[-1,1].map(s=>['brass',wpnCyl(.045,.045,.02,8),s*.11,.71,-.25,WHX,0,0]),
+  ['steel',wpnCyl(.06,.06,.42,10),0,.3,-.36],['steel',new THREE.SphereGeometry(.06,10,5),0,.51,-.36],['steel',new THREE.SphereGeometry(.06,10,5),0,.09,-.36],
+  ...[.12,.44].map(y=>['edge',wpnCyl(.215,.215,.035,16,1),0,y,-.25,0,0,0,1,1,.62]),
+  ['poly',wpnBox(.34,.56,.04),0,.3,-.15],
+  ...[-1,1].map(s=>['poly',wpnBox(.05,.04,.33),s*.11,.56,0]),...[-1,1].map(s=>['poly',wpnBox(.05,.42,.025),s*.11,.33,.15]),['poly',wpnBox(.34,.05,.32),0,.04,0,0,0,0,1,1,.95],
+  ['hose',tube([[.11,.02,-.25],[.16,-.12,-.22],[.25,-.15,-.02],[.29,-.05,.12]],.026,16)]];
  /* pistola */
  return [
   ['steel',wpnEx([[-.3,0],[.58,0],[.58,.1],[.545,.135],[-.26,.135],[-.3,.095]],.14,.016)],
@@ -864,7 +889,7 @@ function heldGunTick(){const hw=GUN.has?GUN.w:meleeW(),melee=!GUN.has&&hw!=='fis
   const inner=new THREE.Group();while(p.g.children.length)inner.add(p.g.children[0]);p.g.add(inner);p.g.scale.setScalar(GUN.w==='rpg'?.42:.3);p.g.traverse(o=>{if(o.isMesh)o.castShadow=false;o.layers.set(1)});HELD.g=p.g;HELD.w=hw;if(!p.g.parent)scene.add(p.g)}
  let ax,az,ay=0;if(camMode==='top'){ax=PL.face[0];az=PL.face[1]}else{const cp=Math.cos(PL.pitch);ax=-Math.sin(PL.yaw)*cp;az=-Math.cos(PL.yaw)*cp;ay=Math.sin(PL.pitch)}
  const l=Math.hypot(ax,az)||1,nx=ax/l,nz=az/l,top=camMode==='top';
- const lat=top?1.05:.52,fw=top?.2:.35;HELD.g.position.set(PL.x+nx*fw-nz*lat,PL.gy+(PL.jy||0)+(top?2.4:.98),PL.z+nz*fw+nx*lat);HELD.g.scale.setScalar((melee?(hw==='bat'?.55:.3):GUN.w==='rpg'?.42:.3)*(top?2.6:1));HELD.g.rotation.set(0,Math.atan2(-nz,nx),melee?meleeTilt(hw):top?0:Math.asin(clamp(ay,-1,1))*.8)}
+ const lat=top?1.05:.52,fw=top?.2:.35;HELD.g.position.set(PL.x+nx*fw-nz*lat,PL.gy+(PL.jy||0)+(top?2.4:.98),PL.z+nz*fw+nx*lat);HELD.g.scale.setScalar((melee?(hw==='bat'?.55:.3):GUN.w==='rpg'?.42:GUN.w==='flame'?.38:.3)*(top?2.6:1));HELD.g.rotation.set(0,Math.atan2(-nz,nx),melee?meleeTilt(hw):top?0:Math.asin(clamp(ay,-1,1))*.8)}
 /* v4 r29: inclinação da faca/taco na mão: taco erguido, desce no golpe; faca um pouco para baixo, vai à frente */
 function meleeTilt(w){const k=MELEE.t>0?Math.sin(Math.max(0,MELEE.t)/MELEE.T*Math.PI):0;return w==='bat'?1.15-2.1*k:-.25+.25*k}
 function removePickupGlow(p){if(!p.glow)return;scene.remove(p.glow);if(!p.glow.userData.shared){if(p.glow.geometry&&!p.glow.isSprite)p.glow.geometry.dispose();p.glow.material.dispose()}p.glow=null}
