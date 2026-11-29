@@ -12,10 +12,19 @@ const CORN_FAR=230;
 function cornPalette(){const st=S.style;
  if(st==='inverted')return{stalk:'#4e4a3a',leaf:'#5a5440',leaf2:'#4a4434',husk:'#6a6248',ear:'#7a6a44',tas:'#6e6450'};
  if(STYLES[st]&&STYLES[st].synth)return{stalk:'#2a6a5e',leaf:'#2f7d6a',leaf2:'#25604f',husk:'#4f8a5a',ear:'#e0a43a',tas:'#c99a6a'};
- return{stalk:'#6b9a34',leaf:'#7fae3e',leaf2:'#5f8f2c',husk:'#a9b85a',ear:'#f0c64a',tas:'#d8c07a'}}
+ return{stalk:'#4c7424',leaf:'#57852b',leaf2:'#41691d',husk:'#8a9846',ear:'#d9a83a',tas:'#b8985a'}} /* v5 r14 (José): mais escuro (antes #6b9a34/#7fae3e/#5f8f2c…) */
 /* geometria de 1 pé (base no 0,0,0, altura ~2,2 m) */
-function cornGeo(pal){const P=[],C=[],col=h=>new THREE.Color(h);
- const tri=(a,b,c,k)=>{P.push(...a,...b,...c);for(let i=0;i<3;i++)C.push(k.r,k.g,k.b)};
+/* v5 r14 (José: "nada liso"): textura do pé de milho (multiplica a cor por vértice). Metade esquerda (u 0–.5) = folha/caule:
+   nervuras no comprimento, nervura central clara, borda mais escura, pintinhas; metade direita = grãos da espiga. 64×128, cached. */
+function cornTex(){if(CORN.tex)return CORN.tex;const W=64,H=128,c=cv(W,H),g=c.getContext('2d'),im=g.createImageData(W,H),d=im.data,rnd=mulberry32(0x5c0ffee);
+ const col=[];for(let x=0;x<32;x++)col.push(.86+rnd()*.14);
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){let v;
+  if(x<32){const u=x/31,edge=Math.min(u,1-u),mid=Math.abs(u-.5);v=col[x]*(.82+.18*Math.min(1,edge*7))+(mid<.06?.1:0)+(rnd()-.5)*.07;if(x%4===1)v*=.93;if(rnd()<.012)v*=.78}
+  else{const kx=(x-32)%5,ky=y%6,inK=kx>0&&kx<4&&ky>0&&ky<5;v=inK?.95+(rnd()-.5)*.1-(kx===3||ky===4?.12:0):.55}
+  v=Math.max(0,Math.min(1,v));const i=(y*W+x)*4;d[i]=d[i+1]=d[i+2]=Math.round(v*255);d[i+3]=255}
+ g.putImageData(im,0,0);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.anisotropy=2;CORN.tex=t;return t}
+function cornGeo(pal){const P=[],C=[],UV=[],UVOF=new Map(),col=h=>new THREE.Color(h);
+ const tri=(a,b,c,k)=>{P.push(...a,...b,...c);for(const q of [a,b,c]){const m=UVOF.get(q);if(m)UV.push(m[0],m[1]);else UV.push(.04+.42*((Math.atan2(q[2],q[0])/6.2832+1)%1),Math.min(1,q[1]/2.4))}for(let i=0;i<3;i++)C.push(k.r,k.g,k.b)};
  const quad=(a,b,c,d,k)=>{tri(a,b,c,k);tri(a,c,d,k)},tri2=(a,b,c,k)=>{tri(a,b,c,k);tri(a,c,b,k)},quad2=(a,b,c,d,k)=>{tri2(a,b,c,k);tri2(a,c,d,k)}; /* folha fina: as 2 faces, com a mesma normal 'para cima' (material de uma face só = mesmo programa dos caixas eletrônicos) */
  const cs=col(pal.stalk),cl=col(pal.leaf),cl2=col(pal.leaf2),ch=col(pal.husk),ce=col(pal.ear),ct=col(pal.tas);
  /* caule: prisma de 3 faces afinando */
@@ -24,21 +33,22 @@ function cornGeo(pal){const P=[],C=[],col=h=>new THREE.Color(h);
  /* folhas: tiras arqueadas (2 triângulos cada + ponta) saindo do caule em alturas e direções diferentes */
  const leaf=(y,ang,len,k)=>{const dx=Math.cos(ang),dz=Math.sin(ang),px=-dz*.07,pz=dx*.07;
   const a=[px,y,pz],b=[-px,y,-pz],m1=[dx*len*.55+px*.8,y+.32,dz*len*.55+pz*.8],m2=[dx*len*.55-px*.8,y+.32,dz*len*.55-pz*.8],tip=[dx*len,y+.12,dz*len];
+  UVOF.set(a,[.03,.02]);UVOF.set(b,[.47,.02]);UVOF.set(m1,[.05,.6]);UVOF.set(m2,[.45,.6]);UVOF.set(tip,[.25,.99]);
   quad2(a,b,m2,m1,k);tri2(m1,m2,tip,k)};
  leaf(.55,.3,.75,cl);leaf(1.0,2.4,.8,cl2);leaf(1.45,4.3,.65,cl);
  /* espiga: 2 cones de base oposta (losango de 4 lados), inclinada para fora */
  const ey=1.15,ex=.08,eh=.16,er=.05;const top=[ex+.05,ey+eh,0],bot=[ex-.02,ey-eh,0];
- for(let i=0;i<4;i++){const a0=i/4*6.2832,a1=(i+1)/4*6.2832,m0=[ex+Math.cos(a0)*er,ey,Math.sin(a0)*er],m1=[ex+Math.cos(a1)*er,ey,Math.sin(a1)*er];
+ for(let i=0;i<4;i++){const a0=i/4*6.2832,a1=(i+1)/4*6.2832,m0=[ex+Math.cos(a0)*er,ey,Math.sin(a0)*er],m1=[ex+Math.cos(a1)*er,ey,Math.sin(a1)*er];UVOF.set(m0,[.52+i*.12,.5]);UVOF.set(m1,[.64+i*.12,.5]);UVOF.set(top,[.76,.98]);UVOF.set(bot,[.76,.02]);
   tri(m0,m1,top,i%2?ce:ch);tri(m1,m0,bot,ch)}
  /* pendão: 3 hastes finas abertas no topo */
  for(let i=0;i<3;i++){const a=i/3*6.2832+.4,dx=Math.cos(a)*.16,dz=Math.sin(a)*.16;tri2([-.012,H,0],[.012,H,0],[dx,H+.28,dz],ct)}
- const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.computeVertexNormals();
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(UV,2));g.computeVertexNormals();
  /* normais "para cima" suavizadas: folha fina iluminada igual dos dois lados (sem preto no verso) */
  const n=g.attributes.normal;for(let i=0;i<n.count;i++){const y=n.getY(i);n.setXYZ(i,n.getX(i)*.45,Math.abs(y)*.4+.75,n.getZ(i)*.45)}g.computeBoundingSphere();return g}
 function cornClear(){for(const L of CORN.lots){if(L.mesh){if(L.mesh.parent)L.mesh.parent.remove(L.mesh);L.mesh.geometry.dispose()}}CORN.lots.length=0}
 function cornBuildAll(){cornClear();if(city.haze||!city.cornLots||!city.cornLots.length||!city.group)return;
  const pal=cornPalette(),key=S.style;
- if(!CORN.mat){CORN.mat=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.FrontSide});CORN.mat.userData.cached=true}
+ if(!CORN.mat){CORN.mat=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.FrontSide,map:cornTex()});CORN.mat.userData.cached=true} /* v5 r14: + textura (nervuras/grãos) */
  const lite=typeof MOB_LITE!=='undefined'&&MOB_LITE,step=lite?.95:.72;
  for(const ri of city.cornLots){const f=city.info[ri],r=city.rects[ri];if(!f||!f.corn||!r)continue;
   const rng=mulberry32((f.seed^0x0c0a11)>>>0),bx0=r[0],bz0=r[1],bx1=r[2],bz1=r[3],along=(bx1-bx0)>=(bz1-bz0),m=CORN_M;

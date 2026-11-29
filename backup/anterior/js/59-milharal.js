@@ -59,7 +59,7 @@ function cornBuildAll(){cornClear();if(city.haze||!city.cornLots||!city.cornLots
   mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
   mesh.frustumCulled=false;mesh.matrixAutoUpdate=false;mesh.castShadow=false;mesh.receiveShadow=true;mesh.name='cornField';
   city.group.add(mesh);
-  CORN.lots.push({ri,mesh,pts,rows,lod,along,a0,c0,step,x0:bx0,z0:bz0,x1:bx1,z1:bz1,act:new Map(),key})}}
+  CORN.lots.push({ri,mesh,pts,rows,lod,along,a0,c0,step,x0:bx0,z0:bz0,x1:bx1,z1:bz1,act:new Map(),flat:new Map(),fScan:0,rising:0,key})}}
 /* matriz de um pé com inclinação (tx,tz = vetor de inclinação em radianos, no plano do chão) */
 function cornMatrix(p,tx,tz){const K=CORN,t=Math.hypot(tx,tz);K.tmpQ.setFromAxisAngle(K.up,p.yaw);
  if(t>1e-4){K.ax.set(tz/t,0,-tx/t);K.tmpQ2.setFromAxisAngle(K.ax,-t);K.tmpQ.premultiply(K.tmpQ2)}
@@ -68,23 +68,40 @@ function cornMatrix(p,tx,tz){const K=CORN,t=Math.hypot(tx,tz);K.tmpQ.setFromAxis
 function cornPush(L,x,z,rad,k){const r2=rad*rad,cv=L.along?z:x,cu=L.along?x:z;
  const i0=Math.max(0,Math.floor((cv-rad-L.c0)/CORN_ROW-.5)),i1=Math.min(L.rows.length-1,Math.ceil((cv+rad-L.c0)/CORN_ROW));
  for(let i=i0;i<=i1;i++){const[s,e]=L.rows[i];for(let j=s;j<e;j++){const p=L.pts[j],pu=L.along?p.x:p.z;if(pu<cu-rad)continue;if(pu>cu+rad)break;
-  const dx=p.x-x,dz=p.z-z,d2=dx*dx+dz*dz;if(d2>r2)continue;const d=Math.sqrt(d2)||.01,f=(1-d/rad)*k;
+  const dx=p.x-x,dz=p.z-z,d2=dx*dx+dz*dz;if(d2>r2)continue;if(L.flat.has(j))continue;const d=Math.sqrt(d2)||.01,f=(1-d/rad)*k;
   let a=L.act.get(j);if(!a){a={tx:0,tz:0,vx:0,vz:0};L.act.set(j,a)}a.vx+=dx/d*f*9;a.vz+=dz/d*f*9}}}
+/* v5 r13 (José): carro AMASSA o milho até o chão (dá para desenhar padrões). Pés dentro do retângulo do carro deitam no sentido
+   em que ele anda (CORN_FLAT rad ≈ rente ao solo) e ficam assim 1 h do jogo (60 s); depois levantam devagar (CORN_RISE s).
+   L.flat: j → {fx,fz,t0 (simT do amasso),k (0..1 = quanto ainda está deitado)}. Fase parada não custa nada por quadro
+   (só uma varredura dos timers a cada .5 s); só os pés amassando agora ou levantando reenviam matriz. */
+const CORN_FLAT=1.47,CORN_HOLD=60,CORN_RISE=24;
+function cornFlatten(L,c,dirx,dirz,ch){const t=c.t||{L:4.4,W:1.9},hl=t.L/2+.1,hw=t.W/2+.12,rad=Math.hypot(hl,hw),ca=Math.cos(c.a),sa=Math.sin(c.a),cv=L.along?c.z:c.x,cu=L.along?c.x:c.z;
+ const i0=Math.max(0,Math.floor((cv-rad-L.c0)/CORN_ROW-.5)),i1=Math.min(L.rows.length-1,Math.ceil((cv+rad-L.c0)/CORN_ROW));
+ for(let i=i0;i<=i1;i++){const[s,e]=L.rows[i];for(let j=s;j<e;j++){const p=L.pts[j],pu=L.along?p.x:p.z;if(pu<cu-rad)continue;if(pu>cu+rad)break;
+  const dx=p.x-c.x,dz=p.z-c.z,lx=dx*ca+dz*sa,lz=-dx*sa+dz*ca;if(Math.abs(lx)>hl||Math.abs(lz)>hw)continue;
+  const o=L.flat.get(j);if(o&&o.k>.98){o.t0=simT;continue}
+  const n={fx:dirx*CORN_FLAT,fz:dirz*CORN_FLAT,t0:simT,k:1};L.flat.set(j,n);L.act.delete(j);cornMatrix(p,n.fx,n.fz);L.mesh.setMatrixAt(j,CORN.tmpM);if(j<ch.lo)ch.lo=j;if(j>ch.hi)ch.hi=j}}}
 function cornTick(dt){if(!CORN.lots.length)return;dt=Math.min(dt,.05);
  const cam=camera,K=CORN;K.pm.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);K.fr.setFromProjectionMatrix(K.pm);
  const pc=PL.car||PL,inv=S.style==='inverted',far2=CORN_FAR*CORN_FAR,show=!PL.inside;
  for(const L of K.lots){const cx=Math.max(L.x0,Math.min(L.x1,cam.position.x)),cz=Math.max(L.z0,Math.min(L.z1,cam.position.z)),dd=(cx-cam.position.x)**2+(cz-cam.position.z)**2;
   K.box.min.set(L.x0,0,L.z0);K.box.max.set(L.x1,3,L.z1);L.mesh.visible=show&&dd<far2&&K.fr.intersectsBox(K.box);
   {const lite=typeof MOB_LITE!=='undefined'&&MOB_LITE,d=Math.sqrt(dd);L.mesh.count=d<(lite?45:75)?L.pts.length:d<(lite?95:150)?L.lod[0]:L.lod[1]}
+  const CH={lo:1e9,hi:-1};
   const near=Math.hypot(pc.x-(L.x0+L.x1)/2,pc.z-(L.z0+L.z1)/2)<Math.max(L.x1-L.x0,L.z1-L.z0)*.75+20;
   if(near&&show){/* jogador a pé */
    if(!PL.car&&!PL.dead){const sp=Math.hypot(PL.vx||0,PL.vz||0);if(pc.x>L.x0&&pc.x<L.x1&&pc.z>L.z0&&pc.z<L.z1)cornPush(L,pc.x,pc.z,.9,clamp(.25+sp*.08,0,.6)*dt*6)}
    /* carros (do jogador e trânsito) que passam por dentro */
    for(const c of carsNear((L.x0+L.x1)/2,(L.z0+L.z1)/2,Math.max(L.x1-L.x0,L.z1-L.z0)*.75)){if(!c.alive&&c.alive!==undefined)continue;if(c.x<L.x0||c.x>L.x1||c.z<L.z0||c.z>L.z1)continue;
-    const sp=Math.abs(c.fwd||Math.hypot(c.vx||0,c.vz||0));if(sp<.5)continue;cornPush(L,c.x,c.z,(c.t&&c.t.w?c.t.w*.6:1.1)+.6,clamp(sp*.05,.15,1)*dt*6)}}
-  if(!L.act.size)continue;
+    const sp=Math.abs(c.fwd||Math.hypot(c.vx||0,c.vz||0));if(sp<.5)continue;
+    /* em volta balança (como antes); embaixo do carro amassa, deitando no sentido do movimento */cornPush(L,c.x,c.z,(c.t&&c.t.W?c.t.W*.6:1.1)+.9,clamp(sp*.05,.15,1)*dt*6);
+    {const v=Math.hypot(c.vx||0,c.vz||0),dx=v>.3?c.vx/v:Math.cos(c.a)*Math.sign(c.fwd||1),dz=v>.3?c.vz/v:Math.sin(c.a)*Math.sign(c.fwd||1);cornFlatten(L,c,dx,dz,CH)}}}
+  /* amassados: varre os timers a cada .5 s; levantando = interpola até o prumo */
+  if(L.flat.size&&((L.fScan-=dt)<=0||L.rising)){L.fScan=.5;let rising=0;for(const [j,o] of L.flat){const age=simT-o.t0;if(age<CORN_HOLD)continue;const k=1-Math.min(1,(age-CORN_HOLD)/CORN_RISE),e=k*k*(3-2*k);
+    if(k<=0){L.flat.delete(j);cornMatrix(L.pts[j],0,0)}else{rising++;o.k=k;cornMatrix(L.pts[j],o.fx*e,o.fz*e)}L.mesh.setMatrixAt(j,K.tmpM);if(j<CH.lo)CH.lo=j;if(j>CH.hi)CH.hi=j}L.rising=rising}
+  if(!L.act.size){if(CH.hi>=0){const u=L.mesh.instanceMatrix;u.updateRange.offset=CH.lo*16;u.updateRange.count=(CH.hi-CH.lo+1)*16;u.needsUpdate=true}continue}
   /* mola: volta ao prumo; teto de inclinação ~35° (não quebra) */
-  let lo=1e9,hi=-1;for(const [j,a] of L.act){a.vx-=a.tx*26*dt;a.vz-=a.tz*26*dt;const dm=Math.exp(-4.2*dt);a.vx*=dm;a.vz*=dm;a.tx+=a.vx*dt;a.tz+=a.vz*dt;
+  let lo=CH.lo,hi=CH.hi;for(const [j,a] of L.act){if(L.flat.has(j)){L.act.delete(j);continue}a.vx-=a.tx*26*dt;a.vz-=a.tz*26*dt;const dm=Math.exp(-4.2*dt);a.vx*=dm;a.vz*=dm;a.tx+=a.vx*dt;a.tz+=a.vz*dt;
    const t=Math.hypot(a.tx,a.tz);if(t>.6){a.tx*=.6/t;a.tz*=.6/t}
    if(t<.002&&Math.abs(a.vx)+Math.abs(a.vz)<.01){a.tx=a.tz=0;L.act.delete(j)}
    cornMatrix(L.pts[j],a.tx,a.tz);L.mesh.setMatrixAt(j,K.tmpM);if(j<lo)lo=j;if(j>hi)hi=j}

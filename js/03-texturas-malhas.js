@@ -42,8 +42,15 @@ function surfaceAtlasShader(sh){sh.uniforms.grOn=GRASSU.on;sh.uniforms.grDark=GR
   float big=grF(q*.024+w*2.);
   float dk=smoothstep(.4,.56,big);
   float dn=grF(q*.03+w*1.6+31.)+(grN(q*.35)-.5)*.07;
-  float dirt=smoothstep(.55,.585,dn)*(1.-smoothstep(.3,.7,dk));
-  float worn=smoothstep(.5,.55,dn)*(1.-dirt)*(1.-dk);
+  /* v5 r14 (José): a terra deixa de ser mancha redonda e vira TRILHA gasta (caminho que serpenteia, com borda pisada e tufos);
+     das manchas sobra só um gasto leve (sem terra). Trilha = faixa fina em volta do nível .5 de um ruído (~1,2 m de largura). */
+  vec2 tq=q*.021+w*1.4+63.;float tr=grF(tq),tgx=grF(tq+vec2(.021,0.))-tr,tgz=grF(tq+vec2(0.,.021))-tr;
+  float td=(abs(tr-.5)/max(length(vec2(tgx,tgz)),.0012))+(grN(q*.9)-.5)*.35; /* distância em METROS até o meio da trilha (nível/gradiente): largura fixa mesmo onde o ruído é plano */
+  float seg=smoothstep(.4,.52,grF(q*.009+11.));
+  float path=(1.-smoothstep(.4,.7,td))*seg*(1.-smoothstep(.45,.8,dk));
+  path*=.78+.22*smoothstep(.35,.6,grN(q*2.3)); /* tufos de grama no meio da trilha */
+  float dirt=path;
+  float worn=max((1.-smoothstep(.7,1.5,td))*seg*(1.-dk)*.9,smoothstep(.58,.66,dn)*(1.-dk)*.3)*(1.-dirt);
   float lum=dot(surfaceTexel.rgb,vec3(.333));
   vec3 c=diffuseColor.rgb*(.94+.12*grN(q*.11));
   c=mix(c,grDark*lum*(.9+.2*grN(q*.3)),dk*.9);

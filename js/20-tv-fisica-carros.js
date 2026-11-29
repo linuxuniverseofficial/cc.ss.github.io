@@ -483,7 +483,7 @@ function syncCar(c,dt){
  if(c.hopV||c.hopY>0){c.hopY=(c.hopY||0);c.hopV-=22*dt;c.hopY+=c.hopV*dt;if(c.hopY<0){c.hopY=0;c.hopV=c.hopV<-3?-c.hopV*.3:0}}
  const ca=Math.cos(c.a),sa=Math.sin(c.a);const lng=c.ax*ca+c.az*sa,lat=-c.ax*sa+c.az*ca;
  if(!c.t.boat)c.roll+=((c.type==='moto'?clamp(lat*.04,-.6,.6):clamp(-lat*.009,-.07,.07))-c.roll)*Math.min(1,dt*6);if(!c.t.boat){const br=c.airY>0&&c.air?.bridge; /* v4 r46: no salto da ponte o nariz segue a trajetória (sobe na saída, desce suave no ar) */
-  c.pitch+=((br?clamp(Math.atan2(c.airV||0,Math.max(8,Math.abs(c.fwd)))*.85,-.6,.7):c.airY>0?clamp((c.airV||0)/Math.max(8,Math.abs(c.fwd))*.6,-.35,.35):c.rampY>0?.28:clamp(lng*.006,-.05,.05))-c.pitch)*Math.min(1,dt*(br?2.6:6))}
+  c.pitch+=((br?clamp(Math.atan2(c.airV||0,Math.max(8,Math.abs(c.fwd)))*.85,-.6,.7):c.airY>0?clamp((c.airV||0)/Math.max(8,Math.abs(c.fwd))*.6,-.35,.35):c.rampY>0?.28:clamp(lng*.006,-.05,.05))-c.pitch)*Math.min(1,dt*(br?4:6)) /*v5 r13: 2.6→4, desce de nariz mais cedo*/}
  c.spin-=c.fwd*dt/c.t.wr;
  if(!c.g)return;
  if(c.rider)c.rider.visible=c!==PL.car&&(!!c.ai||c.mode==='rail'||c.chase);
@@ -492,7 +492,14 @@ function syncCar(c,dt){
  c.g.position.set(c.x,c.gy+(c.hopY||0)+(c.airY||0)+(c.rampY||0)+(c.dealLift||0),c.z);c.g.rotation.y=-c.a;c.ch.rotation.set(c.roll+(c.susp?c.susp.r:0)+(c.wobR||0),0,c.pitch+(c.susp?c.susp.p:0)+(c.wobP||0));
  // batente: a roda sobe no máximo até a folga do arco em relação ao canto da carroceria (o pneu "afunda" na calçada em vez de entrar na lataria)
  {const t=c.t,A=t.arch,sp=(c.pitch||0)+(c.susp?c.susp.p:0),sr=(c.roll||0)+(c.susp?c.susp.r:0),tw=t.vtw!==undefined?t.vtw:t.tw;
-  if(c.type!=='moto')for(let i=0;i<c.wheels.length;i++){const w=c.wheels[i];let off=c.wh?c.wh[i]-c.gy:0;if(A&&c.wh){const xl=i<2?t.wb:-t.wb,zl=(i%2?1:-1)*tw,cy=xl*Math.sin(sp)-zl*Math.sin(sr),cap=i<2?A.capF:A.capR,up=Math.min(A.r0-t.wr,(cap>5?9:cap)-2*t.wr)-.008;off=clamp(off,cy-.22,cy+up)}w.piv.position.y=t.wr+clamp(off,-.25,.3)}}
+  if(c.type!=='moto')for(let i=0;i<c.wheels.length;i++){const w=c.wheels[i];let off=c.wh?c.wh[i]-c.gy:0;if(A&&c.wh){const xl=i<2?t.wb:-t.wb,zl=(i%2?1:-1)*tw,cy=xl*Math.sin(sp)-zl*Math.sin(sr),cap=i<2?A.capF:A.capR,up=Math.min(A.r0-t.wr,(cap>5?9:cap)-2*t.wr)-.008;off=clamp(off,cy-.22,cy+up)}w.piv.position.y=t.wr+clamp(off,-.25,.3)}
+  /* v5 r13 (José): no ar (salto da ponte levadiça/rampa) as rodas acompanham a inclinação da carroceria (antes ficavam retas no
+     grupo do carro enquanto a lataria inclinava → roda "solta"/entrando na lataria) e penduram um pouco (suspensão estendida). */
+  const air=(c.airY>0||c.rampY>0)&&c.type!=='moto';c.whAir=(c.whAir||0)+((air?1:0)-(c.whAir||0))*Math.min(1,dt*(air?14:9));const k=c.whAir;
+  if(c.type!=='moto')for(let i=0;i<c.wheels.length;i++){const w=c.wheels[i],u=w.piv.userData;if(u.x0==null)u.x0=w.piv.position.x;
+   if(k<.002){if(u.air){w.piv.position.x=u.x0;w.piv.rotation.z=0;u.air=false}continue}u.air=true;
+   const xl=u.x0,zl=(i%2?1:-1)*tw,y0=t.wr-.07,ax=xl*Math.cos(sp)-y0*Math.sin(sp),ay=xl*Math.sin(sp)+y0*Math.cos(sp)-zl*Math.sin(sr);
+   w.piv.position.x=xl+(ax-xl)*k;w.piv.position.y+=(ay-w.piv.position.y)*k;w.piv.rotation.z=sp*k}}
  for(let i=0;i<c.wheels.length;i++){const w=c.wheels[i],bt=c.bent&&c.bent.k===i?c.bent:null;w.piv.rotation.y=(w.front?-c.delta:0)+(bt?bt.a:0);if(bt)w.piv.rotation.x=bt.cam;w.w.rotation.z=c.spin;if(c.type==='moto'){const u=w.piv.userData;if(u.y0==null){u.y0=w.piv.position.y;u.z0=w.piv.position.z}const r=c.roll;w.piv.rotation.x=r;w.piv.position.y=u.y0*Math.cos(r);w.piv.position.z=u.z0+u.y0*Math.sin(r)}}
 }
 
