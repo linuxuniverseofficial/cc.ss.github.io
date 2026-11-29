@@ -256,15 +256,15 @@ function shipPlayerVsContainers(o,r){if(!SHIPS.list.length||o.inside||o.heli||o.
  if(changed){o.x=f.cx+lx*f.hx-lz*f.hz;o.z=f.cz+lx*f.hz+lz*f.hx;o.vx*=.12;o.vz*=.12}}
 
 /* v5 r1 · casco redondo dos 2 navios (pedido do José: "uns 6 ou 8 lados em vez de 4"): um loft só em vez das caixas empilhadas.
-   Seção de 12 pontos (costado reto + 2 faces de bojo + fundo de cada lado, 3 faixas de cor no costado), popa arredondada e proa
+   Seção de 16 pontos (costado reto + 2 faces de bojo + fundo de cada lado, 4 faixas de cor no costado: faixa, costado, friso, costado), popa arredondada e proa
    afinando com a quilha subindo. shipHullW(x) = meia-largura no convés (usada para encostar vigias e cabeços no costado). */
 function shipHullW(x){const L=SHIP_L/2,W=SHIP_W/2*.94;if(x<-L+8){const k=Math.max(0,(x+L)/8);return W*(.72+.28*Math.sin(Math.PI/2*k))}
  if(x>L-22){const k=Math.min(1,(x-(L-22))/22);return W*Math.max(.05,Math.pow(1-k*k,.6))}return W}
 function shipHullKeel(x){const L=SHIP_L/2;if(x<-L+8)return -3.2+1.25*Math.pow(1-Math.max(0,(x+L)/8),1.5);if(x>L-22){const k=Math.min(1,(x-(L-22))/22);return -3.2+2.6*Math.pow(k,1.5)}return -3.2}
 function shipHull(mb,cols){const L=SHIP_L/2,D=SHIP_DECK,xs=[-L,-L+.6,-L+1.8,-L+3.4,-L+5.6,-L+8,0,L-22];for(let k=1;k<=10;k++)xs.push(L-22+22*(1-Math.pow(1-k/10,1.3)));
- const st=xs.map(x=>{const w=shipHullW(x),b=shipHullKeel(x),y1=D-(D-b)*.72,y2=D-(D-b)*.93,yW=Math.max(y1+.05,Math.min(.15,D-.6)),R=[[w,D],[w,D-.55],[w,yW],[w,y1],[w*.82,y2],[w*.45,b]];
+ const st=xs.map(x=>{const w=shipHullW(x),b=shipHullKeel(x),y1=D-(D-b)*.72,y2=D-(D-b)*.93,yW=Math.max(y1+.05,Math.min(.15,D-.6)),R=[[w,D],[w,D-.55],[w,D-.74],[w,D-.82],[w,yW],[w,y1],[w*.82,y2],[w*.45,b]];
   return{x,cy:(D+b)/2,p:R.concat(R.slice().reverse().map(([z,y])=>[-z,y]))}});
- mb.loft(st,(a,i)=>{if(a<0||a>=st.length)return cols.cap;if(i===11)return cols.deck;const j=i<6?i:10-i;return j===0?cols.band:j===1?cols.side:cols.low})}
+ mb.loft(st,(a,i)=>{if(a<0||a>=st.length)return cols.cap;if(i===15)return cols.deck;const j=i<8?i:14-i;return j===0?cols.band:j===2?(cols.gold||cols.side):j<4?cols.side:cols.low})}
 function shipBuild(R){const mb=new MB(),containers=[],C=h=>COL(h),hull=C(['#2a2a30','#7a1a1a','#1a3a6a','#2a4a2a'][Math.floor(R()*4)]),trim=C('#a82020'),deckC=C('#5f6d5d'),cabinC=C('#f2f0e8'),glassC=C('#22303a'),accent=C(['#d8a020','#c8402a','#2a6aa8'][Math.floor(R()*3)]),L=SHIP_L/2,W=SHIP_W/2;
  shipHull(mb,{band:hull,side:hull,low:trim,deck:deckC,cap:hull});
  mb.box(-L+5.8,SHIP_DECK,-W+1.55,-L+13.1,11.8,W-1.55,cabinC);mb.box(-L+5.55,9.8,-W+1.38,-L+13.25,10.95,W-1.38,glassC);mb.box(-L+12.7,11.4,-W+1.18,-L+15.0,12.9,W-1.18,cabinC);
@@ -282,7 +282,7 @@ function shipBuild(R){const mb=new MB(),containers=[],C=h=>COL(h),hull=C(['#2a2a
    dourado, superestrutura branca baixa e comprida, 4 chaminés ocre com topo preto (inclinadas para trás), 2 mastros com cabo,
    botes salva-vidas no convés dos botes e duas fileiras de vigias. Proa no +x. */
 function shipBuildCruise(R){const mb=new MB(),containers=[],C=h=>COL(h),wh=C('#f2f0e8'),blk=C('#151515'),blk2=C('#1e1e1e'),red=C('#8a2a20'),gold=C('#c8a040'),glass=C('#22303a'),buff=C('#d4943a'),wood=C('#b89a6a'),L=SHIP_L/2,W=SHIP_W/2,D=SHIP_DECK;R();
- shipHull(mb,{band:wh,side:blk,low:red,deck:wood,cap:blk});
+ shipHull(mb,{band:wh,side:blk,gold,low:red,deck:wood,cap:blk}); /* v5 r2: friso dourado volta como faixa do próprio casco (D−.82…D−.74), sem peça sobreposta */
  for(const yy of[.2,1.4])for(let x=-L+3;x<L-12;x+=1.2){const hz=shipHullW(x+.16);for(const sg of[-1,1])mb.box(x,yy,sg*hz-.03,x+.32,yy+.32,sg*hz+.03,C('#cfc8a8'))} // vigias encostadas no costado
  // superestrutura branca, baixa e comprida (2 conveses) com janelas
  const tiers=[[-L+8,L-16,W-1.35,2.7],[-L+10.5,L-20,W-2.3,2.5]];let y=D;

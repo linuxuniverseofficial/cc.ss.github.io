@@ -255,20 +255,25 @@ function shipPlayerVsContainers(o,r){if(!SHIPS.list.length||o.inside||o.heli||o.
   const d=[lx-x0,x1-lx,lz-z0,z1-lz],v=Math.min(...d);if(v===d[0])lx=x0;else if(v===d[1])lx=x1;else if(v===d[2])lz=z0;else lz=z1;changed=true}
  if(changed){o.x=f.cx+lx*f.hx-lz*f.hz;o.z=f.cz+lx*f.hz+lz*f.hx;o.vx*=.12;o.vz*=.12}}
 
+/* v5 r1 · casco redondo dos 2 navios (pedido do José: "uns 6 ou 8 lados em vez de 4"): um loft só em vez das caixas empilhadas.
+   Seção de 12 pontos (costado reto + 2 faces de bojo + fundo de cada lado, 3 faixas de cor no costado), popa arredondada e proa
+   afinando com a quilha subindo. shipHullW(x) = meia-largura no convés (usada para encostar vigias e cabeços no costado). */
+function shipHullW(x){const L=SHIP_L/2,W=SHIP_W/2*.94;if(x<-L+8){const k=Math.max(0,(x+L)/8);return W*(.72+.28*Math.sin(Math.PI/2*k))}
+ if(x>L-22){const k=Math.min(1,(x-(L-22))/22);return W*Math.max(.05,Math.pow(1-k*k,.6))}return W}
+function shipHullKeel(x){const L=SHIP_L/2;if(x<-L+8)return -3.2+1.25*Math.pow(1-Math.max(0,(x+L)/8),1.5);if(x>L-22){const k=Math.min(1,(x-(L-22))/22);return -3.2+2.6*Math.pow(k,1.5)}return -3.2}
+function shipHull(mb,cols){const L=SHIP_L/2,D=SHIP_DECK,xs=[-L,-L+.6,-L+1.8,-L+3.4,-L+5.6,-L+8,0,L-22];for(let k=1;k<=10;k++)xs.push(L-22+22*(1-Math.pow(1-k/10,1.3)));
+ const st=xs.map(x=>{const w=shipHullW(x),b=shipHullKeel(x),y1=D-(D-b)*.72,y2=D-(D-b)*.93,yW=Math.max(y1+.05,Math.min(.15,D-.6)),R=[[w,D],[w,D-.55],[w,yW],[w,y1],[w*.82,y2],[w*.45,b]];
+  return{x,cy:(D+b)/2,p:R.concat(R.slice().reverse().map(([z,y])=>[-z,y]))}});
+ mb.loft(st,(a,i)=>{if(a<0||a>=st.length)return cols.cap;if(i===11)return cols.deck;const j=i<6?i:10-i;return j===0?cols.band:j===1?cols.side:cols.low})}
 function shipBuild(R){const mb=new MB(),containers=[],C=h=>COL(h),hull=C(['#2a2a30','#7a1a1a','#1a3a6a','#2a4a2a'][Math.floor(R()*4)]),trim=C('#a82020'),deckC=C('#5f6d5d'),cabinC=C('#f2f0e8'),glassC=C('#22303a'),accent=C(['#d8a020','#c8402a','#2a6aa8'][Math.floor(R()*3)]),L=SHIP_L/2,W=SHIP_W/2;
- // Casco retrabalhado: menos bloco reto e mais leitura de proa/casco de lancha grande.
- mb.box(-L+4.6,-3.2,-W*.72,L-18,-2.25,W*.72,hull);mb.box(-L+2.6,-2.95,-W*.84,L-13,-1.15,W*.84,hull);mb.box(-L+1.2,-2.48,-W*.94,L-9.2,SHIP_DECK,W*.94,hull);
- mb.box(-L,-1.95,-W*.84,-L+7.4,SHIP_DECK,W*.84,hull);mb.box(-L+1.7,-1.18,-W*.66,-L+10.8,SHIP_DECK,W*.66,hull); // popa arredondada
- mb.box(L-18,-2.8,-W*.88,L-9.6,SHIP_DECK,W*.88,hull);mb.box(L-12,-1.95,-W*.68,L-4.8,SHIP_DECK,W*.68,hull);mb.box(L-6.2,-1.18,-W*.48,L-1.1,SHIP_DECK,W*.48,hull);mb.box(L-2.1,-.55,-W*.26,L,.55,W*.26,hull); // proa afunilada
- mb.box(-L-.08,-3.06,-W*.95,L-.85,-2.16,W*.95,trim);
- mb.box(-L+5.2,SHIP_DECK-.05,-W+1.15,L-5.8,SHIP_DECK,W-1.15,deckC);
+ shipHull(mb,{band:hull,side:hull,low:trim,deck:deckC,cap:hull});
  mb.box(-L+5.8,SHIP_DECK,-W+1.55,-L+13.1,11.8,W-1.55,cabinC);mb.box(-L+5.55,9.8,-W+1.38,-L+13.25,10.95,W-1.38,glassC);mb.box(-L+12.7,11.4,-W+1.18,-L+15.0,12.9,W-1.18,cabinC);
  mb.box(-L+8.6,12.9,-1.75,-L+11.8,17.2,1.75,accent);mb.box(-L+9.5,17.2,-.48,-L+10.9,19.2,.48,accent);
  mb.box(-L+3.8,SHIP_DECK,-W*.4,-L+5.15,5.0,W*.4,cabinC);mb.box(-L+3.55,4.08,-W*.32,-L+5.4,4.86,W*.32,glassC);
  for(const x of [-L+14,-L+18.8,-L+23.6]){mb.box(x,SHIP_DECK+.02,-W*.9,x+.38,SHIP_DECK+2.15,W*.9,C('#4d473f'))}
  const cc=['#c8402a','#2a6aa8','#3a8a4a','#d8a020','#7a3a8a','#e8e6e0'];
  for(let x=-L+16;x<L-13;x+=6.2)for(let k=0;k<5;k++){if(R()<.1)continue;const z=-W+1.45+k*2.62,h=1+Math.floor(R()*4),cw=5.75,cd=2.34;containers.push({x0:x,x1:x+cw,z0:z,z1:z+cd,top:SHIP_DECK+h*2.6-.06});for(let j=0;j<h;j++){const col=C(cc[Math.floor(R()*cc.length)]);mb.box(x,SHIP_DECK+j*2.6,z,x+cw,SHIP_DECK+(j+1)*2.6-.06,z+cd,col)}}
- for(let n=0;n<4;n++){const x=L-15+n*2.3;mb.box(x,SHIP_DECK+.02,-W*.9,x+.28,SHIP_DECK+1.3,W*.9,C('#4c463f'))}
+ for(let n=0;n<4;n++){const x=L-15+n*2.3,hz=Math.min(W*.9,shipHullW(x+.28)-.25);mb.box(x,SHIP_DECK+.02,-hz,x+.28,SHIP_DECK+1.3,hz,C('#4c463f'))}
  const m=mb.mesh(new THREE.MeshLambertMaterial({vertexColors:true}),false,false);const g=new THREE.Group();g.add(m);g.userData.containers=containers;scene.add(g);return g}
 /* v78: um dos dois navios é um transatlântico (mesmo casco/colisão do cargueiro): casco branco com faixa marinho, 3 andares de
    cabines com janelas e varandas, ponte de comando na frente, chaminé, botes salva-vidas laranja, piscina no último deck.
@@ -277,14 +282,8 @@ function shipBuild(R){const mb=new MB(),containers=[],C=h=>COL(h),hull=C(['#2a2a
    dourado, superestrutura branca baixa e comprida, 4 chaminés ocre com topo preto (inclinadas para trás), 2 mastros com cabo,
    botes salva-vidas no convés dos botes e duas fileiras de vigias. Proa no +x. */
 function shipBuildCruise(R){const mb=new MB(),containers=[],C=h=>COL(h),wh=C('#f2f0e8'),blk=C('#151515'),blk2=C('#1e1e1e'),red=C('#8a2a20'),gold=C('#c8a040'),glass=C('#22303a'),buff=C('#d4943a'),wood=C('#b89a6a'),L=SHIP_L/2,W=SHIP_W/2,D=SHIP_DECK;R();
- // casco (mesmas massas do antigo, agora preto) + faixa vermelha na água + friso branco e dourado
- mb.box(-L+4.6,-3.2,-W*.72,L-18,-2.25,W*.72,red);mb.box(-L+2.6,-2.95,-W*.84,L-13,-1.15,W*.84,red);mb.box(-L+1.2,-2.48,-W*.94,L-9.2,D,W*.94,blk);
- mb.box(-L,-1.95,-W*.84,-L+7.4,D,W*.84,blk);mb.box(-L+1.7,-1.18,-W*.66,-L+10.8,D,W*.66,blk2);
- mb.box(L-18,-2.8,-W*.88,L-9.6,D,W*.88,blk);mb.box(L-12,-1.95,-W*.68,L-4.8,D,W*.68,blk);mb.box(L-6.2,-1.18,-W*.48,L-1.1,D,W*.48,blk);mb.box(L-2.1,-.55,-W*.26,L,.55,W*.26,blk2);
- mb.box(-L-.08,-1.4,-W*.955,L-1,-1.0,W*.955,red);
- mb.box(-L+1.2,D-.55,-W*.955,L-9.2,D,W*.955,wh);mb.box(-L+1.2,D-.82,-W*.958,L-9.2,D-.74,W*.958,gold);
- for(const yy of[.2,1.4])for(let x=-L+3;x<L-12;x+=1.2)for(const sg of[-1,1])mb.box(x,yy,sg*W*.94-.03,x+.32,yy+.32,sg*W*.94+.03,C('#cfc8a8')); // vigias
- mb.box(-L+5.2,D-.05,-W+1.15,L-5.8,D,W-1.15,wood);
+ shipHull(mb,{band:wh,side:blk,low:red,deck:wood,cap:blk});
+ for(const yy of[.2,1.4])for(let x=-L+3;x<L-12;x+=1.2){const hz=shipHullW(x+.16);for(const sg of[-1,1])mb.box(x,yy,sg*hz-.03,x+.32,yy+.32,sg*hz+.03,C('#cfc8a8'))} // vigias encostadas no costado
  // superestrutura branca, baixa e comprida (2 conveses) com janelas
  const tiers=[[-L+8,L-16,W-1.35,2.7],[-L+10.5,L-20,W-2.3,2.5]];let y=D;
  tiers.forEach(([x0,x1,hw,h])=>{mb.box(x0,y,-hw,x1,y+h,hw,wh);mb.box(x0-.05,y+h-.12,-hw-.05,x1+.05,y+h,hw+.05,C('#d8d4c8'));
