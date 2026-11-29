@@ -1704,6 +1704,17 @@ function buildChunk(ci,cj){const key=ci+','+cj;if(city.chunks.has(key))return;if
    for(let k=0,kn=3+Math.floor(R()*3);k<kn;k++){const x=rr(bx0+5,bx1-5),z=rr(bz0+5,bz1-5);if(!free(x,z,3))continue;boulder(x,z,rr(1.6,3.4));if(R()<.5)boulder(x+rr(-3,3),z+rr(-3,3),rr(.8,1.5))}
    for(let k=0;k<6;k++){const x=rr(bx0+3,bx1-3),z=rr(bz0+3,bz1-3);if(free(x,z,1))rock(x,z,rr(.6,1.1),'#6e6a5a')}
    hzLift();return}
+  if(info.kind==='rural'&&info.corn&&!city.haze){ /* v4 r84: MILHARAL — terra arada com sulcos; o milho em si é instanciado em js/59-milharal.js (cornBuildAll) */
+   sideSlab(side,bx0,0,bz0,bx1,.2,bz1,cGrass);
+   const m=CORN_M,along=BW>=BH,a0=along?bx0+m:bz0+m,a1=along?bx1-m:bz1-m,c0=along?bz0+m:bx0+m,c1=along?bz1-m:bx1-m,ridge=rutC.clone().lerp(dirtC,.45);
+   if(along)side.flat(a0-.4,c0-.4,a1+.4,c1+.4,.212,dirtC);else side.flat(c0-.4,a0-.4,c1+.4,a1+.4,.212,dirtC);
+   for(let v=c0+CORN_ROW/2;v<c1;v+=CORN_ROW){if(along)det.box(a0,.2,v-.28,a1,.27,v+.28,ridge);else det.box(v-.28,.2,a0,v+.28,.27,a1,ridge)}
+   /* espantalho no meio (gerador próprio; R do lote fica intacto) */
+   {const sr=mulberry32((info.seed^0x5ca7)>>>0);if(sr()<.7){const sx=(bx0+bx1)/2+(sr()-.5)*BW*.4,sz=(bz0+bz1)/2+(sr()-.5)*BH*.4,wd=COL(night?'#4a3a44':'#6e5236'),sh=COL(night?'#5a4a8a':['#7a3a2a','#3a5a8a','#5a6a3a'][Math.floor(sr()*3)]),hat=COL(night?'#8a7a4a':'#c8a85a'),hd=COL(night?'#9a8a6a':'#d8c79a');
+     det.box(sx-.07,.2,sz-.07,sx+.07,2.6,sz+.07,wd);det.box(sx-.95,1.85,sz-.06,sx+.95,1.97,sz+.06,wd);det.box(sx-.42,1.2,sz-.2,sx+.42,2.05,sz+.2,sh);det.box(sx-.2,2.1,sz-.2,sx+.2,2.5,sz+.2,hd);det.box(sx-.42,2.5,sz-.42,sx+.42,2.54,sz+.42,hat);det.box(sx-.2,2.54,sz-.2,sx+.2,2.78,sz+.2,hat);
+     info.cornScare=[sx,sz];addCol(sx-.15,sz-.15,sx+.15,sz+.15,'rock')}}
+   return;
+  }
   if(info.kind==='rural'&&info.forest){
    // v264: floresta de lote inteiro, usando a MESMA arvore batched da cidade.
    // Clareira central e acesso oeste para encontrar o item e enfrentar a criatura.
