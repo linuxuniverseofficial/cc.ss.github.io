@@ -398,6 +398,9 @@ Estágios (`PROLOGUE`, Ctrl+Shift+F9 pula em debug): `dealer` → `driveFirst` (
 
 ## 9. Registro recente (v79 r1–r49 → v1)
 
+- **v5 r18 · Lente de velocidade também no nitro.** Pedido do José.
+  - `js/60-lente.js` `lensTarget`: com o nitro aceso (`c.nitro`, acima de 15 km/h) a força vai a pelo menos 0,85 e entra mais rápido (5/s em vez de 1,6/s); soltou o nitro, volta à régua da velocidade (80 km/h → vel. máx.).
+  - Testado: sintaxe (`node --check`) e chamada direta (`lensTarget` com nitro). Mesmo pass/shader, sem programa novo. NÃO testado: prints novos, controle.
 - **v5 r17 · Régua da lente de velocidade.** Pedido do José ("nenhum carro pega 220").
   - `js/60-lente.js` `lensTarget`: começa em 80 km/h e enche em 95% da velocidade máxima do tipo (`VT[tipo].vmax`, mínimo 110 km/h). Sedã (166 km/h) enche em ~158; os mais rápidos, perto da máxima deles. Texto da opção em Gráficos: "acima de 80 km/h" (`index.html`, `js/41-lang-en.js`).
   - Testado: sintaxe (`node --check`). Só a conta mudou (mesmo pass, mesmo shader). NÃO testado: prints novos.
