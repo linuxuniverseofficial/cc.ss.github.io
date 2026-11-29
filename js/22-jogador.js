@@ -385,6 +385,21 @@ function stamFx(dt){STAM.t+=dt;stamBar(dt);
    '-webkit-mask-image:radial-gradient(ellipse at center,transparent 50%,#000 88%);mask-image:radial-gradient(ellipse at center,transparent 50%,#000 88%)}';
   document.head.appendChild(st)}
  STAM.el.style.display=a>0?'block':'none';STAM.el.style.opacity=a.toFixed(3)}
+/* v4 r88 (José) · BORDA VERMELHA DE DANO: mesma ideia da borda branca do fôlego (#fatigue), em vermelho (#hurtfx).
+   Tiro (armorShot) acumula: quanto mais tiros, mais vermelho; 2,5 s sem tomar dano e ela some aos poucos (a vida NÃO volta).
+   Soco, tapa, queda, atropelo, explosão (armorHit comum): só uma piscada na borda. Só CSS (nada de shader). */
+const DMGFX={shot:false,acc:0,p:0,quiet:0,el:null,a:-1};
+function dmgFxHit(d,shot){if(PL.dead)return;DMGFX.quiet=0;if(shot)DMGFX.acc=Math.min(1,DMGFX.acc+Math.min(.32,.08+d/45));else DMGFX.p=Math.max(DMGFX.p,Math.min(.95,.5+d/50))}
+function dmgFxTick(){const now=performance.now(),dt=Math.min(.25,Math.max(0,(now-(DMGFX.t0||now))/1000));DMGFX.t0=now; /* tempo real: chamado no update e no palco dos interiores sem contar 2× */
+ DMGFX.quiet+=dt;if(DMGFX.quiet>2.5)DMGFX.acc=Math.max(0,DMGFX.acc-dt*.22);DMGFX.p=Math.max(0,DMGFX.p-dt*1.8);
+ if(PL.dead&&DMGFX.acc>0)DMGFX.acc=Math.max(0,DMGFX.acc-dt*.5);
+ let a=Math.max(DMGFX.acc*.92,DMGFX.p);a=Math.round(a*40)/40;if(a===DMGFX.a)return;DMGFX.a=a;
+ if(!DMGFX.el){const d=document.createElement('div');d.id='hurtfx';document.body.appendChild(d);DMGFX.el=d;
+  const st=document.createElement('style');st.textContent='#hurtfx{position:fixed;inset:0;pointer-events:none;z-index:6;opacity:0;display:none;'+
+   'background:radial-gradient(ellipse at center,rgba(200,0,0,0) 48%,rgba(190,0,0,.32) 74%,rgba(150,0,0,.72) 100%);'+
+   '-webkit-mask-image:radial-gradient(ellipse at center,transparent 46%,#000 86%);mask-image:radial-gradient(ellipse at center,transparent 46%,#000 86%)}body.hide-gamehud #hurtfx{display:none!important}';
+  document.head.appendChild(st)}
+ DMGFX.el.style.display=a>0?'block':'none';DMGFX.el.style.opacity=a.toFixed(3)}
 /* v4 r41 · barra branca de fôlego embaixo da sorte (#hpwrap): aparece enquanto o fôlego não está cheio e some 1,5 s depois de encher; com o mouse no minimapa aparece sempre */
 function stamBar(dt){let el=STAM.bar;if(!el){const w=document.getElementById('hpwrap');if(!w)return;
   const st=document.createElement('style');st.textContent='#stam{display:flex;align-items:center;gap:5px;margin-top:3px;opacity:0;transition:opacity .4s;justify-content:flex-end}#stam.on,body:has(#mini:hover) #stam{opacity:1}#stam i{font-style:normal;font-size:10px;line-height:1;filter:drop-shadow(1px 1px 0 #000)}#stam b{position:relative;display:block;width:96px;height:4px;background:rgba(0,0,0,.55);border:1px solid rgba(0,0,0,.8)}#stam u{position:absolute;left:0;top:0;bottom:0;background:#fff;transition:background .3s}#stam.ex u{background:#ffb3b3}body.hide-gamehud #stam{display:none!important}body.touch #stam b{width:80px}';

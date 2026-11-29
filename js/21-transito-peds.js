@@ -426,7 +426,7 @@ function tommyTick(dt){
   p.vx=p.vz=0;const target=PL.car||PL,dx=target.x-p.x,dz=target.z-p.z,d=Math.hypot(dx,dz);if(PL.inside||PL.dead){p.tommyAlert=false;continue;}if(d<=16)p.tommyAlert=true;if(d>48){p.tommyAlert=false;continue;}if(!p.tommyAlert)continue;p.mx=dx/(d||1);p.mz=dz/(d||1);p.fireT-=dt;if(p.fireT>0)continue;p.fireT=.13;
   const o=new THREE.Vector3(p.x,p.gy+1.2,p.z),aim=new THREE.Vector3(target.x+(R2()-.5)*.35,(target.gy||0)+(target===PL?(PL.jy||0)+1.0:Math.min(1.0,target.t.H*.65)),target.z+(R2()-.5)*.35),dir=aim.sub(o).normalize(),hit=rayHit(o,dir,50,null,p);
   tracer(o,hit.pt,0xffbc69);gunSound(Math.max(.08,1-d/60),1,'smg');
-  if(hit.player){PL.hp-=armorHit(9);if(PL.hp<=0)killPlayer('TOMMY');}else if(hit.car){hit.car.hp-=6;if(hit.car.hp<=0&&hit.car.alive)setOnFire(hit.car);}
+  if(hit.player){PL.hp-=armorShot(9);if(PL.hp<=0)killPlayer('TOMMY');}else if(hit.car){hit.car.hp-=6;if(hit.car.hp<=0&&hit.car.alive)setOnFire(hit.car);}
  }
 }
 /* r34: lote não-rural cercado de roça (motel, posto da roça…) era o único "aceito" no sorteio perto do jogador → juntava pedestre ali.

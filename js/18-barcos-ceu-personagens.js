@@ -615,7 +615,9 @@ function slowFxTick(dt){
   _trC.copy(_trCA).lerp(_trCB,1-k).multiplyScalar(g);for(let v=0;v<4;v++){C[o+v*3]=_trC.r;C[o+v*3+1]=_trC.g;C[o+v*3+2]=_trC.b}}
  T.geo.attributes.position.needsUpdate=T.geo.attributes.color.needsUpdate=true;T.geo.setDrawRange(0,(n-1)*12)}
 // Colete: absorve o dano antes da vida.
-function armorHit(d){d=+d||0;const a=Math.min(PL.armor||0,Math.max(0,d));PL.armor=(PL.armor||0)-a;return d-a}
+function armorHit(d){d=+d||0;const a=Math.min(PL.armor||0,Math.max(0,d));PL.armor=(PL.armor||0)-a;if(d>0&&!CHEAT.hp)try{dmgFxHit(d,!!DMGFX.shot)}catch(e){}return d-a}
+/* v4 r88: tiro no jogador (acumula a borda vermelha); o resto (soco, queda, atropelo, explosão) só pisca */
+function armorShot(d){DMGFX.shot=true;try{return armorHit(d)}finally{DMGFX.shot=false}}
 // Altura do telhado de um prédio (colisor 'bld'): a dos prédios comuns vem da geração; a dos demais sai de
 // um raio de cima para baixo no chunk (feito uma vez por prédio e guardado).
 const _rcR=new THREE.Raycaster(),_rcO=new THREE.Vector3(),_rcD=new THREE.Vector3(0,-1,0);

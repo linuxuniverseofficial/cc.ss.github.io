@@ -1262,7 +1262,7 @@ function copShoot(p){const o=new THREE.Vector3(p.x,1.2,p.z);const err=R2()<POLHI
  const tx=PL.x+(R2()-.5)*err,tz=PL.z+(R2()-.5)*err;const d=new THREE.Vector3(tx-p.x,0,tz-p.z).normalize();
  const h=rayHit(o,d,40,p.car,p);tracer(o,h.pt,0xff9a7a);const dist=Math.hypot(p.x-PL.x,p.z-PL.z);gunSound(Math.max(.15,1-dist/60),.85);
  emit(o.x+d.x*.6,1.2,o.z+d.z*.6,0,.4,0,.08,.5,.1,0xffd070,true,1);
- if(h.player){PL.hp-=armorHit(6+Math.round(R2()*5));rumble(.3,.65,120);bloodHit(PL.x,1.2+(PL.jy||0),PL.z,d);if(PL.hp<=0)killPlayer('ABATIDO')}
+ if(h.player){PL.hp-=armorShot(6+Math.round(R2()*5));rumble(.3,.65,120);bloodHit(PL.x,1.2+(PL.jy||0),PL.z,d);if(PL.hp<=0)killPlayer('ABATIDO')}
  else if(h.car&&h.car!==p.car){h.car.hp-=5;if(h.car.hp<=0&&h.car.alive)setOnFire(h.car)}}
 function drown(){if(maskSafe())return; /* v78: com a Maskara anda sobre a água */for(let i=0;i<20;i++)emit(PL.x,waterLevel(PL.x,PL.z)+.3,PL.z,(Math.random()-.5)*5,2+Math.random()*4,(Math.random()-.5)*5,.8,.5,.15,0xd8ecff,false,.9);killPlayer('AFOGADO')}
 

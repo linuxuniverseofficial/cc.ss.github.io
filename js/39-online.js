@@ -215,7 +215,7 @@ function netEvent(e){const d=e.d||{};
  else if(e.k==='pay'){const m=Math.max(0,Math.min(2000,d.m|0));if(m){money(m);toast(netT('CORRIDA','FARE')+' · '+(d.n||'?')+'<br><small style="font-size:11px;color:#7dff8a">+$'+m+'</small>')}}
  else if(e.k==='hit'){if(PL.dead||PROLOGUE.active||netProt())return;ONLINE.lastHitBy=e.src;ONLINE.lastHitT=simT;const who=netPeerName(e.src);
   if(d.car&&PL.car&&PL.car.alive){const c=PL.car;c.hp-=d.d;c.sleep=false;try{thud(.25)}catch(_){}if(c.hp<=0)setOnFire(c)}
-  else if(!d.car&&!PL.car){if(CHEAT.hp)return;PL.hp-=armorHit(d.d);try{bloodHit(PL.x,(PL.gy||0)+1.1,PL.z,new THREE.Vector3(0,0,0));rumble(.4,.6,120)}catch(_){}if(PL.hp<=0)killPlayer(translatePlain('ABATIDO POR')+' '+who)}}}
+  else if(!d.car&&!PL.car){if(CHEAT.hp)return;PL.hp-=(d.w==='fist'||d.w==='bat'?armorHit:armorShot)(d.d);try{bloodHit(PL.x,(PL.gy||0)+1.1,PL.z,new THREE.Vector3(0,0,0));rumble(.4,.6,120)}catch(_){}if(PL.hp<=0)killPlayer(translatePlain('ABATIDO POR')+' '+who)}}}
 /* ================= v3 r9 · HACK DE PIX ENTRE JOGADORES + BLOQUEADOR DE SINAL =================
    ctOS › PERFIL apontado para outro jogador → HACKEAR PIX (mesma barra de 7 s e faixa 6–24 m do hack de pedestre).
    O servidor decide: alvo protegido (Bloqueador de Sinal), distância, tempo mínimo, valor (20% do saldo salvo da vítima, máx. $5.000),

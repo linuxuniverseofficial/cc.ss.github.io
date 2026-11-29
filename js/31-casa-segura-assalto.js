@@ -343,7 +343,7 @@ function copFireAt(o,dmg,maxD,col){const pc=PL.heli||PL.car||PL,px=pc.x,pz=pc.z,
  const hit=Math.random()<POLHIT,mx=hit?0:(Math.random()<.5?-1:1)*(1.6+Math.random()*2.5),mz=hit?0:(Math.random()<.5?-1:1)*(1.6+Math.random()*2.5),end=new THREE.Vector3(px+mx,hit?py:Math.max(.1,py-1.5),pz+mz);
  tracer(new THREE.Vector3(o.x,o.y,o.z),end,col||0xff9a7a);gunSound(Math.max(.15,1-d/70),.85);if(!hit){if(Math.random()<.4)emit(end.x,end.y,end.z,0,.6,0,.25,.3,.08,0xd8d0c0,false,.8);return}
  if(PL.car&&!PL.car.t.boat&&PL.car.alive){PL.car.hp-=dmg;if(PL.car.hp<=0)setOnFire(PL.car);rumble(.25,.5,90);return}
- if(CHEAT.hp)return;PL.hp-=armorHit(dmg);rumble(.3,.65,120);bloodHit(px,py,pz,new THREE.Vector3(px-o.x,0,pz-o.z).normalize());if(PL.hp<=0)killPlayer('ABATIDO')}
+ if(CHEAT.hp)return;PL.hp-=armorShot(dmg);rumble(.3,.65,120);bloodHit(px,py,pz,new THREE.Vector3(px-o.x,0,pz-o.z).normalize());if(PL.hp<=0)killPlayer('ABATIDO')}
 function copCarShoot(chasers,dt){if((POL.level||1)<2||PL.inside)return;for(const c of chasers){c.shootT=(c.shootT||1+Math.random())-dt;if(c.shootT>0)continue;c.shootT=1.3+Math.random()*.8;const pc=PL.car||PL;if(Math.hypot(pc.x-c.x,pc.z-c.z)<28)copFireAt({x:c.x,y:(c.gy||0)+1.3,z:c.z},7,28)}}
 // helicóptero de perseguição (★★★)
 const COPH={h:null,respawnAt:0};
