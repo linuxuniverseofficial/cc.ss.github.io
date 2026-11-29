@@ -523,9 +523,12 @@ function buildChunk(ci,cj){const key=ci+','+cj;if(city.chunks.has(key))return;if
 
   const trim=wc.clone().multiplyScalar(.78),lightTrim=wc.clone().lerp(COL('#e2dcd0'),.25),glassDark=COL('#1c2632');det.ab=1;
   // One entrance bay, repeated floor heights and restrained plinth/cornice establish a common rhythm.
-  if(opts.face){const f=opts.face,[fs,flen]=FL(f),bays=facadeBays(fs,flen),u=opts.patio?fs+flen/2:bays[Math.floor(bays.length/2)].u;
+  if(opts.face){const f=opts.face,[fs,flen]=FL(f),bays=facadeBays(fs,flen),nsF=f==='n'||f==='s',u=EX?(nsF?EX.cx:EX.cz):opts.patio?fs+flen/2:bays[Math.floor(bays.length/2)].u;
    if(flen>5){
     const bg=abandoned?det:hwin;
+    /* v5 r9 (José): prédio redondo/oval: a porta vai no ponto em que a parede encosta na linha da fachada (centro do arco) e ganha um
+       vestíbulo reto da cor da parede, que preenche a fresta entre a porta reta e a curva (antes a porta ficava solta, desencontrada do cilindro) */
+    if(EX){const a=nsF?EX.rx:EX.rz,b=nsF?EX.rz:EX.rx,w=1.52,gap=w<a?b*(1-Math.sqrt(1-(w/a)*(w/a))):b;fbox(x0,z0,x1,z1,f,u-w,u+w,0,3.02,-(gap+.08),0,det,wc)}
     fbox(x0,z0,x1,z1,f,u-1.32,u+1.32,.2,2.95,0,.075,det,trim);
     fbox(x0,z0,x1,z1,f,u-1.08,u+1.08,.25,2.72,.075,.10,bg,glassDark);
     fbox(x0,z0,x1,z1,f,u-.045,u+.045,.25,2.72,.10,.14,det,trim);
