@@ -454,6 +454,8 @@ $('#play').addEventListener('click',generateCityFromSeed); /* v78: um botão só
 $('#backToStart').addEventListener('click',()=>{if(!played||!menuOpen)return;const b=$('#backToStart');if(!b.classList.contains('armed')){b.classList.add('armed');b.dataset.label=b.textContent;b.textContent=S.lang==='en'?'TAP AGAIN TO CONFIRM':'TOQUE DE NOVO PARA CONFIRMAR';clearTimeout(b._armT);b._armT=setTimeout(()=>{b.classList.remove('armed');if(b.dataset.label)b.textContent=b.dataset.label},3200);return}location.reload()});
 // Aquecimento da GPU: prepara texturas e programas antes de liberar os controles.
 // A cidade residente permanece preparada durante a partida.
+/* v1 r2 (José): texto do loading = só o nome da etapa e a contagem (PT/EN), sem listar o que está sendo montado */
+function ldT(pt,en,i,n){return (typeof S!=='undefined'&&S.lang==='en'?en:pt)+(n?' '+i+'/'+n:'')}
 function setLoadProgress(p,msg){
  const n=Math.max(0,Math.min(100,Math.round(p)));if(typeof RIFT!=='undefined'&&RIFT.on)riftBarSet(n/100);if(n<10){const lm=$('#loadMap');if(lm)lm.hidden=true}
  $('#loadFill').style.width=n+'%';$('#loadPercent').textContent=n+'%';
@@ -462,18 +464,18 @@ function setLoadProgress(p,msg){
 }
 async function warmCityGPU(){
  const textures=new Set();scene.traverse(obj=>{const mats=obj.material?Array.isArray(obj.material)?obj.material:[obj.material]:[];for(const m of mats)if(m)for(const key of ['map','normalMap','roughnessMap','metalnessMap','alphaMap','emissiveMap','aoMap','bumpMap']){const t=m[key];if(t&&t.isTexture&&t.image)textures.add(t)}});
- const batch=IS_MOBILE?6:20,all=[...textures];for(let i=0;i<all.length;i+=batch){for(const tex of all.slice(i,i+batch))try{renderer.initTexture(tex)}catch(err){console.warn('Texture warmup:',err)}setLoadProgress(45+Math.round(18*Math.min(1,(i+batch)/Math.max(1,all.length))),'PREPARANDO TEXTURAS…');await nextTimeFrame()}
- setLoadProgress(64,'PREPARANDO EXPLOSÕES, FUMAÇA, LUZES E TEMPESTADE…');await nextTimeFrame();
+ const batch=IS_MOBILE?6:20,all=[...textures];for(let i=0;i<all.length;i+=batch){for(const tex of all.slice(i,i+batch))try{renderer.initTexture(tex)}catch(err){console.warn('Texture warmup:',err)}setLoadProgress(45+Math.round(18*Math.min(1,(i+batch)/Math.max(1,all.length))),ldT('GERANDO TEXTURAS','GENERATING TEXTURES',Math.min(all.length,i+batch),all.length));await nextTimeFrame()}
+ setLoadProgress(64,ldT('COMPILANDO SHADERS','COMPILING SHADERS',1,11));await nextTimeFrame();
  {const hid=[];scene.traverse(o=>{if(!o.visible){hid.push(o);o.visible=true}});const rk=new THREE.Group();rk.add(new THREE.Mesh(RKT.geo,RKT.mat));try{rk.add(new THREE.Mesh(RKT.geo,burntMat))}catch(e){}rk.position.set(PL.x,-50,PL.z);scene.add(rk);const tod=DN.tod;
   try{_partM.compose(_partV.set(PL.x,-50,PL.z),camera.quaternion,_partS.set(1,1,1));PART_NORM_IM.setMatrixAt(0,_partM);PART_ADD_IM.setMatrixAt(0,_partM);PART_NORM_IM.count=1;PART_ADD_IM.count=1;PART_NORM_IM.instanceMatrix.needsUpdate=true;PART_ADD_IM.instanceMatrix.needsUpdate=true;if(typeof renderer.compileAsync==='function')await renderer.compileAsync(scene,camera);else renderer.compile(scene,camera);
    DN.tod=23*60;try{updateDayNight(0,true)}catch(e){}renderer.compile(scene,camera);if(composer){try{if(lensPass){lensPass.enabled=true;lensPass.uniforms.k.value=.5}composer.render()}catch(e){console.warn('Bloom warmup:',e)}finally{if(lensPass){lensPass.enabled=false;lensPass.uniforms.k.value=0}}}DN.tod=tod;try{updateDayNight(0,true)}catch(e){}}catch(err){console.warn('FX warmup:',err)}finally{PART_NORM_IM.count=0;PART_ADD_IM.count=0;scene.remove(rk);for(const o of hid)o.visible=false}}
  const chunks=[...city.chunks.values()];
- setLoadProgress(65,'PREPARANDO MATERIAIS PRÓXIMOS E DISTANTES…');await nextTimeFrame();
+ setLoadProgress(65,ldT('COMPILANDO SHADERS','COMPILING SHADERS',2,11));await nextTimeFrame();
  // Compilação em TODAS as faixas do fade (clean + dither + isoFade off/on) durante o carregamento, sem esperar a primeira visita.
  try{
-  const warmPass=async()=>{if(typeof renderer.compileAsync==='function')await renderer.compileAsync(scene,camera);else renderer.compile(scene,camera)};
+  let wk=0;const warmPass=async()=>{if(typeof renderer.compileAsync==='function')await renderer.compileAsync(scene,camera);else renderer.compile(scene,camera)};
   for(const isoOn of [true,false]){isoFadeSetCompile(isoOn);
-   for(const d of [1e6,MOB_LITE?80:100,MOB_LITE?40:70,MOB_LITE?16:50,0]){for(const ch of chunks)chunkLod(ch,d,true);await warmPass()}}
+   for(const d of [1e6,MOB_LITE?80:100,MOB_LITE?40:70,MOB_LITE?16:50,0]){for(const ch of chunks)chunkLod(ch,d,true);await warmPass();if(++wk<10)setLoadProgress(65+Math.round(4*wk/10),ldT('COMPILANDO SHADERS','COMPILING SHADERS',wk+2,11))}}
  }catch(err){console.warn('Shader warmup:',err)}finally{isoFadeSetCompile(false);for(const ch of chunks)chunkLod(ch,0,true)}
  // ============================================================================
  // >>> NÃO ALTERAR AQUI <<<  GPU WARMUP / drawRange DOS SPRITES — v258
@@ -491,18 +493,18 @@ async function warmCityGPU(){
   // Upload também dos buffers LOD normalmente ocultos (zero triângulos; sem pop no primeiro uso).
   for(const ch of chunks)if(ch._lodFade)for(const group of Object.values(ch._lodFade))for(const e of group)e.mesh.visible=true;
   for(const root of scene.children)if(root!==city.group&&!root.isLight)root.visible=false;city.group.visible=true;for(const ch of chunks)ch.group.visible=false;renderer.setRenderTarget(target);
-  for(let i=0;i<chunks.length;i++){const ch=chunks[i];ch.group.visible=true;renderer.render(scene,camera);ch.group.visible=false;setLoadProgress(70+Math.round(25*(i+1)/chunks.length),'PREPARANDO REGIÕES NA GPU · '+(i+1)+' / '+chunks.length);await nextTimeFrame()}
+  for(let i=0;i<chunks.length;i++){const ch=chunks[i];ch.group.visible=true;renderer.render(scene,camera);ch.group.visible=false;setLoadProgress(70+Math.round(25*(i+1)/chunks.length),ldT('ENVIANDO REGIÕES À GPU','UPLOADING REGIONS TO GPU',i+1,chunks.length));await nextTimeFrame()}
  }catch(err){console.warn('Geometry warmup:',err)}finally{for(const [g,r] of ranges)g.setDrawRange(r.start,r.count);for(const [o,v] of visible)o.visible=v;for(const [o,f] of frustum)o.frustumCulled=f;camera.layers.mask=layers;renderer.shadowMap.autoUpdate=autoShadow;renderer.shadowMap.needsUpdate=shadowDirty;renderer.setRenderTarget(previous);target.dispose()}
  // Garante o drawRange compartilhado dos sprites e a camada de renderização após warmup.
  // Nenhum material, atlas, programa GLSL ou textura é refeito aqui.
  actorSpriteRenderIntegrity(true);
- setLoadProgress(97,'FINALIZANDO A CIDADE…');await nextTimeFrame();
+ setLoadProgress(97,ldT('CARREGANDO PERSONAGENS','LOADING CHARACTERS',1,2));await nextTimeFrame();
  try{const ms=charPreload3D();if(ms)console.log('[sprites 3D] pré-carregados em',ms,'ms')}catch(e){console.error(e)}
 }
 // Real first-frame preparation, including all camera directions and the
 // postprocessing targets. The regular loop is suspended by the loading panel.
 async function warmInitialViews(){
- setLoadProgress(97,'PREPARANDO VEÍCULOS E PERSONAGENS…');
+ setLoadProgress(97,ldT('CARREGANDO VEÍCULOS','LOADING VEHICLES'));
  updateCloseCarDetails(1);
  const focus=PL.car||PL;
  for(const car of vehicles){
@@ -523,7 +525,7 @@ async function warmInitialViews(){
    camera.position.set(focus.x+Math.cos(angle)*distance,Math.max((focus.gy||0)+3,position.y),focus.z+Math.sin(angle)*distance);
    camera.lookAt(focus.x,(focus.gy||0)+1.3,focus.z);
    updateNearbyLampLights(1);render();
-   setLoadProgress(97+Math.round(2*(i+1)/6),'DESENHANDO VISTAS INICIAIS · '+(i+1)+' / 6');
+   setLoadProgress(97+Math.round(2*(i+1)/6),ldT('DESENHANDO VISTAS','DRAWING VIEWS',i+1,6));
    await nextTimeFrame();
   }
  }finally{

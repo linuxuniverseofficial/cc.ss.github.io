@@ -302,9 +302,15 @@ function ped3Res(){return MOB_LITE?2:3}
 function ped3Scratch(){const R=ped3Res(),W=128*R,H=768*R;let s=PED3.scratch;if(!s||s.width!==W||s.height!==H){if(s)s.dispose();s=PED3.scratch=pedAtlasRT(W,H)}else{renderer.setRenderTarget(s);s.viewport.set(0,0,W,H);s.scissorTest=false;renderer.setClearColor(0x000000,0);renderer.clear(true,true,false)}return s}
 function ped3Copy(rt){const t=new THREE.DataTexture(null,rt.width,rt.height,THREE.RGBAFormat);t.magFilter=THREE.NearestFilter;t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;t.flipY=false;t.needsUpdate=true;
  renderer.setRenderTarget(rt);rt.viewport.set(0,0,rt.width,rt.height);rt.scissorTest=false;renderer.setRenderTarget(rt);renderer.copyFramebufferToTexture(new THREE.Vector2(0,0),t);t.isSharedChar=true;t.isAtlas8=true;t.isChar=true;t.dirsN=16;return t}
-function pedAtlas3Build(){if(PED3.built)return PED3.ms;const t0=performance.now();const R=ped3Res(),sets=[[...PED_PALS,...(typeof COP_PALS!=='undefined'?COP_PALS:[])],BEACH_PALS];
- char3DBakeWith(()=>{for(const pals of sets)for(const p of pals){const rt=ped3Scratch(),M=charModel3D(p);ATLAS8.scene.add(M.g);try{for(let r=0;r<16;r++)char3DBakeRow(rt,M,0,0,r,R)}finally{ATLAS8.scene.remove(M.g);M.dispose()}PED3.idx.set(p,ped3Copy(rt))}});
+function pedAtlas3List(){return[...PED_PALS,...(typeof COP_PALS!=='undefined'?COP_PALS:[]),...BEACH_PALS]}
+function pedAtlas3BakeOne(p,R){if(PED3.idx.has(p))return;const rt=ped3Scratch(),M=charModel3D(p);ATLAS8.scene.add(M.g);try{for(let r=0;r<16;r++)char3DBakeRow(rt,M,0,0,r,R)}finally{ATLAS8.scene.remove(M.g);M.dispose()}PED3.idx.set(p,ped3Copy(rt))}
+function pedAtlas3Build(){if(PED3.built)return PED3.ms;const t0=performance.now();const R=ped3Res();
+ char3DBakeWith(()=>{for(const p of pedAtlas3List())pedAtlas3BakeOne(p,R)});
  PED3.built=true;PED3.ms=Math.round(performance.now()-t0);return PED3.ms}
+/* v1 r3 (José): no loading, um NPC (roupa: pedestres, policiais, praia) por quadro, com a contagem na tela */
+async function pedAtlas3BuildAsync(onStep){if(PED3.built||S.sprite8!==true)return;const t0=performance.now(),R=ped3Res(),L=pedAtlas3List();
+ for(let i=0;i<L.length;i++){char3DBakeWith(()=>pedAtlas3BakeOne(L[i],R));if(onStep)onStep(i+1,L.length);await nextTimeFrame()}
+ PED3.built=true;PED3.ms=Math.round(performance.now()-t0)}
 function pedPalDist(a,b){const C=h=>{const c=_c3.set(h||'#808080');return[c.r,c.g,c.b]},d=(x,y)=>{const p=C(x),q=C(y);return(p[0]-q[0])**2+(p[1]-q[1])**2+(p[2]-q[2])**2};
  return d(a.shirt,b.shirt)*2+d(a.pants,b.pants)+d(a.skin,b.skin)*1.5+d(a.hair,b.hair)*.5+((!!a.cap)!==(!!b.cap)?.3:0)+((!!a.long)!==(!!b.long)?.2:0)+((!!a.swim)!==(!!b.swim)?3:0)}
 function pedAtlas3Proxy(p,fallbackOk){pedAtlas3Build();let t=PED3.idx.get(p),near=null;

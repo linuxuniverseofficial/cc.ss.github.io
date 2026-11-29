@@ -138,7 +138,7 @@ function dbPreload(){if(!city.dbs||!city.dbs.length||typeof dbBuild!=='function'
 {const _cp=charPreload3D;charPreload3D=function(){const r=_cp.apply(this,arguments);
  try{pedBakePreload()}catch(e){console.error(e)}try{c3LightPreload()}catch(e){console.error(e)}try{petPreload(true)}catch(e){console.error(e)}return r}}
 {const _w=warmCityGPU;warmCityGPU=async function(){const r=await _w.apply(this,arguments);
- try{setLoadProgress(98,'PREPARANDO BICHOS, BARRO E ROUPAS…');await nextTimeFrame()}catch(e){}
+ try{setLoadProgress(98,ldT('CARREGANDO PERSONAGENS','LOADING CHARACTERS',2,2));await nextTimeFrame()}catch(e){}
  try{mudPreload();PRELOAD.ms.mudSamples=mudSamples()}catch(e){console.error(e)}try{miscPreload()}catch(e){console.error(e)}try{stagePreload()}catch(e){console.error(e)}try{dbPreload()}catch(e){console.error(e)}try{c3LightPreload()}catch(e){console.error(e)}try{PRELOAD.ms.jobs=pedJobsDrain(IS_MOBILE?1500:4000)}catch(e){console.error(e)}
  console.log('[pré-carga v4]',JSON.stringify(PRELOAD.ms));return r}}
 /* ---------- poças / asfalto molhado (v4 r60) ----------

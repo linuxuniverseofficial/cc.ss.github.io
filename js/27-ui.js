@@ -498,7 +498,8 @@ async function warmCityGPU(){
  // Garante o drawRange compartilhado dos sprites e a camada de renderização após warmup.
  // Nenhum material, atlas, programa GLSL ou textura é refeito aqui.
  actorSpriteRenderIntegrity(true);
- setLoadProgress(97,ldT('CARREGANDO PERSONAGENS','LOADING CHARACTERS',1,2));await nextTimeFrame();
+ setLoadProgress(97,ldT('CARREGANDO PERSONAGENS','LOADING CHARACTERS'));await nextTimeFrame();
+ try{await pedAtlas3BuildAsync((i,n)=>setLoadProgress(97,ldT('CARREGANDO PERSONAGENS','LOADING CHARACTERS',i,n)))}catch(e){console.error(e)}
  try{const ms=charPreload3D();if(ms)console.log('[sprites 3D] pré-carregados em',ms,'ms')}catch(e){console.error(e)}
 }
 // Real first-frame preparation, including all camera directions and the
