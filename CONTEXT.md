@@ -399,6 +399,9 @@ Estágios (`PROLOGUE`, Ctrl+Shift+F9 pula em debug): `dealer` → `driveFirst` (
 
 ## 9. Registro recente (v79 r1–r49 → v1)
 
+- **v5 r23 · Explosão joga o jogador em ragdoll, com força pela proximidade.** Pedido do José ("morrendo ou não").
+  - `js/49-personagens-3d.js` `plBlastThrow(x,z,f)`: f = 1 no centro e 0 a 11 m (raio do dano do `blastAt`); usa o mesmo ragdoll da batida de moto (`PLRAG.pend` → `plCrashTick`): sai voando para longe do centro a 4+14·f m/s e para cima 2+7·f; vivo, fica no chão 1,4+2,6·f s e levanta onde o quadril parou; morto, o corpo continua solto. `js/14-clima-policia.js` `blastAt`: chamado a pé (depois do dano) e quando o carro do jogador explode com ele dentro (sai pelo `enterExit`, f=1).
+  - Testado (headless, 3D): carro explodindo a 3 m → voa ~4 m em 0,3 s (print batendo na parede) e levanta; a 9 m → queda curta; programas 334 → 334. NÃO testado: morte por explosão no 3D em jogo real (no teste o jogador é imortal), 2D/2,5D (fica o empurrão de antes).
 - **v5 r22 · Prêmio por sair das Backrooms: $3.000.** Pedido do José (dobro do Upside Down, que paga $1.500 em `invertShiftWorld`).
   - `js/44-backrooms.js` `brClipOut`: no fim da volta à cidade, vivo → `money(3000,'VOCÊ SAIU DAS BACKROOMS · +$3.000')` (EN no `js/41-lang-en.js`). Canal BACKROOMS da TV (`js/48-tvcat.js`): legenda cita a espreita da r21 e o prêmio.
   - Testado (headless): entrar e sair pela saída → +$3.000 e aviso em EN. NÃO testado: online (cada jogador recebe o seu ao sair).

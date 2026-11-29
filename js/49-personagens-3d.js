@@ -398,6 +398,10 @@ function ragPlace(o,st){const sp=o.sp,s=sp.scale,p=sp.position,m=st.mesh.matrix;
    jogador: ragStart com force), câmera segue o quadril, e ao parar ele levanta no ponto do quadril. 2D/2.5D: queda de antes. */
 const PLRAG={pend:null};
 function plMotoThrow(vx,vz,v){if(PL.car||!C3_ON())return;PL.down=Math.max(PL.down,3.2);PLRAG.pend={vx,vz,up:Math.min(7,2+v*.18)};shake=Math.max(shake,.5)}
+/* v5 r23 (José): EXPLOSÃO joga o jogador em ragdoll (morrendo ou não), com força pela proximidade: f = 1 no centro, 0 a 11 m (o mesmo raio do dano em blastAt).
+   No 3D: corpo solto voando para longe do centro e para cima; vivo, fica mais tempo no chão quanto mais perto. 2D/2,5D: o empurrão e a queda de antes. */
+function plBlastThrow(x,z,f){if(PL.car||!C3_ON()||!(f>0))return;let dx=PL.x-x,dz=PL.z-z,d=Math.hypot(dx,dz);if(d<.05){const a=Math.random()*6.283;dx=Math.cos(a);dz=Math.sin(a);d=1}
+ const v=4+f*14;if(!PL.dead)PL.down=Math.max(PL.down,1.4+f*2.6);PLRAG.pend={vx:dx/d*v,vz:dz/d*v,up:2+f*7};shake=Math.max(shake,.4+f*.8)}
 function plCrashTick(dt){
  if(PLRAG.pend){const pd=PLRAG.pend;PLRAG.pend=null;if(C3_ON()&&PL.sp&&!PL.car){try{c3Place(PL)}catch(e){}const st=PL.sp.userData.c3;
    if(st&&ragOK(PL,st)){PL.ragOn=true;if(!ragStart(PL,st,pd.vx,pd.vz,pd.up,true))PL.ragOn=false;else{PL.vx=PL.vz=0}}}}
