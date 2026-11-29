@@ -27,9 +27,12 @@ function dirName(dx,dz){const a=(Math.atan2(dx,-dz)*180/Math.PI+360+22.5)%360;re
 // A frente já atravessou metade do céu quando cover chega a zero.
 // Concluir o escurecimento antes da borda alcançar o horizonte oposto, sem atraso adicional.
 function stormGloomTarget(cover,active,fading,strength){if(!active)return 0;if(fading)return clamp(strength,0,1);const t=clamp(cover/.65,0,1);return t*t*(3-2*t)}
+/* v4 r83: a célula nasce a barlavento para começar a chover perto do ponto sorteado, já que agora anda na velocidade das nuvens */
+function cellUpwind(c,t){const wl=Math.hypot(WX.wx||0,WX.wz||0),sp=CLDSH.sp||6;if(wl<.01)return;c.x-=WX.wx/wl*sp*t;c.z-=WX.wz/wl*sp*t}
 function stepCells(dt){if(!city.ext)return;
- if(S.rain&&!WX.freeze&&!WX.stormCell&&WX.stormEta==null&&WX.calm==null&&WX.postClear==null&&!netWxFollow()){WX.cellT=(WX.cellT||60*GMIN)-dt;if(WX.cellT<=0){WX.cellT=(35+Math.random()*75)*GMIN;if(CELLS.length<4&&Math.random()<(WX.chance===undefined?.25:WX.chance)){const c=spawnCell(false);c.wait=(15+Math.random()*25)*GMIN}}}
- for(const c of CELLS){if(!c.big){c.x+=WX.wx*dt/GMIN;c.z+=WX.wz*dt/GMIN}if(c.wait>0){c.wait-=dt;if(!S.rain){c.wait=0;c.dead=true}continue}if(c.storm&&!c.fading&&(WX.cover||0)<.9)continue;c.age+=dt;if(!S.rain&&!c.storm)c.life=Math.min(c.life,c.age);if(c.dead){c.s=0;continue}
+ if(S.rain&&!WX.freeze&&!WX.stormCell&&WX.stormEta==null&&WX.calm==null&&WX.postClear==null&&!netWxFollow()){WX.cellT=(WX.cellT||60*GMIN)-dt;if(WX.cellT<=0){WX.cellT=(35+Math.random()*75)*GMIN;if(CELLS.length<4&&Math.random()<(WX.chance===undefined?.25:WX.chance)){const c=spawnCell(false);c.wait=(15+Math.random()*25)*GMIN;cellUpwind(c,c.wait)}}}
+ const cdx=(CLDSH.mx||0)-(WX.cmx??(CLDSH.mx||0)),cdz=(CLDSH.mz||0)-(WX.cmz??(CLDSH.mz||0));WX.cmx=CLDSH.mx||0;WX.cmz=CLDSH.mz||0; /* v4 r83: chuva local anda junto com o céu (mesmo deslocamento das nuvens), sem a nuvem passar 'por dentro' dela */
+ for(const c of CELLS){if(!c.big){c.x+=cdx;c.z+=cdz}if(c.wait>0){c.wait-=dt;if(!S.rain){c.wait=0;c.dead=true}continue}if(c.storm&&!c.fading&&(WX.cover||0)<.9)continue;c.age+=dt;if(!S.rain&&!c.storm)c.life=Math.min(c.life,c.age);if(c.dead){c.s=0;continue}
   if(c.age<c.life)c.s=Math.min(c.max,c.s+dt/((c.storm?55:40)*GMIN)*c.max);
   else{if(c.storm&&!c.fading){c.fading=true;if(played)wxToast('PREVISÃO DO TEMPO','a tempestade está perdendo força')}
    c.s-=dt/(40*GMIN)*c.max}}
