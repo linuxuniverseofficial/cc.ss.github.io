@@ -220,10 +220,10 @@ function convRiderTick(){
   }}
   const ca=Math.cos(c.a),sa=Math.sin(c.a),y=c.gy+(c.hopY||0)+(c.airY||0)+(c.rampY||0)+(c.type==='roadster'?.12:.2);
   const ws=c.t.ws,seat=open?null:(c.t.seat||(c.t.seat=carSeatSpec(c.t)));
-  for(let k=0;k<c.convRs.length;k++){const o=c.convRs[k],oq=occ&&occ[k],sd=oq?oq.seat:k;const xl=c.type==='conv'?-c.t.L*.22+.48:open?(sd?-.65:-.18):seat.x,zl=open?(sd?.40:-.40):(sd?seat.z:-seat.z);o.x=c.x+xl*ca-zl*sa;o.z=c.z+xl*sa+zl*ca;o.gy=open?y+(c.type==='conv'?.17:0):y-(c.type==='roadster'?.12:.2)+seat.y; /* v5 r31: conversível = sentado em cima do assento novo */o.rot=-((c.roll||0)+(c.susp?c.susp.r:0))*.9;
+  for(let k=0;k<c.convRs.length;k++){const o=c.convRs[k],oq=occ&&occ[k],sd=oq?oq.seat:k;const xl=c.type==='conv'?-c.t.L*.22+.48:open?(sd?-.65:-.18):seat.x,zl=open?(sd?.40:-.40):(sd?seat.z:-seat.z);o.x=c.x+xl*ca-zl*sa;o.z=c.z+xl*sa+zl*ca;o.gy=open?y+(c.type==='conv'?-.24:0):y-(c.type==='roadster'?.12:.2)+seat.y; /* v5 r33: conversível = sentado no assento rebaixado (quadril ~.62, cabeça ~.5 acima da porta) */o.rot=-((c.roll||0)+(c.susp?c.susp.r:0))*.9;
    if(oq&&oq.dead){o.rot+=(sd?-1:1)*.75;o.gy-=.1*(open?.78:seat.s)} /* v5 r27: morto tomba de lado no banco */
    setFrame(o.tex,pickDir(ca,sa,o.x,o.z),0);placeSprite(o);o.sp.scale.multiplyScalar(open?.78:seat.s);o.sh.visible=false;
-   if(c.type==='conv'&&o.sp.isSprite){const cp=camera.position,el=Math.atan2(cp.y-o.sp.position.y,Math.hypot(cp.x-o.x,cp.z-o.z)),pv=el>1.05?0:.6;o.sp.center.y=pv;o.sp.position.y+=pv*o.sp.scale.y}} /* v5 r31: pivô no peito: com a câmera oblíqua o boneco não deita para trás dentro do encosto; câmera quase de cima (>60°) fica como antes (senão as pernas saem pela porta) */
+   if(c.type==='conv'&&o.sp.isSprite){const cp=camera.position,el=Math.atan2(cp.y-o.sp.position.y,Math.hypot(cp.x-o.x,cp.z-o.z)),pv=el>1.05?.5:.6;o.sp.center.y=pv;if(el>1.05)o.sp.position.y=c.gy+1.35;else o.sp.position.y+=pv*o.sp.scale.y}} /* câmera quase de cima: quadro quase deitado, acima do banco (senão fica embaixo do assoalho) */ /* v5 r31: pivô no peito: com a câmera oblíqua o boneco não deita para trás dentro do encosto; câmera quase de cima (>60°) fica como antes (senão as pernas saem pela porta) */
  }
 }
 // tiro na moto: o piloto cai (não morre), levanta e sai andando

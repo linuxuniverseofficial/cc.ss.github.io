@@ -99,9 +99,9 @@ function carLampOn(c){
 // A roda aparece inteira dentro do arco (inclusive esterçada) e substitui o antigo truque de esconder a metade de cima da roda.
 const HOLE_MATS=new Map();
 function carHoleMat(c,burnt){const t=c.t,k=c.type+(burnt?'#b':'');let m=HOLE_MATS.get(k);if(m)return m;
- m=(burnt?burntMat:carBodyMat).clone();const A=t.arch||{r0:t.wr+.042,zi:t.tw-.18,capF:9,capR:9},U={hWb:{value:t.wb},hWr:{value:t.wr},hR0:{value:A.r0},hZi:{value:A.zi},hRear:{value:c.type==='truck'?0:1},hCapF:{value:A.capF},hCapR:{value:A.capR},cBurnt:{value:burnt?1:0}};
+ m=(burnt?burntMat:carBodyMat).clone();const A=t.arch||{r0:t.wr+.042,zi:t.tw-.18,capF:9,capR:9},U={hWb:{value:t.wb},hWr:{value:t.wr},hR0:{value:A.r0},hZi:{value:A.zi},hRear:{value:c.type==='truck'?0:1},hCapF:{value:A.capF},hCapR:{value:A.capR},cBurnt:{value:burnt?1:0},hCab:{value:t.cabCut?new THREE.Vector4(t.cabCut[0],t.cabCut[1],t.cabCut[2],1):new THREE.Vector4(1,0,0,0)}};
  m.onBeforeCompile=sh=>{carLampInject(sh);Object.assign(sh.uniforms,U);sh.vertexShader='varying vec3 vLp;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vLp=position;');
-  sh.fragmentShader='uniform float hWb,hWr,hR0,hZi,hRear,hCapF,hCapR;varying vec3 vLp;\n'+sh.fragmentShader.replace('void main() {','void main() {\n if(abs(vLp.z)>hZi){float dy=vLp.y-hWr,r2=hR0*hR0*.998,df=vLp.x-hWb,dr=vLp.x+hWb;if((df*df+dy*dy<r2&&vLp.y<hCapF-.001)||(hRear>.5&&dr*dr+dy*dy<r2&&vLp.y<hCapR-.001))discard;}').replace('vec3 totalEmissiveRadiance = emissive;','vec3 totalEmissiveRadiance = emissive;\n if(!gl_FrontFacing)diffuseColor.rgb*=.28;')};m.side=THREE.DoubleSide; /* v5 r26b (José): lado de dentro da lataria desenhado escuro (forro): pelo vidro não se vê o mundo através da carcaça nem das colunas */
+  sh.fragmentShader='uniform float hWb,hWr,hR0,hZi,hRear,hCapF,hCapR;uniform vec4 hCab;varying vec3 vLp;\n'+sh.fragmentShader.replace('void main() {','void main() {\n if(hCab.w>.5&&vLp.x>hCab.x&&vLp.x<hCab.y&&abs(vLp.z)<hCab.z&&vLp.y>.6&&vLp.y<.92)discard;\n if(abs(vLp.z)>hZi){float dy=vLp.y-hWr,r2=hR0*hR0*.998,df=vLp.x-hWb,dr=vLp.x+hWb;if((df*df+dy*dy<r2&&vLp.y<hCapF-.001)||(hRear>.5&&dr*dr+dy*dy<r2&&vLp.y<hCapR-.001))discard;}').replace('vec3 totalEmissiveRadiance = emissive;','vec3 totalEmissiveRadiance = emissive;\n if(!gl_FrontFacing)diffuseColor.rgb*=.28;')};m.side=THREE.DoubleSide; /* v5 r26b (José): lado de dentro da lataria desenhado escuro (forro): pelo vidro não se vê o mundo através da carcaça nem das colunas */
  m.customProgramCacheKey=()=>'carHoleL';m.userData.carBody=true;HOLE_MATS.set(k,m);return m}
 const wheelMat=new THREE.MeshStandardMaterial({color:0x151515,roughness:.8});
 const hubMat=new THREE.MeshStandardMaterial({color:0x9a9a9a,roughness:.4,metalness:.5});
@@ -312,9 +312,17 @@ function carParts(type,colHex,st,body,li,cargoHex,riderMB,detail=false){
    }
   }else if(type==='conv'){
    low({y0:.3,yF:.8,dF:.1,yR:.82,dR:.04});const it=COL('#3a2a24');
-   body.cbox(-L*.32,.6,-hw+.16,L*.12,.84,hw-.16,it,.06);for(const zs of [-1,1]){const z0=zs>0?.12:-hw+.24,z1=zs>0?hw-.24:-.12,xb=-L*.22; /* v5 r31 (José): banco inteiro em L (assento + encosto inclinado + apoio de cabeça) */
-    body.cbox(xb+.12,.82,z0,xb+.7,1.0,z1,it,.07);body.cbox(xb+.16,.98,z0+.03,xb+.68,1.02,z1-.03,it.clone().multiplyScalar(1.18),.04);
-    body.geo(GEO.box,mtx(xb+.06,1.22,(z0+z1)/2,.2,.62,z1-z0,0,0,.16),it);body.geo(GEO.box,mtx(xb+.02,1.6,(z0+z1)/2,.14,.18,(z1-z0)*.62,0,0,.16),it)}
+   /* v5 r33 (José): cabine funda. O topo do casco no vão da cabine é recortado no shader (carHoleMat, t.cabCut) e o interior vai para body.arch
+      (carBodyMat, fora do recorte): assoalho baixo, laterais/forro escuros (avesso da lataria), bancos em L rebaixados, painel até o assoalho e friso na borda. */
+   {const IN=body.arch=body.arch||new MB(),xa=-L*.32+.03,xf=L*.12-.1,zc=hw-.2;t.cabCut=[xa,xf,zc];const it2=it.clone().multiplyScalar(1.18),flo=COL('#2a201c');
+    IN.cbox(xa-.02,.08,-zc,xf+.02,.42,zc,flo,.03); /* assoalho até embaixo: esconde as pernas do sprite abaixo do casco */
+    IN.cbox(xf-.3,.4,-zc+.02,xf+.08,.97,zc-.02,it,.06);
+    IN.cbox(xa-.04,.4,-zc,xa+.08,.86,zc,it,.04);
+    for(const zs of [-1,1]){IN.cbox(xa,.76,zs>0?zc-.03:-zc-.06,xf+.06,.84,zs>0?zc+.06:-zc+.03,col,.03);
+     const z0=zs>0?.12:-hw+.26,z1=zs>0?hw-.26:-.12,xb=-L*.22,cz=(z0+z1)/2,wz=z1-z0;
+     IN.cbox(xb+.12,.42,z0,xb+.68,.6,z1,it,.07);IN.cbox(xb+.16,.58,z0+.03,xb+.66,.62,z1-.03,it2,.04);
+     IN.geo(GEO.box,mtx(xb+.04,.86,cz,.2,.66,wz,0,0,.16),it);IN.geo(GEO.box,mtx(xb-.02,1.27,cz,.14,.18,wz*.62,0,0,.16),it)}
+    IN.cbox(xa-.02,.76,-zc-.06,xa+.06,.84,zc+.06,col,.03)}
    {const W0=[L*.12,.8],W1=[L*.06,1.2];t.ws={bx:W0[0]-.03,by:W0[1]+.03,dx:W1[0]-W0[0],dy:W1[1]-W0[1],off:.012,w0:hw-.24};const g=glass;body.qa([W0[0],W0[1],-hw+.12],[W0[0],W0[1],hw-.12],[W1[0],W1[1],hw-.14],[W1[0],W1[1],-hw+.14],g,[L,1,0]);body.qa([W0[0],W0[1],-hw+.12],[W0[0],W0[1],hw-.12],[W1[0],W1[1],hw-.14],[W1[0],W1[1],-hw+.14],g,[-L,1,0]);
     body.cbox(W1[0]-.04,1.18,-hw+.12,W1[0]+.06,1.24,hw-.12,dark,.02)}
    body.cbox(-L/2+.12,.8,-hw+.12,-L*.34,.86,hw-.12,col.clone().multiplyScalar(.85),.03);bump(.3,.3,.18);mirrors(L*.12-.05,.88);ovals(.6,.64,.42);
@@ -431,7 +439,7 @@ function carParts(type,colHex,st,body,li,cargoHex,riderMB,detail=false){
      for(const[xe,dir] of [[x0,1],[x1,-1]])body.qa(P(xe,y0,0),P(xe,y1,0),P(xe,y1,o),P(xe,y0,o),c,[xe+dir,ym,0])}};
    const seam=(x,y0,y1)=>{const n=Math.max(2,Math.ceil((y1-y0)/.04));for(const zs of [-1,1]){const P=(xx,y)=>[xx,y,zs*(S(xx,y)+.004)];for(let k=0;k<n;k++){const ya=y0+(y1-y0)*k/n,yb=y0+(y1-y0)*(k+1)/n;body.qa(P(x-.007,ya),P(x+.007,ya),P(x+.007,yb),P(x-.007,yb),gap,[x,(ya+yb)/2,0])}}}; // vinco contínuo colado na lateral
    // caixa de roda de verdade: a lateral é recortada no shader (carHoleMat) e aqui entra o forro escuro (túnel + parede interna) e o friso
-   const ZI=t.tw-.18,AM=body.arch=new MB();
+   const ZI=t.tw-.18,AM=body.arch=body.arch||new MB();
    // topo do trecho reto da lateral (acima disso a lataria já curva pro capô/teto): o arco nunca invade essa curva
    const flatTop=x=>{if(!LB)return 9;let i=0;while(i<LB.length-2&&LB[i+1].x<x)i++;const P=LB[i].p,zm=P.reduce((m,q)=>Math.max(m,q[0]),0);let y=P[0][1];for(const q of P){if(q[0]<=0)break;if(q[0]>=zm-.012)y=Math.max(y,q[1])}return y};
    const bodyTop=x=>{if(!LB)return 9;let i=0;while(i<LB.length-2&&LB[i+1].x<x)i++;return LB[i].p.reduce((m,q)=>Math.max(m,q[1]),0)};

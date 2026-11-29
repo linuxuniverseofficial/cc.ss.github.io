@@ -407,6 +407,7 @@ Estágios (`PROLOGUE`, Ctrl+Shift+F9 pula em debug): `dealer` → `driveFirst` (
 
 ## 9. Registro recente (v79 r1–r49 → v1)
 
+- **v5 r33 · Tela online: título MODO MULTIPLAYER, sem legenda verde.** Pedido do José. `js/39-online.js`: no passo 1 o título é "MODO MULTIPLAYER" (EN "MULTIPLAYER MODE") e `#onInfo` fica oculto (o passo 2 continua mostrando conta criada/bem-vindo). `netSrvInfo` não escreve mais "conectando/sessão de hoje"; erro de conexão vai para a linha vermelha `#onErr` acima do ENTRAR (`netSrvErrSet`, limpa sozinho quando o servidor responde; não aparece na aba SERVIDOR); http bloqueado fica só no aviso amarelo. `index.html`: título inicial + `?v=`. Testado (headless, site sem php): título novo, legenda oculta, "SERVIDOR NÃO RESPONDE" em vermelho junto do botão. NÃO testado: app de PC e APK.
 - **v5 r32 · Banco do conversível em L e carona alinhado.** Pedido do José (print do carona fora do banco).
   - `js/17-veiculos.js` (`type==='conv'`): os dois bancos da frente viraram peças inteiras em L (assento com almofada, encosto inclinado e apoio de cabeça), no lugar das placas soltas.
   - `js/20-tv-fisica-carros.js` `convRiderTick`: no conversível motorista e carona ficam lado a lado no banco da frente (antes o carona ficava 0,47 m atrás, quase dentro do encosto), sentados sobre o assento (+0,17).
