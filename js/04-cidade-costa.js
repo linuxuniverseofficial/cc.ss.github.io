@@ -74,14 +74,16 @@ function outDist(x,z){if(city.haze)return hazeU(x,z);const E=city.ext,c=city.coa
    farol) e da foz. u "efetivo" = u − w·k(u), k sobe de 0 (SAND_FLAT) a 1 (SAND_FLAT+24): calçadão e faixa plana não mudam.
    outDist já devolve o u efetivo, então água, colisão, chão, jetski, barco, peds e parapente seguem a borda nova sozinhos;
    malhas montadas em (t,u) usam coastUr(t,u) para achar o u real de cada vértice. Gerador próprio (não mexe no R()). */
-const COASTW={out:18,in:5,ramp:24};
+const COASTW={out:18,in:8,ramp:24}; /* v4 r86: recuo 5→8 m (enseadas mais visíveis) */
 function coastWInit(){const sp=city.coastSpan,sb=city.seaBranch;let c=city._cw;if(c&&c.seed===S.seed&&c.E===city.ext&&c.cs===city.coast&&c.sp===sp&&c.sb===sb)return c;
  const r=mulberry32((S.seed^0x0c0a57e5)>>>0),br=beachRange(),no=[];if(sb){const o=RW/2,m=mouthGeo();if(m)no.push([m.mid-(m.hw+m.A+m.pad),m.mid+(m.hw+m.A+m.pad)]);else no.push([sb.a*P+o-10,(sb.a+1)*P-o+10])}
- c={seed:S.seed,E:city.ext,cs:city.coast,sp,sb,lo:br[0],hi:br[1],no,ph:[r()*6.283,r()*6.283,r()*6.283,r()*6.283,r()*6.283]};city._cw=c;return c}
+ c={seed:S.seed,E:city.ext,cs:city.coast,sp,sb,lo:br[0],hi:br[1],no,ph:[r()*6.283,r()*6.283,r()*6.283,r()*6.283,r()*6.283],ph2:[r()*6.283,r()*6.283,.8+r()*.5]};city._cw=c;return c}
 function coastW(t){if(city.haze||city.coast==null||!city.ext)return 0;const c=coastWInit();if(t<=c.lo+35||t>=c.hi-35)return 0;
- const p=c.ph,b=.5*Math.sin(t*.028+p[0])+.32*Math.sin(t*.061+p[1])+.18*Math.sin(t*.113+p[2]),g=_sstep(.18,.5,.5+.5*(.75*Math.sin(t*.011+p[3])+.25*Math.sin(t*.031+p[4])));
+ /* v4 r86 (José): a orla nunca fica 'quase reta'. Antes o portão g ia a 0 em trechos longos; agora fica entre .62 e 1,
+    e 2 ondas extras (fase/escala da seed) quebram a regularidade: enseadas de tamanhos diferentes, como no print 2 */
+ const p=c.ph,q=c.ph2,s2=q[2],b=.46*Math.sin(t*.028*s2+p[0])+.28*Math.sin(t*.061+p[1])+.16*Math.sin(t*.113+p[2])+.2*Math.sin(t*.0175+q[0])*Math.sin(t*.047+q[1])+.08*Math.sin(t*.19+q[1]*2.1),bc=Math.max(-1,Math.min(1,b)),g=.62+.38*_sstep(.18,.5,.5+.5*(.75*Math.sin(t*.011+p[3])+.25*Math.sin(t*.031+p[4])));
  let k=_sstep(c.lo+35,c.lo+75,t)*_sstep(c.hi-35,c.hi-75,t);for(const z of c.no){const d=t<z[0]?z[0]-t:t>z[1]?t-z[1]:0;k*=_sstep(10,45,d)}
- return(b>0?b*COASTW.out:b*COASTW.in)*g*k}
+ return(bc>0?bc*COASTW.out:bc*COASTW.in)*g*k}
 function coastUe(t,u){if(u<=SAND_FLAT)return u;const w=coastW(t);return w?u-w*Math.min(1,(u-SAND_FLAT)/COASTW.ramp):u}
 function coastUr(t,ue){if(ue<=SAND_FLAT)return ue;const w=coastW(t);if(!w)return ue;const R=COASTW.ramp,u1=ue+w;return u1>=SAND_FLAT+R?u1:SAND_FLAT+(ue-SAND_FLAT)/(1-w/R)}
 /* ---------- costa: nível do mar, perfil da praia e fundo ----------
