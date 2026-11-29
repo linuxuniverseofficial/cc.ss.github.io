@@ -902,7 +902,7 @@ function buildChunk(ci,cj){const key=ci+','+cj;if(city.chunks.has(key))return;if
  };
  // As parcelas em L são uniões de três micro-lotes: 1 casa + 2 jardins.
  // Os corredores entre membros do mesmo L viram gramado, sem cerca interna.
- let denseParcelByKey=new Map(),residentialFenceDone=new Set();
+ let denseParcelByKey=new Map(),residentialFenceDone=new Set(),denseBig=new Map(); /* v4 r85: denseBig = casas de 2/3 lotes por chave do lote */
  const denseParcelFence=(x0,z0,x1,z1,face,door,garage,member,force=false)=>{
   if(!member)return houseFencePlan(S.seed,x0,z0,x1,z1,face,door,garage,force);
   if(!member.fenced&&!force)return null;
@@ -916,10 +916,10 @@ function buildChunk(ci,cj){const key=ci+','+cj;if(city.chunks.has(key))return;if
   }
   return{kind:member.kind,segments,spacing:.72}
  };
- const house=isoCapture((x0,z0,x1,z1,face,safe)=>{
+ const house=isoCapture((x0,z0,x1,z1,face,safe,big)=>{
   if(city.info[curRi]?.kind!=='houses'){side.box(x0+.15,0.2,z0+.15,x1-.15,0.24,z1-.15,cGrass,{});lawn(x0+.4,z0+.4,x1-.4,z1-.4,.244,.8);}
   if(!face){if(R()<.7)tree((x0+x1)/2+rr(-2,2),(z0+z1)/2+rr(-2,2),.24,rr(.9,1.3));return}
-  const fs=rr(2.5,4.5),ss=safe?.5:rr(1.2,2.2),bs0=rr(1.5,3),plan=worldPoolPlan(x0,z0,x1,z1,face,safe,bs0),bs=plan?plan.bs:bs0;let hx0=x0+ss,hz0=z0+ss,hx1=x1-ss,hz1=z1-ss;
+  const fs=rr(2.5,4.5),ss=safe?.5:rr(1.2,2.2),bs0=rr(1.5,3),plan=big&&big.type==='L'?null:worldPoolPlan(x0,z0,x1,z1,face,safe,bs0),bs=plan?plan.bs:bs0;let hx0=x0+ss,hz0=z0+ss,hx1=x1-ss,hz1=z1-ss;
   if(face==='s'){hz1=z1-fs;hz0=z0+bs}else if(face==='n'){hz0=z0+fs;hz1=z1-bs}else if(face==='e'){hx1=x1-fs;hx0=x0+bs}else{hx0=x0+fs;hx1=x1-bs}
   let gar=null;
   if(safe===true){
@@ -939,26 +939,50 @@ function buildChunk(ci,cj){const key=ci+','+cj;if(city.chunks.has(key))return;if
   if(gar){const sl=garBuild(x0,z0,x1,z1,face,gar);if(safe==='del')city.delSlot={x:(sl[0].x+sl[1].x)/2,z:(sl[0].z+sl[1].z)/2,a:sl[0].a};else SAFE.slotsNext=sl}
   const wc=COL(pick(HOUSE_WALLS)).multiplyScalar(rr(.92,1.04)),rc=COL(pick(HOUSE_ROOFS)),h=rr(2.9,3.5);
   const houseCap=airportFootprintLimit(hx0,hz0,hx1,hz1);
-  det.box(hx0,.24,hz0,hx1,h,hz1,wc);det.box(hx0-.06,.24,hz0-.06,hx1+.06,.55,hz1+.06,wc.clone().multiplyScalar(.72));addCol(hx0,hz0,hx1,hz1,'bld');
-  const rh=Math.min(rr(1.2,2.1),Number.isFinite(houseCap)?Math.max(.75,houseCap-h-1.8):Infinity);city.airHouses=city.airHouses||[];city.airHouses.push({x0:hx0-.5,z0:hz0-.5,x1:hx1+.5,z1:hz1+.5,y:h+rh+2,ri:curRi});roof(hx0-.4,hz0-.4,hx1+.4,hz1+.4,h,rh,rc,wc);
+  /* v4 r85 SOBRADO: térreo + 1 andar. Andar de cima: casa simples = inteiro; casa dupla = inteiro ou metade (single);
+     casa em L = L inteiro, só o braço principal (duplo) ou só a ala (single). Sorteio próprio por lote (R intacto). */
+  const sbr=mulberry32(((Math.round(x0*13)*73856093)^(Math.round(z0*13)*19349663)^(S.seed*41+0x50b2))>>>0),h2=h+2.85;
+  /* José: perto do aeroporto (qualquer limite de altura no lote, na ala ou em volta) a casa é sempre térrea */
+  const airNear=Number.isFinite(houseCap)||!!city.info[curRi]?.airRestricted||Number.isFinite(airportFootprintLimit(x0-14,z0-14,x1+14,z1+14));
+  let up='none';if(!safe&&!airNear&&sbr()<(big?.45:.16)){const t=sbr();up=!big?'full':big.type==='duo'?(t<.6?'full':'half'):(t<.4?'full':t<.75?'main':'wing')}
+  const hm=up==='full'||up==='main'?h2:h;
+  if(big||up!=='none')(city.houseBig||(city.houseBig=[])).push({x:(hx0+hx1)/2,z:(hz0+hz1)/2,t:big?big.type:'one',up,face,dir:big&&big.dir}); /* registro (teste/depuração) */
+  det.box(hx0,.24,hz0,hx1,hm,hz1,wc);det.box(hx0-.06,.24,hz0-.06,hx1+.06,.55,hz1+.06,wc.clone().multiplyScalar(.72));addCol(hx0,hz0,hx1,hz1,'bld');
+  const rh=Math.min(rr(1.2,2.1),Number.isFinite(houseCap)?Math.max(.75,houseCap-hm-1.8):Infinity);city.airHouses=city.airHouses||[];city.airHouses.push({x0:hx0-.5,z0:hz0-.5,x1:hx1+.5,z1:hz1+.5,y:hm+rh+2,ri:curRi});roof(hx0-.4,hz0-.4,hx1+.4,hz1+.4,hm,rh,rc,wc);
+  {const night0=night,trimC=COL(night0?'#8a8494':'#ece7dc'),glassC=COL(night0?'#1c2236':'#344957'),bandC=wc.clone().multiplyScalar(.8);
+   const upWin=(X0,Z0,X1,Z1)=>{for(const q of houseWindowPlan(X0,Z0,X1,Z1,'_',0)){const a=q.u-q.w/2,b=q.u+q.w/2,y0=h+.78,y1=h+1.84;fbox(X0,Z0,X1,Z1,q.f,a-.1,b+.1,y0-.1,y1+.1,0,.05,det,trimC);fbox(X0,Z0,X1,Z1,q.f,a,b,y0,y1,0,.07,det,glassC)}
+    for(const f of ['n','s','e','w']){const ns=f==='n'||f==='s';fbox(X0,Z0,X1,Z1,f,(ns?X0:Z0)-.06,(ns?X1:Z1)+.06,h-.06,h+.08,0,.06,det,bandC)}};
+   if(up==='full'||up==='main')upWin(hx0,hz0,hx1,hz1);
+   if(up==='half'){const alongX=hx1-hx0>=hz1-hz0,side2=sbr()<.5,m=alongX?(hx0+hx1)/2:(hz0+hz1)/2,q=alongX?(side2?[hx0,hz0,m,hz1]:[m,hz0,hx1,hz1]):(side2?[hx0,hz0,hx1,m]:[hx0,m,hx1,hz1]);
+    if(Math.max(q[2]-q[0],q[3]-q[1])>=4.5){det.box(q[0],h,q[1],q[2],h2,q[3],wc);roof(q[0]-.4,q[1]-.4,q[2]+.4,q[3]+.4,h2,Math.min(rh,1.7),rc,wc);upWin(...q);city.airHouses.push({x0:q[0]-.5,z0:q[1]-.5,x1:q[2]+.5,z1:q[3]+.5,y:h2+rh+2,ri:curRi})}}
+   /* casa em L: ala no 3º micro-lote, encostada no braço principal (entra .4 m nele: sem fresta e sem face coplanar) */
+   if(big&&big.type==='L'){const W=big.wing,E=big.elbow,d=big.dir,ns=d==='n'||d==='s',cE=ns?(E.x0+E.x1)/2:(E.z0+E.z1)/2,hw=3.2+sbr()*.6;
+    const lo=ns?hx0+hw+.2:hz0+hw+.2,hi=ns?hx1-hw-.2:hz1-hw-.2,cc=Math.max(lo,Math.min(hi,cE));
+    const q=d==='s'?[cc-hw,hz1-.4,cc+hw,W.z1-1.7]:d==='n'?[cc-hw,W.z0+1.7,cc+hw,hz0+.4]:d==='e'?[hx1-.4,cc-hw,W.x1-1.7,cc+hw]:[W.x0+1.7,cc-hw,hx0+.4,cc+hw];
+    if(lo<=hi&&q[2]-q[0]>=5&&q[3]-q[1]>=5){const hwH=up==='full'||up==='wing'?h2:h,rw=Math.min(rh,1.8);
+     det.box(q[0],.24,q[1],q[2],hwH,q[3],wc);det.box(q[0]-.06,.24,q[1]-.06,q[2]+.06,.55,q[3]+.06,wc.clone().multiplyScalar(.72));addCol(q[0],q[1],q[2],q[3],'bld');
+     roof(q[0]-.4,q[1]-.4,q[2]+.4,q[3]+.4,hwH,rw,rc,wc);city.airHouses.push({x0:q[0]-.5,z0:q[1]-.5,x1:q[2]+.5,z1:q[3]+.5,y:hwH+rw+2,ri:curRi});
+     houseDetails(q[0],q[1],q[2],q[3],hwH,rw,d,ns?(q[0]+q[2])/2:(q[1]+q[3])/2,wc,rc,{porch:false,shutters:sbr()<.5,abandoned:false});
+     if(hwH>h)upWin(...q);
+     const opp={n:'s',s:'n',e:'w',w:'e'}[d];buildHouseFence(denseParcelFence(W.x0,W.z0,W.x1,W.z1,null,null,null,{fenced:big.fenced,kind:big.kind,shared:new Set([opp])}))}}}
   {const ar=mulberry32(((Math.round(x0*11)*73856093)^(Math.round(z0*11)*19349663)^(S.seed*17+3))>>>0),t=ar(),pcl=COL('#5a5a5e');const alongX=(hx1-hx0)>=(hz1-hz0),cx=(hx0+hx1)/2,cz=(hz0+hz1)/2;
-   if(t<.6&&(!Number.isFinite(houseCap)||h+rh+2.6<=houseCap)){const k=.2+ar()*.6,ax=alongX?hx0+(hx1-hx0)*k:cx,az=alongX?cz:hz0+(hz1-hz0)*k,y0=h+rh-.15,mh=1.4+ar()*1.2;det.box(ax-.04,y0,az-.04,ax+.04,y0+mh,az+.04,pcl);
+   if(t<.6&&(!Number.isFinite(houseCap)||hm+rh+2.6<=houseCap)){const k=.2+ar()*.6,ax=alongX?hx0+(hx1-hx0)*k:cx,az=alongX?cz:hz0+(hz1-hz0)*k,y0=hm+rh-.15,mh=1.4+ar()*1.2;det.box(ax-.04,y0,az-.04,ax+.04,y0+mh,az+.04,pcl);
     for(let j=0;j<3;j++){const y=y0+mh-.1-j*.35,L=1.1-j*.25;if(alongX)det.box(ax-.025,y,az-L/2,ax+.025,y+.04,az+L/2,pcl);else det.box(ax-L/2,y,az-.025,ax+L/2,y+.04,az+.025,pcl)}}
-   else if(t<.85&&(!Number.isFinite(houseCap)||h+rh+1.2<=houseCap)){
+   else if(t<.85&&(!Number.isFinite(houseCap)||hm+rh+1.2<=houseCap)){
     // Parabólica sobre a cumeeira: antes o mastro ficava na parede lateral e sob o beiral.
     const sd=ar()<.5?-1:1;
     const ax=alongX?cx+sd*(hx1-hx0)*.27:cx;
     const az=alongX?cz:cz+sd*(hz1-hz0)*.27;
-    const y0=h+rh-.13;
+    const y0=hm+rh-.13;
     det.box(ax-.05,y0,az-.05,ax+.05,y0+.94,az+.05,pcl);
     det.geo(GEO.cone,mtx(ax,y0+1.07,az,.45,.16,.45,0,ar()*6.28,2.2),COL('#e8e8e4'))
    }}
   /* v78 · caixa d'água azul de fibra (no telhado, sem sombra) e varal com roupas no quintal dos fundos; sorteio próprio */
   {const xr=mulberry32(((Math.round(x0*19)*2654435761)^(Math.round(z0*19)*40503)^(S.seed*29+5))>>>0),cx=(hx0+hx1)/2,cz=(hz0+hz1)/2,alongX=(hx1-hx0)>=(hz1-hz0);
-   if(!safe&&xr()<.45&&(!Number.isFinite(houseCap)||h+rh+.6<=houseCap)){const s2=xr()<.5?-1:1,ax=alongX?cx+s2*(hx1-hx0)*.36:cx,az=alongX?cz:cz+s2*(hz1-hz0)*.36,y0=h+rh-.25;
+   if(!safe&&xr()<.45&&(!Number.isFinite(houseCap)||hm+rh+.6<=houseCap)){const s2=xr()<.5?-1:1,ax=alongX?cx+s2*(hx1-hx0)*.36:cx,az=alongX?cz:cz+s2*(hz1-hz0)*.36,y0=hm+rh-.25;
     roofD.box(ax-.65,y0,az-.65,ax+.65,y0+.12,az+.65,COL('#8a8478'));roofD.geo(GEO.cyl,mtx(ax,y0+.5,az,.55,.76,.55),COL('#2a6ab0'));roofD.geo(GEO.cyl,mtx(ax,y0+.92,az,.6,.08,.6),COL('#3a7ac0'))}
    const back=face==='s'?[z0,hz0,'z']:face==='n'?[hz1,z1,'z']:face==='e'?[x0,hx0,'x']:[hx1,x1,'x'];
-   if(!plan&&xr()<.5&&back[1]-back[0]>=1.6){const m=(back[0]+back[1])/2,pole=COL('#7a7a7e'),cols=['#f4f4f0','#d8202a','#2a6ab0','#f2c21a','#ff8fd0','#3ab36a','#6a4a8a'];
+   if(!plan&&!(big&&big.type==='L')&&xr()<.5&&back[1]-back[0]>=1.6){const m=(back[0]+back[1])/2,pole=COL('#7a7a7e'),cols=['#f4f4f0','#d8202a','#2a6ab0','#f2c21a','#ff8fd0','#3ab36a','#6a4a8a'];
     const a0=(back[2]==='z'?hx0:hz0)+1,a1=(back[2]==='z'?hx1:hz1)-1;if(a1-a0>2.5){const P=(t,y)=>back[2]==='z'?[t,y,m]:[m,y,t];
      for(const t of[a0,a1]){const q=P(t,0);det.box(q[0]-.04,.24,q[2]-.04,q[0]+.04,1.85,q[2]+.04,pole)}
      {const q0=P(a0,1.8),q1=P(a1,1.8);det.box(Math.min(q0[0],q1[0]),1.79,Math.min(q0[2],q1[2])-.01,Math.max(q0[0],q1[0])+.01,1.81,Math.max(q0[2],q1[2])+.01,pole)}
@@ -970,7 +994,7 @@ function buildChunk(ci,cj){const key=ci+','+cj;if(city.chunks.has(key))return;if
   if(face==='s')side.box(dU-.55,.2,hz1,dU+.55,.27,z1,cSide,{});else if(face==='n')side.box(dU-.55,.2,z0,dU+.55,.27,hz0,cSide,{});else if(face==='e')side.box(hx1,.2,dU-.55,x1,.27,dU+.55,cSide,{});else side.box(x0,.2,dU-.55,hx0,.27,dU+.55,cSide,{});
   const hv=mulberry32(((Math.round(hx0*17)*73856093)^(Math.round(hz0*17)*19349663)^(S.seed*13+11))>>>0),porch=hv()<.34,shutters=hv()<.55,abH=hv()<.07;
   if(porch)R(); // old awning-color draw; new details use their independent seed
-  houseDetails(hx0,hz0,hx1,hz1,h,rh,face,dU,wc,rc,{porch,shutters,abandoned:abH&&!safe});
+  houseDetails(hx0,hz0,hx1,hz1,hm,rh,face,dU,wc,rc,{porch,shutters,abandoned:abH&&!safe});
   if(R()<.65){R();R()} // preserve the old wall-color/height draws without drawing duplicate walls
   {const key=x0.toFixed(1)+','+z0.toFixed(1),member=denseParcelByKey.get(key);
    const force=city.info[curRi]?.kind==='houses'&&!residentialFenceDone.has(curRi);
@@ -978,7 +1002,7 @@ function buildChunk(ci,cj){const key=ci+','+cj;if(city.chunks.has(key))return;if
    if(fencePlan&&fencePlan.segments.length)residentialFenceDone.add(curRi);
    buildHouseFence(fencePlan)}
   {const hr=mulberry32(((Math.round(x0*7)*73856093)^(Math.round(z0*7)*19349663)^S.seed)>>>0);
-   if(hr()<.32&&!plan){// clothesline in the back yard
+   if(hr()<.32&&!plan&&!(big&&big.type==='L')){// clothesline in the back yard
     const by=face==='s'?hz0-(hz0-z0)/2:face==='n'?hz1+(z1-hz1)/2:0,bxx=face==='e'?hx0-(hx0-x0)/2:face==='w'?hx1+(x1-hx1)/2:0,pc2=COL('#8a8a86');
     const A=ns?[hx0+.6,by]:[bxx,hz0+.6],B=ns?[hx1-.6,by]:[bxx,hz1-.6];
     if(ns?Math.abs(by-(face==='s'?z0:z1))>1.2:Math.abs(bxx-(face==='e'?x0:x1))>1.2){
@@ -992,7 +1016,7 @@ function buildChunk(ci,cj){const key=ci+','+cj;if(city.chunks.has(key))return;if
     for(let k=0;k<(hr()<.4?2:1);k++){const bx=p0[0]+(ns?k*.75:0),bz=p0[1]+(ns?0:k*.75);const v0=bins.p.length/3;
      bins.geo(GEO.cyl,mtx(bx,.65,bz,.3,.9,.3),cv0);bins.geo(GEO.cyl,mtx(bx,1.13,bz,.33,.07,.33),cv0.clone().multiplyScalar(.75));
      registerBin(bx,bz,v0,cv0);}}}
-  if(R()<.45&&!gar&&(!city.info[curRi]?.denseHouse||mulberry32(((Math.round(x0*37)*73856093)^(Math.round(z0*37)*19349663)^S.seed^0x32323232)>>>0)()<.24)){const spot=houseTreeSpot(x0,z0,x1,z1,hx0,hz0,hx1,hz1,face,dU);if(spot)tree(spot[0],spot[1],.24,rr(.8,1.1))}if(plan)worldPoolBuild({det,side,wat,neon},plan,face,x0,z0,x1,z1,hx0,hz0,hx1,hz1);if(safe===true)safeYardBuild({det,side,wat,tree},face,x0,z0,x1,z1,hx0,hz0,hx1,hz1);});
+  if(R()<.45&&!gar&&!(big&&big.type==='L')&&(!city.info[curRi]?.denseHouse||mulberry32(((Math.round(x0*37)*73856093)^(Math.round(z0*37)*19349663)^S.seed^0x32323232)>>>0)()<.24)){const spot=houseTreeSpot(x0,z0,x1,z1,hx0,hz0,hx1,hz1,face,dU);if(spot)tree(spot[0],spot[1],.24,rr(.8,1.1))}if(plan)worldPoolBuild({det,side,wat,neon},plan,face,x0,z0,x1,z1,hx0,hz0,hx1,hz1);if(safe===true)safeYardBuild({det,side,wat,tree},face,x0,z0,x1,z1,hx0,hz0,hx1,hz1);});
  const parkCar=(x,z,a,id)=>{const type=pick(['sedan','taxi','sports','van','pickup','sedan','hatch','suv','conv','hatch','wagon','crossover','mini','roadster','coupe','regent','suv7','offroad','bubble','hothatch','muscle','longnose']);if(city.taken.has(id))return;const v=makeVehicle(type,x,z,a,parkedCityColor(type,id));v.hand=true;v.sleep=true;v.spotId=id;ch.cars.push(v)};
  // Acesso real: rasgo de 4,8m no passeio + pista asfaltada da rua ate a vaga.
  // O gerador recorta a laje ANTES de materializar o mesh, sem plano de asfalto sobre calçada.
@@ -2183,7 +2207,7 @@ function buildChunk(ci,cj){const key=ci+','+cj;if(city.chunks.has(key))return;if
     if(w>=d){const s=x0+w*rr(.36,.64);if(al){alley(s-1.8,z0,s+1.8,z1);split(x0,z0,s-1.8,z1,dp+1);split(s+1.8,z0,x1,z1,dp+1)}else{split(x0,z0,s,z1,dp+1);split(s,z0,x1,z1,dp+1)}}
     else{const s=z0+d*rr(.36,.64);if(al){alley(x0,s-1.8,x1,s+1.8);split(x0,z0,x1,s-1.8,dp+1);split(x0,s+1.8,x1,z1,dp+1)}else{split(x0,z0,x1,s,dp+1);split(x0,s,x1,z1,dp+1)}}};
    const denseFaces=new Map();let delGarageKey=null,delGarageFace=null,denseSafeLot=null;
-   denseParcelByKey=new Map();
+   denseParcelByKey=new Map();denseBig=new Map();
    if(houses){
     // v234: base da v232, 4x4 de casas pequenas, com 1 ou 2 parcelas em L
     // (3 micro-lotes compartilhados, porém UMA casa). Nada de caminho em L
@@ -2219,6 +2243,7 @@ function buildChunk(ci,cj){const key=ci+','+cj;if(city.chunks.has(key))return;if
      delGarageFace=dir;
     }
     const pr=mulberry32(((S.seed>>>0)^Math.imul(ri+1,0x7feb352d)^0x43ee921d)>>>0),candidates=[];
+    const hr2=mulberry32(((S.seed>>>0)^Math.imul(ri+1,0x2c1b3c6d)^0x51d0b0)>>>0); /* v4 r85: casas de 2 e 3 lotes (gerador próprio; pr e R intactos) */
     for(let iz=0;iz<nz-1;iz++)for(let ix=0;ix<nx-1;ix++)for(let omit=0;omit<4;omit++){
      const cells=[[ix,iz],[ix+1,iz],[ix,iz+1],[ix+1,iz+1]].filter((_,j)=>j!==omit);
      if(cells.some(([a,b])=>{const c=cell(a,b);return c.x0.toFixed(1)+','+c.z0.toFixed(1)===delGarageKey}))continue;
@@ -2234,9 +2259,17 @@ function buildChunk(ci,cj){const key=ci+','+cj;if(city.chunks.has(key))return;if
      const center=cand.cells.find(([a,b])=>cand.cells.filter(([x,z])=>Math.abs(x-a)+Math.abs(z-b)===1).length===2);
      if(!center)continue;
      const id=ri+':'+center.join(','),fenced=pr()<.4,kind=pr()<.5?'brown':'white';
-     const parcel={ri,id,cells:cand.cells.map(([a,b])=>[a,b]),home:center,fenced,kind};city.denseLParcels.push(parcel);placedL++;
+     const parcel={ri,id,cells:cand.cells.map(([a,b])=>[a,b]),home:center,fenced,kind};if(!info.isle&&!info.safe&&hr2()<.45)parcel.house='L';city.denseLParcels.push(parcel);placedL++;
      for(const [a,b] of cand.cells)parcelGrid.set(key(a,b),parcel);
     }
+    /* v4 r85: casa dupla — 2 micro-lotes vizinhos numa casa só (a calçada entre eles some, como no L) */
+    if(!info.isle){const pairs=[];for(let iz=0;iz<nz;iz++)for(let ix=0;ix<nx;ix++){if(ix<nx-1)pairs.push([[ix,iz],[ix+1,iz]]);if(iz<nz-1)pairs.push([[ix,iz],[ix,iz+1]])}
+     for(let i=pairs.length-1;i>0;i--){const j=Math.floor(hr2()*(i+1)),t=pairs[i];pairs[i]=pairs[j];pairs[j]=t}
+     const wantD=Math.round(nx*nz/9*(.4+hr2()*.9));let madeD=0;
+     for(const pc of pairs){if(madeD>=wantD)break;if(pc.some(([a,b])=>parcelGrid.has(key(a,b))))continue;
+      if(pc.some(([a,b])=>{const c=cell(a,b);return c.x0.toFixed(1)+','+c.z0.toFixed(1)===delGarageKey||c.x1-c.x0<9.5||c.z1-c.z0<9.5}))continue;
+      const parcel={ri,id:ri+':D'+madeD,cells:pc,home:pc[0],fenced:hr2()<.5,kind:hr2()<.5?'brown':'white',house:'duo'};madeD++;
+      for(const [a,b] of pc)parcelGrid.set(key(a,b),parcel)}}
     // Calçadas públicas: abrir o trecho entre duas células apenas quando
     // ambas fazem parte DA MESMA parcela L. Intersecções permanecem públicas.
     for(let k=1;k<nx;k++){
@@ -2273,6 +2306,14 @@ function buildChunk(ci,cj){const key=ci+','+cj;if(city.chunks.has(key))return;if
       }
       continue;
      }
+     {const pp=parcelGrid.get(key(ix,iz));if(pp&&pp.house){if(pp.home[0]!==ix||pp.home[1]!==iz)continue;
+       const U=(A,B)=>[Math.min(A.x0,B.x0),Math.min(A.z0,B.z0),Math.max(A.x1,B.x1),Math.max(A.z1,B.z1)],dirOf=(A,B)=>B[0]>A[0]?'e':B[0]<A[0]?'w':B[1]>A[1]?'s':'n';
+       const edgeFace=(q,no)=>{const d={n:q[1]-iz0,s:iz1-q[3],w:q[0]-ix0,e:ix1-q[2]};return ['n','s','w','e'].filter(f=>f!==no).reduce((a,b)=>d[b]<d[a]?b:a)};
+       if(pp.house==='duo'){const q=U(cell(...pp.cells[0]),cell(...pp.cells[1])),lk=q[0].toFixed(1)+','+q[1].toFixed(1);lots.push(q);denseFaces.set(lk,edgeFace(q));denseBig.set(lk,{type:'duo',fenced:pp.fenced,kind:pp.kind,cells:pp.cells.map(a=>cell(...a))});continue}
+       const E=pp.home,arms=pp.cells.filter(a=>a[0]!==E[0]||a[1]!==E[1]),edgeOf=a=>{const c=cell(...a);return Math.min(c.x0-ix0,ix1-c.x1,c.z0-iz0,iz1-c.z1)};
+       arms.sort((a,b)=>edgeOf(a)-edgeOf(b));const mainA=arms[0],wingA=arms[1],q=U(cell(...E),cell(...mainA)),lk=q[0].toFixed(1)+','+q[1].toFixed(1),dir=dirOf(E,wingA);
+       lots.push(q);denseFaces.set(lk,edgeFace(q,dir));denseParcelByKey.set(lk,{...pp,shared:new Set([dir]),garden:false});
+       denseBig.set(lk,{type:'L',dir,wing:cell(...wingA),elbow:cell(...E),fenced:pp.fenced,kind:pp.kind});continue}}
      const c=cell(ix,iz);if(c.x1-c.x0<9.5||c.z1-c.z0<9.5)continue;
      lots.push([c.x0,c.z0,c.x1,c.z1]);
      const lk=c.x0.toFixed(1)+','+c.z0.toFixed(1),parcel=parcelGrid.get(key(ix,iz));
@@ -2377,7 +2418,7 @@ function buildChunk(ci,cj){const key=ci+','+cj;if(city.chunks.has(key))return;if
      continue;
     }
     if(houses&&info.isle&&face&&!info.delDone&&lk===delGarageKey){const ns=face==='n'||face==='s',w=ns?x1-x0:z1-z0,dp=ns?z1-z0:x1-x0;if(w>=11.5&&dp>=10){info.delDone=true;house(x0,z0,x1,z1,face,'del');continue}}
-    if(houses){if(sOK){house(x0,z0,x1,z1,face,true);if(city.safe&&!had)city.safeLot=lk;if(city.safe)continue;city.safeFail=true}house(x0,z0,x1,z1,face);continue}
+    if(houses){if(sOK){house(x0,z0,x1,z1,face,true);if(city.safe&&!had)city.safeLot=lk;if(city.safe)continue;city.safeFail=true}house(x0,z0,x1,z1,face,false,denseBig.get(lk)||null);continue}
     const um=urbanMeta.get(urbanKey([x0,z0,x1,z1]));
     if(!um&&R()<.08&&!info.para&&!NRb){if(!night)tree((x0+x1)/2,(z0+z1)/2,0.2,1.1);continue} /* Neon Road: sem lote vazio */
     if(um&&um.connector){

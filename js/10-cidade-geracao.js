@@ -694,7 +694,7 @@ async function generateCity(){
   if(best){best.f.kind='rural';best.f.forest=true;}
  }
  /* v4 r84: MILHARAL — alguns lotes rurais livres viram terra arada com milho (gerador próprio: a cidade da seed não muda) */
- {const cr=mulberry32(((S.seed>>>0)^0x6c0a7e11)>>>0);city.cornLots=[];
+ {const cr=mulberry32(((S.seed>>>0)^0x6c0a7e11)>>>0);city.cornLots=[];city.houseBig=[];
   const ok=(f,r)=>f.kind==='rural'&&!f.forest&&!f.reservedSpecial&&!f.airRestricted&&!f.isle&&!f.safe&&!f.para&&!f.tour&&!f.beachReserve&&r[2]-r[0]>=30&&r[3]-r[1]>=30;
   const cand=[];city.info.forEach((f,i)=>{const r=city.rects[i];if(ok(f,r))cand.push(i)});
   const want=Math.min(6,Math.max(cand.length?1:0,Math.round(cand.length*.22)));

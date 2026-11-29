@@ -65,6 +65,8 @@ const SIGNAL_WIND_GLSL=`uniform float wTime,wAmp;uniform vec2 wDir,wFocus;attrib
  mat3 signalRotation(float a){float ax=-wDir.y*a,az=wDir.x*a,cx=cos(ax),sx=sin(ax),cz=cos(az),sz=sin(az);return mat3(cz,cx*sz,sx*sz,-sz,cx*cz,sx*cz,0.,-sx,cx);}
 `;
 const LEAF_COLORS=['#61ad43','#87bd51','#a2c85d','#dfb746','#c78f3b','#a97639'];
+/* v4 r84: milharal — margem de grama (m) e distância entre fileiras (m); usados por buildChunk e js/59-milharal.js */
+const CORN_M=2.2,CORN_ROW=1.15;
 /* v4 r82: folha da árvore com a cor da copa (o tom da r75), um pouco mais clara/escura por folha */
 function leafFromCrown(hex){const c=new THREE.Color(hex),k=.95+Math.random()*.4;c.multiplyScalar(k);c.r=Math.min(1,c.r);c.g=Math.min(1,c.g);c.b=Math.min(1,c.b);return c}
 function leafColorAt(index,r=Math.random){return LEAF_COLORS[(index%2?3:0)+Math.floor(r()*3)]}
@@ -691,6 +693,12 @@ async function generateCity(){
    lootId:'forestLoot_'+S.seed,enemyId:'forestDemo_'+S.seed,loot:['remote','magnum','smg','grenade'][Math.floor(fr()*4)]}:null;
   if(best){best.f.kind='rural';best.f.forest=true;}
  }
+ /* v4 r84: MILHARAL — alguns lotes rurais livres viram terra arada com milho (gerador próprio: a cidade da seed não muda) */
+ {const cr=mulberry32(((S.seed>>>0)^0x6c0a7e11)>>>0);city.cornLots=[];
+  const ok=(f,r)=>f.kind==='rural'&&!f.forest&&!f.reservedSpecial&&!f.airRestricted&&!f.isle&&!f.safe&&!f.para&&!f.tour&&!f.beachReserve&&r[2]-r[0]>=30&&r[3]-r[1]>=30;
+  const cand=[];city.info.forEach((f,i)=>{const r=city.rects[i];if(ok(f,r))cand.push(i)});
+  const want=Math.min(6,Math.max(cand.length?1:0,Math.round(cand.length*.22)));
+  for(let k=0;k<want&&cand.length;k++){const j=Math.floor(cr()*cand.length),i=cand.splice(j,1)[0];city.info[i].corn=true;city.cornLots.push(i)}}
  // v245: TODOS os terrenos efetivamente classificados como casas usam a
  // malha residencial da v232/v235, inclusive a casa segura e os lotes baixos
  // do corredor do aeroporto. A garagem da safe house ganha uma parcela 2x2
