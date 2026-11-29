@@ -1,4 +1,9 @@
 #!/bin/sh
 set -eu
 base=$(dirname "$(readlink -f "$0")")
+# v5 r31: "--server [--port 8080]" = só o servidor online, sem janela (banco em ~/.ccss)
+if [ "${1:-}" = "--server" ]; then
+  shift
+  ELECTRON_RUN_AS_NODE=1 exec "$base/usr/electron/electron" "$base/usr/electron/resources/app/server.cjs" "$@"
+fi
 exec "$base/usr/electron/electron" "$@"

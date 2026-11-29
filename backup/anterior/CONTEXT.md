@@ -312,6 +312,7 @@ Estágios (`PROLOGUE`, Ctrl+Shift+F9 pula em debug): `dealer` → `driveFirst` (
 - Vidro do carro é malha separada (`G.g`, `carGlassMat`, v5 r26). Efeito novo no vidro: mexer no `carGlassMat`/`carLampInject` (com `vCarGlass`), não na lataria; passar a malha `glass` para amassado/explosão.
 - Ocupantes de carro de NPC: `c.occ` é a fonte (roupa/banco/morto); quem tira ocupante do carro deve atualizar `c.occ` e `c.convN` (ver `trafficCabinFlee`, `carOccDrag`).
 - Decalque no vidro do carro = filho de `c.glassMesh` e registro em `c.cracks` (senão some quando a malha é refeita); usar `crackAdd`.
+- Marcas no mundo (bala, fuligem) = InstancedMesh em anel do `js/62-marcas.js`; marca nova do mesmo tipo usa esse pool (não criar mesh por marca).
 - Veículo de serviço (táxi, viatura, ônibus, caminhão, van) nunca nasce tunado (neon/peças); só o jogador tuna na oficina (v5 r6).
 
 ## 7. Interiores e lugares (o que tem regra)
@@ -404,6 +405,11 @@ Estágios (`PROLOGUE`, Ctrl+Shift+F9 pula em debug): `dealer` → `driveFirst` (
 
 ## 9. Registro recente (v79 r1–r49 → v1)
 
+- **v5 r30 · Mancha negra no chão das explosões.** Pedido do José.
+  - `js/62-marcas.js`: `SCORCH` = InstancedMesh de 40 manchas (textura de canvas: fuligem com raios), opacidade por mancha no canal r da cor da instância (shader com `customProgramCacheKey` 'scorch': alfa ×vColor.r). Dura 150 s e apaga nos últimos 12 s.
+  - `scorchAt` no embrulho do `blastAt` (`js/99`): toda explosão (bazuca, granada, bomba, posto, aeroporto) faz mancha de 5,6 m; carro explodindo faz uma maior, sob o carro (1,45× o comprimento). Não marca água nem interiores. `scorchTick`/`scorchClear` junto das marcas de bala.
+  - Pré-carga: InstancedMesh com cor por instância no `miscPreload`. Programas 336 → 335 (nenhum novo).
+  - Testado (headless, seed 716540): explosão no asfalto e sedã explodido deixam mancha; apagando aos 140 s; some aos 160 s. NÃO testado: rampas/morros (mancha plana pode cortar no relevo), celular.
 - **v5 r29 · Marcas de bala nas paredes e no chão.** Pedido do José.
   - `js/62-marcas.js` (novo): `MARKS` = 1 InstancedMesh de 180 marcas (textura de canvas: furo escuro, borda de reboco e lascas), anel (a mais velha é reaproveitada), duram 90 s e encolhem no último 1,5 s.
   - `bulletMark(h)` no `playerShoot` (`js/13`) com o resultado do `rayHit`: parede = face do colisor mais perto do ponto (topo do prédio = para cima), chão = `groundY`. Não marca carro, ped, bicho, aeronave, água nem interiores/palcos.

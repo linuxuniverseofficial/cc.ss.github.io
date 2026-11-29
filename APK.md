@@ -4,7 +4,7 @@
 
 - Use a arte oficial em `appicons/icon-512.png`. Empacote um ícone adaptativo para Android 8 ou superior com fundo escuro e um ícone de fallback para Android 7. Aponte `android:icon` e `android:roundIcon` para os recursos do launcher. Verifique o ícone instalado em máscaras redonda e quadrada arredondada, sem halo ou borda branca.
 - A atividade deve abrir em paisagem e tela cheia imersiva desde o início. Reaplique o modo imersivo quando a janela recuperar o foco. Dentro do APK, o jogo deve ocultar os controles de tela cheia e o botão de instalação web. Verifique o menu inicial, a pausa e a volta de outro app. Os painéis devem se ajustar aos controles visíveis, sem linhas vazias.
-- O seletor do APK deve exibir somente História e Livre, com os dois cartões centralizados. Online permanece no código e fica oculto na interface do APK. A navegação por toque, teclado e controle deve acessar somente as opções visíveis. No navegador, o seletor continua exibindo Online.
+- Desde a v5 r31 o seletor do APK exibe História, Livre e Online (pedido do José). O APK conecta só em servidor https (a página é `https://appassets.androidplatform.net` e o WebView bloqueia http); a aba SERVIDOR fica apagada com "servidor não iniciado". Para hospedar servidor ou falar com servidor http/IP no APK, o launcher precisa de código nativo novo (`setMixedContentMode` e um servidor HTTP + SQLite em Java), o que não dá com o dex reaproveitado da r67.
 - A atividade expõe a ponte nativa `CoastalAndroid`. O jogo usa essa ponte para ativar as regras específicas do APK e salvar arquivos `.psave`.
 
 ## Empacotamento e validação

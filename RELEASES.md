@@ -63,6 +63,9 @@ Se a release já existir e faltar um download, use `gh release upload "$tag" CAM
 
 ## AppImage para Linux x86_64
 
+Desde a v5 r31 o app de PC (EXE e AppImage) traz `tools/desktop/server.cjs`, o servidor online próprio (aba SERVIDOR da tela ONLINE, banco em `~/.ccss`). O nome do arquivo usa a série do `GAME_VER` (`coastal-chaos-v5-rNN-…`). `./….AppImage --server --port 8080` roda só o servidor.
+
+
 Execute `bash tools/build-appimage.sh ../entregas` na revisão do jogo. O script usa Bash, curl, unzip e appimagetool x86_64. Defina `APPIMAGETOOL` para indicar o executável e, opcionalmente, `APPIMAGE_RUNTIME` para usar uma cópia local do runtime Type 2. O pacote inclui Electron com Chromium, os avisos de licença do fornecedor e os dados do jogo. O launcher abre em tela cheia e usa uma origem local estável para os saves.
 
 Teste o menu e a geração da cidade antes de anexar o arquivo à release com `gh release upload v4-rNN ../entregas/coastal-chaos-v4-rNN-linux-x86_64.AppImage`. Para jogar, dê permissão de execução ao arquivo e abra-o. Em sistemas sem FUSE, use a opção `--appimage-extract-and-run`.

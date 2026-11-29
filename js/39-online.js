@@ -10,13 +10,24 @@
 var ONLINE={on:false,url:'online/api.php',id:0,token:'',name:'',me:null,since:0,peers:new Map(),out:[],dmg:new Map(),lookStr:'',lastOk:0,fail:0,
  chatOpen:false,lastHitBy:0,lastHitT:-99,wasDead:false,tod:null,stopped:false,count:0,
  /* r14: mundo compartilhado */ws:0,cars:new Map(),pk:new Set(),pkRec:new Map(),drops:new Map(),drv:null,drvCar:null,carN:0,cityRef:null,ride:0,jack:null,rejoining:false,jl:null};
-/* v2 r8: campo SERVIDOR. Vazio = Automático (o api.php do próprio site). Aceita "192.168.0.10:8080", "meuhost.com", URL completa da pasta ou do api.php.
-   Sem esquema usa o mesmo do site (página https não fala com servidor http: o navegador bloqueia). */
-function netSrvUrl(v){v=String(v||'').trim();if(!v)return 'online/api.php';if(!/^https?:\/\//i.test(v))v=location.protocol+'//'+v;
- try{const u=new URL(v);if(!/\.php$/i.test(u.pathname)){u.pathname=u.pathname.replace(/\/+$/,'')+(/\/online$/i.test(u.pathname.replace(/\/+$/,''))?'/api.php':'/online/api.php')}return u.toString().replace(/\?.*$/,'')}catch(e){return 'online/api.php'}}
+/* v2 r8: campo SERVIDOR. Vazio = Automático. Aceita "192.168.0.10:8080", "meuhost.com", URL completa da pasta ou do api.php.
+   v5 r31: Automático depende de onde o jogo abriu (NETENV): site com api.php = o próprio site; app de PC com o servidor local ligado =
+   127.0.0.1; o resto (itch.io, GitHub Pages, APK, app sem servidor) = NET_PUBLIC. Sem esquema: IP, localhost, .local ou porta → http://;
+   domínio → https:// (ou o do site, se for http). Página https não fala com servidor http (o navegador bloqueia): ver netMixedBlocked. */
+const NET_PUBLIC='https://gta.linuxuniverse.com.br/online/api.php';
+const NETENV={kind:'',site:false,probe:null,local:null};
+const netWebPage=()=>/^https?:$/.test(location.protocol);
+const netLanHost=h=>/^(\d{1,3}(\.\d{1,3}){3}|\[[0-9a-f:]+\]|localhost|[^.]+|.+\.(local|lan|home|internal))$/i.test(h);
+function netAuto(){if(NETENV.local&&NETENV.local.on)return 'http://127.0.0.1:'+NETENV.local.port+'/online/api.php';if(NETENV.site||(netWebPage()&&!NETENV.kind))return 'online/api.php';return NET_PUBLIC}
+function netSrvUrl(v){v=String(v||'').trim();if(!v)return netAuto();
+ if(!/^https?:\/\//i.test(v)){const h=v.replace(/[/?#].*$/,'');const host=h.replace(/:\d+$/,''),port=/:(\d+)$/.exec(h);v=((netLanHost(host)||(port&&port[1]!=='443'))?'http:':(location.protocol==='http:'?'http:':'https:'))+'//'+v}
+ try{const u=new URL(v);if(!/\.php$/i.test(u.pathname)){u.pathname=u.pathname.replace(/\/+$/,'')+(/\/online$/i.test(u.pathname.replace(/\/+$/,''))?'/api.php':'/online/api.php')}return u.toString().replace(/\?.*$/,'')}catch(e){return netAuto()}}
+/* página segura (https, app Android) + servidor http fora do próprio aparelho = bloqueado pelo navegador (localhost passa) */
+function netMixedBlocked(url){try{const u=new URL(url,location.href);if(u.protocol!=='http:'||/^(127\.|localhost$|\[::1\]$)/.test(u.hostname))return false;
+ if(window.CoastalDesktop)return false;return location.protocol==='https:'||ANDROID_APK}catch(e){return false}}
 /* r14: 404/403 = endereço errado → sugere digitar outro servidor */
-function netSrvErr(st){const custom=!!String($('#onSrv').value||'').trim();if(st===404||st===403)return custom?'SERVIDOR NÃO ENCONTRADO · CONFIRA O ENDEREÇO OU DIGITE OUTRO':'SEM SERVIDOR NESTE SITE · DIGITE UM EM SERVIDOR';return custom?'SERVIDOR NÃO RESPONDE':'SEM SERVIDOR NESTE SITE · USE O CAMPO SERVIDOR'}
-function netSrvInfo(){const url=netSrvUrl($('#onSrv').value);ONLINE.url=url;$('#onInfo').textContent=translatePlain('CONECTANDO…');let st=0;
+function netSrvErr(st){const custom=!!String($('#onSrv').value||'').trim()||netAuto()!=='online/api.php';if(st===404||st===403)return custom?'SERVIDOR NÃO ENCONTRADO · CONFIRA O ENDEREÇO OU DIGITE OUTRO':'SEM SERVIDOR NESTE SITE · DIGITE UM EM SERVIDOR';return custom?'SERVIDOR NÃO RESPONDE':'SEM SERVIDOR NESTE SITE · USE O CAMPO SERVIDOR'}
+function netSrvInfo(){const url=netSrvUrl($('#onSrv').value);ONLINE.url=url;onWarnPaint();if(netMixedBlocked(url)){$('#onInfo').textContent=netT('SERVIDOR http BLOQUEADO NESTA PÁGINA','http SERVER BLOCKED ON THIS PAGE');netRankPaint(null);return}$('#onInfo').textContent=translatePlain('CONECTANDO…');let st=0;
  fetch(url+'?a=info',{cache:'no-store'}).then(r=>{st=r.status;return r.json()}).then(r=>{if(!r.ok)throw 0;$('#onInfo').textContent=translatePlain('SESSÃO DE HOJE')+' · '+r.players+'/'+r.max+' '+(S.lang==='en'?'players':'jogadores');netRankPaint(r.rank,r.tit)}).catch(()=>{$('#onInfo').textContent=translatePlain(netSrvErr(st));netRankPaint(null)})}
 /* v3 r38: proteção ao renascer — NET_PROT s imortal (dano de jogador, atropelamento, explosão, queda: killPlayer devolve a vida)
    e semitransparente para todos (estado s.g=1; o servidor também não conta a morte nesse tempo). Acaba antes se ele atacar outro jogador. */
@@ -120,14 +131,14 @@ function onCarPaint(){const cv=$('#onCarPrev');if(!cv||$('#onStep2').hidden)retu
 function onSetLab(id,pt,en){const l=$(id);if(l&&l.firstChild&&l.firstChild.nodeType===3)l.firstChild.textContent=netT(pt,en)}
 function onStep(n){const d=$('#onJoin');ONLINE.step=n;d.classList.toggle('s1',n===1);$('#onStep1').hidden=n!==1;$('#onStep2').hidden=n!==2;$('#onErr').textContent='';
  $('#onGo').textContent=n===1?netT('ENTRAR','LOG IN'):netT('JOGAR','PLAY');$('#onT').textContent=n===1?'ONLINE':netT('PERSONAGEM','CHARACTER');
- if(n===2){onWearBuild();onCarPaint();setTimeout(()=>{try{$('#onGo').focus()}catch(e){}},30)}else{netSrvInfo();setTimeout(()=>{try{($('#onName').value?$('#onPass'):$('#onName')).focus()}catch(e){}},30)}}
+ if(n===2){onWearBuild();onCarPaint();setTimeout(()=>{try{$('#onGo').focus()}catch(e){}},30)}else{onTab(ONLINE.tab||'cli',true);netSrvInfo();setTimeout(()=>{try{($('#onName').value?$('#onPass'):$('#onName')).focus()}catch(e){}},30)}}
 function onJoinOpen(){const d=$('#onJoin');d.hidden=false;
  onSetLab('#onLName','NOME','NAME');onSetLab('#onLPass','SENHA','PASSWORD');onSetLab('#onLSrv','SERVIDOR','SERVER');onSetLab('#onLCar','VEÍCULO','VEHICLE');onSetLab('#onLCol','COR','COLOR');onSetLab('#onLPlate','PLACA','PLATE');
  $('#onSrv').placeholder=netT('Automático','Automatic');$('#onPass').placeholder=netT('mín. 6','min. 6');$('#onHint').textContent=netT('nome novo cria a conta · a senha guarda roupa, carro e dinheiro','a new name creates the account · the password keeps your clothes, car and money');
  $('#onBack').textContent=netT('VOLTAR','BACK');$('#onExp').textContent=netT('EXPORTAR','EXPORT');$('#onImp').textContent=netT('IMPORTAR','IMPORT');$('#onChatIn').placeholder=netT('mensagem…','message…');
  const sel=$('#onCar');if(!sel.options.length)for(const t of NET_CARS){const o=document.createElement('option');o.value=t;o.textContent=VMODEL[t]||t;sel.appendChild(o)}
  let ok=false;try{ok=onCfgApply(JSON.parse(localStorage.getItem('ps_online')||'null'))}catch(e){}if(!ok)onJlSet(null);$('#onPass').value='';
- if(!$('#onPlate').value)$('#onPlate').value=randomPlate();onStep(1)}
+ if(!$('#onPlate').value)$('#onPlate').value=randomPlate();ONLINE.tab='cli';onStep(1);netEnvDetect()}
 function onJoinClose(){if(ONLINE.step===2){onStep(1);return}$('#onJoin').hidden=true;try{$('#play').focus()}catch(e){}}
 /* passo 1: nome + senha → cria ou entra na conta e puxa o preset salvo (roupa, personagem, carro) */
 async function onLogin(){const name=$('#onName').value.trim(),pass=$('#onPass').value;$('#onErr').textContent='';
@@ -141,7 +152,7 @@ async function onLogin(){const name=$('#onName').value.trim(),pass=$('#onPass').
   if(a.car&&typeof a.car==='object'){if(NET_CARS.includes(a.car.type))$('#onCar').value=a.car.type;if(/^#[0-9a-f]{6}$/i.test(a.car.color||''))$('#onCol').value=a.car.color;if(a.car.plate)$('#onPlate').value=normPlate(a.car.plate)||$('#onPlate').value}
   $('#onName').value=r.name;onStep(2);$('#onInfo').textContent=(r.new?netT('CONTA CRIADA · ','ACCOUNT CREATED · '):netT('BEM-VINDO, ','WELCOME, '))+r.name+(Number.isFinite(a.m)?' · $'+(a.m|0):'')}
  catch(e){console.error(e);$('#onErr').textContent=translatePlain(netSrvErr(0))}finally{$('#onGo').disabled=false}}
-function onGoClick(){if(ONLINE.step===2)onJoinGo();else onLogin()}
+function onGoClick(){if(ONLINE.step===2)onJoinGo();else if(ONLINE.tab==='srv')onSrvPaneGo();else onLogin()}
 async function onJoinGo(){if(ONLINE.on||played||!ONLINE.login)return;const {name,pass}=ONLINE.login,type=$('#onCar').value,col=$('#onCol').value||'#d62828',plate=normPlate($('#onPlate').value)||randomPlate(),J=onJl();
  $('#onErr').textContent='';$('#onGo').disabled=true;
  try{const look=netLookOf({...J.pal,capDark:null});const preset={look:{g:J.g,pal:Object.fromEntries(NET_WEAR.map(k=>[k,J.pal[k]??null]))},car:{type,color:col,plate}};
@@ -605,6 +616,49 @@ function netBigmap(g,v){g.save();g.font='700 12px Segoe UI,Arial';g.textAlign='c
   g.fillStyle='#000';g.beginPath();g.arc(sx,sy,7.5,0,7);g.fill();g.fillStyle=s.st==='dead'?'#888':netPeerCol(q);g.beginPath();g.arc(sx,sy,5.5,0,7);g.fill();
   g.strokeStyle='rgba(0,0,0,.9)';g.strokeText(q.name,sx,sy-9);g.fillStyle='#fff';g.fillText(q.name,sx,sy-9)}
  g.restore()}
+/* ================= v5 r31 · CLIENTE / SERVIDOR =================
+   Ao abrir a tela ONLINE o jogo vê onde está (netEnvDetect): site com o api.php respondendo (gta.linuxuniverse.com.br, index.php do zip),
+   app de PC (EXE/AppImage: window.CoastalDesktop.server liga um servidor próprio, tools/desktop/server.cjs, banco em ~/.ccss) ou lugar
+   que não roda servidor (itch.io, GitHub Pages, APK). Aba SERVIDOR sem servidor possível = botão apagado + "SERVIDOR NÃO INICIADO". */
+function netDesk(){const d=window.CoastalDesktop;return d&&d.server&&typeof d.server.start==='function'?d.server:null}
+function netEnvDetect(){const d=netDesk();
+ if(d){NETENV.kind='app';d.status().then(st=>{NETENV.local=st||null;onTabPaint();if(!$('#onSrv').value.trim())netSrvInfo()}).catch(()=>{});onTabPaint();return}
+ if(ANDROID_APK||!netWebPage()){NETENV.kind='static';onTabPaint();return}
+ if(NETENV.probe)return;NETENV.kind='probe';onTabPaint();
+ NETENV.probe=fetch('online/api.php?a=info',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(r=>r&&r.ok===true).catch(()=>false).then(ok=>{NETENV.site=!!ok;NETENV.kind=ok?'site':'static';onTabPaint();if(!$('#onSrv').value.trim())netSrvInfo()})}
+function netCanServe(){return NETENV.kind==='app'||NETENV.kind==='site'}
+function onTabPaint(){const b=$('#onTabS'),n=$('#onTabSNote');if(!b)return;const on=NETENV.kind==='site'||(NETENV.local&&NETENV.local.on);
+ b.disabled=!netCanServe();n.hidden=!!on||NETENV.kind==='probe';n.textContent=netT('servidor não iniciado','server not started');
+ $('#onTabC').textContent=netT('CLIENTE','CLIENT');b.textContent=netT('SERVIDOR','SERVER');
+ if(b.disabled&&ONLINE.tab==='srv')onTab('cli');else if(ONLINE.tab==='srv')onSrvPanePaint()}
+function onTab(t,quiet){if(t==='srv'&&!netCanServe())t='cli';ONLINE.tab=t;$('#onTabC').classList.toggle('on',t==='cli');$('#onTabS').classList.toggle('on',t==='srv');
+ $('#onFieldsWrap').hidden=t!=='cli';$('#onSrvPane').hidden=t!=='srv';$('#onErr').textContent='';
+ if(t==='srv'){onSrvPanePaint();$('#onGo').textContent=NETENV.kind==='app'&&!(NETENV.local&&NETENV.local.on)?netT('LIGAR','START'):netT('JOGAR AQUI','PLAY HERE')}
+ else{$('#onGo').textContent=netT('ENTRAR','LOG IN');if(!quiet)netSrvInfo()}onTabPaint()}
+function onWarnPaint(){const w=$('#onWarn');if(!w)return;const url=netSrvUrl($('#onSrv').value);
+ const msg=netMixedBlocked(url)?(ANDROID_APK?netT('NO APK SÓ FUNCIONA SERVIDOR https · http/IP SÓ NO APP DE PC','THE APK ONLY REACHES https SERVERS · http/IP NEEDS THE PC APP'):netT('PÁGINA https NÃO CONECTA EM http · USE O APP DE PC (EXE/APPIMAGE) OU UM SERVIDOR https','https PAGE CAN\'T REACH http · USE THE PC APP (EXE/APPIMAGE) OR AN https SERVER')):'';
+ w.textContent=msg;w.hidden=!msg}
+function onSrvAddr(){const L=NETENV.local;if(!L||!L.on)return [];return (L.ips||[]).map(i=>i.ip+':'+L.port)}
+function onSrvPanePaint(){const P=$('#onSrvPane');if(!P||P.hidden)return;const L=NETENV.local,esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);let h='';
+ if(NETENV.kind==='site'){h='<p class="onSrvOk">'+netT('ESTE SITE JÁ É O SERVIDOR','THIS SITE IS ALREADY THE SERVER')+'</p><p class="onSrvAd">'+esc(location.host)+'</p>'}
+ else if(L&&L.on){const ad=onSrvAddr();h='<p class="onSrvOk">'+netT('SERVIDOR LIGADO · PORTA ','SERVER ON · PORT ')+L.port+'</p>'+
+  '<p class="onHint">'+netT('os outros digitam em SERVIDOR:','others type in SERVER:')+'</p>'+(ad.length?ad.map(a=>'<p class="onSrvAd">'+esc(a)+'</p>').join(''):'<p class="onSrvAd">127.0.0.1:'+L.port+'</p>')+
+  '<p class="onHint">'+netT('no navegador da mesma rede: http://IP:PORTA','in a browser on the same network: http://IP:PORT')+'</p>'+
+  '<p class="onHint">'+netT('banco: ','database: ')+esc(L.data||'~/.ccss')+'</p>'+(L.admin?'<p class="onHint">'+netT('conta admin · senha ','admin account · password ')+esc(L.admin)+'</p>':'')+
+  '<div class="onBtns onL"><button type="button" class="btn sm" id="onSrvStop">'+netT('DESLIGAR','STOP')+'</button></div>'}
+ else{const port=(L&&L.port)||onSrvPortSaved();h='<label>'+netT('PORTA','PORT')+'<input id="onSrvPort" inputmode="numeric" maxlength="5" value="'+port+'"></label><p class="onHint">'+netT('banco fica em ~/.ccss · o Windows pode pedir para liberar no firewall','database goes to ~/.ccss · Windows may ask to allow it in the firewall')+'</p>'}
+ if(P.dataset.h===h)return;P.dataset.h=h;P.innerHTML=h;
+ const st=$('#onSrvStop');if(st)st.addEventListener('click',onSrvStop);const pi=$('#onSrvPort');if(pi){pi.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();onGoClick()}else if(e.key==='Escape'){e.preventDefault();onJoinClose()}});pi.addEventListener('keyup',e=>e.stopPropagation())}}
+function onSrvPortSaved(){try{const v=+localStorage.getItem('ps_srvport');if(v>0&&v<65536)return v}catch(e){}return 8080}
+async function onSrvPaneGo(){const d=netDesk();
+ if(NETENV.kind==='site'||(NETENV.local&&NETENV.local.on)){$('#onSrv').value='';onTab('cli');return}
+ if(!d)return;const port=Math.round(+($('#onSrvPort')?.value||8080));if(!(port>0&&port<65536)){$('#onErr').textContent=netT('PORTA INVÁLIDA','INVALID PORT');return}
+ $('#onGo').disabled=true;$('#onErr').textContent='';
+ try{const r=await d.start(port);if(!r||!r.on)throw new Error(r&&r.err||'');NETENV.local=r;try{localStorage.setItem('ps_srvport',String(port))}catch(e){}onTab('srv');onTabPaint();if(!$('#onSrv').value.trim())netSrvInfo()}
+ catch(e){$('#onErr').textContent=netT('NÃO LIGOU · PORTA EM USO? TENTE OUTRA','DID NOT START · PORT IN USE? TRY ANOTHER')}finally{$('#onGo').disabled=false}}
+async function onSrvStop(){const d=netDesk();if(!d)return;if(ONLINE.on&&/127\.0\.0\.1/.test(ONLINE.url)){$('#onErr').textContent=netT('SAIA DA PARTIDA ANTES','LEAVE THE MATCH FIRST');return}try{NETENV.local=await d.stop()}catch(e){NETENV.local=null}onTab('srv');onTabPaint();if(!$('#onSrv').value.trim())netSrvInfo()}
+$('#onTabC').addEventListener('click',()=>onTab('cli'));$('#onTabS').addEventListener('click',()=>{if(!$('#onTabS').disabled)onTab('srv')});
+$('#onSrv').addEventListener('input',onWarnPaint);
 $('#onGo').addEventListener('click',onGoClick);$('#onCar').addEventListener('change',onCarPaint);$('#onCol').addEventListener('input',onCarPaint);$('#onSexN').addEventListener('click',()=>{if(onJl().g!==0)onJlSet({g:0,pal:{}})});$('#onSexC').addEventListener('click',()=>{if(onJl().g!==1)onJlSet({g:1,pal:{}})});$('#onExp').addEventListener('click',onExport);$('#onImp').addEventListener('click',()=>$('#onImpF').click());$('#onImpF').addEventListener('change',e=>{onImport(e.target.files&&e.target.files[0]);e.target.value=''});$('#onBack').addEventListener('click',()=>{onJoinClose()});
 $('#onSrv').addEventListener('change',netSrvInfo);
 for(const id of ['#onName','#onPass','#onPlate','#onSrv','#onChatIn'])$(id).addEventListener('keydown',e=>{e.stopPropagation();if(id==='#onChatIn'){if(e.key==='Enter'){e.preventDefault();netChatClose(true)}else if(e.key==='Escape'){e.preventDefault();netChatClose(false)}}else{if(e.key==='Enter'){e.preventDefault();onGoClick()}else if(e.key==='Escape'){e.preventDefault();onJoinClose()}}});

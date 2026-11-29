@@ -16,7 +16,8 @@ platform="$ANDROID_SDK_ROOT/platforms/android-35/android.jar"
 go_bin=${GO_BIN:-go}
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-stem="coastal-chaos-v4-$tag"
+ser=v$(grep -o 'const GAME_VER=[0-9]*' js/37-save-garagem.js | grep -o '[0-9]*$')
+stem="coastal-chaos-$ser-$tag"
 template="$work/android-r67.apk"
 if [[ -n ${ANDROID_TEMPLATE_APK:-} ]]; then
  cp "$ANDROID_TEMPLATE_APK" "$template"
@@ -72,7 +73,7 @@ mkdir -p "$work/android/res/drawable-nodpi"
 cp appicons/icon-512.png "$work/android/res/drawable-nodpi/game_icon.png"
 "$sdk/aapt2" compile --dir "$work/android/res" -o "$work/android/res.zip"
 "$sdk/aapt2" link --manifest tools/android-launcher/AndroidManifest.xml -I "$platform" \
- --version-code "${tag#r}" --version-name "4.$tag" -A "$work/android/assets" \
+ --version-code "${tag#r}" --version-name "${ser#v}.$tag" -A "$work/android/assets" \
  -o "$work/android/unsigned.apk" "$work/android/res.zip"
 python3 - "$work/android" <<'PY'
 from pathlib import Path

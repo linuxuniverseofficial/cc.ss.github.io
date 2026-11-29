@@ -1,0 +1,11 @@
+# Coastal Chaos: jogo servido de dentro do zip pelo index.php (v5 r31)
+DirectoryIndex index.php
+# arquivo que não existe na pasta (js/, css/, index.html...) vai para o index.php, que tira do zip. A URL fica limpa.
+FallbackResource /index.php
+<IfModule mod_env.c>
+SetEnv CCSS_REWRITE 1
+</IfModule>
+# o banco do online nunca é baixado
+<IfModule mod_alias.c>
+RedirectMatch 404 ^/online/data/
+</IfModule>
