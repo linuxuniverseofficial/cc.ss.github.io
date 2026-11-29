@@ -19,22 +19,23 @@ const MOTOR={SR:22050,data:{},bufs:new Map(),order:[],busy:false};
    clat/clatF = batida (diesel)/tuchos; offA = força das explosões sem acelerar; pops = estalos ao aliviar;
    turbo = assobio; gur = borbulho (água); g = volume. */
 const MOTOR_K={
- car:   {n:'4 cil. em linha',cyl:4,st:4,idle:800,red:6300,pw:34,jit:.12,nOn:.35,nOff:.14,pipe:7.5,fb:.45,damp:.45,cham:120,chG:5,lpOn:1700,lpOff:720,ind:.25,indF:650,clat:.05,clatF:3400,offA:.35,pops:0,g:1.11},
- small: {n:'3 cil. em linha',cyl:3,st:4,idle:900,red:6600,pw:32,jit:.17,nOn:.32,nOff:.14,pipe:6,fb:.42,damp:.5,cham:150,chG:5,lpOn:2000,lpOff:820,ind:.3,indF:800,clat:.06,clatF:3600,offA:.35,pops:0,g:1.13},
+ car:   {n:'4 cil. em linha',cyl:4,st:4,idle:800,red:6300,pw:34,jit:.08,nOn:.3,nOff:.12,pipe:5.5,fb:.32,damp:.5,cham:170,chG:3,lpOn:1800,lpOff:760,ind:.3,indF:750,clat:.06,clatF:3400,offA:.35,pops:0,g:1.2},
+ small: {n:'3 cil. em linha',cyl:3,st:4,idle:900,red:6600,pw:32,jit:.12,nOn:.3,nOff:.12,pipe:4.8,fb:.3,damp:.55,cham:200,chG:3,lpOn:2100,lpOff:860,ind:.32,indF:850,clat:.07,clatF:3600,offA:.35,pops:0,g:1.27},
  hot:   {n:'4 cil. turbo',cyl:4,st:4,idle:900,red:7200,pw:28,jit:.14,nOn:.5,nOff:.18,pipe:6.5,fb:.55,damp:.55,cham:140,chG:7,lpOn:2800,lpOff:950,ind:.35,indF:900,clat:.04,clatF:3600,offA:.3,pops:.35,turbo:1,g:1.17},
  six:   {n:'6 cil. boxer',cyl:6,st:4,bank:[0,1,0,1,0,1],bd:.6,idle:900,red:7800,pw:26,jit:.1,nOn:.45,nOff:.16,pipe:5.5,fb:.5,damp:.55,cham:180,chG:6,lpOn:3200,lpOff:1100,ind:.4,indF:1100,clat:.03,clatF:3800,offA:.3,pops:.3,g:1.13},
  muscle:{n:'V8',cyl:8,st:4,bank:[0,1,0,0,1,0,1,1],bd:1.6,idle:700,red:5800,pw:38,jit:.3,nOn:.5,nOff:.24,pipe:10,fb:.5,damp:.45,cham:85,chG:8,lpOn:1500,lpOff:600,ind:.3,indF:500,clat:.03,clatF:3200,offA:.42,pops:.45,g:1.11},
  super: {n:'V12',cyl:12,st:4,bank:[0,1,0,1,0,1,0,1,0,1,0,1],bd:.3,idle:1000,red:8800,pw:22,jit:.06,nOn:.4,nOff:.15,pipe:4.5,fb:.5,damp:.6,cham:260,chG:6,lpOn:4500,lpOff:1500,ind:.5,indF:1500,clat:.02,clatF:4200,offA:.28,pops:.3,g:0.93},
- v6:    {n:'V6',cyl:6,st:4,bank:[0,1,0,1,0,1],bd:.9,idle:700,red:5800,pw:34,jit:.1,nOn:.3,nOff:.13,pipe:8.5,fb:.4,damp:.45,cham:110,chG:4,lpOn:1400,lpOff:650,ind:.2,indF:600,clat:.04,clatF:3200,offA:.35,pops:0,g:0.94},
- heavy: {n:'V8 utilitário',cyl:8,st:4,bank:[0,1,0,0,1,0,1,1],bd:1.2,idle:650,red:4800,pw:40,jit:.2,nOn:.4,nOff:.2,pipe:11,fb:.45,damp:.4,cham:75,chG:7,lpOn:1100,lpOff:520,ind:.25,indF:420,clat:.05,clatF:3000,offA:.4,pops:.1,g:1.04},
+ v6:    {n:'V6',cyl:6,st:4,bank:[0,1,0,1,0,1],bd:.25,idle:700,red:5800,pw:34,jit:.07,nOn:.28,nOff:.12,pipe:6.5,fb:.34,damp:.5,cham:140,chG:3,lpOn:1500,lpOff:680,ind:.25,indF:650,clat:.05,clatF:3200,offA:.35,pops:0,g:.94},
+ van4:  {n:'4 cil. de utilitário',cyl:4,st:4,idle:800,red:5200,pw:36,jit:.07,nOn:.22,nOff:.1,pipe:6,fb:.28,damp:.5,cham:180,chG:2,lpOn:1450,lpOff:700,ind:.32,indF:760,clat:.08,clatF:3300,offA:.35,pops:0,g:1.1},
+ tdiesel:{n:'4 cil. turbodiesel',cyl:4,st:4,idle:750,red:4200,pw:38,jit:.06,nOn:.38,nOff:.14,pipe:6.5,fb:.3,damp:.45,cham:150,chG:3,lpOn:1350,lpOff:660,ind:.42,indF:820,clat:.42,clatF:2800,offA:.3,pops:0,turbo:.5,g:1.25},
  truck: {n:'diesel 6 cil.',cyl:6,st:4,idle:600,red:2500,pw:40,jit:.08,nOn:.55,nOff:.2,pipe:14,fb:.4,damp:.4,cham:70,chG:6,lpOn:1200,lpOff:650,ind:.45,indF:700,clat:.55,clatF:2600,offA:.3,pops:0,turbo:.6,g:1.23},
  moto:  {n:'V2',cyl:2,st:4,ang:[0,315],idle:1000,red:7500,pw:42,jit:.25,nOn:.6,nOff:.3,pipe:5,fb:.5,damp:.6,cham:160,chG:7,lpOn:3000,lpOff:1100,ind:.35,indF:1000,clat:.07,clatF:3600,offA:.45,pops:.5,g:1.44},
  boat:  {n:'V8 de popa',cyl:8,st:4,bank:[0,1,0,0,1,0,1,1],bd:1.4,idle:650,red:5000,pw:40,jit:.22,nOn:.5,nOff:.22,pipe:12,fb:.55,damp:.4,cham:70,chG:9,lpOn:900,lpOff:450,ind:.2,indF:400,clat:.02,clatF:3000,offA:.5,pops:0,gur:.5,g:1.14},
  jet:   {n:'2 tempos',cyl:2,st:2,idle:1600,red:7800,pw:50,jit:.2,nOn:.7,nOff:.3,pipe:9,fb:.55,damp:.5,cham:220,chG:6,lpOn:2400,lpOff:900,ind:.3,indF:1200,clat:0,clatF:3000,offA:.5,pops:0,gur:.3,g:1.01},
  hover: {n:'turbina',cyl:9,st:2,idle:1500,red:4200,pw:90,jit:.05,nOn:1.2,nOff:.9,pipe:3,fb:.3,damp:.6,cham:600,chG:4,lpOn:3500,lpOff:2000,ind:.6,indF:2200,clat:0,clatF:3000,offA:.7,pops:0,turbo:.8,g:0.6}};
 const MOTOR_OF={sedan:'car',taxi:'car',wagon:'car',coupe:'car',hatch:'small',mini:'small',bubble:'small',hothatch:'hot',roadster:'hot',
- sports:'six',conv:'six',longnose:'six',muscle:'muscle',police:'muscle',super:'super',regent:'v6',suv:'v6',crossover:'v6',van:'v6',
- pickup:'heavy',suv7:'heavy',offroad:'heavy',truck:'truck',bus:'truck',moto:'moto',boat:'boat',jetski:'jet',vortex:'hover'};
+ sports:'six',conv:'six',longnose:'six',muscle:'muscle',police:'muscle',super:'super',regent:'v6',suv:'v6',suv7:'v6',crossover:'car',van:'van4',
+ pickup:'tdiesel',offroad:'tdiesel',truck:'truck',bus:'truck',moto:'moto',boat:'boat',jetski:'jet',vortex:'hover'};
 const MOTOR_LAYERS=5;
 function motorKind(c){return MOTOR_OF[c&&c.type]||'car'}
 function motorLayerRpm(K,i){return K.idle*Math.pow(K.red/K.idle,i/(MOTOR_LAYERS-1))}
@@ -89,7 +90,7 @@ function motorPrepStep(kind){const K=MOTOR_K[kind]||MOTOR_K.car,P=MOTOR.part||(M
  if(K.pops)for(let j=0;j<3;j++)D.pops.push(motorRenderPop(kind,3000+j*7));MOTOR.data[kind]=D;delete P[kind];return true}
 function motorPrep(kind){if(!MOTOR_K[kind])kind='car';while(!MOTOR.data[kind])motorPrepStep(kind);return MOTOR.data[kind]}
 /* pré-carga: grava todos os tipos aos poucos depois da carga (um tipo por vez, sem travar o quadro) */
-function motorPrepAll(){if(MOTOR.busy)return;MOTOR.busy=true;const ks=['car','small','v6','muscle','six','hot','heavy','truck','super','moto','boat','jet','hover'];
+function motorPrepAll(){if(MOTOR.busy)return;MOTOR.busy=true;const ks=['car','small','v6','van4','tdiesel','muscle','six','hot','truck','super','moto','boat','jet','hover'];
  const step=()=>{const k=ks.find(k=>!MOTOR.data[k]);if(!k){MOTOR.busy=false;return}motorPrepStep(k);setTimeout(step,25)};setTimeout(step,400)}
 function motorBuf(ctx,arr){let b=MOTOR.bufs.get(arr);if(b&&b.ctx===ctx)return b.b;b={ctx,b:ctx.createBuffer(1,arr.length,MOTOR.SR)};b.b.getChannelData(0).set(arr);if(typeof AC!=="undefined"&&ctx===AC)MOTOR.bufs.set(arr,b);return b.b}
 /* voz do motor: camadas → EQ do escapamento (por carro) → passa-baixa do acelerador → saturação leve → saída (limitador) → dest */
