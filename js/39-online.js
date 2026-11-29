@@ -27,8 +27,10 @@ function netMixedBlocked(url){try{const u=new URL(url,location.href);if(u.protoc
  if(window.CoastalDesktop)return false;return location.protocol==='https:'||ANDROID_APK}catch(e){return false}}
 /* r14: 404/403 = endereço errado → sugere digitar outro servidor */
 function netSrvErr(st){const custom=!!String($('#onSrv').value||'').trim()||netAuto()!=='online/api.php';if(st===404||st===403)return custom?'SERVIDOR NÃO ENCONTRADO · CONFIRA O ENDEREÇO OU DIGITE OUTRO':'SEM SERVIDOR NESTE SITE · DIGITE UM EM SERVIDOR';return custom?'SERVIDOR NÃO RESPONDE':'SEM SERVIDOR NESTE SITE · USE O CAMPO SERVIDOR'}
-function netSrvInfo(){const url=netSrvUrl($('#onSrv').value);ONLINE.url=url;onWarnPaint();if(netMixedBlocked(url)){$('#onInfo').textContent=netT('SERVIDOR http BLOQUEADO NESTA PÁGINA','http SERVER BLOCKED ON THIS PAGE');netRankPaint(null);return}$('#onInfo').textContent=translatePlain('CONECTANDO…');let st=0;
- fetch(url+'?a=info',{cache:'no-store'}).then(r=>{st=r.status;return r.json()}).then(r=>{if(!r.ok)throw 0;$('#onInfo').textContent=translatePlain('SESSÃO DE HOJE')+' · '+r.players+'/'+r.max+' '+(S.lang==='en'?'players':'jogadores');netRankPaint(r.rank,r.tit)}).catch(()=>{$('#onInfo').textContent=translatePlain(netSrvErr(st));netRankPaint(null)})}
+/* v5 r32b: sem legenda verde no passo 1 (pedido do José). Erro de conexão vai para a linha vermelha (#onErr) junto do ENTRAR; o aviso amarelo cobre o http bloqueado. */
+function netSrvErrSet(m){const e=$('#onErr');if(m){e.textContent=m;e.dataset.srv='1'}else if(e.dataset.srv==='1'){e.textContent='';e.dataset.srv=''}}
+function netSrvInfo(){const url=netSrvUrl($('#onSrv').value);ONLINE.url=url;onWarnPaint();netSrvErrSet('');if(netMixedBlocked(url)){netRankPaint(null);return}let st=0;
+ fetch(url+'?a=info',{cache:'no-store'}).then(r=>{st=r.status;return r.json()}).then(r=>{if(!r.ok)throw 0;if(url===ONLINE.url)netSrvErrSet('');netRankPaint(r.rank,r.tit)}).catch(()=>{if(url!==ONLINE.url)return;if(ONLINE.step===1&&ONLINE.tab!=='srv')netSrvErrSet(translatePlain(netSrvErr(st)));netRankPaint(null)})}
 /* v3 r38: proteção ao renascer — NET_PROT s imortal (dano de jogador, atropelamento, explosão, queda: killPlayer devolve a vida)
    e semitransparente para todos (estado s.g=1; o servidor também não conta a morte nesse tempo). Acaba antes se ele atacar outro jogador. */
 const NET_PROT=15;
@@ -130,7 +132,7 @@ function netCarThumb(type,color){const key=type+'|'+color;if(NET_THUMB.cache.has
 function onCarPaint(){const cv=$('#onCarPrev');if(!cv||$('#onStep2').hidden)return;const g=cv.getContext('2d');g.clearRect(0,0,cv.width,cv.height);const im=netCarThumb($('#onCar').value,$('#onCol').value||'#d62828');if(im)g.drawImage(im,0,0)}
 function onSetLab(id,pt,en){const l=$(id);if(l&&l.firstChild&&l.firstChild.nodeType===3)l.firstChild.textContent=netT(pt,en)}
 function onStep(n){const d=$('#onJoin');ONLINE.step=n;d.classList.toggle('s1',n===1);$('#onStep1').hidden=n!==1;$('#onStep2').hidden=n!==2;$('#onErr').textContent='';
- $('#onGo').textContent=n===1?netT('ENTRAR','LOG IN'):netT('JOGAR','PLAY');$('#onT').textContent=n===1?'ONLINE':netT('PERSONAGEM','CHARACTER');
+ $('#onGo').textContent=n===1?netT('ENTRAR','LOG IN'):netT('JOGAR','PLAY');$('#onT').textContent=n===1?netT('MODO MULTIPLAYER','MULTIPLAYER MODE'):netT('PERSONAGEM','CHARACTER');$('#onInfo').hidden=n===1;
  if(n===2){onWearBuild();onCarPaint();setTimeout(()=>{try{$('#onGo').focus()}catch(e){}},30)}else{onTab(ONLINE.tab||'cli',true);netSrvInfo();setTimeout(()=>{try{($('#onName').value?$('#onPass'):$('#onName')).focus()}catch(e){}},30)}}
 function onJoinOpen(){const d=$('#onJoin');d.hidden=false;
  onSetLab('#onLName','NOME','NAME');onSetLab('#onLPass','SENHA','PASSWORD');onSetLab('#onLSrv','SERVIDOR','SERVER');onSetLab('#onLCar','VEÍCULO','VEHICLE');onSetLab('#onLCol','COR','COLOR');onSetLab('#onLPlate','PLACA','PLATE');
