@@ -597,6 +597,18 @@ let CAR_KIT_CUR=null; /* v4 r76: peças da oficina do carro em montagem (carGeoB
 function carGeoKey(c){const tk=c.tkSig||'';if(c._gkC!==c.color||c._gkT!==c.type||c._gkG!==c.cargo||c._gkS!==S.style||c._gkK!==tk){c._gkC=c.color;c._gkT=c.type;c._gkG=c.cargo;c._gkS=S.style;c._gkK=tk;c._gk=c.type+'|'+c.color+'|'+(c.cargo||'')+'|'+S.style+(tk?'|'+tk:'')}return c._gk}
 function carGeoBuild(c,gk){const st=STYLES[S.style];const body=new MB(),li=new MB(),rid=new MB();CAR_KIT_CUR=c.tk||null;try{carParts(c.type,c.color,st,body,li,c.cargo,rid,true)}finally{CAR_KIT_CUR=null}const keep=CAR_GEO.size<400,geo=mb=>{if(!mb||!mb.p.length)return null;const gg=mb.mesh(carBodyMat).geometry;gg.userData.cached=keep;return gg};
  const G={b:geo(body),a:geo(body.arch),l:geo(li)};if(keep)CAR_GEO.set(gk,G);return G}
+/* v4 r89 · vidros dos carros com reflexo único: os vidros são feitos de placas (faces planas do loft/cbox) e cada placa refletia
+   o céu/sol num ângulo diferente ("quebras"). Aqui só os vértices de vidro (u=-8) ganham a normal média dos vidros vizinhos na mesma
+   posição (vinco de ~32°: chanfro de 45° dos vidros em caixa, para-brisa × janela lateral e frente × verso continuam separados). Mesmo material e shader; lataria intacta. */
+function carGlassSmooth(mb){if(!mb||!mb.p||!mb.u||!mb.carGlassColor)return 0;const P=mb.p,N=mb.n,U=mb.u,nv=P.length/3,G=new Map(),ids=[];
+ const key=i=>Math.round(P[i*3]*2000)+','+Math.round(P[i*3+1]*2000)+','+Math.round(P[i*3+2]*2000);
+ for(let i=0;i<nv;i++){if(U[i*2]!==-8)continue;ids.push(i);const k=key(i);let a=G.get(k);if(!a)G.set(k,a=[]);a.push(i)}
+ if(!ids.length)return 0;const out=new Float32Array(ids.length*3);
+ for(let q=0;q<ids.length;q++){const i=ids[q],a=G.get(key(i)),nx=N[i*3],ny=N[i*3+1],nz=N[i*3+2];let x=0,y=0,z=0;
+  for(const j of a){const mx=N[j*3],my=N[j*3+1],mz=N[j*3+2];if(nx*mx+ny*my+nz*mz<.85)continue;x+=mx;y+=my;z+=mz}
+  const l=Math.hypot(x,y,z);if(l<1e-6){out[q*3]=nx;out[q*3+1]=ny;out[q*3+2]=nz}else{out[q*3]=x/l;out[q*3+1]=y/l;out[q*3+2]=z/l}}
+ for(let q=0;q<ids.length;q++){const i=ids[q];N[i*3]=out[q*3];N[i*3+1]=out[q*3+1];N[i*3+2]=out[q*3+2]}return ids.length}
+{const f0=carParts;carParts=function(type,colHex,st,body){const r=f0.apply(this,arguments);try{carGlassSmooth(body)}catch(e){console.warn('[carGlassSmooth]',e)}return r}}
 const CARPW={t:0,busy:false,n:0};
 function carGeoPrewarmTick(dt){if((CARPW.t-=dt)>0||CARPW.busy||CAR_GEO.size>=400||!played)return;CARPW.t=.25;CARPW.busy=true;
  const run=dl=>{CARPW.busy=false;try{const foc=TVM.on?TVM.foc:(PL.car||PL);let best=null,bd=230*230;
