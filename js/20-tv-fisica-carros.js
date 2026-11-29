@@ -345,6 +345,9 @@ const CH=16;let carHash=new Map();
 function buildCarHash(){/* v3 r5: baldes reaproveitados (zera o tamanho em vez de recriar) */for(const a of carHash.values())a.length=0;for(const c of vehicles){const k=Math.floor(c.x/CH)*100003+Math.floor(c.z/CH);let a=carHash.get(k);if(!a){a=[];carHash.set(k,a)}a.push(c)}if(carHash.size>600)for(const[k,a] of carHash)if(!a.length)carHash.delete(k)}
 /* v3 r5: carsNearTmp = carsNear sem alocar: devolve um de 32 arrays em rodízio. Usar só no laço logo em seguida; nunca guardar o resultado. */
 const CARSNEAR_RING=Array.from({length:32},()=>[]);let CARSNEAR_I=0;
+/* v5 r11 (José): carro perde desempenho conforme o dano. Com mais de 50% de vida anda normal (dmgK=1); abaixo disso cai em linha
+   reta até .6 com hp 0. Multiplica a força do motor e divide o arrasto → aceleração e velocidade máxima caem juntas, na proporção de dmgK. */
+function carDmgK(c){const hp=c.hp>=50?50:c.hp>0?c.hp:0;return .6+.4*hp/50}
 function carsNearTmp(x,z,r){const out=CARSNEAR_RING[CARSNEAR_I=(CARSNEAR_I+1)&31];out.length=0;for(let gx=Math.floor((x-r)/CH);gx<=Math.floor((x+r)/CH);gx++)for(let gz=Math.floor((z-r)/CH);gz<=Math.floor((z+r)/CH);gz++){const a=carHash.get(gx*100003+gz);if(a)for(let i=0;i<a.length;i++)out.push(a[i])}return out}
 function carsNear(x,z,r){const out=[];for(let gx=Math.floor((x-r)/CH);gx<=Math.floor((x+r)/CH);gx++)for(let gz=Math.floor((z-r)/CH);gz<=Math.floor((z+r)/CH);gz++){const a=carHash.get(gx*100003+gz);if(a)for(const c of a)out.push(c)}return out}
 
@@ -352,7 +355,7 @@ function carsNear(x,z,r){const out=[];for(let gx=Math.floor((x-r)/CH);gx<=Math.f
 function carStep(c,h){
  if(c.airY>0){c.x+=c.vx*h;c.z+=c.vz*h;c.a+=c.w*h;c.w*=1-.4*h;c.ax=c.az=0;c.fwd=c.vx*Math.cos(c.a)+c.vz*Math.sin(c.a);return}
  const t=c.t,ca=Math.cos(c.a),sa=Math.sin(c.a);
- const mud=carMud(c),drive=1-mud*.92;c.mud=mud;
+ const mud=carMud(c),dmgK=carDmgK(c),drive=(1-mud*.92)*dmgK;c.mud=mud;
  const vfB=c.vx*ca+c.vz*sa;c.fwd=vfB;
  c.steer+=(c.steerT-c.steer)*Math.min(1,h*7);
  let delta=c.steer*t.steer/(1+Math.abs(vfB)/24);
@@ -379,7 +382,7 @@ function carStep(c,h){
   const fx=ff*wx+fl*nx,fz=ff*wz+fl*nz;Fx+=fx;Fz+=fz;T+=rx*fz-rz*fx;
   c.wp[k][0]=c.x+rx;c.wp[k][1]=c.z+rz;
  }
- const sp=Math.hypot(c.vx,c.vz),cdk=t.cd*(c.turbo?.25:1);Fx-=(cdk*sp+c.m*mud*.75)*c.vx;Fz-=(cdk*sp+c.m*mud*.75)*c.vz;
+ const sp=Math.hypot(c.vx,c.vz),cdk=t.cd*(c.turbo?.25:1)/dmgK;Fx-=(cdk*sp+c.m*mud*.75)*c.vx;Fz-=(cdk*sp+c.m*mud*.75)*c.vz;
  c.ax=Fx/c.m;c.az=Fz/c.m;
  c.vx+=c.ax*h;c.vz+=c.az*h;c.w+=T/c.I*h;c.w*=1-.6*h;if(c.donut){c.w+=(c.donut-c.w)*Math.min(1,h*5);c.vx*=1-1.1*h;c.vz*=1-1.1*h}
  c.x+=c.vx*h;c.z+=c.vz*h;c.a+=c.w*h;

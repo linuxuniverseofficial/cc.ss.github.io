@@ -69,6 +69,39 @@ function cheatUpsideDown(){
  toast('<span style="color:#ff3c50">UPSIDE DOWN</span><br><small style="color:#fff">fenda localizada · '+Math.max(1,Math.ceil(INVERT.shift))+' s restantes — aproxime-se para atravessar</small>');
 }
 
+/* v5 r11 · BACKROOMS: leva para perto do buraco da obra do dia (entrada das Backrooms, OBRA.hole), 7 m antes dele na mesma faixa
+   (fora do gatilho). Obra ainda fechando a rua (phase 'closing') → monta na hora. Jogador fica na calçada do lado do buraco, 4 m antes, olhando para ele. Só em Sunset Shores, fora de missão. */
+function cheatBackrooms(){
+ if(S.style!=='modern'||city.haze){toast('SÓ EM SUNSET SHORES');return}
+ if(OBRA.phase==='off'){const dy=obraDay();if(!missionMode()){const sg=obraPick(dy);OBRA.day=dy;if(sg){OBRA.seg=sg;OBRA.key=segKey(sg[0],sg[1],sg[2]);OBRA.phase='closing';OBRA.t=0}}}
+ if(OBRA.phase==='closing'){obraBuild();OBRA.phase='in';OBRA.t=0;obraAlpha(0)}
+ const h=OBRA.hole,g=OBRA.seg;if(!h||!g||OBRA.phase==='out'){toast('NENHUMA OBRA NA CIDADE HOJE');return}
+ const ux=D[g[2]][0],uz=D[g[2]][1],nx=-uz,nz=ux,L=lineType(g[0],g[1],g[2]),hw=L.t==='ave'?RW/2-.7:3.3,l0=(h.x-g[0]*P)*nx+(h.z-g[1]*P)*nz,sd=l0<0?-1:1;
+ /* na calçada do lado do buraco, 4 m antes dele (rua fechada pode ainda ter carro saindo); trânsito em volta some por 20 s */
+ try{trafficCalm(h.x,h.z,45,20)}catch(e){}
+ let pos=null;for(const [k,l] of [[4,hw+1.6],[-4,hw+1.6],[4,-(hw+1.6)],[7,hw+1.6]]){const L2=sd*l-l0,p={x:h.x-ux*k+nx*L2,z:h.z-uz*k+nz*L2};const q={x:p.x,z:p.z};circleVsWorld(q,.45);if(Math.hypot(q.x-p.x,q.z-p.z)<.5&&!inWater(q.x,q.z)){pos=q;break}}
+ if(!pos){pos={x:h.x-ux*7,z:h.z-uz*7};circleVsWorld(pos,.45)}
+ cheatWarp(pos.x,pos.z);
+ {const dx=h.x-pos.x,dz=h.z-pos.z,m=Math.hypot(dx,dz)||1;PL.face=[dx/m,dz/m]}
+ toast('<span style="color:#e8d860">BACKROOMS</span>');
+}
+/* v5 r11 · GIMMEARIDE: carro aleatório (só carros de passeio, sem táxi/ônibus/caminhão/viatura/especiais) parado na frente do jogador,
+   alinhado com ele. Procura um lugar livre (sem parede, água ou outro carro) em distâncias e deslocamentos laterais crescentes. */
+const CHEAT_RIDE_TYPES=['sedan','sports','hatch','suv','van','pickup','conv','moto','wagon','crossover','mini','roadster','longnose','muscle','coupe','regent','suv7','offroad','bubble','hothatch'];
+function cheatRideFree(t,x,z,a){if(inWater(x,z))return false;const ca=Math.cos(a),sa=Math.sin(a),r=t.W/2+.15;
+ for(const o of t.circ){const px=x+ca*o,pz=z+sa*o,p={x:px,z:pz};circleVsWorld(p,r);if(Math.hypot(p.x-px,p.z-pz)>.03)return false;if(inWater(px,pz))return false}
+ for(const v of carsNear(x,z,t.R+14))if(v.alive&&Math.hypot(v.x-x,v.z-z)<t.R+(v.t.R||3)*.85)return false;
+ if(Math.hypot(PL.x-x,PL.z-z)<t.R+.8)return false;return true}
+function cheatRide(){
+ if(PL.inside||BR.on){toast('SEM ESPAÇO LIVRE NA FRENTE');return}
+ const me=PL.car&&PL.car.alive?PL.car:null,a=me?me.a:Math.atan2(PL.face?PL.face[1]:0,PL.face?PL.face[0]:1),fx=Math.cos(a),fz=Math.sin(a),ox=me?me.x:PL.x,oz=me?me.z:PL.z;
+ const type=CHEAT_RIDE_TYPES[Math.floor(Math.random()*CHEAT_RIDE_TYPES.length)],t=VT[type],base=(me?me.t.L/2:.6)+t.L/2+1.2;
+ for(const dd of [0,1.5,3,5,7.5,10])for(const lat of [0,-2.5,2.5,-5,5]){const x=ox+fx*(base+dd)-fz*lat,z=oz+fz*(base+dd)+fx*lat;
+  if(!cheatRideFree(t,x,z,a))continue;const c=makeVehicle(type,x,z,a,null);try{syncCar(c,0)}catch(e){}
+  toast('<span style="color:#7fe0ff">'+translatePlain('CARRO NOVO')+'</span>');return}
+ toast('SEM ESPAÇO LIVRE NA FRENTE');
+}
+
 /* ================= v227: THEMASK / TORNADO LEVE ================= */
 /* v78 · MASKARA: item de verdade (achada no cofre da sala 207 do laboratório, ilha Point Haze) e não cheat. Fica na roda de armas,
    na fatia do JAMMER (página 2/2). Vestir/tirar = rodopio rápido com "vento" (fitas aditivas em hélice, mesma linguagem do rastro da
