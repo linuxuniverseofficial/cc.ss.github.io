@@ -374,6 +374,8 @@ select,input[type=text]{font-family:var(--f-body);font-size:20px;background:#000
 #loading[hidden]{display:none!important}
 #loadMap{width:min(48vmin,440px);height:auto;aspect-ratio:1/1;border:2px solid #ffffff1f;border-radius:6px;background:#05070c;box-shadow:0 10px 40px #000a;margin-bottom:6px}#loadMap[hidden]{display:none}
 @media (max-height:520px){#loadMap{width:min(52vh,300px)}#loading{gap:10px}}
+/* v1 r2 (José): no PC o mapa do loading ocupa a tela proporcionalmente; celular (tela baixa ou estreita) fica como era */
+@media (min-width:900px) and (min-height:600px) and (pointer:fine){#loadMap{width:min(72vh,62vw,980px)}}
 /* Abertura da campanha: tela preta real; somente camera e aviao visiveis entre fades. */
 #storyBlack{position:fixed;inset:0;z-index:10001;background:#000;opacity:1;pointer-events:none;transition:opacity .7s ease;display:grid;place-items:center}
 #storyBlack[hidden]{display:none!important}
