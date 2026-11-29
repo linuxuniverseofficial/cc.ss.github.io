@@ -419,10 +419,22 @@ function mapLegendRender(){
   const context=icon.getContext('2d');
   const empire=EMP.sites.find(e=>e.id===kind);
   drawMapIcon(context,kind,48,48,33,0,empire?empIcon(empire):null);
-  row.append(icon,name);list.appendChild(row);
+  row.append(icon,name);row.dataset.k=kind;row.tabIndex=0;row.setAttribute('role','button');row.addEventListener('click',()=>mapLegendPick(kind));list.appendChild(row);
  }
- list.scrollTop=0;
+ list.scrollTop=0;NAV.legI=-1;
 }
+/* v1 r4 (José): tocar/clicar num item da legenda marca no mapa o item daquele tipo mais perto do jogador (mouse, toque, controle: □ abre a legenda, ↑/↓ escolhe, ✕ marca) */
+function mapLegendPick(kind){if(!NAV.open)return;const p=mapPlayerPos(),L=(NAV.icons||[]).filter(q=>q.kind===kind);
+ if(kind==='gps'){if(NAV.marker){const q={x:NAV.marker.x+MOFF,z:NAV.marker.z+MOFF};NAV.cx=q.x;NAV.cy=q.z}drawBigmap();return}
+ if(!L.length){toast('NENHUM NO MAPA');return}let best=L[0],bd=1e18;for(const q of L){const d=(q.x-MOFF-p.x)**2+(q.z-MOFF-p.z)**2;if(d<bd){bd=d;best=q}}
+ const x=best.x-MOFF,z=best.z-MOFF;if(!(NAV.marker&&Math.hypot(NAV.marker.x-x,NAV.marker.z-z)<2))NAV.marker=null;setMarker(x,z);
+ if((NAV.zoom||1)>1.001){NAV.cx=best.x;NAV.cy=best.z}NAV.cur={x,z};
+ if(NAV.marker)toast(mapIconName(kind)+' · '+Math.round(Math.sqrt(bd))+' m');
+ if(IS_MOBILE||innerWidth<900)mapLegendShow(false); /* celular: a legenda cobre o mapa; fecha para ver a marca */
+ drawBigmap()}
+function mapLegendPadMove(d){const R=[...document.querySelectorAll('#mapLegendList .mlegrow')];if(!R.length)return;NAV.legI=Math.max(0,Math.min(R.length-1,(NAV.legI??-1)+d));
+ R.forEach((r,i)=>r.classList.toggle('sel',i===NAV.legI));R[NAV.legI].scrollIntoView({block:'nearest'})}
+function mapLegendPadPick(){const R=[...document.querySelectorAll('#mapLegendList .mlegrow')],r=R[NAV.legI??-1];if(r)mapLegendPick(r.dataset.k)}
 function mapLegendShow(show){
  if(!NAV.open)show=false;
  NAV.legend=!!show;

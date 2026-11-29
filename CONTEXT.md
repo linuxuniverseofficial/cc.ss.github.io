@@ -435,6 +435,11 @@ Estágios (`PROLOGUE`, Ctrl+Shift+F9 pula em debug): `dealer` → `driveFirst` (
 
 ## 9. Registro recente (v79 r1–r49 → v1)
 
+- **v1 r4 · Legenda do mapa marca o item mais perto.** Pedido do José.
+  - `js/15-mapa.js`: cada linha da legenda é clicável (mouse/toque; `role=button`, `tabIndex`) → `mapLegendPick(kind)` procura em `NAV.icons` os ícones daquele tipo, marca o mais perto do jogador (`setMarker`, aviso com nome e distância), centraliza se o mapa estiver ampliado e põe o cursor do controle ali. Celular/tela estreita (<900 px): a legenda fecha depois de marcar para o mapa aparecer. "GPS / MARCADOR" só centraliza no marcador atual; tipo sem ícone desenhado = "NENHUM NO MAPA".
+  - Controle (`js/25-controle.js`, mapa aberto): □ abre/fecha a legenda; com ela aberta ↑/↓ escolhe a linha (`mapLegendPadMove`, destaque `.sel`), ✕ marca (`mapLegendPadPick`), ○ fecha a legenda. O touchpad do DualSense não chega ao navegador como ponteiro (só como botão), por isso o caminho do controle é pelo □/setas/✕.
+  - Rodapé da legenda: "Toque num item para marcar o mais perto · L: ocultar" (+ EN).
+  - Testado (headless): 36 linhas, clique em HOSPITAL marcou o hospital mais perto, destaque do controle. NÃO testado: celular real, DualSense real.
 - **v1 r3 · Loading: CARREGANDO PERSONAGENS conta os NPCs.** Pedido do José (esperava a contagem dos NPCs, não 1/2 e 2/2).
   - `js/16-sprites-peds.js`: `pedAtlas3Build` dividido em `pedAtlas3List` (todas as roupas de NPC: pedestres, policiais, praia) + `pedAtlas3BakeOne`; `pedAtlas3BuildAsync(onStep)` faz uma roupa por quadro no loading (`warmCityGPU`, `js/27`), mostrando CARREGANDO PERSONAGENS i/N. Fora do loading (troca de modo) continua o `pedAtlas3Build` de uma vez. Só no 2,5D/3D (`S.sprite8`); no 2D a etapa não tem contagem.
   - O passo seguinte (barro, bichos, guardiões de shader do `js/56`) virou PREPARANDO EFEITOS.

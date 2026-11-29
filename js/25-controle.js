@@ -267,6 +267,8 @@ function padPoll(dt){const g=PAD.on?padGet():null;if(!g){PAD.lx=PAD.ly=PAD.rx=PA
  if(POOL.on){poolPad(pr,dt);return}if(DICE.on){dicePad(pr);return}if(SKATE.ui){skUiPad(pr,dt);return}
  if(NAV.open){cheatPad(pr);if(pr(3))mapIntToggle(); /* v79r3: Y/△ alterna interior ⇄ cidade */
   if(NAV.inMode){const zt=((PAD.r2||0)-(PAD.l2||0))+(Math.abs(PAD.ry||0)>.25?-PAD.ry:0);if(Math.abs(zt)>.12)mapZoomAt(innerWidth/2,innerHeight/2,Math.exp(zt*dt*1.8));if((NAV.zoom||1)>1.001&&Math.hypot(PAD.lx||0,PAD.ly||0)>.15){const v=bigView();NAV.cx=(NAV.cx||0)+PAD.lx*420*dt/v.sc;NAV.cy=(NAV.cy||0)+PAD.ly*420*dt/v.sc;drawBigmap()}if(pr(1)||pr(8)||pr(17))closeMap();return}
+  if(pr(2))mapLegendToggle(); /* v1 r4: □ abre/fecha a legenda; com ela aberta ↑/↓ escolhe e ✕ marca o mais perto */
+  if(NAV.legend){if(pr(12))mapLegendPadMove(-1);if(pr(13))mapLegendPadMove(1);if(pr(0)){if((NAV.legI??-1)<0)mapLegendPadMove(1);else mapLegendPadPick();return}if(pr(1)){mapLegendShow(false);return}}
   if(!NAV.cur){const p=PL.car||PL;NAV.cur={x:p.x,z:p.z}}const E=city.ext,sp=E*.55*dt;const zk=(NAV.zoom||1);NAV.cur.x=clamp(NAV.cur.x+PAD.lx*sp/zk,-MOFF,E+MOFF);NAV.cur.z=clamp(NAV.cur.z+PAD.ly*sp/zk,-MOFF,E+MOFF);{const zt=((PAD.r2||0)-(PAD.l2||0))+(Math.abs(PAD.ry||0)>.25?-PAD.ry:0);if(Math.abs(zt)>.12)mapZoomAt(innerWidth/2,innerHeight/2,Math.exp(zt*dt*1.8))} /* v78: como no GTA V — RT aproxima, LT afasta (segurar); analógico direito cima/baixo também */
   if((NAV.zoom||1)>1.001){NAV.cx=NAV.cur.x+MOFF;NAV.cy=NAV.cur.z+MOFF}
   {const v=bigView();NAV.hover={x:v.ox+(NAV.cur.x+MOFF)*v.sc,y:v.oy+(NAV.cur.z+MOFF)*v.sc}}
