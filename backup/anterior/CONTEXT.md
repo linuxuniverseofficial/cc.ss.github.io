@@ -399,6 +399,10 @@ Estágios (`PROLOGUE`, Ctrl+Shift+F9 pula em debug): `dealer` → `driveFirst` (
 
 ## 9. Registro recente (v79 r1–r49 → v1)
 
+- **v5 r24 · Folhas caindo devagar + aviso da polícia sem mistura de idioma.** Pedidos do José.
+  - Folhas (`js/10-cidade-geracao.js` `updateWindLeaves`): desciam a ~0,55 m/s (das copas altas das árvores grandes da roça, 12–13 m, caíam em ~20 s e pareciam rápidas); agora ~0,28 m/s, planando de um lado para o outro (balanço lateral maior e mais lento, giro mais lento) e vivem até 34 s (antes 16) para chegarem ao chão. Mesmo vento, mesma quantidade nascendo.
+  - Aviso "POLÍCIA NA SUA COLA": a linha "afaste-se N m da área do crime" era traduzida por pedaços (o número no meio) e saía "afaste-se 500 m from the crime scene"; agora a frase inteira vem no idioma (`S.lang`) em `startWanted` (`js/14-clima-policia.js`).
+  - Testado (headless): folhas da maior árvore da roça descendo a 0,25 m/s; programas 333 → 333. NÃO testado: o aviso em PT/EN jogando (é texto direto).
 - **v5 r23 · Explosão joga o jogador em ragdoll, com força pela proximidade.** Pedido do José ("morrendo ou não").
   - `js/49-personagens-3d.js` `plBlastThrow(x,z,f)`: f = 1 no centro e 0 a 11 m (raio do dano do `blastAt`); usa o mesmo ragdoll da batida de moto (`PLRAG.pend` → `plCrashTick`): sai voando para longe do centro a 4+14·f m/s e para cima 2+7·f; vivo, fica no chão 1,4+2,6·f s e levanta onde o quadril parou; morto, o corpo continua solto. `js/14-clima-policia.js` `blastAt`: chamado a pé (depois do dano) e quando o carro do jogador explode com ele dentro (sai pelo `enterExit`, f=1).
   - Testado (headless, 3D): carro explodindo a 3 m → voa ~4 m em 0,3 s (print batendo na parede) e levanta; a 9 m → queda curta; programas 334 → 334. NÃO testado: morte por explosão no 3D em jogo real (no teste o jogador é imortal), 2D/2,5D (fica o empurrão de antes).

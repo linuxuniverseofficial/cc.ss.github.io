@@ -9,7 +9,7 @@
      andamento) por 20 s vai para o pátio cercado nos fundos da delegacia (city.polYard), só quando ninguém está vendo. Entrar no pátio com carro
      apreendido = 2 estrelas na hora. Sair do pátio dirigindo o carro = recuperado. Ou comprar outro. */
 const OWN={imp:[false,false],gift:false,t:0,lastChar:-1,leftT:[0,0],yardHot:false,crimeCells:null,crimeKey:''};
-const OWN_COL=['#e53935','#ff4fa3'],OWN_L=['N','C'];
+const OWN_COL=['#1e3a8a','#c2185b'],OWN_L=['N','C']; /* v5 r25: letra na cor da setinha de cada um (azul-marinho / rosa escuro) */
 function ownName(i){return i?'CLAIRE':'NATHAN'}
 function ownRec(i){return i===0?(SAFE.conv||(SAFE.stored&&SAFE.stored[0])||null):((SAFE.stored&&SAFE.stored[1])||null)}
 function ownCar(i){const c=i===0?(SAFE.conv?SAFE.convCar:(SAFE.cars&&SAFE.cars[0])):(SAFE.cars&&SAFE.cars[1]);return c&&c.alive&&!c.exploded&&vehicles.includes(c)?c:null}
@@ -60,5 +60,5 @@ function ownBuy(c){const i=CHAR.cur===1?1:0;if(!Array.isArray(SAFE.stored))SAFE.
  c.legal=true;c.owned=true;if(i===0&&SAFE.conv){SAFE.conv={...carRec(c),legal:true};SAFE.convCar=c;c.homeConv=true;c.keep=true}else{SAFE.stored[i]={...carRec(c),t:Date.now()};SAFE.cars[i]=c}return i}
 /* ---- mapa: carro de cada um com a letra N/C (se ainda não está na rua, aparece na vaga ou no pátio) ---- */
 function ownMapPos(i){const c=ownCar(i);if(c)return c===PL.car?null:c;if(!ownRec(i))return null;if(OWN.imp[i])return ownYardSlot(i);return city.safe&&city.safe.slots&&city.safe.slots[i]||null}
-function ownMapIcons(g,sc,mini,pRef,rot){if(ONLINE.on||!city.safe||!claireFree())return;for(let i=0;i<2;i++){const p=ownMapPos(i);if(!p)continue;if(mini&&pRef&&(Math.abs(p.x-pRef.x)>135||Math.abs(p.z-pRef.z)>135))continue;drawMapIcon(g,'owncar',p.x+MOFF,p.z+MOFF,mini?13/sc:17/sc,rot,{L:OWN_L[i],c:OWN_COL[i]})}}
+function ownMapIcons(g,sc,mini,pRef,rot){if(ONLINE.on||!city.safe)return;const cf=claireFree();for(let i=0;i<2;i++){if(i===1&&!cf)continue;const p=ownMapPos(i);if(!p)continue; /* v5 r25: o do Nathan aparece com o N mesmo antes de a Claire ficar livre (antes sumia e o carro dele virava o ícone ciano de 'último veículo', sem letra) */if(mini&&pRef&&(Math.abs(p.x-pRef.x)>135||Math.abs(p.z-pRef.z)>135))continue;drawMapIcon(g,'owncar'+i,p.x+MOFF,p.z+MOFF,mini?13/sc:17/sc,rot,{L:OWN_L[i],c:OWN_COL[i]})}}
 function ownLetterBadge(g,b,r){g.save();g.translate(r*.72,-r*.72);g.beginPath();g.arc(0,0,r*.52,0,7);g.fillStyle=b.c;g.fill();g.lineWidth=r*.12;g.strokeStyle='#15131d';g.stroke();g.fillStyle='#fff';g.font='900 '+(r*.68).toFixed(2)+'px Arial';g.textAlign='center';g.textBaseline='middle';g.fillText(b.L,0,r*.04);g.restore()}
