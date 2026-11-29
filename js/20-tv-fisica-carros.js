@@ -295,6 +295,7 @@ function turnSignalMount(type,side,front,out){
  const t=VT[type],o=out||{x:0,y:0,z:0};
  if(type==='moto'){if(front){o.x=.9;o.y=.98;o.z=side*.12}else{o.x=-1.015;o.y=.78;o.z=side*.085}return o}
  if(front){if(t.sigF){o.x=t.sigF.x;o.y=t.sigF.y;o.z=side*t.sigF.z}else{o.x=t.L/2+.01;o.y=.62;o.z=side*(t.W/2-.36)}return o}
+ if(t.sigR&&t.sigR.zc!==undefined){o.x=t.sigR.x-.055;o.y=t.sigR.y;o.z=side*t.sigR.zc;return o}
  const spec=TSIG_SPEC[type]||TSIG_DEF;
  o.x=-t.L/2-.025;o.y=spec[0];o.z=side*(t.W/2-spec[1]+.06);return o;
 }

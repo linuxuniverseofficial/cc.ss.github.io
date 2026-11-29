@@ -67,8 +67,8 @@ function randomType0(st,x,z){const r=R2();
 const CAR_LAMP={p:{value:[0,1,2,3].map(()=>new THREE.Vector3())},c:{value:[0,1,2,3].map(()=>new THREE.Color(0,0,0))}};
 function carLampSync(){for(let i=0;i<4;i++){const s=nearLampLights[i],l=s&&s.light;if(l&&l.intensity>0){CAR_LAMP.p.value[i].copy(l.position);CAR_LAMP.c.value[i].copy(l.color).multiplyScalar(l.intensity)}else CAR_LAMP.c.value[i].setRGB(0,0,0)}}
 function carLampInject(sh){sh.uniforms.cLP=CAR_LAMP.p;sh.uniforms.cLC=CAR_LAMP.c;{const K=skyMat.uniforms;sh.uniforms.fxK=SHFX.U.fxK;sh.uniforms.cBurnt={value:0};sh.uniforms.top=K.top;sh.uniforms.hor=K.hor;sh.uniforms.sunDir=K.sunDir;sh.uniforms.night=K.night;sh.uniforms.sunDim=K.sunDim;sh.uniforms.csSun=K.csSun;sh.uniforms.synth=K.synth;sh.uniforms.wK=WTR.U.wK}
- sh.vertexShader='varying float vCarGlass;varying vec3 vCWp;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n vCarGlass=float(uv.x==-8.);vec4 carPos=vec4(transformed,1.);\n#ifdef USE_INSTANCING\n carPos=instanceMatrix*carPos;\n#endif\n vCWp=(modelMatrix*carPos).xyz;');
- sh.fragmentShader='varying float vCarGlass;uniform vec4 wK;uniform float synth;uniform vec3 cLP[4];uniform vec3 cLC[4];varying vec3 vCWp;uniform vec4 fxK;uniform float cBurnt,night,sunDim,csSun;uniform vec3 top,hor,sunDir;\n'+sh.fragmentShader.replace('#include <tonemapping_fragment>',CAR_SKY_GLSL+CAR_GLASS_GLSL+'\n#include <tonemapping_fragment>').replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n {vec3 cN=inverseTransformDirection(geometry.normal,viewMatrix);for(int i=0;i<4;i++){if(cLC[i].r+cLC[i].g+cLC[i].b<=0.0)continue;vec3 lv=cLP[i]-vCWp;float d=length(lv);float at=pow(saturate(1.0-d/14.0),2.0);float nl=saturate(dot(cN,lv/max(d,.001)));reflectedLight.directDiffuse+=cLC[i]*(at*nl)*material.diffuseColor;}}')}
+ sh.vertexShader='varying float vCarGlass;varying vec3 vCWp;varying vec3 vCLp;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n vCarGlass=float(uv.x==-8.);vCLp=transformed;vec4 carPos=vec4(transformed,1.);\n#ifdef USE_INSTANCING\n carPos=instanceMatrix*carPos;\n#endif\n vCWp=(modelMatrix*carPos).xyz;');
+ sh.fragmentShader='varying vec3 vCLp;varying float vCarGlass;uniform vec4 wK;uniform float synth;uniform vec3 cLP[4];uniform vec3 cLC[4];varying vec3 vCWp;uniform vec4 fxK;uniform float cBurnt,night,sunDim,csSun;uniform vec3 top,hor,sunDir;\n'+sh.fragmentShader.replace('#include <tonemapping_fragment>',CAR_SKY_GLSL+CAR_GLASS_GLSL+'\n#include <tonemapping_fragment>').replace('#include <color_fragment>','#include <color_fragment>\n /* v5 r15 (José): chapisco milimétrico na pintura (pontos de ~4 mm em coordenada LOCAL do carro, ±3,5%; some de 3 a 9 m da câmera para não cintilar) */\n if(vCarGlass<.5){float cpD=distance(vCWp,cameraPosition);if(cpD<9.){vec3 cpC=floor(vCLp*260.);float cpH=fract(sin(dot(cpC,vec3(12.9898,78.233,37.719)))*43758.5453);diffuseColor.rgb*=1.+(cpH-.5)*.07*(1.-smoothstep(3.,9.,cpD));}}').replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n {vec3 cN=inverseTransformDirection(geometry.normal,viewMatrix);for(int i=0;i<4;i++){if(cLC[i].r+cLC[i].g+cLC[i].b<=0.0)continue;vec3 lv=cLP[i]-vCWp;float d=length(lv);float at=pow(saturate(1.0-d/14.0),2.0);float nl=saturate(dot(cN,lv/max(d,.001)));reflectedLight.directDiffuse+=cLC[i]*(at*nl)*material.diffuseColor;}}')}
 /* v3 r25: reflexo do céu na lataria (SHFX fxK.w): Fresnel com as cores do skyMat (top/hor, compartilhadas: acompanha
    dia, pôr do sol, noite e outros mundos sem CPU), abaixo do horizonte reflete "chão" escuro (a linha do horizonte na porta),
    e um brilho pequeno do sol. Carcaça queimada (cBurnt) fica sem. */
@@ -261,7 +261,7 @@ function carParts(type,colHex,st,body,li,cargoHex,riderMB,detail=false){
     const y1=sv>0?o.yF-(o.dF||0)*ss((sv-.25)/.75):o.yR-(o.dR||0)*ss((-sv-.6)/.4),y0=o.y0+(o.lift===undefined?.07:o.lift)*ss((a-.82)/.18)+(a>.99?.06:0);const shoulder=((o.haunch||0)+(sv>0?(o.haunchF||0):0))*Math.exp(-Math.pow((Math.abs(cx+sv*hl2)-t.wb)/.43,2));const rt0=o.rt||.2,gw=Math.exp(-Math.pow((Math.abs(cx+sv*hl2)-t.wb)/.5,2)),need=(y1+shoulder)-(2*t.wr+.12),rtE=rt0-(rt0-Math.max(.05,Math.min(rt0,need)))*gw;BS.push({x:cx+sv*hl2,cy:(y0+y1+shoulder)/2,p:sec(h,y0,y1+shoulder-(a>.99?.05:0),rtE,o.rb||.07)})}
    const start=body.p.length;body.loft(BS,o.col?(a,i)=>o.col(a,i,BS):()=>col);softShell(start);LB=BS;LO=o;return BS};
   // cabine: vidros inclinados + teto curvo; B = coluna central (x0,x1) ou null
-  const cab=(o)=>{CO=o;const{xr0,xr1,xf1,xf0,yb,yR}=o,inB=o.inB||.1,inT=o.inT||.3,rc=o.roofCol||col,CS=[],xs=[xr0,xr0+(xr1-xr0)*.35,xr0+(xr1-xr0)*.7,xr1];let bi=-1;
+  const cab=(o)=>{CO=o;{const xf0=o.xf0,xf1=o.xf1,yb=o.yb,yR=o.yR,cy=x=>yb+.01+(yR-yb-.01)*Math.cos(Math.PI/2*(x-xf1)/Math.max(.01,xf0-xf1)),xb=xf0-.07,xm=xf0-(xf0-xf1)*.4;t.ws={bx:xb,by:cy(xb)+.012,dx:xm-xb,dy:cy(xm)-cy(xb),off:.03,w0:hw-(o.inB||.1)-.12}} /* v5 r15: para-brisa (limpador animado) */const{xr0,xr1,xf1,xf0,yb,yR}=o,inB=o.inB||.1,inT=o.inT||.3,rc=o.roofCol||col,CS=[],xs=[xr0,xr0+(xr1-xr0)*.35,xr0+(xr1-xr0)*.7,xr1];let bi=-1;
    if(o.B){bi=xs.length;xs.push(o.B[0],o.B[1])}xs.push(xf1,xf1+(xf0-xf1)*.3,xf1+(xf0-xf1)*.65,xf0);
    if(detail){const extra=[];for(let j=0;j<xs.length-1;j++)if(xs[j+1]>xs[j]+.06)extra.push((xs[j]+xs[j+1])/2);xs.push(...extra);xs.sort((a,b)=>a-b);if(o.B)bi=xs.indexOf(o.B[0]);}
    for(const x of xs){const yt=x<xr1?yb+.03+(yR-yb-.03)*Math.sin(Math.PI/2*(x-xr0)/Math.max(.01,xr1-xr0)):x>xf1?yb+.01+(yR-yb-.01)*Math.cos(Math.PI/2*(x-xf1)/Math.max(.01,xf0-xf1)):yR;const hb=hw-inB,ht=hw-inT;
@@ -270,8 +270,12 @@ function carParts(type,colHex,st,body,li,cargoHex,riderMB,detail=false){
     if(i===2)return dy>.35?glass:rc;if(i===5)return col;if(i===1||i===3)return rc;if(i===0||i===4)return((o.B&&A.x>=o.B[0]&&A.x<o.B[1])||a===0||a===CS.length-2||(o.solidSide&&o.solidSide(A.x)))?col:glass;return glass});softShell(start);o.CS=CS;return CS};
   let LB=null,LO=null,CO=null,BU=null,OV=null;
   const bump=(yf,yr,h)=>{BU={yf,yr,h};body.cbox(L/2-.16,yf,-hw+.12,L/2+.05,yf+h,hw-.12,dark,.06);body.cbox(-L/2-.05,yr,-hw+.12,-L/2+.16,yr+h,hw-.12,dark,.06)};
-  const ovals=(yh,yt,ins,sz)=>{sz=sz||1;OV={yh,yt,ins,sz};for(const zs of [-1,1]){li.geo(CARG.lamp,mtx(L/2-.04,yh,zs*(hw-ins),.06,.075*sz,.2*sz),hl);li.geo(CARG.lamp,mtx(-L/2+.03,yt,zs*(hw-ins+.06),.05,.07*sz,.22*sz),tl)}};
-  const mirrors=(x,y)=>{for(const zs of [-1,1])body.geo(CARG.mirror,mtx(x,y,zs*(hw-.04),.1,.065,.12),col)};
+  const ovals=(yh,yt,ins,sz)=>{sz=sz||1;const TL=tailAt(yt,ins,sz);OV={yh,yt,ins,sz,T:TL};for(const zs of [-1,1]){li.geo(CARG.lamp,mtx(L/2-.04,yh,zs*(hw-ins),.06,.075*sz,.2*sz),hl);li.geo(CARG.lamp,mtx(TL.x,yt,zs*TL.z,.05,.07*TL.s,.22*TL.s),tl)}};
+  /* v5 r15 (José): lanterna traseira encaixada: tamanho máx. das antigas (sz<=1) e proporcional à largura da traseira (meia-largura/.85) e afastada da borda REAL da traseira naquela altura; x = onde a lataria (loft LB) alcança a lanterna, metade dela dentro da lataria (não flutua em traseira arredondada) */
+  const tailAt=(yt,ins,sz)=>{let s=Math.min(sz,1),w=.11*s,z=hw-ins+.06;if(LB&&LB.length>1){const zr=sideAt(-L/2+.05,yt);s=Math.max(.6,Math.min(s,zr/.85));w=.11*s;z=Math.max(.2,Math.min(z,zr-w-.04));let x=-L/2+.03;for(let q=-L/2;q<-L/2+.6;q+=.01){if(sideAt(q,yt)>=z+w*.7){x=q-.004;break}}return {x:Math.max(-L/2+.01,x),z,s}}return {x:-L/2+.03,z,s}};
+  /* v5 r15 (José): retrovisor rente à lataria: centro a 7 cm por fora da lateral REAL naquela altura (loft LB, carZAt), não mais em hw-.04 (onde a lateral entra, ele ficava solto) */
+  const sideAt=(x,y)=>{if(!LB||LB.length<2)return hw;let i=0;while(i<LB.length-2&&LB[i+1].x<x)i++;const A=LB[i],B=LB[i+1],k=Math.max(0,Math.min(1,(x-A.x)/((B.x-A.x)||1)));const z=carZAt(A.p,y)*(1-k)+carZAt(B.p,y)*k;return z>.2&&z<=hw+.05?z:hw};
+  const mirrors=(x,y)=>{const zm=Math.min(hw+.03,sideAt(x,y-.03)+.07);for(const zs of [-1,1])body.geo(CARG.mirror,mtx(x,y,zs*zm,.1,.065,.12),col)};
   const handles=(xs,y)=>{for(const zs of [-1,1])for(const hx of xs)body.box(hx,y,zs*(hw-.02)-.01,hx+.18,y+.03,zs*(hw-.02)+.01,COL('#c8ccd2'))};
   if(type==='police'){const wb=COL(st.synth?'#1c1c30':'#f4f4f4'),bk=COL(st.synth?'#33e6e6':'#141414'),cc=col;
    low({y0:.3,yF:.8,dF:.1,yR:.83,dR:.05,col:(a,i,BS)=>{if(a<0||a>=BS.length-1)return wb;const x=(BS[a].x+BS[Math.min(BS.length-1,a+1)].x)/2;const side=i===1||i===2||i===12||i===13;return side&&x>-L*.3&&x<L*.22?bk:wb}});
@@ -309,7 +313,7 @@ function carParts(type,colHex,st,body,li,cargoHex,riderMB,detail=false){
   }else if(type==='conv'){
    low({y0:.3,yF:.8,dF:.1,yR:.82,dR:.04});const it=COL('#3a2a24');
    body.cbox(-L*.32,.6,-hw+.16,L*.12,.84,hw-.16,it,.06);for(const zs of [-1,1]){body.cbox(-L*.22,.84,zs>0?.14:-hw+.28,-L*.22+.22,1.22,zs>0?hw-.28:-.14,it,.07);body.cbox(-L*.2,1.22,zs>0?.22:-hw+.34,-L*.2+.16,1.32,zs>0?hw-.34:-.22,it,.05)}
-   {const W0=[L*.12,.8],W1=[L*.06,1.2];const g=glass;body.qa([W0[0],W0[1],-hw+.12],[W0[0],W0[1],hw-.12],[W1[0],W1[1],hw-.14],[W1[0],W1[1],-hw+.14],g,[L,1,0]);body.qa([W0[0],W0[1],-hw+.12],[W0[0],W0[1],hw-.12],[W1[0],W1[1],hw-.14],[W1[0],W1[1],-hw+.14],g,[-L,1,0]);
+   {const W0=[L*.12,.8],W1=[L*.06,1.2];t.ws={bx:W0[0]-.03,by:W0[1]+.03,dx:W1[0]-W0[0],dy:W1[1]-W0[1],off:.012,w0:hw-.24};const g=glass;body.qa([W0[0],W0[1],-hw+.12],[W0[0],W0[1],hw-.12],[W1[0],W1[1],hw-.14],[W1[0],W1[1],-hw+.14],g,[L,1,0]);body.qa([W0[0],W0[1],-hw+.12],[W0[0],W0[1],hw-.12],[W1[0],W1[1],hw-.14],[W1[0],W1[1],-hw+.14],g,[-L,1,0]);
     body.cbox(W1[0]-.04,1.18,-hw+.12,W1[0]+.06,1.24,hw-.12,dark,.02)}
    body.cbox(-L/2+.12,.8,-hw+.12,-L*.34,.86,hw-.12,col.clone().multiplyScalar(.85),.03);bump(.3,.3,.18);mirrors(L*.12-.05,.88);ovals(.6,.64,.42);
   }else if(type==='hatch'){
@@ -329,7 +333,7 @@ function carParts(type,colHex,st,body,li,cargoHex,riderMB,detail=false){
    // Assento acima do topo da carroceria (~.78), sem faces coplanares com a lataria.
    body.cbox(-L*.2,.795,-hw+.18,L*.1,.835,hw-.18,it,.025);for(const zs of [-1,1])body.cbox(-L*.18,.82,zs>0?.12:-hw+.3,-L*.18+.2,1.12,zs>0?hw-.3:-.12,it,.065);
    for(const zs of [-1,1])body.geo(CARG.cyl,mtx(-L*.26,.98,zs*.42,.05,.4,.05),dark);
-   {const W0=[L*.1,.76],W1=[L*.04,1.08];body.qa([W0[0],W0[1],-hw+.14],[W0[0],W0[1],hw-.14],[W1[0],W1[1],hw-.16],[W1[0],W1[1],-hw+.16],glass,[L,1,0]);body.qa([W0[0],W0[1],-hw+.14],[W0[0],W0[1],hw-.14],[W1[0],W1[1],hw-.16],[W1[0],W1[1],-hw+.16],glass,[-L,1,0])}
+   {const W0=[L*.1,.76],W1=[L*.04,1.08];t.ws={bx:W0[0]-.03,by:W0[1]+.03,dx:W1[0]-W0[0],dy:W1[1]-W0[1],off:.012,w0:hw-.26};body.qa([W0[0],W0[1],-hw+.14],[W0[0],W0[1],hw-.14],[W1[0],W1[1],hw-.16],[W1[0],W1[1],-hw+.16],glass,[L,1,0]);body.qa([W0[0],W0[1],-hw+.14],[W0[0],W0[1],hw-.14],[W1[0],W1[1],hw-.16],[W1[0],W1[1],-hw+.16],glass,[-L,1,0])}
    body.cbox(-L/2+.1,.76,-hw+.14,-L*.24,.82,hw-.14,col.clone().multiplyScalar(.85),.03);bump(.28,.28,.16);mirrors(L*.1-.05,.82);ovals(.56,.6,.4);
   }else if(type==='longnose'){
    /* v4 r80: GT de capô comprido: cabine bem para trás, para-lamas largos, escapes laterais */
@@ -464,10 +468,10 @@ function carParts(type,colHex,st,body,li,cargoHex,riderMB,detail=false){
     for(const z of two?[-hw*.45,hw*.45]:[-hw*.5]){body.geo(CARG.cyl,mtx(-L/2+.06,y,z,r,.26,r,0,0,Math.PI/2),COL('#5d6066'));body.geo(CARG.cyl,mtx(-L/2-.071,y,z,r*.7,.012,r*.7,0,0,Math.PI/2),COL('#050505'))}}
    // palhetas do para-brisa (e traseira nos hatch/peruas/SUVs)
    if(CO){const x=CO.xf0-.07,y=CO.yb+.01+(CO.yR-CO.yb-.01)*Math.cos(Math.PI/2*(x-CO.xf1)/Math.max(.01,CO.xf0-CO.xf1)),zz=hw-(CO.inB||.1)-.12;
-    {const bl=Math.min(.5,zz*.62);body.box(x-.012,y+.01,-.1-bl,x+.012,y+.03,-.1,wip);body.box(x-.012,y+.01,.02,x+.012,y+.03,.02+bl*.9,wip);body.box(x-.01,y,-.12,x+.01,y+.03,-.08,wip);body.box(x-.01,y,0,x+.01,y+.03,.04,wip)}
+    /* v5 r15: palhetas da frente agora são as animadas (wiperTick, instanciadas); a traseira continua aqui */
     if(type==='hatch'||type==='wagon'||type==='suv'||type==='mini'||type==='crossover'||type==='suv7'||type==='offroad'||type==='hothatch'||type==='bubble'){const xr=CO.xr0+(CO.xr1-CO.xr0)*.3,yr=CO.yb+.03+(CO.yR-CO.yb-.03)*Math.sin(Math.PI/2*.3);body.box(xr-.012,yr,-.03,xr+.012,yr+.02,.3,wip)}}
    // setas âmbar na frente e luz de ré branca atrás
-   if(OV){t.sigF={x:L/2-.02,y:OV.yh,z:hw-OV.ins-.27*OV.sz};t.sigR={y:OV.yt,z:hw-OV.ins+.06-.15*OV.sz}}if(OV)for(const zs of [-1,1]){body.geo(CARG.tiny,mtx(L/2-.035,OV.yh,zs*(hw-OV.ins-.27*OV.sz),.03,.045*OV.sz,.05*OV.sz),COL('#9a6414'));li.geo(CARG.tiny,mtx(-L/2+.025,OV.yt,zs*(hw-OV.ins+.06-.28*OV.sz),.03,.04*OV.sz,.05*OV.sz),rev)}
+   if(OV){t.sigF={x:L/2-.02,y:OV.yh,z:hw-OV.ins-.27*OV.sz};t.sigR={y:OV.yt,z:OV.T.z-.15*OV.T.s,x:OV.T.x,zc:OV.T.z}}if(OV)for(const zs of [-1,1]){body.geo(CARG.tiny,mtx(L/2-.035,OV.yh,zs*(hw-OV.ins-.27*OV.sz),.03,.045*OV.sz,.05*OV.sz),COL('#9a6414'));li.geo(CARG.tiny,mtx(OV.T.x-.005,OV.yt,zs*(OV.T.z-.28*OV.T.s),.03,.04*OV.T.s,.05*OV.T.s),rev)}
    // faróis de neblina no para-choque
    if(BU&&(type==='suv'||type==='crossover'||type==='pickup'||type==='police'||type==='sports'||type==='suv7'||type==='offroad'||type==='hothatch'))for(const zs of [-1,1])li.geo(CARG.tiny,mtx(L/2+.045,BU.yf+BU.h*.5,zs*(hw-.32),.02,.035,.06),COL('#fff6d8'));
    // antena no teto
@@ -680,6 +684,28 @@ function vehPartsHit(c,v,px,pz){if(!c||!c.t||!c.g||!c.ch||c.t.boat||c.t.hover||c
  /* quina forte entorta a roda */
  if(v>=12&&Math.abs(lx)>hl*.45&&Math.abs(lz)>hw*.3&&c.wheels&&c.wheels.length===4){const k=(lx>0?0:2)+(lz>0?1:0),s=lz>0?1:-1;
   if(!c.bent||c.bent.k!==k){c.bent={k,a:-s*(.1+Math.random()*.06),cam:s*(.1+Math.random()*.06)};c.pull=s*(k<2?.04:.022)*(.85+Math.random()*.3);if(c===PL.car)try{clang(.3)}catch(e){}}}}
+/* v5 r15 (José) · LIMPADOR DE PARA-BRISA: liga sozinho em todo carro andando na chuva (jogador incluso) e para quando sai dela
+   (termina a varrida e deita). 2 braços finos pretos na base do para-brisa (t.ws, gravado no carParts/cab), no plano do vidro.
+   Malhas com BUMPER_GEO/BUMPER_MAT (já usados no jogo → nenhum programa novo), criadas na 1ª vez que o carro precisa, só perto
+   da câmera (≤ 70 m); refeitas se a malha do carro for refeita. Varredura: ~1,2 ciclo/s, ângulo 0 → ~1,35 rad. */
+const WIPER_GEO=(()=>{const a=new THREE.BoxGeometry(.012,.014,1).translate(0,0,.5).toNonIndexed(),b=new THREE.BoxGeometry(.024,.011,.9).translate(-.007,-.002,.53).toNonIndexed(),m=new MB(),w=new THREE.Color(1,1,1);m.geo(a,new THREE.Matrix4(),w);m.geo(b,new THREE.Matrix4(),w);
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(m.p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(m.n,3));g.computeBoundingSphere();g.userData.cached=true;return g})();
+const WIPER_CAP=256,WIPER_IM=new THREE.InstancedMesh(WIPER_GEO,wheelMat,WIPER_CAP); /* wheelMat instanciado = mesmo programa das rodas (CAR_WHEEL_IM) */
+WIPER_IM.castShadow=false;WIPER_IM.receiveShadow=false;WIPER_IM.frustumCulled=false;WIPER_IM.count=0;WIPER_IM.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(WIPER_IM);
+const WIPM={a:new THREE.Matrix4(),b:new THREE.Matrix4(),q:new THREE.Quaternion(),e:new THREE.Euler(),p:new THREE.Vector3(),s:new THREE.Vector3()};
+function wiperTick(dt){let n=0;const cam=camera.position,M=WIPM;
+ if(dt>0)for(const c of vehicles){if(!c.g||!c.ch||!c.g.visible||!c.alive||!c.t.ws||c.t.boat||c.t.hover||c.type==='moto'||c.type==='jetski'||c.dentParts==null)continue;
+  if((c.x-cam.x)**2+(c.z-cam.z)**2>3600||n>=WIPER_CAP-1)continue;const ws=c.t.ws;
+  let W=c.wip;if(!W)W=c.wip={ph:0,on:false,a:0,rt:0};
+  if((W.rt-=dt)<=0){W.rt=.25;W.rain=!PL.inside&&rainAt(c.x,c.z)>.12}
+  const want=W.rain&&Math.abs(c.fwd||0)>.6;
+  if(want&&!W.on){W.on=true}
+  if(W.on||W.a>0){const p0=W.ph;W.ph+=Math.min(dt,.1)*1.2;if(!want&&Math.floor(W.ph)>Math.floor(p0)){W.on=false;W.a=0;W.ph=0}else W.a=.5-.5*Math.cos(W.ph*6.2832)} /* saiu da chuva/parou: termina a varrida e deita */
+  const phi=Math.atan2(-ws.dx,ws.dy),len=Math.min(.62,ws.w0*.92);c.ch.updateMatrixWorld();
+  for(const [zp,amp] of [[-ws.w0,1.38],[-.02,1.25]]){
+   M.e.set(0,0,phi);M.q.setFromEuler(M.e);M.a.compose(M.p.set(ws.bx,ws.by,zp),M.q,M.s.set(1,1,1));
+   M.e.set(-W.a*amp,0,0);M.q.setFromEuler(M.e);M.b.compose(M.p.set(ws.off,0,0),M.q,M.s.set(1,1,len));M.a.multiply(M.b);M.a.premultiply(c.ch.matrixWorld);WIPER_IM.setMatrixAt(n++,M.a)}}
+ WIPER_IM.count=n;if(n)WIPER_IM.instanceMatrix.needsUpdate=true}
 /* malha refeita (LOD/streaming): peças perdidas continuam perdidas */
 {const f0=buildCarMesh;buildCarMesh=function(c){const r=f0.apply(this,arguments);try{if(c.wheels){if(c.wheelGone!=null&&c.wheels[c.wheelGone]){c.wheels[c.wheelGone].w.visible=false;c.wheels[c.wheelGone].piv.visible=false;c.wheels[c.wheelGone].gone=true}if((c.hubGone||[]).length)attachCarWheelMeshes(c);for(const i of c.hubGone||[]){const w=c.wheels[i];if(w&&w.w.children[0]&&w.w.children[0].geometry===hubGeo)w.w.remove(w.w.children[0])}}}catch(e){}return r}}
 {const f0=carDent;carDent=function(c,v,px,pz){const r=f0.apply(this,arguments);try{vehPartsHit(c,v,px,pz)}catch(e){console.warn('[vehParts]',e)}return r}}
