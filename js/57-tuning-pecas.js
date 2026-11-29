@@ -45,7 +45,7 @@ function tkSecsTop(SS,x,z){if(!SS||SS.length<2||x<SS[0].x||x>SS[SS.length-1].x)r
 function carKitParts(K,E){const{type,t,L,hw,body,LB,LO,CO,S,strip,yBase,dark}=E;if(!LB)return;
  const top=(x,z)=>{let y=tkSecsTop(LB,x,z);if(CO&&CO.CS){const yc=tkSecsTop(CO.CS,x,z);if(yc>y)y=yc}return y};
  const C=h=>COL(h),R0=E.R0,R1=E.R1,beltY=(CO?CO.yb:(LO?LO.yF:1))-.05,capF=t.arch?t.arch.capF:2*t.wr+.05;
- const hoodX0=CO?CO.xf0+.04:null,hoodX1=L/2-.14;
+ const hoodX0=CO?CO.xf0+.04:type==='conv'?L*.12+.06:type==='roadster'?L*.1+.06:null,hoodX1=L/2-.14; /* v5 r13: conversível/roadster (sem cabine) = capô começa no para-brisa */
  /* decalque colado na lateral: trapézio (x de a0→a1 embaixo em y0, b0→b1 em cima em y1) */
  const sideQuad=(a0,a1,b0,b1,y0,y1,col,o)=>{const n=Math.max(1,Math.ceil(Math.max(Math.abs(a1-a0),Math.abs(b1-b0))/.14));
   for(const zs of [-1,1]){const P=(x,y)=>[x,y,zs*(S(x,y)+o)];for(let k=0;k<n;k++){const u0=k/n,u1=(k+1)/n,xa0=a0+(a1-a0)*u0,xa1=a0+(a1-a0)*u1,xb0=b0+(b1-b0)*u0,xb1=b0+(b1-b0)*u1;
@@ -66,7 +66,7 @@ function carKitParts(K,E){const{type,t,L,hw,body,LB,LO,CO,S,strip,yBase,dark}=E;
    const va=v0+(v1-v0)*r/N,vb=v0+(v1-v0)*(r+1)/N,y0=ya+(yb-ya)*va,y1=ya+(yb-ya)*vb,xs=y=>y>capF+.02?xS1:xS0,len=v=>Lm*sc*tong(v,2.5,.35)*(1-.25*Math.abs(v-.5));
    sideQuad(xs(y0),xs(y0)-len(va),xs(y1),xs(y1)-len(vb),y0,y1,col,o)}
   /* capô: chamas da frente para o para-brisa */
-  if(hoodX0!==null&&hoodX1-hoodX0>.6){const zw=hw-.24,Lh=hoodX1-hoodX0-.05,M=26;
+  if(hoodX0!==null&&hoodX1-hoodX0>.35){ /* v5 r13: .6 → .35 (capô curto do mini/bubble ficava sem fogo) */const zw=hw-.24,Lh=hoodX1-hoodX0-.05,M=26;
    for(const[v0,v1,sc,col,o] of [[0,1,1,base,.006],[.06,.94,.72,mid,.009],[.13,.87,.44,inn,.012]])for(let r=0;r<M;r++){const va=v0+(v1-v0)*r/M,vb=v0+(v1-v0)*(r+1)/M,len=v=>Lh*sc*tong(v,3,0)*(.55+.45*Math.sin(Math.PI*v));
     topQuad(hoodX1,hoodX1-len(va),hoodX1,hoodX1-len(vb),-zw+2*zw*va,-zw+2*zw*vb,col,o)}}}
  if(K.stripes){const col=C(K.stripes),zi=Math.max(.06,hw*.07),zo=zi+Math.max(.16,hw*.19),x0=-L/2+.12,x1=L/2-.12,step=.07;
@@ -86,7 +86,7 @@ function carKitParts(K,E){const{type,t,L,hw,body,LB,LO,CO,S,strip,yBase,dark}=E;
   else{const x=type==='roadster'?-L*.26-.14:-L*.22-.16,zb=hw-.3,yB=top(x,zb)>-1e8?top(x,zb):(LO?LO.yR:.8),y1=yB+.5;
    for(const zs of [-1,1]){mbTube(body,[x,yB-.02,zs*zb],[x,y1-.07,zs*zb],R,col,CARG.cyl);mbTube(body,[x,y1-.07,zs*zb],[x,y1,zs*(zb-.08)],R,col,CARG.cyl);mbTube(body,[x,y1-.07,zs*zb],[x-.32,yB+.01,zs*zb],R*.8,col,CARG.cyl)}
    mbTube(body,[x,y1,-(zb-.08)],[x,y1,zb-.08],R,col,CARG.cyl)}}
- if(K.hd&&hoodX0!==null){const col=C(K.hd),span=hoodX1-.12-hoodX0;if(span>.5){const xa=hoodX0+.12,xb=xa+Math.min(.78,span*.6),wz=Math.min(.2,hw*.22);
+ if(K.hd&&hoodX0!==null){const col=C(K.hd),span=hoodX1-.12-hoodX0;if(span>.28){ /* v5 r13: .5 → .28 (mini/bubble) */const xa=hoodX0+.12,xb=xa+Math.min(.78,span*.6),wz=Math.min(.2,hw*.22);
    tilted(xa,xb,0,-.035,.11,wz*2,col);tilted(xb-.05,xb-.01,0,.0,.07,wz*2-.08,dark);
    for(const zs of [-1,1]){const zl=zs*Math.min(hw*.55,hw-.32);for(let j=0;j<4;j++){const x=xa+.06+j*Math.min(.12,(xb-xa-.1)/4);tilted(x,x+.06,zl,-.006,.025,.26,dark)}}}}
  if(K.sp){const col=C(K.sp);
