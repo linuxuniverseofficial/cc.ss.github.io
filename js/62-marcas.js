@@ -24,7 +24,30 @@ function bulletMark(h){if(!h||!h.pt||h.car||h.ped||h.animal||h.air||h.player||PL
   const dx0=Math.abs(p.x-b.x0),dx1=Math.abs(p.x-b.x1),dz0=Math.abs(p.z-b.z0),dz1=Math.abs(p.z-b.z1),mn=Math.min(dx0,dx1,dz0,dz1);
   if(mn===dx0)markAt(b.x0,p.y,p.z,-1,0,0,s);else if(mn===dx1)markAt(b.x1,p.y,p.z,1,0,0,s);else if(mn===dz0)markAt(p.x,p.y,b.z0,0,0,-1,s);else markAt(p.x,p.y,b.z1,0,0,1,s);return}
  if(p.y<=.06){const gy=groundY(p.x,p.z);if(Math.abs(gy-.05)<.6&&!inWater(p.x,p.z))markAt(p.x,gy+.005,p.z,0,1,0,s)}}
-function markTick(dt){const M=MARKS;if(!M.added)return;if(M.world!==(city.worldNo||0)){markClear();return}let dirty=false;
+function markTick(dt){try{scorchTick(dt)}catch(e){}const M=MARKS;if(M.world!==-1&&M.world!==(city.worldNo||0)){markClear();return}if(!M.added)return;let dirty=false;
  for(let k=0;k<M.max;k++){if(M.t[k]<=0)continue;M.t[k]-=dt;if(M.t[k]<=0)M.im.setMatrixAt(k,_mkM.makeTranslation(0,-9999,0));else if(M.t[k]<1.5)M.im.setMatrixAt(k,_mkM.compose(M.P[k],M.Q[k],_mkS.setScalar(M.s[k]*M.t[k]/1.5)));else continue;dirty=true}
  if(dirty)M.im.instanceMatrix.needsUpdate=true}
-function markClear(){const M=MARKS;_mkM.makeTranslation(0,-9999,0);for(let k=0;k<M.max;k++){M.t[k]=0;M.im.setMatrixAt(k,_mkM)}M.im.instanceMatrix.needsUpdate=true;M.world=city.worldNo||0}
+function markClear(){try{scorchClear()}catch(e){}const M=MARKS;_mkM.makeTranslation(0,-9999,0);for(let k=0;k<M.max;k++){M.t[k]=0;M.im.setMatrixAt(k,_mkM)}M.im.instanceMatrix.needsUpdate=true;M.world=city.worldNo||0}
+
+/* v5 r30 (José) · MANCHA NEGRA no chão das explosões (bazuca, granada, bomba, posto, carro explodindo = mancha maior sob o carro).
+   InstancedMesh de 40 (1 draw call); a opacidade por mancha vai no canal r da cor da instância (shader 'scorch': alfa *= vColor.r,
+   a cor fica preta da textura). Dura 150 s e apaga nos últimos 12 s. Some na troca de cidade/mundo (markClear). */
+const SCORCH=(()=>{const cv=document.createElement('canvas');cv.width=cv.height=128;const g=cv.getContext('2d'),rnd=mulberry32(7307),c=64;
+ for(let i=0;i<46;i++){const a=rnd()*6.283,r=rnd()*34,x=c+Math.cos(a)*r,y=c+Math.sin(a)*r,R=14+rnd()*26,rg=g.createRadialGradient(x,y,0,x,y,R);
+  rg.addColorStop(0,'rgba(8,6,5,'+(.28+rnd()*.25)+')');rg.addColorStop(1,'rgba(8,6,5,0)');g.fillStyle=rg;g.beginPath();g.arc(x,y,R,0,6.283);g.fill()}
+ g.strokeStyle='rgba(10,8,6,.55)';g.lineCap='round';for(let i=0;i<22;i++){const a=rnd()*6.283,r0=18+rnd()*14,r1=r0+12+rnd()*22;g.lineWidth=1.5+rnd()*3;g.beginPath();g.moveTo(c+Math.cos(a)*r0,c+Math.sin(a)*r0);g.lineTo(c+Math.cos(a)*r1,c+Math.sin(a)*r1);g.stroke()}
+ const rg=g.createRadialGradient(c,c,0,c,c,30);rg.addColorStop(0,'rgba(4,3,3,.9)');rg.addColorStop(1,'rgba(4,3,3,0)');g.fillStyle=rg;g.beginPath();g.arc(c,c,30,0,6.283);g.fill();
+ const tex=new THREE.CanvasTexture(cv);const mat=new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});mat.userData.cached=true;
+ mat.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <color_fragment>','#ifdef USE_COLOR\n diffuseColor.a*=vColor.r;\n#endif')};mat.customProgramCacheKey=()=>'scorch';
+ const geo=new THREE.PlaneGeometry(1,1);geo.rotateX(-Math.PI/2);geo.userData.cached=true;const max=40,im=new THREE.InstancedMesh(geo,mat,max);im.frustumCulled=false;im.renderOrder=1;im.castShadow=im.receiveShadow=false;
+ const m=new THREE.Matrix4().makeTranslation(0,-9999,0),w=new THREE.Color(1,1,1);for(let i=0;i<max;i++){im.setMatrixAt(i,m);im.setColorAt(i,w)}
+ return{im,mat,geo,max,i:0,t:new Float32Array(max),added:false}})();
+const _scC=new THREE.Color();
+function scorchAt(x,z,size){if(PL.inside||(typeof ROOM_STAGE!=='undefined'&&ROOM_STAGE.mode)||inWater(x,z))return;const M=SCORCH;if(!M.added){scene.add(M.im);M.added=true}
+ if(MARKS.world!==(city.worldNo||0))markClear();const k=M.i=(M.i+1)%M.max;const q=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),Math.random()*6.283);
+ M.im.setMatrixAt(k,_mkM.compose(new THREE.Vector3(x,groundY(x,z)+.03+k*.0005,z),q,_mkS.set(size,1,size*(.85+Math.random()*.3))));M.im.setColorAt(k,_scC.setRGB(1,1,1));M.t[k]=150;
+ M.im.instanceMatrix.needsUpdate=true;M.im.instanceColor.needsUpdate=true}
+function scorchTick(dt){const M=SCORCH;if(!M.added)return;let dm=false,dc=false;
+ for(let k=0;k<M.max;k++){if(M.t[k]<=0)continue;M.t[k]-=dt;if(M.t[k]<=0){M.im.setMatrixAt(k,_mkM.makeTranslation(0,-9999,0));dm=true}else if(M.t[k]<12){M.im.setColorAt(k,_scC.setRGB(M.t[k]/12,1,1));dc=true}}
+ if(dm)M.im.instanceMatrix.needsUpdate=true;if(dc)M.im.instanceColor.needsUpdate=true}
+function scorchClear(){const M=SCORCH;_mkM.makeTranslation(0,-9999,0);for(let k=0;k<M.max;k++){M.t[k]=0;M.im.setMatrixAt(k,_mkM)}M.im.instanceMatrix.needsUpdate=true}

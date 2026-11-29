@@ -107,6 +107,7 @@ O antigo `index.html` de 3,5 MB virou: `index.html` (só HTML, 116 KB) + `css/` 
 | `js/59-milharal.js` | 7 KB | Milharal nos lotes rurais (v4 r84): `CORN`, `cornBuildAll` (depois do `generateCity`), `cornTick` (corte, LOD por fileiras, balanço), `cornPush` |
 | `js/60-lente.js` | 2 KB | Lente de velocidade (v5 r15/r16): `LENS`, `lensTarget`, `lensTick` (chamado no embrulho do `updateCamera` no `js/99`); o pass `lensPass` fica no `js/02-render.js` e entra no `render()` do `js/45` |
 | `js/61-trincado.js` | 5 KB | Vidro trincado (v5 r28): `CRACK` (texturas de canvas trinca/furo, 2 materiais), `crackTick` (vida ≤55/≤30 → trincas; chamado no embrulho do `convRiderTick` no `js/99`), `crackShot` (furo do `carOccShot`), `crackClear` (no embrulho do `repairCar`) |
+| `js/62-marcas.js` | 4 KB | Marcas de bala (v5 r29): `MARKS` (InstancedMesh de 180, textura de canvas), `bulletMark(h)` (chamado no `playerShoot` com o resultado do `rayHit`), `markTick` (no embrulho do `weaponTick` no `js/99`), `markClear` |
 | `js/99-pos-carga.js` | 1 KB | Anti z-fight dos interiores (zfWrap) + fim da proteção de carga |
 
 Os CSS entram na ordem do número (a cascata depende disso); `05-fenda.css` fica no meio do `<body>` como no index antigo. `online/api.php`, `sw.js`, `lib/`, `radios/` etc. não mudaram.
@@ -403,6 +404,11 @@ Estágios (`PROLOGUE`, Ctrl+Shift+F9 pula em debug): `dealer` → `driveFirst` (
 
 ## 9. Registro recente (v79 r1–r49 → v1)
 
+- **v5 r29 · Marcas de bala nas paredes e no chão.** Pedido do José.
+  - `js/62-marcas.js` (novo): `MARKS` = 1 InstancedMesh de 180 marcas (textura de canvas: furo escuro, borda de reboco e lascas), anel (a mais velha é reaproveitada), duram 90 s e encolhem no último 1,5 s.
+  - `bulletMark(h)` no `playerShoot` (`js/13`) com o resultado do `rayHit`: parede = face do colisor mais perto do ponto (topo do prédio = para cima), chão = `groundY`. Não marca carro, ped, bicho, aeronave, água nem interiores/palcos.
+  - `markTick` no embrulho do `weaponTick`; `markClear` no embrulho do `clearDecals` (troca de cidade) e na troca de mundo. Pré-carga: InstancedMesh com o mesmo material no `miscPreload`. Programas 335 → 335.
+  - Testado (headless, seed 716540): 14 tiros na fachada (todos na parede, marca rente à fachada) e 8 no chão da calçada; somem depois de 90 s. Depois do print, marca um pouco maior e mais escura. NÃO testado: prédios cujo colisor não bate com a fachada (marca pode flutuar ou ficar escondida), celular.
 - **v5 r28 · Vidro trincado.** Pedido do José.
   - `js/61-trincado.js` (novo): decalques no vidro (quadradinho com textura de canvas, 2 materiais compartilhados `CRACK.mats`, filhos de `c.glassMesh`, `renderOrder` 2).
   - Batida/dano: vida ≤55 → 2–3 trincas ramificadas em triângulos de vidro sorteados pela área; ≤30 → mais 2 (`crackTick`, no embrulho do `convRiderTick` no `js/99`).

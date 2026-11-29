@@ -71,6 +71,7 @@ function miscPreload(){if(PRELOAD.misc)return 0;PRELOAD.misc=true;const t0=perfo
   const gm=new THREE.Mesh(g,carGlassMat);gm.position.set(0,-500,0);gm.receiveShadow=true;gm.castShadow=false;meshes.push(gm)}
  /* v5 r28: trincas e furos de bala no vidro (CRACK.mats, js/61) */
  {const im=new THREE.InstancedMesh(MARKS.geo,MARKS.mat,1);im.setMatrixAt(0,new THREE.Matrix4());im.position.set(0,-500,0);meshes.push(im)} /* v5 r29: marcas de bala (InstancedMesh) */
+ {const im=new THREE.InstancedMesh(SCORCH.geo,SCORCH.mat,1);im.setMatrixAt(0,new THREE.Matrix4());im.setColorAt(0,new THREE.Color(1,1,1));im.position.set(0,-500,0);meshes.push(im)} /* v5 r30: mancha das explosões */
  for(const cm of CRACK.mats){const m=new THREE.Mesh(CRACK.geo,cm);m.position.set(0,-500,0);m.renderOrder=2;meshes.push(m)}
  for(const m of meshes)m.frustumCulled=false;
  try{preCompileIn(scene,camera,meshes)}catch(e){console.warn('miscPreload',e)}
