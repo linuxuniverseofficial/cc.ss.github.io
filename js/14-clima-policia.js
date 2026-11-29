@@ -371,7 +371,7 @@ function blastAt(cx,cz,c,byPlayer,vehicleDetonate=false){c=c||{x:cx,z:cz};if(byP
  for(let i=0;i<30;i++){const a=Math.random()*6.28,s=6+Math.random()*12;emit(cx,1,cz,Math.cos(a)*s,4+Math.random()*8,Math.sin(a)*s,.8,.3,.08,0xffd070,true,1)}
  const RB=14;
  for(const v of vehicles){if(v===c)continue;const dx=v.x-c.x,dz=v.z-c.z,d=Math.hypot(dx,dz);if(d>RB)continue;const f=1-d/RB,nx=dx/(d||1),nz=dz/(d||1);
-  v.vx+=nx*f*14;v.vz+=nz*f*14;v.w+=(Math.random()-.5)*f*4;v.sleep=false;v.sleepT=0;v.hp-=f*75;
+  v.vx+=nx*f*14;v.vz+=nz*f*14;v.w+=(Math.random()-.5)*f*4;v.sleep=false;v.sleepT=0;v.hp-=f*75*VEH_DUR;
   if(v.ai)v.ai.stun=2;if(byPlayer&&policeTrafficCar(v))startWanted();
   // Granada e C4 devem destruir inclusive motocicletas, independente do HP.
   // A explosão do veículo ocorre em fireTick no próximo frame, evitando recursão

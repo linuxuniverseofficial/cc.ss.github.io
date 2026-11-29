@@ -367,7 +367,9 @@ function mtx(x,y,z,sx,sy,sz,rx=0,ry=0,rz=0){EU.set(rx,ry,rz);Q.setFromEuler(EU);
 /* ================= COLLISION GRID ================= */
 const GR=20; let grid=new Map(), colliders=[], stampN=0;
 /* r51: batidas (parede, carro, poste, árvore, semáforo, queda) tiram 1/3 do que tiravam → veículos aguentam o triplo. Tiros e explosões não mudam. */
-const CRASH_DMG=1/3;
+/* v5 r12 (José): vida dos veículos em dobro = todo dano em veículo × VEH_DUR (batida, tiro, fogo, explosão, soco) */
+const VEH_DUR=.5;
+const CRASH_DMG=1/3*VEH_DUR;
 function addCol(x0,z0,x1,z1,kind){const c={x0,z0,x1,z1,kind,stamp:0,dead:false,keys:[]};colliders.push(c);if(curChunk)curChunk.cols.push(c);
  for(let gx=Math.floor(x0/GR);gx<=Math.floor(x1/GR);gx++)for(let gz=Math.floor(z0/GR);gz<=Math.floor(z1/GR);gz++){const k=gx*100003+gz;c.keys.push(k);let l=grid.get(k);if(!l){l=[];grid.set(k,l)}l.push(c)}return c}
 const qOut=[];

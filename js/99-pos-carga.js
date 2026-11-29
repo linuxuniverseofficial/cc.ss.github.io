@@ -11,5 +11,5 @@ bankBuild=zfWrap(bankBuild);buildJail=zfWrap(buildJail);motelRoomBuild=zfWrap(mo
 update=(f=>function(dt){const r=f.apply(this,arguments);try{plCrashTick(dt)}catch(e){console.error(e)}try{ragTick(dt)}catch(e){console.error(e)}return r})(update);
 __CC_CARGA.fim();
 /* v4 r88: borda vermelha de dano anda no jogo aberto e nos interiores com palco (armadilha 2) */
-{const f0=update;update=function(dt){const r=f0.apply(this,arguments);try{dmgFxTick()}catch(e){}return r}}
+{const f0=update;update=function(dt){const r=f0.apply(this,arguments);try{dmgFxTick()}catch(e){}try{vehDebTick(dt)}catch(e){}return r}}
 {const f0=roomStageLocalTick;roomStageLocalTick=function(dt){const r=f0.apply(this,arguments);try{dmgFxTick()}catch(e){}return r}}

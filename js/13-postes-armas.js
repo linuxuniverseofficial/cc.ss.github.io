@@ -932,7 +932,7 @@ function playerShoot(useFace){if(PL.heli){GUN.firing=false;return}if(!GUN.has||P
  if(h.animal){h.animal.dead=true;h.animal.deadT=0;h.animal.shot=true;bloodHit(h.pt.x,h.pt.y,h.pt.z,d)}
  if(h.ped&&h.ped.state!=='dead')bloodHit(h.pt.x,Math.max(.6,h.pt.y),h.pt.z,d);
  if(h.car&&h.car.net){if(h.car!==netRideCar())netHit(h.car.net,W.dmg*(1+.10*ammoUpgrade(GUN.w,'damage')),true,GUN.w)}
- else if(h.car){const c=h.car;if(h.cabin)trafficCabinFlee(c);if(c.mode==='rail')toPhys(c);if(c.type==='moto'&&c!==PL.car&&c.hasRider!==false&&(c.ai||c.chase))motoThrow(c,d);c.hp-=W.dmg*(1+.10*ammoUpgrade(GUN.w,'damage'));c.sleep=false;if(c.hp<=0&&c.alive)setOnFire(c);if(policeTrafficCar(c))startWanted();if(c.ai)c.ai.stun=.8}
+ else if(h.car){const c=h.car;if(h.cabin)trafficCabinFlee(c);if(c.mode==='rail')toPhys(c);if(c.type==='moto'&&c!==PL.car&&c.hasRider!==false&&(c.ai||c.chase))motoThrow(c,d);c.hp-=W.dmg*(1+.10*ammoUpgrade(GUN.w,'damage'))*VEH_DUR;c.sleep=false;if(c.hp<=0&&c.alive)setOnFire(c);if(policeTrafficCar(c))startWanted();if(c.ai)c.ai.stun=.8}
  if(h.ped&&h.ped.state!=='dead'&&h.ped.net){const q=h.ped,head=h.pt.y-((q.gy||0)+(q.jy||0))>1.42;if(head)toast('TIRO NA CABEÇA');netHitPed(q,head||GUN.w==='magnum'?100:20*(1+.10*ammoUpgrade(GUN.w,'damage')),GUN.w)}
  else if(h.ped&&h.ped.state!=='dead'){const q=h.ped,head=h.pt.y-((q.gy||0)+(q.jy||0))>1.42&&q.state!=='down'&&q.state!=='lie',dmg=head||GUN.w==='magnum'?(q.tommy!==undefined?3:99):.61*(1+.10*ammoUpgrade(GUN.w,'damage'));if(q.hp===undefined)q.hp=3;q.hp-=dmg;if(q.cop)startWanted();
   if(head)toast('TIRO NA CABEÇA');if(q.hp<=0){killPed(q);registerKill(q,true)}else if(!q.cop&&!q.demo&&!q.gang&&!q.balcony&&q.tommy===undefined){const dx=q.x-src.x,dz=q.z-src.z,l=Math.hypot(dx,dz)||1;q.strip=null;q.fixed=false;q.state='flee';q.timer=5+R2()*3;q.vx=dx/l*4.8;q.vz=dz/l*4.8;q.rot=0;dropUmbrella(q);ouch(q.x,q.z,q.pitch);if(Math.random()<.45)say(q,SAY.hurt,2)}}
@@ -956,7 +956,7 @@ function fireFlame(src,y,d){
   p.hp=Math.max(0,p.hp-.18);
   if(p.cop)startWanted();
  }
- if(h.car?.alive){h.car.hp-=WPN.flame.dmg;h.car.sleep=false;if(h.car.hp<=0){h.car.fireByPlayer=true;setOnFire(h.car)}if(policeTrafficCar(h.car))startWanted()}
+ if(h.car?.alive){h.car.hp-=WPN.flame.dmg*VEH_DUR;h.car.sleep=false;if(h.car.hp<=0){h.car.fireByPlayer=true;setOnFire(h.car)}if(policeTrafficCar(h.car))startWanted()}
  if(!POL.wanted&&copSees(src.x,src.z))startWanted();
 }
 function clearBurnBar(p){
@@ -1263,6 +1263,6 @@ function copShoot(p){const o=new THREE.Vector3(p.x,1.2,p.z);const err=R2()<POLHI
  const h=rayHit(o,d,40,p.car,p);tracer(o,h.pt,0xff9a7a);const dist=Math.hypot(p.x-PL.x,p.z-PL.z);gunSound(Math.max(.15,1-dist/60),.85);
  emit(o.x+d.x*.6,1.2,o.z+d.z*.6,0,.4,0,.08,.5,.1,0xffd070,true,1);
  if(h.player){PL.hp-=armorShot(6+Math.round(R2()*5));rumble(.3,.65,120);bloodHit(PL.x,1.2+(PL.jy||0),PL.z,d);if(PL.hp<=0)killPlayer('ABATIDO')}
- else if(h.car&&h.car!==p.car){h.car.hp-=5;if(h.car.hp<=0&&h.car.alive)setOnFire(h.car)}}
+ else if(h.car&&h.car!==p.car){h.car.hp-=5*VEH_DUR;if(h.car.hp<=0&&h.car.alive)setOnFire(h.car)}}
 function drown(){if(maskSafe())return; /* v78: com a Maskara anda sobre a água */for(let i=0;i<20;i++)emit(PL.x,waterLevel(PL.x,PL.z)+.3,PL.z,(Math.random()-.5)*5,2+Math.random()*4,(Math.random()-.5)*5,.8,.5,.15,0xd8ecff,false,.9);killPlayer('AFOGADO')}
 

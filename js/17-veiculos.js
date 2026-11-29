@@ -643,7 +643,49 @@ function carDmgApply(c){c.dmgDirty=false;const P=c.dentParts;if(!P)return;const 
  const V=any?carDmgVariant(c.dmgGk,c.t,c.dmgG,d):null;P.shell.geometry=V&&V.b?V.b:c.dmgG.b;if(P.lamp)P.lamp.geometry=V&&V.l?V.l:c.dmgG.l;
  if(P.plate){const g=P.plate.geometry,src=P.plateBase.attributes.position.array,dst=g.attributes.position.array;const D=any?carDmgDents(c.t,d):[];
   for(let i=0;i<src.length;i+=3){let x=src[i],y=src[i+1],z=src[i+2];for(const q of D){const ex=x-q.x,ey=(y-q.y)*.8,ez=z-q.z,dd=Math.sqrt(ex*ex+ey*ey+ez*ez);if(dd>=q.r)continue;const f=1-dd/q.r,k=f*f*q.d,wr=q.w?Math.sin(src[i]*9.1+src[i+2]*7.3)*Math.sin(src[i+1]*11.7+src[i]*3.1)*k*.32:0;x+=q.vx*(k+wr);y+=q.vy*k-k*.15+wr*.5;z+=q.vz*(k+wr)}dst[i]=x;dst[i+1]=y;dst[i+2]=z}g.attributes.position.needsUpdate=true}
- for(const k of ['f','r']){const want=(d[k]|0)>=2;let m=P['bump'+k];if(want&&!m){const t=c.t,hl=t.L/2,sg=k==='f'?1:-1;m=new THREE.Mesh(BUMPER_GEO,BUMPER_MAT);m.scale.set(.14,.16,t.W*.78);m.position.set(sg*(hl-.04),.34,t.W*.1);m.rotation.set(-.32*sg,0,.06*sg);m.castShadow=true;c.ch.add(m);P['bump'+k]=m}else if(!want&&m){c.ch.remove(m);P['bump'+k]=null}}}
+ for(const k of ['f','r']){const want=(d[k]|0)>=2&&!(c.partLost&&c.partLost['bump'+k]);let m=P['bump'+k];if(want&&!m){const t=c.t,hl=t.L/2,sg=k==='f'?1:-1;m=new THREE.Mesh(BUMPER_GEO,BUMPER_MAT);m.scale.set(.14,.16,t.W*.78);m.position.set(sg*(hl-.04),.34,t.W*.1);m.rotation.set(-.32*sg,0,.06*sg);m.castShadow=true;c.ch.add(m);P['bump'+k]=m}else if(!want&&m){c.ch.remove(m);P['bump'+k]=null}}}
+/* v5 r12 · SEMI-RAGDOLL (José): com mais de 50% de vida o carro só amassa (r38); abaixo de 50% começam os problemas:
+   - para-choque pendurado (nível 2 de frente/traseira) cai na batida seguinte e vira peça solta no chão;
+   - batida de lado nível 2 pode soltar a calota (cubo/aro da roda daquele lado);
+   - batida forte de quina (≥12 m/s) entorta a roda daquela quina: ela fica torta (convergência + cambagem) e a direção puxa
+     para o lado dela (c.pull, somado ao esterço no carStep); roda da frente puxa mais que a de trás;
+   - na explosão, 60% de chance de uma das 4 rodas sair voando.
+   Peças soltas = VEH_DEB: malhas com a geometria e o material que o carro já usa (BUMPER_GEO/BUMPER_MAT, wheelGeo/wheelMat,
+   hubGeo/hubMat → nenhum programa novo), física simples (gravidade, quique no chão, giro), no máximo 14, somem encolhendo depois
+   de 20 s ou na troca de cidade. Oficina (repairCar) desfaz tudo. Não vai para o save nem para o online. */
+const VEH_DEB={list:[],max:14};
+function vehDebAdd(m,vx,vy,vz,hh){if(!scene)return;if(VEH_DEB.list.length>=VEH_DEB.max){const o=VEH_DEB.list.shift();scene.remove(o.m)}
+ m.castShadow=true;m.traverse(o=>{if(o.isMesh)o.castShadow=true});scene.add(m);VEH_DEB.list.push({m,vx,vy,vz,hh:hh||.15,sx:(Math.random()-.5)*10,sy:(Math.random()-.5)*8,sz:(Math.random()-.5)*10,t:0,s0:m.scale.clone(),cg:city.group,rest:false})}
+function vehDebClear(){for(const d of VEH_DEB.list)scene.remove(d.m);VEH_DEB.list.length=0}
+function vehDebTick(dt){const L=VEH_DEB.list;if(!L.length)return;dt=Math.min(dt||0,.05);
+ for(let i=L.length-1;i>=0;i--){const d=L[i],m=d.m;d.t+=dt;if(d.cg!==city.group||d.t>21.5){scene.remove(m);L.splice(i,1);continue}
+  if(d.t>20){const k=Math.max(.01,(21.5-d.t)/1.5);m.scale.set(d.s0.x*k,d.s0.y*k,d.s0.z*k)}
+  if(d.rest)continue;d.vy-=19.6*dt;m.position.x+=d.vx*dt;m.position.y+=d.vy*dt;m.position.z+=d.vz*dt;m.rotation.x+=d.sx*dt;m.rotation.y+=d.sy*dt;m.rotation.z+=d.sz*dt;
+  {const p={x:m.position.x,z:m.position.z};const q={x:p.x,z:p.z};try{circleVsWorld(q,.25)}catch(e){}if(q.x!==p.x||q.z!==p.z){m.position.x=q.x;m.position.z=q.z;d.vx*=-.35;d.vz*=-.35}}
+  const gy=groundY(m.position.x,m.position.z)+d.hh;if(m.position.y<gy){m.position.y=gy;if(d.vy<-1.5){d.vy=-d.vy*.32;d.vx*=.55;d.vz*=.55;d.sx*=.5;d.sy*=.5;d.sz*=.5;if(Math.hypot(m.position.x-PL.x,m.position.z-PL.z)<30)try{clang(Math.min(.25,.05+Math.abs(d.vy)*.02))}catch(e){}}
+   else{d.vy=0;d.vx*=.8;d.vz*=.8;d.sx*=.7;d.sy*=.7;d.sz*=.7;if(Math.hypot(d.vx,d.vz)<.15){d.rest=true;/* deitada no chão */const e=m.rotation;if(d.flat==='wheel'){e.x=Math.PI/2;e.z=0}else{e.x=Math.round(e.x/(Math.PI/2))*(Math.PI/2);e.z=Math.round(e.z/(Math.PI/2))*(Math.PI/2)}}}}}}
+/* peça presa ao carro → solta no mundo com a mesma posição/rotação/escala de agora */
+function vehDebDetach(c,obj,geo,mat,kids,vx,vy,vz,hh,flat){obj.updateMatrixWorld(true);const m=new THREE.Mesh(geo,mat);obj.matrixWorld.decompose(m.position,m.quaternion,m.scale);m.rotation.setFromQuaternion(m.quaternion);
+ if(kids)for(const k of kids){const n=new THREE.Mesh(k.geometry,k.material);n.position.copy(k.position);n.rotation.copy(k.rotation);n.scale.copy(k.scale);m.add(n)}
+ vehDebAdd(m,(c.vx||0)+vx,vy,(c.vz||0)+vz,hh);VEH_DEB.list[VEH_DEB.list.length-1].flat=flat;return m}
+function vehPartsHit(c,v,px,pz){if(!c||!c.t||!c.g||!c.ch||c.t.boat||c.t.hover||c.type==='moto'||c.type==='jetski'||c.hp>=50||c.net)return;const P=c.dentParts;c.partLost=c.partLost||{};
+ const t=c.t,hl=t.L/2,hw=t.W/2,ca=Math.cos(c.a),sa=Math.sin(c.a),dx=px-c.x,dz=pz-c.z,lx=dx*ca+dz*sa,lz=-dx*sa+dz*ca,near=c===PL.car||Math.hypot(c.x-PL.x,c.z-PL.z)<120;
+ /* para-choque pendurado cai */
+ if(P&&near)for(const k of ['f','r']){const m=P['bump'+k];if(!m||c.partLost['bump'+k])continue;if((k==='f')!==(lx>0)&&v<12)continue;const sg=k==='f'?1:-1;
+  vehDebDetach(c,m,BUMPER_GEO,BUMPER_MAT,null,ca*sg*2,2.5,sa*sg*2,.08,'box');c.ch.remove(m);P['bump'+k]=null;c.partLost['bump'+k]=true}
+ /* calota sai na batida de lado */
+ const zone=Math.abs(lx)/hl>Math.abs(lz)/hw?null:(lz>0?'d':'l');
+ if(zone&&near&&c.wheels&&c.wheels.length===4&&(c.dmg&&(c.dmg[zone]|0)>=2)&&Math.random()<.55){attachCarWheelMeshes(c);/* sai do instanciado: este carro passa a ter rodas próprias */const odd=zone==='d';const cand=c.wheels.filter((w,i)=>(i%2===1)===odd&&w.w.children.length&&!w.gone);
+  if(cand.length){const w=cand[Math.random()*cand.length|0],hub=w.w.children[0];if(hub&&hub.geometry===hubGeo){const ns=odd?1:-1;vehDebDetach(c,hub,hubGeo,hubMat,null,-sa*ns*3.5,3,ca*ns*3.5,.04,'wheel');w.w.remove(hub);(c.hubGone=c.hubGone||[]).push(c.wheels.indexOf(w))}}}
+ /* quina forte entorta a roda */
+ if(v>=12&&Math.abs(lx)>hl*.45&&Math.abs(lz)>hw*.3&&c.wheels&&c.wheels.length===4){const k=(lx>0?0:2)+(lz>0?1:0),s=lz>0?1:-1;
+  if(!c.bent||c.bent.k!==k){c.bent={k,a:-s*(.1+Math.random()*.06),cam:s*(.1+Math.random()*.06)};c.pull=s*(k<2?.04:.022)*(.85+Math.random()*.3);if(c===PL.car)try{clang(.3)}catch(e){}}}}
+/* malha refeita (LOD/streaming): peças perdidas continuam perdidas */
+{const f0=buildCarMesh;buildCarMesh=function(c){const r=f0.apply(this,arguments);try{if(c.wheels){if(c.wheelGone!=null&&c.wheels[c.wheelGone]){c.wheels[c.wheelGone].w.visible=false;c.wheels[c.wheelGone].piv.visible=false;c.wheels[c.wheelGone].gone=true}if((c.hubGone||[]).length)attachCarWheelMeshes(c);for(const i of c.hubGone||[]){const w=c.wheels[i];if(w&&w.w.children[0]&&w.w.children[0].geometry===hubGeo)w.w.remove(w.w.children[0])}}}catch(e){}return r}}
+{const f0=carDent;carDent=function(c,v,px,pz){const r=f0.apply(this,arguments);try{vehPartsHit(c,v,px,pz)}catch(e){console.warn('[vehParts]',e)}return r}}
+{const f0=explode;explode=function(c){const r=f0.apply(this,arguments);try{if(c&&c.g&&c.wheels&&c.wheels.length===4&&!c.net&&!c.t.boat&&!c.t.hover&&c.type!=='moto'&&Math.random()<.6&&Math.hypot(c.x-PL.x,c.z-PL.z)<160){attachCarWheelMeshes(c);
+  const live=c.wheels.filter(w=>!w.gone&&w.w.visible);if(live.length){const w=live[Math.random()*live.length|0],i=c.wheels.indexOf(w),ca=Math.cos(c.a),sa=Math.sin(c.a),ns=i%2?1:-1,out=5+Math.random()*4;
+   vehDebDetach(c,w.w,wheelGeo,wheelMat,w.w.children.filter(k=>k.geometry===hubGeo),-sa*ns*out+ca*(Math.random()-.5)*4,10+Math.random()*5,ca*ns*out+sa*(Math.random()-.5)*4,.17,'wheel');w.w.visible=false;w.piv.visible=false;w.gone=true;c.wheelGone=i}}}catch(e){console.warn('[vehParts]',e)}return r}}
 function buildCarMesh(c){
  const t=c.t,L=t.L,W=t.W,st=STYLES[S.style];c.dentParts=null;
  const g=new THREE.Group(),ch=new THREE.Group();g.add(ch);

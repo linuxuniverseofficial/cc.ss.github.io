@@ -452,7 +452,7 @@ function eventShoot(from,target,minDamage,maxDamage,listener){
  const hit=rayHit(origin,direction,distance+2,from,null);
  tracer(origin,hit.pt,from.police?0xffe08a:0xff865c);
  gunSound(Math.max(.03,1-Math.hypot(from.x-listener.x,from.z-listener.z)/120),.9);
- if(hit.car===target&&Math.random()<.72){target.hp-=minDamage+Math.random()*(maxDamage-minDamage);if(target.hp<=0&&target.alive)setOnFire(target)}
+ if(hit.car===target&&Math.random()<.72){target.hp-=(minDamage+Math.random()*(maxDamage-minDamage))*VEH_DUR;if(target.hp<=0&&target.alive)setOnFire(target)}
 }
 function evtTick(dt){if(!city.ext||city.haze)return;const pc=TVM.on?TVM.foc:(PL.car||PL);
  if(TVM.on&&TVM.kind==='chase'&&!EVT.cars.length){TVM.re=(TVM.re||0)-dt;if(TVM.re<=0){TVM.re=1.5;const cr=evtSpawn(TVM.foc,40,140);if(cr){EVT.life=9999;EVT.deadT=0}}return}

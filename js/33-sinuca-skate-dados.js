@@ -393,7 +393,7 @@ function loanTick(dt){if(!LOAN.cars.length&&!LOAN.crew.gang.length)return;LOAN.w
   if(!PL.car&&d<13&&Math.abs(c.fwd)<6){c.loanOut=true;c.chase=false;c.thr=0;c.hand=true;const ca=Math.cos(c.a),sa=Math.sin(c.a);
    for(let i=0;i<2;i++){const sd=i?1:-1,x=c.x-sa*sd*1.6,z=c.z+ca*sd*1.6,o={x,z};circleVsWorld(o,.35);const q=spawnPed(null,{x:o.x,z:o.z,vx:0,vz:0,pal:{...GANG_PAL}});if(!q)continue;q.state='clerk';q.fixed=true;q.at={x:o.x,z:o.z};q.gang=true;q.loan=true;q.hp=3;q.wpn=Math.random()<.5?'smg':'pistol';q.shootT=.6+Math.random()*.8;q.hitT=0;q.mx=dx;q.mz=dz;LOAN.crew.gang.push(q)}continue}
   if(d<30){c.loanShootT-=dt;if(c.loanShootT<=0){c.loanShootT=.55+Math.random()*.6;const hit=Math.random()<.24,o=new THREE.Vector3(c.x,1.4,c.z),e2=new THREE.Vector3(tgt.x+(hit?0:(Math.random()-.5)*3),1.2,tgt.z+(hit?0:(Math.random()-.5)*3));try{tracer(o,e2,0xffb070);gunSound(.6,.95)}catch(e){}
-   if(hit){if(PL.car&&PL.car.alive){PL.car.hp-=6;if(PL.car.hp<=0)setOnFire(PL.car)}else if(!CHEAT.hp){PL.hp-=armorHit(6);try{rumble(.3,.6,120)}catch(e){}if(PL.hp<=0){killPlayer('COBRADO PELO AGIOTA');return}}}}}}
+   if(hit){if(PL.car&&PL.car.alive){PL.car.hp-=6*VEH_DUR;if(PL.car.hp<=0)setOnFire(PL.car)}else if(!CHEAT.hp){PL.hp-=armorHit(6);try{rumble(.3,.6,120)}catch(e){}if(PL.hp<=0){killPlayer('COBRADO PELO AGIOTA');return}}}}}}
  LOAN.crew.gang=LOAN.crew.gang.filter(q=>peds.includes(q));if(LOAN.crew.gang.length)empGangTick(LOAN.crew,dt);
  if(LOAN.waveT>240)loanCallOff()}
 setInterval(()=>{try{loanSecond()}catch(e){console.error(e)}},1000);

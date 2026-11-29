@@ -358,7 +358,7 @@ function carStep(c,h){
  const mud=carMud(c),dmgK=carDmgK(c),drive=(1-mud*.92)*dmgK;c.mud=mud;
  const vfB=c.vx*ca+c.vz*sa;c.fwd=vfB;
  c.steer+=(c.steerT-c.steer)*Math.min(1,h*7);
- let delta=c.steer*t.steer/(1+Math.abs(vfB)/24);
+ let delta=(c.steer*t.steer+(c.pull||0)*Math.min(1,Math.abs(vfB)/4))/(1+Math.abs(vfB)/24); /* v5 r12: c.pull = roda entortada puxa a direção */
  /* r40: especial da Claire ao volante (câmera lenta) — esterço 2× e um empurrão de giro na direção da curva */
  if(c===PL.car&&SPEC.on&&CHAR.cur===1&&!t.boat){delta*=2;c.w+=c.steer*Math.min(1,Math.abs(vfB)/8)*Math.sign(vfB||1)*2.4*h}
  c.delta=delta;
@@ -493,6 +493,6 @@ function syncCar(c,dt){
  // batente: a roda sobe no máximo até a folga do arco em relação ao canto da carroceria (o pneu "afunda" na calçada em vez de entrar na lataria)
  {const t=c.t,A=t.arch,sp=(c.pitch||0)+(c.susp?c.susp.p:0),sr=(c.roll||0)+(c.susp?c.susp.r:0),tw=t.vtw!==undefined?t.vtw:t.tw;
   if(c.type!=='moto')for(let i=0;i<c.wheels.length;i++){const w=c.wheels[i];let off=c.wh?c.wh[i]-c.gy:0;if(A&&c.wh){const xl=i<2?t.wb:-t.wb,zl=(i%2?1:-1)*tw,cy=xl*Math.sin(sp)-zl*Math.sin(sr),cap=i<2?A.capF:A.capR,up=Math.min(A.r0-t.wr,(cap>5?9:cap)-2*t.wr)-.008;off=clamp(off,cy-.22,cy+up)}w.piv.position.y=t.wr+clamp(off,-.25,.3)}}
- for(const w of c.wheels){w.piv.rotation.y=w.front?-c.delta:0;w.w.rotation.z=c.spin;if(c.type==='moto'){const u=w.piv.userData;if(u.y0==null){u.y0=w.piv.position.y;u.z0=w.piv.position.z}const r=c.roll;w.piv.rotation.x=r;w.piv.position.y=u.y0*Math.cos(r);w.piv.position.z=u.z0+u.y0*Math.sin(r)}}
+ for(let i=0;i<c.wheels.length;i++){const w=c.wheels[i],bt=c.bent&&c.bent.k===i?c.bent:null;w.piv.rotation.y=(w.front?-c.delta:0)+(bt?bt.a:0);if(bt)w.piv.rotation.x=bt.cam;w.w.rotation.z=c.spin;if(c.type==='moto'){const u=w.piv.userData;if(u.y0==null){u.y0=w.piv.position.y;u.z0=w.piv.position.z}const r=c.roll;w.piv.rotation.x=r;w.piv.position.y=u.y0*Math.cos(r);w.piv.position.z=u.z0+u.y0*Math.sin(r)}}
 }
 

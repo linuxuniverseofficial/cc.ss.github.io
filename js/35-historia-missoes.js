@@ -338,7 +338,7 @@ function duoGunner(dt){if(!POL.wanted)return;DUO.fireT-=dt;if(DUO.fireT>0)return
  if(!best)for(const q of peds)if(q.cop&&q.state!=='dead'){const d=Math.hypot(q.x-c.x,q.z-c.z);if(d<bd){bd=d;best=q}}
  if(!best)return;const hit=Math.random()<.7,ca=Math.cos(c.a),sa=Math.sin(c.a),side=(-sa*(best.x-c.x)+ca*(best.z-c.z))>=0?1:-1,o=new THREE.Vector3(c.x-sa*side*(c.t.W/2+.15),c.gy+1.15,c.z+ca*side*(c.t.W/2+.15));
  const end=new THREE.Vector3(best.x+(hit?0:(Math.random()-.5)*5),(best.t?(best.gy||0)+.9:(best.gy||0)+1.1),best.z+(hit?0:(Math.random()-.5)*5));tracer(o,end,0xffd070);gunSound(.8,1.05);emit(o.x,o.y,o.z,0,.4,0,.08,.6,.1,0xffd070,true,1);
- if(!hit)return;if(best.t){if(best.mode==='rail')toPhys(best);best.hp-=14;best.sleep=false;if(best.hp<=0&&best.alive)setOnFire(best);if(best.ai)best.ai.stun=.8}
+ if(!hit)return;if(best.t){if(best.mode==='rail')toPhys(best);best.hp-=14*VEH_DUR;best.sleep=false;if(best.hp<=0&&best.alive)setOnFire(best);if(best.ai)best.ai.stun=.8}
  else{best.hp=(best.hp===undefined?3:best.hp)-.61;bloodHit(end.x,1,end.z,new THREE.Vector3(best.x-c.x,0,best.z-c.z).normalize());if(best.hp<=0){killPed(best);registerKill(best,true)}}}
 function duoTick(dt){if(!played)return;duoWorldTick();
  if(DUO.on){const c=DUO.car;

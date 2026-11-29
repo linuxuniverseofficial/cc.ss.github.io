@@ -58,7 +58,7 @@ function empGangTick(e,dt){for(const q of e.gang){if(!peds.includes(q)||hostileH
    const o=new THREE.Vector3(eye.x,eye.y,eye.z),e2=new THREE.Vector3(aim.x+(hit?0:(Math.random()-.5)*3),aim.y,aim.z+(hit?0:(Math.random()-.5)*3));
    if(e.alley){const wall=gangObstacle(o,e2);if(wall!==Infinity){e2.lerp(o,1-wall);hit=false}}
    tracer(o,e2,0xffb070);gunSound(.7,.9);
-   if(hit){if(PL.car&&PL.car.alive){PL.car.hp-=5;if(PL.car.hp<=0)setOnFire(PL.car)}else if(!CHEAT.hp){PL.hp-=armorShot(q.wpn==='smg'?5:7);rumble(.3,.6,120);if(PL.hp<=0){killPlayer('ABATIDO PELA GANGUE');return}}}}}}}
+   if(hit){if(PL.car&&PL.car.alive){PL.car.hp-=5*VEH_DUR;if(PL.car.hp<=0)setOnFire(PL.car)}else if(!CHEAT.hp){PL.hp-=armorShot(q.wpn==='smg'?5:7);rumble(.3,.6,120);if(PL.hp<=0){killPlayer('ABATIDO PELA GANGUE');return}}}}}}}
 function empNear(){if(PL.inside||PL.dead)return null;let b=null,bd=2.2;for(const e of EMP.sites){const d=Math.hypot(PL.x-e.x,PL.z-e.z);if(d<bd){bd=d;b=e}}return b}
 function empHint(){if(PL.car)return '';if(PL.inside==='emp'){const g=empGoodNear();return g?'<kbd>E</kbd><kbd>F</kbd><kbd>→</kbd><span style="color:#ff8a1a">QUEBRAR '+EMP_INFO[EMP.cur.id].good+'</span>':''}const e=empNear();if(!e)return '';const I=EMP_INFO[e.id];
  if(!storyOK('empire'))return I.nm+' · império indisponível por enquanto';if(e.phase==='sale')return '<kbd>E</kbd><kbd>F</kbd><kbd>→</kbd>COMPRAR '+I.nm+' · $'+I.price.toLocaleString(S.lang==='en'?'en-US':'pt-BR');
