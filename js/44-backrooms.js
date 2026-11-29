@@ -207,7 +207,7 @@ function brMapPaint(){const m=BR.m;if(!m)return;const K=2,C=BR.C,W=m.W,H=m.H,c=B
  g.fillStyle='#3a2f10';const b=BR.boxes;for(let q=0;q<b.length;q+=7)g.fillRect(b[q]*K,b[q+1]*K,Math.max(1.4,(b[q+2]-b[q])*K),Math.max(1.4,(b[q+3]-b[q+1])*K))}
 function brMiniMap(g,p,rot,w,h){if(!BR.mapCv)return false;const k=2.6,Sz=BR.W*BR.C;g.fillStyle='#14110a';g.fillRect(0,0,w,h);g.save();g.translate(w/2,h/2);g.rotate(rot);g.scale(k,k);g.translate(-p.x,-p.z);g.imageSmoothingEnabled=false;
  g.drawImage(BR.mapCv,BR.ox,BR.oz,Sz,BR.H*BR.C);{const r=brExitRect();if(r)brGlitchRect(g,BR.ox+r[0],BR.oz+r[1],r[2],r[3],.4)}
- for(const e of BR.ents){if(Math.abs(e.x-p.x)>34||Math.abs(e.z-p.z)>34)continue;g.fillStyle=(simT*6|0)%2?'#ff2a2a':'#a01010';g.beginPath();g.arc(e.x,e.z,1.3,0,7);g.fill()}
+ for(const e of BR.ents){if(e.peek||Math.abs(e.x-p.x)>34||Math.abs(e.z-p.z)>34)continue;g.fillStyle=(simT*6|0)%2?'#ff2a2a':'#a01010';g.beginPath();g.arc(e.x,e.z,1.3,0,7);g.fill()}
  if(brNetOn())for(const q of ONLINE.peers.values()){const b=q.br;if(!b||Math.abs(b.x-p.x)>34||Math.abs(b.z-p.z)>34)continue;g.fillStyle='#000';g.beginPath();g.arc(b.x,b.z,1.5,0,7);g.fill();g.fillStyle=netPeerCol(q);g.beginPath();g.arc(b.x,b.z,1.1,0,7);g.fill()} /* r14: outros jogadores só por perto */
  g.restore();return true}
 function brBigDraw(g,W,H){const Sz=BR.W*BR.C,Hz=BR.H*BR.C,sc=Math.min(W*.92/Sz,H*.8/Hz),ox=(W-Sz*sc)/2,oy=(H-Hz*sc)/2+H*.04;g.fillStyle='#0b0906';g.fillRect(0,0,W,H);g.imageSmoothingEnabled=false;
@@ -250,7 +250,7 @@ async function brFall(){if(BR.busy||PL.dead)return;BR.busy=true;BR.fall=true;BR.
  try{brBuild()}catch(e){console.error('Backrooms:',e);BR.fall=false;PL.gy=groundY(PL.x,PL.z);brLoadShow(false);brFxSet(0);BR.busy=false;return}
  brLoadBar(.65);await brWait(200);BR.exitT=180;BR.exitK=brNetOn()?-2:-1;
  if(POL.wanted)try{endWanted(true,true)}catch(e){}
- BR.on=true;BR.t=0;BR.entT=0;BR.lastCell=-1;BR.fall=false;BR.grp.visible=true;
+ BR.on=true;BR.t=0;BR.entT=0;BR.peekT=undefined;BR.lastCell=-1;BR.fall=false;BR.grp.visible=true;
  const c=brSpawnCell();PL.x=BR.ox+(c%BR.W+.5)*BR.C;PL.z=BR.oz+(((c/BR.W)|0)+.5)*BR.C;PL.gy=0;PL.jy=PL.jv=0;PL.vx=PL.vz=0;PL.inside='backrooms';AREAHUD.zoneT=0;AREAHUD.vehT=0;try{areaHudTick(0)}catch(e){}
  brPickExit(c);brMapPaint();camT.x=PL.x;camT.z=PL.z;BR.ckey=-1;brChunkCull();try{updateCamera(0,true)}catch(e){}
  brLoadBar(1);await brWait(450);brFxSet(0);brHum(true);brLoadShow(false);BR.busy=false;
@@ -307,25 +307,38 @@ function brEntCanvas(){if(BR.entCv)return BR.entCv;const d3=S.sprite8===true;let
  const im=g.getImageData(0,0,W,H),d=im.data;let row=-1,sw=false;for(let i=0;i<d.length;i+=4){const y=((i/4)/W)|0;if(y!==row){row=y;sw=Math.random()<.06}if(d[i+3]<30)continue;
   if(sw){const r=d[i];d[i]=d[i+2];d[i+2]=r}else{d[i]=d[i]*.85;d[i+1]=d[i+1]*.8+12;d[i+2]=d[i+2]*.8}if(Math.random()<.01){d[i]=40;d[i+1]=255;d[i+2]=230}}
  g.putImageData(im,0,0);BR.entCv=c;return c}
-function brEntSpawn(){brDistField();const W=BR.W,H=BR.H,D=BR.dist;let cell=-1;for(let k=0;k<120;k++){const c=(Math.random()*W*H)|0;if(D[c]>=14&&D[c]<=42){cell=c;break}}if(cell<0)return;
+function brEntSpawn(cell0,peek){const W=BR.W,H=BR.H,D=BR.dist;let cell=-1;if(cell0!==undefined)cell=cell0;else{brDistField();for(let k=0;k<120;k++){const c=(Math.random()*W*H)|0;if(D[c]>=14&&D[c]<=42){cell=c;break}}}if(cell<0)return;
  const c=brEntCanvas(),d3=S.sprite8===true;let tex;
  if(d3)tex=atlas8NewTex(c,16,null);else{tex=new THREE.CanvasTexture(c);tex.magFilter=THREE.NearestFilter;tex.minFilter=THREE.NearestFilter;tex.generateMipmaps=false;tex.repeat.set(.25,.25)}
  const sp=makeActorLitSprite(tex);sp.userData.actorTint.set(0xffffff);sp.material.alphaTest=.03;sp.material.needsUpdate=true;
  const gh=[0xff2a8a,0x2affea].map(col=>{const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,color:col,transparent:true,opacity:.35,blending:THREE.AdditiveBlending,depthWrite:false,fog:true}));s.center.set(.5,0);s.layers.set(1);s.position.set(0,-9999,0);scene.add(s);return s});
  const x=BR.ox+(cell%W+.5)*BR.C,z=BR.oz+(((cell/W)|0)+.5)*BR.C;
- BR.ents.push({x,z,vx:0,vz:0,sp,gh,tex,ph:Math.random()*6,hit:0,gl:0,fx:0,fz:1});
- if(BR.ents.length===1)toast('<span style="color:#ff5a5a">VOCÊ NÃO ESTÁ SOZINHO</span>');try{ghostSnd(.7)}catch(e){}}
+ const fd=Math.hypot(PL.x-x,PL.z-z)||1;BR.ents.push({x,z,vx:0,vz:0,sp,gh,tex,ph:Math.random()*6,hit:0,gl:0,fx:(PL.x-x)/fd,fz:(PL.z-z)/fd,peek:!!peek,life:peek?2.2+Math.random()*1.2:0,age:0});
+ if(!peek&&BR.ents.filter(e=>!e.peek).length===1)toast('<span style="color:#ff5a5a">VOCÊ NÃO ESTÁ SOZINHO</span>');try{ghostSnd(peek?.32:.7)}catch(e){}}
+/* v5 r20 (José): AMEAÇA — antes das entidades de verdade (2 min a 10 min lá dentro), de vez em quando uma aparece no CANTO da tela, parada, olhando;
+   some quando o jogador olha para ela ou em ~3 s. Não anda nem machuca: é o aviso de que é hora de achar a saída. Mesmos materiais das entidades (sem programa novo). */
+const BR_PEEK={ray:null,v:null};
+function brPeekTry(){brDistField();const W=BR.W,H=BR.H,D=BR.dist,C=BR.C;const R=BR_PEEK.ray||(BR_PEEK.ray=new THREE.Raycaster()),v=BR_PEEK.v||(BR_PEEK.v=new THREE.Vector3());const cand=[];
+ for(let c=0;c<W*H;c++)if(D[c]>=2&&D[c]<=7)cand.push(c);for(let n=0;n<cand.length;n++){const k=n+((Math.random()*(cand.length-n))|0),t=cand[n];cand[n]=cand[k];cand[k]=t}
+ for(let n=0;n<Math.min(80,cand.length);n++){const c=cand[n],x=BR.ox+(c%W+.5)*C,z=BR.oz+(((c/W)|0)+.5)*C;v.set(x,1.5,z).project(camera);const ax=Math.abs(v.x);if(v.z>1||ax<.58||ax>.92||Math.abs(v.y)>.9)continue;
+  v.set(x-camera.position.x,1.5-camera.position.y,z-camera.position.z);const d=v.length();v.multiplyScalar(1/d);R.set(camera.position,v);R.far=d-.5;let hit=false;try{hit=R.intersectObject(BR.grp,true).length>0}catch(e){}if(hit)continue;
+  brEntSpawn(c,true);return true}return false}
+function brEntDrop(e){const i=BR.ents.indexOf(e);if(i>=0)BR.ents.splice(i,1);scene.remove(e.sp);e.sp.material.dispose();for(const s of e.gh){scene.remove(s);s.material.dispose()}if(e.tex.isAtlas8)charTexRelease(e.tex);else e.tex.dispose()}
 function brEntClear(){for(const e of BR.ents){scene.remove(e.sp);e.sp.material.dispose();for(const s of e.gh){scene.remove(s);s.material.dispose()}if(e.tex.isAtlas8)charTexRelease(e.tex);else e.tex.dispose()}BR.ents.length=0}
 function brDistField(){const W=BR.W,H=BR.H,D=BR.dist,Q=BR.bq,m=BR.m,hw=m.hw,vw=m.vw,pc=brCellOf(PL.x,PL.z);D.fill(-1);if(pc<0)return;let h=0,t=0;D[pc]=0;Q[t++]=pc;
  while(h<t){const c=Q[h++],i=c%W,j=(c/W)|0,d=D[c]+1;
   if(j>0&&!hw[j*W+i]&&D[c-W]<0){D[c-W]=d;Q[t++]=c-W}if(j<H-1&&!hw[(j+1)*W+i]&&D[c+W]<0){D[c+W]=d;Q[t++]=c+W}
   if(i>0&&!vw[j*(W+1)+i]&&D[c-1]<0){D[c-1]=d;Q[t++]=c-1}if(i<W-1&&!vw[j*(W+1)+i+1]&&D[c+1]<0){D[c+1]=d;Q[t++]=c+1}}
  BR.distC=pc}
-function brEntTick(dt){if(BR.t>=600){BR.entT-=dt;if(BR.entT<=0){BR.entT=45;if(BR.ents.length<5)brEntSpawn()}}
+function brEntTick(dt){if(BR.t>=600){BR.entT-=dt;if(BR.entT<=0){BR.entT=45;if(BR.ents.filter(e=>!e.peek).length<5)brEntSpawn()}}
+ if(BR.t>=120&&BR.t<600&&!PL.dead&&!BR.busy){if(BR.peekT===undefined)BR.peekT=8+Math.random()*12;BR.peekT-=dt;if(BR.peekT<=0){BR.peekT=30+Math.random()*35;if(!BR.ents.some(e=>e.peek)&&!brPeekTry())BR.peekT=4}}
  if(!BR.ents.length)return;
  BR.distT-=dt;if(BR.distT<=0||brCellOf(PL.x,PL.z)!==BR.distC){BR.distT=.5;brDistField()}
  const W=BR.W,m=BR.m,hw=m.hw,vw=m.vw,D=BR.dist,C=BR.C,e0=camera.matrixWorld.elements,pc=BR.distC;let near=99;
- for(const e of BR.ents){e.ph+=dt;e.hit=Math.max(0,e.hit-dt);const c=brCellOf(e.x,e.z);let tx=PL.x,tz=PL.z;
+ let gone=null;for(const e of BR.ents){e.ph+=dt;e.hit=Math.max(0,e.hit-dt);
+  if(e.peek){e.age+=dt;e.life-=dt;const q=BR_PEEK.v||(BR_PEEK.v=new THREE.Vector3());q.set(e.x,1.5,e.z).project(camera);if(e.age>.45&&q.z<1&&Math.abs(q.x)<.3)e.life=Math.min(e.life,.1);if(e.life<=0||PL.dead||BR.busy){(gone||(gone=[])).push(e);continue}
+   const fx=PL.x-e.x,fz=PL.z-e.z,fl=Math.hypot(fx,fz)||1;e.fx=fx/fl;e.fz=fz/fl;if(e.life<.12)e.gl=.1}
+  else{const c=brCellOf(e.x,e.z);let tx=PL.x,tz=PL.z;
   if(c>=0&&c!==pc&&D[c]>0){const i=c%W,j=(c/W)|0;let best=D[c],bc=-1;
    if(j>0&&!hw[j*W+i]&&D[c-W]>=0&&D[c-W]<best){best=D[c-W];bc=c-W}if(j<BR.H-1&&!hw[(j+1)*W+i]&&D[c+W]>=0&&D[c+W]<best){best=D[c+W];bc=c+W}
    if(i>0&&!vw[j*(W+1)+i]&&D[c-1]>=0&&D[c-1]<best){best=D[c-1];bc=c-1}if(i<W-1&&!vw[j*(W+1)+i+1]&&D[c+1]>=0&&D[c+1]<best){best=D[c+1];bc=c+1}
@@ -333,12 +346,13 @@ function brEntTick(dt){if(BR.t>=600){BR.entT-=dt;if(BR.entT<=0){BR.entT=45;if(BR
   const dx=tx-e.x,dz=tz-e.z,l=Math.hypot(dx,dz)||1,spd=PL.dead?0:2.3*(.75+.5*Math.max(0,Math.sin(e.ph*2.3)));
   if(l>.6){e.x+=dx/l*spd*dt;e.z+=dz/l*spd*dt;e.fx=dx/l;e.fz=dz/l}circleVsWorld(e,.42);
   const dp=Math.hypot(PL.x-e.x,PL.z-e.z);if(dp<near)near=dp;
-  if(dp<1.25&&e.hit<=0&&!PL.dead&&!BR.busy){e.hit=1.5;PL.hp-=armorHit(20);rumble(.7,.45,300);try{ghostSnd(1.3)}catch(er){}toast('<span style="color:#ff5555">ENTIDADE · −20 HP</span>');if(PL.hp<=0){killPlayer('PEGO POR UMA ENTIDADE');PL.deadT=1.2}}
+  if(dp<1.25&&e.hit<=0&&!PL.dead&&!BR.busy){e.hit=1.5;PL.hp-=armorHit(20);rumble(.7,.45,300);try{ghostSnd(1.3)}catch(er){}toast('<span style="color:#ff5555">ENTIDADE · −20 HP</span>');if(PL.hp<=0){killPlayer('PEGO POR UMA ENTIDADE');PL.deadT=1.2}}}
   /* falhas: tremida, esticão, rasgo RGB */
   e.gl-=dt;if(e.gl<=0&&Math.random()<dt*1.6)e.gl=.05+Math.random()*.18;const gl=e.gl>0,jx=gl?(Math.random()-.5)*.5:0,sy=2.75+Math.sin(e.ph*7.3)*.08+(gl?(Math.random()-.5)*.3:0),sx=(e.tex.isAtlas8?1.95:2.1)*(1+Math.sin(e.ph*3.1)*.08)+(gl?Math.random()*.6:0);
   const x=e.x+e0[0]*jx,z=e.z+e0[2]*jx;e.sp.position.set(x,0,z);e.sp.scale.set(sx,Math.min(3.05,sy),1);e.sp.material.rotation=gl?(Math.random()-.5)*.35:Math.sin(e.ph*1.7)*.05;
   for(let k=0;k<2;k++){const s=e.gh[k],o=(k?-1:1)*(gl?.16+Math.random()*.2:.07);s.position.set(x+e0[0]*o,0,z+e0[2]*o);s.scale.copy(e.sp.scale);s.material.rotation=e.sp.material.rotation;s.material.opacity=gl?.55:.28}
   setFrame(e.tex,pickDir(e.fx,e.fz,e.x,e.z),Math.floor(e.ph*3)%3)}
+ if(gone)for(const e of gone)brEntDrop(e)
  }
 window.brDebug={enter:()=>{const b=brHole();if(!b)return'sem obra';PL.x=b.x;PL.z=b.z;return brFall()},out:()=>brClipOut(),time:s=>{BR.t=s;BR.entT=0},seg:()=>brHole(),state:()=>({on:BR.on,busy:BR.busy,t:BR.t,ents:BR.ents.length,exit:BR.exit,exitT:BR.exitT,seg:BR.seg&&{x0:BR.seg.x0,z0:BR.seg.z0,x1:BR.seg.x1,z1:BR.seg.z1},segK:BR.segK,W:BR.W,boxes:BR.boxes?BR.boxes.length/7:0})};
 
