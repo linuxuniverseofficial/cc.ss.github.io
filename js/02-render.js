@@ -24,7 +24,7 @@ renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 const scene=new THREE.Scene();
 const camera=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,0.1,2500);camera.layers.enable(1);
 camera.position.set(0,60,0);
-let composer=null,bloomPass=null;
+let composer=null,bloomPass=null,lensPass=null;
 /* Bloom sempre em meia resolucao (reduz ~75% do fill-rate dos 11 passes sem perda perceptivel; bloomHalf -1 = recalcular) */
 let bloomHalf=-1;function bloomResFit(){if(!composer||!bloomPass)return;const pr=renderer.getPixelRatio(),w=Math.max(1,Math.round(innerWidth*pr*.5)),h=Math.max(1,Math.round(innerHeight*pr*.5)),key=w*65536+h;if(key===bloomHalf)return;bloomHalf=key;bloomPass.setSize(w,h)}
 function renderScale01(){return Math.max(.12,(S.renderScale??100)/100)}
@@ -46,6 +46,14 @@ try{ if(THREE.EffectComposer&&THREE.UnrealBloomPass&&THREE.RenderPass){
   composer.addPass(new THREE.RenderPass(scene,camera));
   bloomPass=new THREE.UnrealBloomPass(new THREE.Vector2(Math.max(1,Math.round(innerWidth*renderer.getPixelRatio()*.5)),Math.max(1,Math.round(innerHeight*renderer.getPixelRatio()*.5))),0.95,0.55,0.5);
   composer.addPass(bloomPass);bloomResFit();
+  /* v5 r15 (José): lente de velocidade acima de 100 km/h (NFS MW/ProStreet, GTA V/SA): borda puxada (barril), borrão radial, leve aberração cromática e vinheta. Só liga com LENS.k>0 (js/60-lente.js); compilado no loading (warmCityGPU). Desligar: S.fxLens=false */
+  lensPass=new THREE.ShaderPass({uniforms:{tDiffuse:{value:null},k:{value:0},asp:{value:1}},
+   vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+   fragmentShader:'uniform sampler2D tDiffuse;uniform float k,asp;varying vec2 vUv;void main(){vec2 d=vUv-.5;vec2 da=vec2(d.x*asp,d.y);float r2=dot(da,da),r=sqrt(r2);'+
+    'vec2 uv=.5+d*(1.-k*.09*r2);float bl=k*.05*smoothstep(.12,.75,r);vec2 st=(uv-.5)*bl/6.;float ca=k*.006*r;vec3 c=vec3(0.);float jt=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453);'+
+    'for(int i=0;i<6;i++){vec2 q=uv-st*(float(i)+jt);c.r+=texture2D(tDiffuse,q+d*ca).r;c.g+=texture2D(tDiffuse,q).g;c.b+=texture2D(tDiffuse,q-d*ca).b;}c/=6.;'+
+    'c*=1.-k*.22*smoothstep(.35,1.,r);gl_FragColor=vec4(c,1.);}'});
+  lensPass.enabled=false;composer.addPass(lensPass);
 }}catch(e){composer=null;console.warn('bloom off',e)}
 addEventListener('resize',()=>{applyRenderScale()});
 

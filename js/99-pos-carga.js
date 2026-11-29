@@ -13,3 +13,5 @@ __CC_CARGA.fim();
 /* v4 r88: borda vermelha de dano anda no jogo aberto e nos interiores com palco (armadilha 2) */
 {const f0=update;update=function(dt){const r=f0.apply(this,arguments);try{dmgFxTick()}catch(e){}try{vehDebTick(dt)}catch(e){}try{wiperTick(dt)}catch(e){if(!wiperTick.err){wiperTick.err=1;console.error('[wiper]',e)}}return r}}
 {const f0=roomStageLocalTick;roomStageLocalTick=function(dt){const r=f0.apply(this,arguments);try{dmgFxTick()}catch(e){}return r}}
+/* v5 r15: lente de velocidade (js/60-lente.js) depois de cada atualização de câmera */
+{const f0=updateCamera;updateCamera=function(dt){const r=f0.apply(this,arguments);try{lensTick(dt||0)}catch(e){if(!lensTick.err){lensTick.err=1;console.error('[lens]',e)}}return r}}

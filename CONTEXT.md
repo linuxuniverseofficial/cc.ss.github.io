@@ -105,6 +105,7 @@ O antigo `index.html` de 3,5 MB virou: `index.html` (só HTML, 116 KB) + `css/` 
 | `js/57-tuning-pecas.js` | 15 KB | Peças e pinturas da oficina (v4 r76): `TK` (itens, preços, tipos), `c.tk`/`c.tkSig`, `tkSet`, `tkRandom` (carro noturno com neon), geometria `carKitParts` (chamada de dentro do `carParts`) e a seção PEÇAS E PINTURAS do `#tune` |
 | `js/58-carros-proprios.js` | 10 KB | Carro do Nathan e da Claire + apreensão no pátio da delegacia (v4 r79): `OWN`, `ownTick`, `ownBuy`, `ownImpound`, `ownBringNear`, ícones N/C do mapa |
 | `js/59-milharal.js` | 7 KB | Milharal nos lotes rurais (v4 r84): `CORN`, `cornBuildAll` (depois do `generateCity`), `cornTick` (corte, LOD por fileiras, balanço), `cornPush` |
+| `js/60-lente.js` | 2 KB | Lente de velocidade (v5 r15/r16): `LENS`, `lensTarget`, `lensTick` (chamado no embrulho do `updateCamera` no `js/99`); o pass `lensPass` fica no `js/02-render.js` e entra no `render()` do `js/45` |
 | `js/99-pos-carga.js` | 1 KB | Anti z-fight dos interiores (zfWrap) + fim da proteção de carga |
 
 Os CSS entram na ordem do número (a cascata depende disso); `05-fenda.css` fica no meio do `<body>` como no index antigo. `online/api.php`, `sw.js`, `lib/`, `radios/` etc. não mudaram.
@@ -160,6 +161,7 @@ Os CSS entram na ordem do número (a cascata depende disso); `05-fenda.css` fica
 ---
 
 - A paralaxe de cômodos é restrita às faces com frente para rua. Janelas de beco, pátio e fundo usam o mesmo reflexo do vidro.
+- Efeito de tela (pass) novo: entra no `composer` com `enabled` próprio e só liga quando precisa (como `lensPass`, v5 r16); o `render()` só usa o composer se algum pass estiver ligado. Compilar no `warmCityGPU` com ele ligado.
 
 ## 2b. Registro de efeitos de shader (desde as nuvens) — para tirar se pesar
 
@@ -188,6 +190,7 @@ Pedido do José (r25): todo efeito de shader novo entra nesta tabela, com onde m
 | Bueiros, bocas-de-lobo e faixas gastas | v3 r36 | `sfStreet` (no tipo `'asph'` do `SURF_GLSL`, lê a textura `SURF.U.sfSt` feita por `streetTexBuild`) e tipo `'paint'` em `M.mark` (`discard` em poros, tinta = branco, amarelo ou as cores `sfPaint`/`sfPaintW` do mundo; desde a r60 todo trecho gasta, nível .32–1 por região de 76 m + trecho de 19 m); fumaça = `manholeSmokeTick` (partículas `emit`, não é shader) | mesma chave **Gráficos › Texturas de areia, asfalto e prédios** (`sfOn`); a fumaça não desliga com ela | tirar `surfPatch(M.mark,'paint')`, a chamada `sfStreet(...)` no corpo `'asph'` e `manholeSmokeTick(dt)` |
 | Manchas na grama (verde escuro + terra; desde a v5 r14 a terra é TRILHA serpenteando, ~1,2 m, largura medida pelo gradiente do ruído) | v4 r77 | `GRASS_GLSL`/`GRASSU`/`grassTune` no `surfaceAtlasShader` (`js/03-texturas-malhas.js`, só no tile 1 = grama; ruído em coordenada de mundo, depois do `color_fragment`); tons por mundo em `GRASS_TONES` | `GRASSU.on.value=0` (uniform, sem recompilar) | tirar o bloco `#include <color_fragment>` do `surfaceAtlasShader` e o `grassTune()` do `generateCity` |
 | Chapisco milimétrico na pintura dos veículos (hash por célula de ~4 mm em coordenada local, ±3,5% de brilho, some de 3 a 9 m) | v5 r15 | `carLampInject` (`js/17-veiculos.js`, depois do `color_fragment`, `vCLp`) | não tem chave (é parte do shader da lataria, mesmo programa) | tirar o bloco `vCLp`/`cpH` do `carLampInject` |
+| Lente de velocidade acima de 100 km/h (FOV +14° no máximo, barril na borda, borrão radial de 6 amostras com jitter, aberração cromática na borda, vinheta; cheio em ~220 km/h) | v5 r16 | `lensPass` (`ShaderPass` no composer, `js/02-render.js`), força em `LENS.k` (`js/60-lente.js`), ligado no `render()` (`js/45`); compilado no `warmCityGPU` (`js/27`) | `S.fxLens=false` (Gráficos › "Lente de velocidade"; sem recompilar, o pass só sai do composer) | tirar o `lensPass` do `js/02`, o `wL` do `render()`, o `js/60-lente.js` e o embrulho no `js/99` |
 
 - SURF por mundo (r61): o tipo de textura sai da **cor** (terra = `sfIsDirt`, calçada = saturação < .12, parede = tom). Cor nova de terra/calçada/parede em mundo novo ou paleta nova: conferir se cai no teste certo (a terra roxa do Synth não caía). Base quase preta ganha reforço automático (`sfGain`). Material novo de prédio fora do `M.wall` (ex.: castelo da Haze, `M.castle`) precisa do seu `surfPatch('wall')`; não pôr SURF no `M.solid` (pegaria todo objeto).
 - SURF (r34): o tijolo agora exige tom avermelhado; parede amarelada (verde/azul alto, `(g−b)/(r−b) > ~0,62`) cai no reboco. Sem isso o amarelado-areia novo virava tijolo. Paredes antigas da paleta do Modern não mudaram de tipo (a casa bege `#d9c7a8` passou de meio-tijolo para reboco).
@@ -395,6 +398,12 @@ Estágios (`PROLOGUE`, Ctrl+Shift+F9 pula em debug): `dealer` → `driveFirst` (
 
 ## 9. Registro recente (v79 r1–r49 → v1)
 
+- **v5 r16 · Lente de velocidade acima de 100 km/h.** Pedido do José (inspirado em NFS MW 2004/ProStreet, GTA V e GTA SA).
+  - Novo `js/60-lente.js`: dirigindo em 3D (não na vista de cima, nem em interior/foto/menu, nem barco/hovercraft/helicóptero), a força `LENS.k` sobe aos poucos de 100 km/h (0) a ~220 km/h (1, curva suave) e desce mais rápido ao frear. O FOV abre até +14° (volta ao valor do modo de câmera a cada quadro, não acumula).
+  - Pass de tela `lensPass` (`js/02-render.js`, `ShaderPass` depois do bloom): borda puxada (barril), borrão radial em direção ao centro (6 amostras com jitter por pixel para não fazer "degraus"), aberração cromática e vinheta crescendo para a borda. No `render()` (`js/45-atualizacao-hud.js`) o composer passa a rodar também sem bloom quando a lente está ativa (bloom e lente ligam/desligam cada um). Sem lente e sem bloom: render direto, como antes (custo zero abaixo de 100 km/h).
+  - Pré-carga: o `warmCityGPU` (`js/27-ui.js`) roda o composer com a lente ligada uma vez no loading; programas 333 → 333 durante o jogo com a lente cheia.
+  - Opção em Gráficos: "Lente de velocidade (acima de 100 km/h)" (`S.fxLens`, salva na config; `index.html`, `js/01-base.js`, `js/27-ui.js`, `js/47-laco-principal.js`, EN no `js/41-lang-en.js`). Efeito só visual: sem canal na TV de recursos (exceção da r58).
+  - Testado (Chromium headless, seed 716540): sports a 216 km/h (k sobe, FOV 68→82), prints com k=0, 0,5 e 1, voltando a 0 ao parar; programas 333 antes/depois. NÃO testado: celular real (custo do pass em tela cheia no celular; dá para desligar na opção), controle, Synthwave/Mundo Invertido (o efeito é de tela, vale igual).
 - **v5 r15 · Chapisco fino na pintura, limpador automático na chuva, retrovisores rentes e lanternas dos carros novos encaixadas.** Pedidos do José.
   - Chapisco (`js/17-veiculos.js` `carLampInject`): pontilhado milimétrico (célula ~4 mm, ±3,5% de brilho) na lataria, mais fino que o da grama; só de perto (some entre 3 e 9 m) e fora do vidro. Mesmo programa da lataria (programas 333 → 333).
   - Limpador (`js/17` `wiperTick`, chamado no `js/99-pos-carga.js`): carro andando (|vel| > 0,6) na chuva (`rainAt`, amostrado a cada 0,25 s) liga os 2 limpadores (1,2 ciclo/s); saiu da chuva ou parou, termina a passada e para deitado. Vale para o jogador e o trânsito até 60 m. Braço+palheta instanciados (`WIPER_IM`, material das rodas, sem programa novo); posição no para-brisa curvo vem do `cab` (`t.ws`), conversível/roadster têm a sua. Os limpadores parados que eram parte da lataria (dianteiros) saíram; o traseiro ficou.

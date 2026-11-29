@@ -61,7 +61,8 @@ $('#optHud').addEventListener('change',e=>{S.showHud=e.target.checked;applyInter
 $('#optBloom').addEventListener('change',e=>{S.bloom=e.target.checked;saveCfg()});
 $('#optRefl').addEventListener('change',e=>{S.refl=e.target.checked;saveCfg()});
 /* v3 r25: chaves dos efeitos leves de shader (SHFX): só mudam o uniform fxK, sem recompilar */
-function fxUI(){for(const k of ['fxWet','fxGlow','fxPaint','fxWin','fxSurf']){const e=$('#'+k);if(e)e.checked=S[k]!==false}}
+function fxUI(){for(const k of ['fxWet','fxGlow','fxPaint','fxWin','fxSurf','fxLens']){const e=$('#'+k);if(e)e.checked=S[k]!==false}}
+{const e=$('#fxLens');if(e)e.addEventListener('change',ev=>{S.fxLens=ev.target.checked;saveCfg()})}
 for(const k of ['fxWet','fxGlow','fxPaint','fxWin','fxSurf'])$('#'+k).addEventListener('change',e=>{S[k]=e.target.checked;shfxApply();try{graphicsPresetUI()}catch(_){}saveCfg()});
 $('#fpsLimit').addEventListener('change',e=>{S.fpsLimit=Number(e.target.value);fpsAccumulator=0;saveCfg()});
 $('#renderScale').addEventListener('input',e=>{S.renderScale=Number(e.target.value);applyRenderScale();saveCfg()});
@@ -465,7 +466,7 @@ async function warmCityGPU(){
  setLoadProgress(64,'PREPARANDO EXPLOSÕES, FUMAÇA, LUZES E TEMPESTADE…');await nextTimeFrame();
  {const hid=[];scene.traverse(o=>{if(!o.visible){hid.push(o);o.visible=true}});const rk=new THREE.Group();rk.add(new THREE.Mesh(RKT.geo,RKT.mat));try{rk.add(new THREE.Mesh(RKT.geo,burntMat))}catch(e){}rk.position.set(PL.x,-50,PL.z);scene.add(rk);const tod=DN.tod;
   try{_partM.compose(_partV.set(PL.x,-50,PL.z),camera.quaternion,_partS.set(1,1,1));PART_NORM_IM.setMatrixAt(0,_partM);PART_ADD_IM.setMatrixAt(0,_partM);PART_NORM_IM.count=1;PART_ADD_IM.count=1;PART_NORM_IM.instanceMatrix.needsUpdate=true;PART_ADD_IM.instanceMatrix.needsUpdate=true;if(typeof renderer.compileAsync==='function')await renderer.compileAsync(scene,camera);else renderer.compile(scene,camera);
-   DN.tod=23*60;try{updateDayNight(0,true)}catch(e){}renderer.compile(scene,camera);if(composer){try{composer.render()}catch(e){console.warn('Bloom warmup:',e)}}DN.tod=tod;try{updateDayNight(0,true)}catch(e){}}catch(err){console.warn('FX warmup:',err)}finally{PART_NORM_IM.count=0;PART_ADD_IM.count=0;scene.remove(rk);for(const o of hid)o.visible=false}}
+   DN.tod=23*60;try{updateDayNight(0,true)}catch(e){}renderer.compile(scene,camera);if(composer){try{if(lensPass){lensPass.enabled=true;lensPass.uniforms.k.value=.5}composer.render()}catch(e){console.warn('Bloom warmup:',e)}finally{if(lensPass){lensPass.enabled=false;lensPass.uniforms.k.value=0}}}DN.tod=tod;try{updateDayNight(0,true)}catch(e){}}catch(err){console.warn('FX warmup:',err)}finally{PART_NORM_IM.count=0;PART_ADD_IM.count=0;scene.remove(rk);for(const o of hid)o.visible=false}}
  const chunks=[...city.chunks.values()];
  setLoadProgress(65,'PREPARANDO MATERIAIS PRÓXIMOS E DISTANTES…');await nextTimeFrame();
  // Compilação em TODAS as faixas do fade (clean + dither + isoFade off/on) durante o carregamento, sem esperar a primeira visita.
