@@ -5,20 +5,10 @@
 // v270: micro-modulador comum aos SFX procedurais. Varia o timbre/rotação
 // sem buffers novos, sem osciladores extras e sem processar áudio na CPU do jogo.
 function soundVary(base,range=.06,variation=Math.random()){return base*(1+(variation*2-1)*range)}
-let AC=null,master,engO1,engO2,engG,engF,engMix2,scrG,muted=false,engO3,engAMd,engRumG,engRes,engMain,engSh,engLP2;
+let AC=null,master,engG,scrG,muted=false;
 function initAudio(){if(AC)return;try{AC=new (window.AudioContext||window.webkitAudioContext)();master=AC.createGain();const limiter=AC.createDynamicsCompressor();limiter.threshold.value=-12;limiter.knee.value=10;limiter.ratio.value=4;limiter.attack.value=.003;limiter.release.value=.16;master.connect(limiter);limiter.connect(AC.destination);musicBus=AC.createGain();musicBus.connect(AC.destination);applyVolumes();
- /* r41 · MOTOR COM RONCO: frequência de explosão real (rpm × cilindros), sub-oitava, ruído grave modulado no giro do virabrequim (o "lope"),
-    saturação suave pra dar corpo em caixinha de celular, ressonância de escapamento e passa-baixa que abre com o acelerador. */
- engO1=AC.createOscillator();engO2=AC.createOscillator();engO2.type='sine';engO3=AC.createOscillator();engO3.type='sine';
- engMain=AC.createGain();engMain.gain.value=.6;engMix2=AC.createGain();engMix2.gain.value=.5;
- engSh=AC.createWaveShaper();{const n=1024,cu=new Float32Array(n);for(let i=0;i<n;i++){const x=i/(n-1)*2-1;cu[i]=Math.tanh(x*2.4)/Math.tanh(2.4)}engSh.curve=cu;engSh.oversample='2x'}
- engRes=AC.createBiquadFilter();engRes.type='peaking';engRes.frequency.value=95;engRes.Q.value=1.1;engRes.gain.value=7;
- engF=AC.createBiquadFilter();engF.type='lowpass';engF.frequency.value=500;engF.Q.value=.8;engLP2=AC.createBiquadFilter();engLP2.type='lowpass';engLP2.frequency.value=2400;engLP2.Q.value=.5;
- const engHP=AC.createBiquadFilter();engHP.type='highpass';engHP.frequency.value=24;engG=AC.createGain();engG.gain.value=0;
- {const nb=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate),nd=nb.getChannelData(0);let b=0;for(let i=0;i<nd.length;i++){b=b*.97+(Math.random()*2-1)*.03;nd[i]=b*6}const ns=AC.createBufferSource();ns.buffer=nb;ns.loop=true;
-  const nlp=AC.createBiquadFilter();nlp.type='lowpass';nlp.frequency.value=260;const am=AC.createGain();am.gain.value=.5;engAMd=AC.createGain();engAMd.gain.value=.4;engO3.connect(engAMd);engAMd.connect(am.gain);
-  engRumG=AC.createGain();engRumG.gain.value=0;ns.connect(nlp);nlp.connect(am);am.connect(engRumG);engRumG.connect(engSh);ns.start()}
- engO1.connect(engMain);engMain.connect(engSh);engO2.connect(engMix2);engMix2.connect(engSh);engSh.connect(engRes);engRes.connect(engF);engF.connect(engLP2);engLP2.connect(engHP);engHP.connect(engG);engG.connect(master);engO1.start();engO2.start();engO3.start();
+ /* v1 r8 · motor por camadas de giro gravadas na hora (js/63-motor-som.js): engG = volume geral do motor (cortes/transições mexem só nele) */
+ engG=AC.createGain();engG.gain.value=0;engG.connect(master);if(typeof motorVoice==='function')ENGV=motorVoice(AC,engG);
  const buf=AC.createBuffer(1,AC.sampleRate,AC.sampleRate),d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
  const ns=AC.createBufferSource();ns.buffer=buf;ns.loop=true;const bp=AC.createBiquadFilter();bp.type='bandpass';bp.frequency.value=2100;bp.Q.value=2.5;scrG=AC.createGain();scrG.gain.value=0;
  ns.connect(bp);bp.connect(scrG);scrG.connect(master);ns.start();AC._noise=buf;for(const kind of Object.keys(SHOT_TIMBRE))for(let v=0;v<3;v++)shotBuffer(kind,v);setupRadioChain()}catch(e){AC=null}}
@@ -497,50 +487,7 @@ try{const m=localStorage.getItem('ps_radio');if(m==='all'||m==='custom'||m==='li
 
 // Perfis de motor por tipo de veículo (dois osciladores + filtro): timbre, faixa de rotação, marchas e volume diferentes.
 // Cada carro ainda ganha uma variação própria de ±6% (pelo id), então dois sedãs não soam idênticos. Turbo e nitro mudam o som.
-const ENG_PROF={
- car:{o1:'triangle',o2:'sawtooth',r2:.5,base:48,rk:85,gk:10,ld:14,gears:5,gs:11,fb:500,fr:900,fl:400,q:1,g0:.07,g1:.05,lag:.05},
- small:{o1:'triangle',o2:'sawtooth',r2:.5,base:58,rk:95,gk:12,ld:16,gears:5,gs:10,fb:650,fr:1000,fl:400,q:1.4,g0:.06,g1:.045,lag:.04},
- sport:{o1:'sawtooth',o2:'sawtooth',r2:.5,base:62,rk:120,gk:14,ld:20,gears:6,gs:12,fb:800,fr:1500,fl:700,q:2,g0:.075,g1:.06,lag:.035},
- super:{o1:'sawtooth',o2:'square',r2:.25,base:72,rk:150,gk:16,ld:26,gears:6,gs:15,fb:1000,fr:2000,fl:900,q:3,g0:.08,g1:.065,lag:.03},
- heavy:{o1:'triangle',o2:'sawtooth',r2:.5,base:40,rk:62,gk:7,ld:10,gears:5,gs:10,fb:380,fr:600,fl:250,q:1.2,g0:.08,g1:.05,lag:.07},
- truck:{o1:'triangle',o2:'sawtooth',r2:.5,base:26,rk:40,gk:5,ld:8,gears:7,gs:6,fb:260,fr:380,fl:180,q:.8,g0:.11,g1:.05,lag:.1},
- moto:{o1:'sawtooth',o2:'square',r2:2,base:78,rk:170,gk:14,ld:24,gears:5,gs:10,fb:1200,fr:2200,fl:800,q:3,g0:.06,g1:.06,lag:.025},
- boat:{o1:'sine',o2:'sawtooth',r2:.5,base:34,rk:52,gk:5,ld:10,gears:0,gs:1,fb:300,fr:500,fl:200,q:1,g0:.08,g1:.05,lag:.12,wob:9,wa:3},
- jet:{o1:'sawtooth',o2:'square',r2:1.5,base:70,rk:120,gk:10,ld:18,gears:0,gs:1,fb:900,fr:1800,fl:600,q:2,g0:.06,g1:.06,lag:.05,wob:14,wa:5},
- hover:{o1:'triangle',o2:'sawtooth',r2:4,base:32,rk:30,gk:4,ld:8,gears:0,gs:1,fb:1400,fr:1200,fl:400,q:4,g0:.07,g1:.04,lag:.15}};
-const ENG_OF={sedan:'car',taxi:'car',wagon:'car',police:'sport',hatch:'small',mini:'small',sports:'sport',conv:'sport',roadster:'sport',super:'super',suv:'heavy',crossover:'heavy',pickup:'heavy',van:'heavy',truck:'truck',bus:'truck',moto:'moto',boat:'boat',jetski:'jet',vortex:'hover',longnose:'sport',muscle:'sport',coupe:'car',regent:'car',suv7:'heavy',offroad:'heavy',bubble:'small',hothatch:'small'};
-const ENG_GEARS=6;
-function engProf(c){return ENG_PROF[ENG_OF[c.type]||'car']}
-// v284: bancos de harmônicos reutilizados, mantendo os dois osciladores existentes.
-const ENGINE_WAVES=new Map();let engineWaveKind=null;
-/* r41: perfis do motor por tipo: cilindros, marcha lenta e corte (rpm), sub-oitava, ruído grave, "lope" (irregularidade do V8/V2),
-   passa-baixa (base, +acelerador, +rotação), ressonância do escapamento (Hz, dB) e volume (base, +acelerador). */
-const ENG2={
- car:{cyl:4,idle:850,red:6200,sub:.45,rum:.22,lope:.12,lp0:220,lpL:520,lpR:380,q:.9,res:92,resG:6,g0:.1,g1:.06,drive:.55},
- small:{cyl:3,idle:950,red:6500,sub:.32,rum:.2,lope:.28,lp0:250,lpL:560,lpR:420,q:1,res:118,resG:5,g0:.09,g1:.06,drive:.6},
- sport:{cyl:8,idle:680,red:4800,sub:.62,rum:.42,lope:.38,lp0:190,lpL:560,lpR:420,q:1.15,res:82,resG:9,g0:.11,g1:.08,drive:.75},
- super:{cyl:6,idle:850,red:6400,sub:.5,rum:.36,lope:.22,lp0:240,lpL:700,lpR:560,q:1.2,res:100,resG:8,g0:.11,g1:.08,drive:.8},
- heavy:{cyl:6,idle:700,red:5600,sub:.62,rum:.4,lope:.18,lp0:180,lpL:640,lpR:440,q:.9,res:78,resG:8,g0:.11,g1:.07,drive:.6},
- truck:{cyl:6,idle:600,red:2600,sub:.75,rum:.62,lope:.1,lp0:150,lpL:520,lpR:300,q:.8,res:62,resG:9,g0:.13,g1:.07,drive:.7},
- moto:{cyl:2,idle:1100,red:8500,sub:.42,rum:.5,lope:.55,lp0:260,lpL:820,lpR:640,q:1.3,res:110,resG:6,g0:.1,g1:.08,drive:.85},
- boat:{cyl:8,idle:650,red:5200,sub:.6,rum:.55,lope:.3,lp0:170,lpL:600,lpR:420,q:.9,res:70,resG:8,g0:.11,g1:.07,drive:.6,wob:6,wa:.03},
- jet:{cyl:2,idle:1700,red:8200,sub:.25,rum:.3,lope:.2,lp0:450,lpL:1600,lpR:1200,q:1.4,res:160,resG:4,g0:.08,g1:.07,drive:.8,wob:12,wa:.04},
- hover:{cyl:6,idle:1300,red:4200,sub:.35,rum:.7,lope:.05,lp0:600,lpL:900,lpR:600,q:2,res:140,resG:3,g0:.08,g1:.05,drive:.4}};
-function engineWave(kind,layer){
- const key=kind+layer;if(ENGINE_WAVES.has(key))return ENGINE_WAVES.get(key);
- if(layer===0&&ENG2[kind]){/* trem de pulsos das explosões: harmônicos caindo rápido, pares/ímpares conforme o tipo (V8 cheio, I4 mais "liso", V2 batendo) */
-  const P=ENG2[kind],re=new Float32Array(25),im=new Float32Array(25);for(let h=1;h<25;h++){const odd=h%2;im[h]=Math.exp(-h*.11)/Math.pow(h,1.05)*(odd?1:(P.cyl>=8?.85:P.cyl<=2?1.1:.6));re[h]=(P.lope*.4)*Math.exp(-h*.2)/h}
-  const wave=AC.createPeriodicWave(re,im);ENGINE_WAVES.set(key,wave);return wave}
- const re=new Float32Array(33),im=new Float32Array(33);
- const heavy=kind==='truck'||kind==='heavy',sport=kind==='sport'||kind==='super'||kind==='moto';
- for(let h=1;h<33;h++){
-  const firing=heavy?3:sport?4:2;
-  const pulse=Math.exp(-h*(layer?.16:.10));
-  im[h]=pulse*(h%firing===0?1:.23)/(Math.pow(h,heavy?.68:.85));
-  if(layer)im[h]*=h%2?.7:1;
- }
- const wave=AC.createPeriodicWave(re,im);ENGINE_WAVES.set(key,wave);return wave;
-}
+const ENG_GEARS=6; /* v1 r8: perfis antigos (ENG_PROF/ENG2/engineWave) saíram; perfis do motor em js/63-motor-som.js (MOTOR_K) */
 // v270: áudio espacial é compartilhado entre sirene, rádio externo e NPCs;
 // orientação não deve depender de haver alguma rádio configurada.
 const AUDIO_FW=new THREE.Vector3(),AUDIO_UP=new THREE.Vector3();
@@ -596,17 +543,17 @@ function transitionAudioStop(){
 function updateAudio(dt){hornTick();updateRadio();if(!AC)return;const t=AC.currentTime;syncSpatialListener();boomUpdate(dt||0);sirenUpdate();
  if(menuOpen){// pausado: os ticks de helicóptero/avião não rodam, então zera os loops aqui
   const mute=s=>{if(s&&s.g)s.g.gain.setTargetAtTime(0,t,.05)};for(const h of HELI.list)mute(h.snd);if(HELI.cur)mute(HELI.cur.snd);if(typeof COPH!=='undefined'&&COPH.h)mute(COPH.h.snd);for(const sl of SKY.slots)if(sl.o)mute(sl.o.snd);for(const v of vehicles)mute(v.snd)}
- if(PL.car&&!menuOpen&&!TIMEJUMP.mute){const c=PL.car,E=engProf(c),sp=Math.abs(c.fwd),vt=c.vt||(c.vt=soundVary(1,.06,(((c.id*2654435761)>>>0)%1000)/1000));
-  const rev=c.fwd<-.3;let gear=0,rpm;if(rev)rpm=Math.min(1.6,-c.fwd/REV_MAX);else{const GR=engGear(c,sp);gear=GR[0];rpm=GR[1]} /* v3 r39: ré = marcha única, giro sobe até o corte a 30 km/h */ /* v79r14: todo veículo (carro, moto, lancha, jet ski, hovercraft) troca 5 marchas até ~70% da vel. máx.; a 6ª fica contínua */
-  const a=c._audio284||(c._audio284={load:0,gear,ramp:0});a.load+=((c.thr<0&&c.fwd<.8?-c.thr:Math.max(0,c.thr))-a.load)*(1-Math.exp(-Math.min(.1,dt||0)*9));if(a.gear!==gear){a.gear=gear;a.ramp=.14}a.ramp=Math.max(0,a.ramp-(dt||0));const load=a.load,idle=sp<1.2?Math.sin(t*7.2+c.id)*1.35:0,f=c.alive?(E.base+rpm*E.rk+gear*E.gk+load*E.ld+idle)*vt*(c.turbo?1.06:1)*(c.nitro?1.12:1):0;
-  const kind=ENG_OF[c.type]||'car',P=ENG2[kind]||ENG2.car;if(engineWaveKind!==kind){engineWaveKind=kind;engO1.setPeriodicWave(engineWave(kind,0))}
-  /* rotação: lenta + acelerador em ponto morto; andando, a faixa da marcha (engGear) vai de ~22% a 100% do giro */
-  const rf=sp<1.2?load*.42+Math.max(0,idle)*.01:.22+.78*Math.min(1,Math.max(0,rpm)),rpmV=(P.idle+(P.red-P.idle)*rf)*vt*(c.turbo?1.04:1)*(c.nitro?1.06:1),ff=c.alive?rpmV/60*P.cyl/2:0,crank=rpmV/60;
-  const wob=P.wob?1+Math.sin(t*P.wob)*P.wa:1;engO1.frequency.setTargetAtTime(ff*wob,t,.045);engO2.frequency.setTargetAtTime(ff*.5*wob,t,.05);engO3.frequency.setTargetAtTime(Math.max(4,crank*(P.cyl>=8?.5:1)),t,.06);
-  engAMd.gain.setTargetAtTime(.25+P.lope*.7,t,.1);engMix2.gain.setTargetAtTime(P.sub*(1-.25*rf),t,.1);engMain.gain.setTargetAtTime(.32+P.drive*(.35+load*.65),t,.06);engRumG.gain.setTargetAtTime(c.alive?P.rum*(.45+load*.55):0,t,.08);
-  engRes.frequency.setTargetAtTime(P.res*(1+rf*.35),t,.12);engRes.gain.setTargetAtTime(P.resG,t,.2);engF.frequency.setTargetAtTime((P.lp0+load*P.lpL+rf*P.lpR)*(c.turbo?1.2:1),t,.07);engF.Q.setTargetAtTime(P.q,t,.1);
-  engG.gain.setTargetAtTime(c.alive?(P.g0+load*P.g1)*(1-.45*Math.sin(Math.PI*a.ramp/.14))*(RADIO.el.paused?1:.72):0,t,.06);const sl=Math.max(...c.ws);scrG.gain.setTargetAtTime(sl>3.5?Math.min(.16,(sl-3.5)*.022)*(c.dirt?.3:1):0,t,.05)}
- else{engG.gain.setTargetAtTime(0,t,.1);scrG.gain.setTargetAtTime(0,t,.1)}}
+ if(PL.car&&!menuOpen&&!TIMEJUMP.mute){const c=PL.car,sp=Math.abs(c.fwd),vt=c.vt||(c.vt=soundVary(1,.06,(((c.id*2654435761)>>>0)%1000)/1000));
+  const rev=c.fwd<-.3;let gear=0,rpm;if(rev)rpm=Math.min(1.6,-c.fwd/REV_MAX);else{const GR=engGear(c,sp);gear=GR[0];rpm=GR[1]} /* v3 r39: ré = marcha única, giro sobe até o corte a 30 km/h */
+  const dtc=Math.min(.1,dt||0),a=c._audio284||(c._audio284={load:0,gear,ramp:0,rf:0});a.load+=((c.thr<0&&c.fwd<.8?-c.thr:Math.max(0,c.thr))-a.load)*(1-Math.exp(-dtc*9));if(a.gear!==gear){if(gear>a.gear)a.ramp=.16;a.gear=gear}a.ramp=Math.max(0,a.ramp-dtc);
+  if(!ENGV&&typeof motorVoice==='function')ENGV=motorVoice(AC,engG);const kind=motorKind(c),K=MOTOR_K[kind];if(ENGV&&ENGV.kind!==kind)motorSetKind(ENGV,kind,t);
+  /* v1 r8 · giro: parado = lenta + acelerador em ponto morto (sobe devagar, cai mais devagar ainda); andando = faixa da marcha (22%→100%) + patinagem; >100% = corte */
+  const sl=Math.max(...c.ws),slip=sl>3.5&&a.load>.3?Math.min(.3,(sl-3.5)*.03):0,want=sp<1.2?a.load*.55:.22+.78*Math.max(0,rpm)+slip,k=sp<1.2?(want>a.rf?4:2.2):(a.ramp>0?9:16);
+  a.rf+=(want-a.rf)*(1-Math.exp(-dtc*k));const rf=a.rf,idle=sp<1.2?Math.sin(t*2.3+c.id)*.012:0,rpmV=(K.idle+(K.red-K.idle)*Math.min(1.02,Math.max(0,rf+idle)))*(c.nitro?1.03:1);
+  const shift=a.ramp>0?Math.sin(Math.PI*a.ramp/.16):0; /* troca de marcha: alívio curto do acelerador (camada sem carga) */
+  if(ENGV)motorApply(ENGV,{rpm:rpmV,load:c.alive?a.load*(1-shift):0,lim:c.alive&&rf>1.01&&a.load>.5,turbo:c.turbo?.7:0,nitro:c.nitro,vary:vt,gain:1},t,dtc);
+  engG.gain.setTargetAtTime(c.alive?.65*(RADIO.el.paused?1:.72):0,t,.06);scrG.gain.setTargetAtTime(sl>3.5?Math.min(.16,(sl-3.5)*.022)*(c.dirt?.3:1):0,t,.05)}
+ else{engG.gain.setTargetAtTime(0,t,.1);scrG.gain.setTargetAtTime(0,t,.1);if(ENGV&&!menuOpen)motorIdleTick(ENGV,t,dt)}}
 function horn(v=.3){if(!AC)return;const t=AC.currentTime;const g=AC.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v*.42,t+.02);g.gain.setTargetAtTime(0,t+.38,.05);
  const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=900;lp.Q.value=1.2;const pk=AC.createBiquadFilter();pk.type='peaking';pk.frequency.value=320;pk.gain.value=6;g.connect(lp);lp.connect(pk);pk.connect(master);
  for(const f of [196,247]){const o=AC.createOscillator();o.type='sawtooth';o.frequency.value=f;o.detune.value=(Math.random()-.5)*14;o.connect(g);o.start(t);o.stop(t+.62)}}
