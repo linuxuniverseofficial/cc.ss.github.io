@@ -876,7 +876,10 @@ function buildChunk(ci,cj){const key=ci+','+cj;if(city.chunks.has(key))return;if
   if(style.porch&&!style.abandoned){const ns=front==='n'||front==='s',len=ns?x1-x0:z1-z0,aw=Math.min(2.5,len-.6),canopy=COL(family===2?'#48685e':'#82664c');fbox(x0,z0,x1,z1,front,door-aw/2,door+aw/2,2.38,2.51,.03,.85,lodMid,canopy);
    for(const u of [door-aw*.38,door+aw*.38])fbox(x0,z0,x1,z1,front,u-.035,u+.035,2.16,2.38,.04,.45,lodMid,trim)}
   // Eaves, ridge cap and a single downpipe form one restrained roof-detail kit.
-  for(const f of ['n','s','e','w']){const ns=f==='n'||f==='s',a=ns?x0:z0,b=ns?x1:z1;fbox(x0,z0,x1,z1,f,a-.34,b+.34,h-.10,h+.025,.27,.40,lodMid,trim.clone().multiplyScalar(.87))}
+  /* v5 r3: style.upQ = metade com andar em cima (sobrado 'half'): a aba do beiral do térreo não passa por baixo dela (era a "aba no meio" da parede) */
+  for(const f of ['n','s','e','w']){const ns=f==='n'||f==='s',a=ns?x0:z0,b=ns?x1:z1,Q=style.upQ;let sg=[[a-.34,b+.34]];
+   if(Q){const line=f==='n'?z0:f==='s'?z1:f==='w'?x0:x1,qLine=f==='n'?Q[1]:f==='s'?Q[3]:f==='w'?Q[0]:Q[2];if(Math.abs(line-qLine)<1e-4){const qa=ns?Q[0]:Q[1],qb=ns?Q[2]:Q[3],lo=qa<=a+1e-4?a-.34:qa,hi=qb>=b-1e-4?b+.34:qb;sg=[[a-.34,lo],[hi,b+.34]].filter(v=>v[1]-v[0]>.05)}}
+   for(const[u0,u1] of sg)fbox(x0,z0,x1,z1,f,u0,u1,h-.10,h+.025,.27,.40,lodMid,trim.clone().multiplyScalar(.87))}
   const alongX=x1-x0>=z1-z0,cx=(x0+x1)/2,cz=(z0+z1)/2;
   if(alongX)lodMid.box(x0-.4,h+rh-.03,cz-.075,x1+.4,h+rh+.065,cz+.075,rc.clone().multiplyScalar(.9));else lodMid.box(cx-.075,h+rh-.03,z0-.4,cx+.075,h+rh+.065,z1+.4,rc.clone().multiplyScalar(.9));
   for(const f of alongX?['e','w']:['n','s']){const u=alongX?cz:cx;fq(f,u-.22,u+.22,h+.25,h+.62,.045,dark);for(const y of [h+.32,h+.44,h+.56])fq(f,u-.19,u+.19,y,y+.025,.055,trim)}
@@ -948,13 +951,16 @@ function buildChunk(ci,cj){const key=ci+','+cj;if(city.chunks.has(key))return;if
   const hm=up==='full'||up==='main'?h2:h;
   if(big||up!=='none')(city.houseBig||(city.houseBig=[])).push({x:(hx0+hx1)/2,z:(hz0+hz1)/2,t:big?big.type:'one',up,face,dir:big&&big.dir}); /* registro (teste/depuração) */
   det.box(hx0,.24,hz0,hx1,hm,hz1,wc);det.box(hx0-.06,.24,hz0-.06,hx1+.06,.55,hz1+.06,wc.clone().multiplyScalar(.72));addCol(hx0,hz0,hx1,hz1,'bld');
-  const rh=Math.min(rr(1.2,2.1),Number.isFinite(houseCap)?Math.max(.75,houseCap-hm-1.8):Infinity);city.airHouses=city.airHouses||[];city.airHouses.push({x0:hx0-.5,z0:hz0-.5,x1:hx1+.5,z1:hz1+.5,y:hm+rh+2,ri:curRi});roof(hx0-.4,hz0-.4,hx1+.4,hz1+.4,hm,rh,rc,wc);
+  const rh=Math.min(rr(1.2,2.1),Number.isFinite(houseCap)?Math.max(.75,houseCap-hm-1.8):Infinity);city.airHouses=city.airHouses||[];city.airHouses.push({x0:hx0-.5,z0:hz0-.5,x1:hx1+.5,z1:hz1+.5,y:hm+rh+2,ri:curRi});/* v5 r3 (José): sobrado com andar só em metade da casa não tem mais telhado do térreo embaixo do andar de cima ("telhado no meio"):
+     o térreo cobre só a metade sem andar, e a ponta desse telhado entra .3 m na parede de cima (sem empena coplanar). */
+  let halfQ=null,halfR=null;if(up==='half'){const alongX=hx1-hx0>=hz1-hz0,side2=sbr()<.5,m=alongX?(hx0+hx1)/2:(hz0+hz1)/2,q=alongX?(side2?[hx0,hz0,m,hz1]:[m,hz0,hx1,hz1]):(side2?[hx0,hz0,hx1,m]:[hx0,m,hx1,hz1]);
+   if(Math.max(q[2]-q[0],q[3]-q[1])>=4.5){halfQ=q;halfR=alongX?(side2?[m-.3,hz0-.4,hx1+.4,hz1+.4]:[hx0-.4,hz0-.4,m+.3,hz1+.4]):(side2?[hx0-.4,m-.3,hx1+.4,hz1+.4]:[hx0-.4,hz0-.4,hx1+.4,m+.3])}}
+  if(halfR)roof(halfR[0],halfR[1],halfR[2],halfR[3],hm,rh,rc,wc);else roof(hx0-.4,hz0-.4,hx1+.4,hz1+.4,hm,rh,rc,wc);
   {const night0=night,trimC=COL(night0?'#8a8494':'#ece7dc'),glassC=COL(night0?'#1c2236':'#344957'),bandC=wc.clone().multiplyScalar(.8);
    const upWin=(X0,Z0,X1,Z1)=>{for(const q of houseWindowPlan(X0,Z0,X1,Z1,'_',0)){const a=q.u-q.w/2,b=q.u+q.w/2,y0=h+.78,y1=h+1.84;fbox(X0,Z0,X1,Z1,q.f,a-.1,b+.1,y0-.1,y1+.1,0,.05,det,trimC);fbox(X0,Z0,X1,Z1,q.f,a,b,y0,y1,0,.07,det,glassC)}
     for(const f of ['n','s','e','w']){const ns=f==='n'||f==='s';fbox(X0,Z0,X1,Z1,f,(ns?X0:Z0)-.06,(ns?X1:Z1)+.06,h-.06,h+.08,0,.06,det,bandC)}};
    if(up==='full'||up==='main')upWin(hx0,hz0,hx1,hz1);
-   if(up==='half'){const alongX=hx1-hx0>=hz1-hz0,side2=sbr()<.5,m=alongX?(hx0+hx1)/2:(hz0+hz1)/2,q=alongX?(side2?[hx0,hz0,m,hz1]:[m,hz0,hx1,hz1]):(side2?[hx0,hz0,hx1,m]:[hx0,m,hx1,hz1]);
-    if(Math.max(q[2]-q[0],q[3]-q[1])>=4.5){det.box(q[0],h,q[1],q[2],h2,q[3],wc);roof(q[0]-.4,q[1]-.4,q[2]+.4,q[3]+.4,h2,Math.min(rh,1.7),rc,wc);upWin(...q);city.airHouses.push({x0:q[0]-.5,z0:q[1]-.5,x1:q[2]+.5,z1:q[3]+.5,y:h2+rh+2,ri:curRi})}}
+   if(halfQ){const q=halfQ;{det.box(q[0],h,q[1],q[2],h2,q[3],wc);roof(q[0]-.4,q[1]-.4,q[2]+.4,q[3]+.4,h2,Math.min(rh,1.7),rc,wc);upWin(...q);city.airHouses.push({x0:q[0]-.5,z0:q[1]-.5,x1:q[2]+.5,z1:q[3]+.5,y:h2+rh+2,ri:curRi})}}
    /* casa em L: ala no 3º micro-lote, encostada no braço principal (entra .4 m nele: sem fresta e sem face coplanar) */
    if(big&&big.type==='L'){const W=big.wing,E=big.elbow,d=big.dir,ns=d==='n'||d==='s',cE=ns?(E.x0+E.x1)/2:(E.z0+E.z1)/2,hw=3.2+sbr()*.6;
     const lo=ns?hx0+hw+.2:hz0+hw+.2,hi=ns?hx1-hw-.2:hz1-hw-.2,cc=Math.max(lo,Math.min(hi,cE));
@@ -994,7 +1000,7 @@ function buildChunk(ci,cj){const key=ci+','+cj;if(city.chunks.has(key))return;if
   if(face==='s')side.box(dU-.55,.2,hz1,dU+.55,.27,z1,cSide,{});else if(face==='n')side.box(dU-.55,.2,z0,dU+.55,.27,hz0,cSide,{});else if(face==='e')side.box(hx1,.2,dU-.55,x1,.27,dU+.55,cSide,{});else side.box(x0,.2,dU-.55,hx0,.27,dU+.55,cSide,{});
   const hv=mulberry32(((Math.round(hx0*17)*73856093)^(Math.round(hz0*17)*19349663)^(S.seed*13+11))>>>0),porch=hv()<.34,shutters=hv()<.55,abH=hv()<.07;
   if(porch)R(); // old awning-color draw; new details use their independent seed
-  houseDetails(hx0,hz0,hx1,hz1,hm,rh,face,dU,wc,rc,{porch,shutters,abandoned:abH&&!safe});
+  houseDetails(hx0,hz0,hx1,hz1,hm,rh,face,dU,wc,rc,{porch,shutters,abandoned:abH&&!safe,upQ:halfQ});
   if(R()<.65){R();R()} // preserve the old wall-color/height draws without drawing duplicate walls
   {const key=x0.toFixed(1)+','+z0.toFixed(1),member=denseParcelByKey.get(key);
    const force=city.info[curRi]?.kind==='houses'&&!residentialFenceDone.has(curRi);
