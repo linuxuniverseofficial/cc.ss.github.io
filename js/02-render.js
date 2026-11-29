@@ -161,7 +161,7 @@ function csCoverAt(x,y,z){const A=CLDSH.A,B=CLDSH.B,n=csFj((x-y*B.z)*A.y+B.x,(z-
 function csShadeAt(x,y,z){return CLDSH.A.x>0?1-CLDSH.A.x*csCoverAt(x,y,z):1}
 function csTick(){
  const U=skyMat.uniforms,s=_csV.copy(U.sunDir.value).normalize(),fair=U.fair.value||0,dt=clamp(simT-CLDSH.lt,0,.1);CLDSH.lt=simT;
- const wl=Math.hypot(WX.wx||0,WX.wz||0),wx=wl>.01?WX.wx/wl:.93,wz=wl>.01?WX.wz/wl:.37,sp=6*(1+Math.min(2,wl*2));
+ const wl=Math.hypot(WX.wx||0,WX.wz||0),wx=wl>.01?WX.wx/wl:.93,wz=wl>.01?WX.wz/wl:.37,sp=3*(1+Math.min(2,wl*2)); /* v5 r3: metade (José: a chuva comum andava rápido demais; ela anda junto com o céu desde a r83) */
  /* v4 r83: as nuvens andam A FAVOR do vento (antes iam ao contrário das células de chuva, da fumaça e das folhas). CLDSH.mx/mz = quanto o céu já andou, em metros; stepCells move a chuva local exatamente isso */
  CLDSH.wx=((CLDSH.wx-wx*sp*dt*CLDSH.f)%256+256)%256;CLDSH.wz=((CLDSH.wz-wz*sp*dt*CLDSH.f)%256+256)%256;CLDSH.mx=(CLDSH.mx||0)+wx*sp*dt;CLDSH.mz=(CLDSH.mz||0)+wz*sp*dt;CLDSH.sp=sp;
  const sy=Math.max(.02,s.y),slx=s.x/(sy+.12),slz=s.z/(sy+.12);CLDSH.B.z=slx;CLDSH.B.w=slz;CLDSH.B.x=CLDSH.wx+CLDSH.H*slx*CLDSH.f;CLDSH.B.y=CLDSH.wz+CLDSH.H*slz*CLDSH.f;

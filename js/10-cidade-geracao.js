@@ -230,14 +230,17 @@ function buildRiverArches(group){
  }
  cands.sort((a,b)=>a.score-b.score);
  nearCandidates.sort((a,b)=>a.score-b.score);
+ /* v5 r3: o tubo não pode cruzar o píer do rio (nem a lancha dele): amostra o arco e confere no referencial do píer
+    (t ao longo do cais: ts−2,4…ts+20; n para dentro do rio: 0…4,45 do deck, até ~9 com a lancha) com folga do raio do tubo. */
+ const pierHit=c=>(city.piers||[]).some(p=>{if(p.beach)return false;for(let i=0;i<=24;i++){const x=c.x+(c.x2-c.x)*i/24,z=c.z+(c.z2-c.z)*i/24,dx=x-p.ax,dz=z-p.az,t=dx*p.tx+dz*p.tz,n=dx*p.nx+dz*p.nz;if(t>p.ts-4&&t<p.ts+22&&n>-1.5&&n<10)return true}return false});
  const limit=Math.max(1,Math.min(2,city.dbs?.length||1)),chosen=[];
- for(const c of cands){if(chosen.length>=limit)break;
+ for(const c of cands){if(chosen.length>=limit)break;if(pierHit(c))continue;
   if(chosen.some(q=>Math.hypot(q.mx-c.mx,q.mz-c.mz)<P*2.5))continue;
   chosen.push(c);
  }
  // Em seeds com poucas secoes livres, aceitar um arco um pouco mais
  // perto de outra travessia, sem colocar o tubo SOBRE a pista da ponte.
- if(chosen.length<limit)for(const c of nearCandidates){if(chosen.length>=limit)break;
+ if(chosen.length<limit)for(const c of nearCandidates){if(chosen.length>=limit)break;if(pierHit(c))continue;
   if(chosen.some(q=>Math.hypot(q.mx-c.mx,q.mz-c.mz)<P*1.7))continue;
   const bridgeDist=Math.min(...(city.bridges||[]).map(q=>{
    const cx=q[0]==='h'?(q[1]+.5)*P:q[1]*P,cz=q[0]==='h'?q[2]*P:(q[2]+.5)*P;
