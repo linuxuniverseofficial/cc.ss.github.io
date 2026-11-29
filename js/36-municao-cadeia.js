@@ -169,15 +169,7 @@ function ammoShowcaseWeapon(kind){const g=new THREE.Group();
  }
  if(kind==='grenade'||kind==='remote'){const gm=kind==='grenade'?grenadeMesh():remoteMesh();while(gm.children.length)g.add(gm.children[0])}
  else if(kind==='jammer'){const body=new THREE.MeshStandardMaterial({color:0x303b31,roughness:.72}),screen=new THREE.MeshStandardMaterial({color:0x78b69c,emissive:0x0c3530,emissiveIntensity:.32});g.add(new THREE.Mesh(new THREE.BoxGeometry(.43,.65,.15),body));const m=new THREE.Mesh(new THREE.BoxGeometry(.3,.24,.16),screen);m.position.y=.1;g.add(m);const ant=new THREE.Mesh(new THREE.BoxGeometry(.035,.35,.035),body);ant.position.set(.15,.46,0);g.add(ant)}
- else if(kind==='smg'){const gm=new THREE.MeshStandardMaterial({color:0x26262a,metalness:.6,roughness:.35});
-  const b1=new THREE.Mesh(new THREE.BoxGeometry(1.25,.26,.18),gm);b1.position.x=.1;const b2=new THREE.Mesh(new THREE.BoxGeometry(.16,.55,.14),gm);b2.position.set(.05,-.36,0);const b3=new THREE.Mesh(new THREE.BoxGeometry(.18,.4,.15),gm);b3.position.set(-.38,-.25,0);b3.rotation.z=-.3;const b4=new THREE.Mesh(new THREE.BoxGeometry(.5,.1,.08),gm);b4.position.set(.85,.03,0);g.add(b1,b2,b3,b4)}
- else if(kind==='rpg'){const gm=new THREE.MeshStandardMaterial({color:0x4a5a2a,roughness:.6}),tm=new THREE.MeshStandardMaterial({color:0x2a2a2a,roughness:.5}),wm=new THREE.MeshStandardMaterial({color:0xb8402a,roughness:.5});
-  const tb=new THREE.Mesh(new THREE.CylinderGeometry(.17,.17,1.7,10),gm);tb.rotation.z=Math.PI/2;const w=new THREE.Mesh(new THREE.ConeGeometry(.2,.4,10),wm);w.rotation.z=-Math.PI/2;w.position.x=1.05;const gr=new THREE.Mesh(new THREE.BoxGeometry(.14,.4,.12),tm);gr.position.set(-.1,-.3,0);g.add(tb,w,gr)}
- else if(kind==='magnum'){const sm=new THREE.MeshStandardMaterial({color:0xc8ccd4,metalness:.85,roughness:.25}),wm=new THREE.MeshStandardMaterial({color:0x5a3a22,roughness:.6});
-  const br=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,.95,12),sm);br.rotation.z=Math.PI/2;br.position.set(.32,.05,0);const dr=new THREE.Mesh(new THREE.CylinderGeometry(.16,.16,.26,12),sm);dr.rotation.z=Math.PI/2;dr.position.set(-.18,0,0);
-  const fr=new THREE.Mesh(new THREE.BoxGeometry(.5,.16,.12),sm);fr.position.set(-.05,.08,0);const gp=new THREE.Mesh(new THREE.BoxGeometry(.18,.46,.15),wm);gp.position.set(-.42,-.24,0);gp.rotation.z=-.35;g.add(br,dr,fr,gp)}
- else{const gm=new THREE.MeshStandardMaterial({color:0x2a2a2e,metalness:.6,roughness:.35});
- const b1=new THREE.Mesh(new THREE.BoxGeometry(.9,.22,.16),gm);b1.position.x=.15;const b2=new THREE.Mesh(new THREE.BoxGeometry(.2,.44,.15),gm);b2.position.set(-.18,-.25,0);b2.rotation.z=-.25;g.add(b1,b2)}
+ else{const wm=weaponModel(kind);while(wm.children.length)g.add(wm.children[0])} /* v1 r5: mesmos modelos do coletável */
  return g;
 }
 function ammoBuild(){if(!AMMO.pos)return;const X=SAFE.IN.x+165,Z=SAFE.IN.z-115,W=7,D=6,H=3.5,C=h=>COL(h);

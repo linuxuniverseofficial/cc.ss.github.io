@@ -125,7 +125,7 @@ function c3Geo(){if(C3.geo)return C3.geo;const P=[],N=[],U=[],K=[],I=[];let vi=0
 /* ---------- shader: pose contínua (sem quadros) ---------- */
 const C3_VS=`
 attribute float part;
-uniform float uPhase,uAmt,uRun,uAim,uPunch,uSit,uAir,uIdle,uLong,uRagOn;uniform vec2 uTile;uniform vec3 uLight,uSunDir;uniform mat4 uRM[11];
+uniform float uPhase,uAmt,uRun,uAim,uPunch,uSit,uAir,uIdle,uLong,uRagOn,uRpg;uniform vec2 uTile;uniform vec3 uLight,uSunDir;uniform mat4 uRM[11];
 varying vec2 vUv,vLoc;varying vec3 vLight,vVN,vVP;varying float vFeet;
 #include <fog_pars_vertex>
 vec3 rx(vec3 v,vec3 p,float a){v-=p;float c=cos(a),s=sin(a);return p+vec3(v.x,c*v.y-s*v.z,s*v.y+c*v.z);}
@@ -150,6 +150,7 @@ void main(){
    ar=mix(ar,L?.35:-.25,uAir*.7);
    if(!L){ar=mix(ar,1.45,max(uAim,uPunch));eb=mix(eb,-.05,max(uAim,uPunch));}else{ar=mix(ar,.05,uAim*.8);eb=mix(eb,-.18,uAim*.8);} /* v4 r14: só o braço direito sobe com a arma; o esquerdo fica solto ao lado */
    ar=mix(ar,.45,uSit*(1.-uAim));eb=mix(eb,-.9,uSit*(1.-uAim));
+   if(!L){ar=mix(ar,1.15,uRpg);eb=mix(eb,-.75,uRpg);} /* v1 r5: bazuca no ombro, braço direito dobrado segurando a empunhadura da frente */
    if(part==4.||part==6.){p=rx(p,el,eb);n=rxn(n,eb);} p=rx(p,sh,-ar);n=rxn(n,-ar);}
   if(part>.5){p=ry(p,twist*(1.-uAim));n=ry(n,twist*(1.-uAim));
    float lean=.12*Rn*A+uIdle*.012*sin(ph*.5+1.);p=rx(p,vec3(0.,.78,0.),lean);n=rxn(n,lean);}
@@ -175,7 +176,7 @@ void main(){vec2 uvv=vUv;float lid=1.;
  #include <fog_fragment>
 }`;
 function c3Material(){if(!C3.base)C3.base=new THREE.ShaderMaterial({vertexShader:C3_VS,fragmentShader:C3_FS,fog:true,
-  uniforms:THREE.UniformsUtils.merge([THREE.UniformsLib.fog,{map:{value:null},uTile:{value:new THREE.Vector2()},uPhase:{value:0},uAmt:{value:0},uRun:{value:0},uAim:{value:0},uPunch:{value:0},uSit:{value:0},uAir:{value:0},uIdle:{value:0},uLong:{value:0},uRagOn:{value:0},uRM:{value:Array.from({length:11},()=>new THREE.Matrix4())},uBlink:{value:0},uGrade:{value:1},uAlpha:{value:1},uLight:{value:new THREE.Color(1,1,1)},uSunDir:{value:new THREE.Vector3(0,1,0)}}])});
+  uniforms:THREE.UniformsUtils.merge([THREE.UniformsLib.fog,{map:{value:null},uTile:{value:new THREE.Vector2()},uPhase:{value:0},uAmt:{value:0},uRun:{value:0},uAim:{value:0},uRpg:{value:0},uPunch:{value:0},uSit:{value:0},uAir:{value:0},uIdle:{value:0},uLong:{value:0},uRagOn:{value:0},uRM:{value:Array.from({length:11},()=>new THREE.Matrix4())},uBlink:{value:0},uGrade:{value:1},uAlpha:{value:1},uLight:{value:new THREE.Color(1,1,1)},uSunDir:{value:new THREE.Vector3(0,1,0)}}])});
  const m=C3.base.clone();m.uniforms.map.value=c3Atlas();m.uniforms.uSunDir.value=C3.sunDir;return m}
 /* ---------- boneco preso a um sprite de personagem ---------- */
 function c3Make(o){const sp=o.sp,mat=c3Material(),mesh=new THREE.Mesh(c3Geo(),mat);mesh.matrixAutoUpdate=false;mesh.layers.set(1);mesh.castShadow=mesh.receiveShadow=false;mesh.raycast=()=>{};mesh.name='char3d';
@@ -215,7 +216,7 @@ function c3Place(o){const sp=o.sp;if(!sp||!sp.isSprite)return;
  /* mira / soco / pulo / sentado */
  const na=o!==PL&&o.c3aim&&o.c3aim.t>now&&o.state!=='dead'&&o.state!=='down'&&!ride;
  const calm=o===PL&&c3Calm(),aimT=na?1:ride==='moto'?.7:o===PL&&!calm&&(C3AIM.on||typeof GUN!=='undefined'&&GUN.has&&GUN.w!=='jammer'&&(GUN.firing||GUN.cd>0))?1:0,punchT=o===PL&&typeof MELEE!=='undefined'&&MELEE.t>0?1:0;
- st.aim+=(aimT-st.aim)*(1-Math.exp(-dt*(aimT?18:5)));st.punch+=(punchT-st.punch)*(1-Math.exp(-dt*(punchT?30:8)));
+ st.aim+=(aimT-st.aim)*(1-Math.exp(-dt*(aimT?18:5)));{const rT=o===PL&&!ride&&typeof HELD!=='undefined'&&HELD.g&&HELD.w==='rpg'?1:0;st.rpg=(st.rpg||0)+(rT-(st.rpg||0))*(1-Math.exp(-dt*12))}st.punch+=(punchT-st.punch)*(1-Math.exp(-dt*(punchT?30:8)));
  const airT=(o.jy||0)>.08?1:0;st.air+=(airT-st.air)*(1-Math.exp(-dt*10));st.sit+=((sitting?1:skate?.14:0)-st.sit)*(1-Math.exp(-dt*10)); /* skate: joelho levemente dobrado */
  /* direção: para onde olha/anda; gira suave */
  let fx=0,fz=0;if(patio){fx=Math.sin(o.patioSpot.angle||0);fz=Math.cos(o.patioSpot.angle||0)}
@@ -231,7 +232,7 @@ function c3Place(o){const sp=o.sp;if(!sp||!sp.isSprite)return;
  if(Math.hypot(fx,fz)<1e-3&&st.mvx!==undefined&&st.spd>.2){fx=st.mvx;fz=st.mvz}
  if(Math.hypot(fx,fz)>1e-3){const ta=Math.atan2(fx,fz)+(skate?1.15:0); /* r41: no skate fica de lado na prancha */st.ang=st.ang===null?ta:c3AngTo(st.ang,ta,1-Math.exp(-dt*14))}
  if(st.ang===null)st.ang=0;
- const U=st.mat.uniforms;U.uPhase.value=st.amt>.02?st.ph:st.idle*1.3;U.uAmt.value=st.amt;U.uRun.value=st.run;U.uAim.value=st.aim;U.uPunch.value=st.punch;U.uSit.value=st.sit;U.uAir.value=st.air;U.uIdle.value=1-st.amt;U.uGrade.value=typeof CHAR_GRADE!=='undefined'&&CHAR_GRADE.on?1:0;
+ const U=st.mat.uniforms;U.uPhase.value=st.amt>.02?st.ph:st.idle*1.3;U.uAmt.value=st.amt;U.uRun.value=st.run;U.uAim.value=st.aim;U.uRpg.value=st.rpg||0;U.uPunch.value=st.punch;U.uSit.value=st.sit;U.uAir.value=st.air;U.uIdle.value=1-st.amt;U.uGrade.value=typeof CHAR_GRADE!=='undefined'&&CHAR_GRADE.on?1:0;
  /* r52: piscar a cada 2–6 s (0,13 s fechado); deitado fica de olhos fechados; óculos e demogorgon não piscam */
  st.bk=(st.bk===undefined?Math.random()*4:st.bk)-dt;if(st.bk<-.13)st.bk=2+Math.random()*4;U.uBlink.value=pal.glasses||pal.demo?0:lying||st.bk<0?1:0;
  /* transparência do sprite (fantasma da proteção do online, aparições, revive) vale para o boneco */
@@ -264,16 +265,14 @@ function c3HeldPlace(){if(!(C3_ON()&&typeof HELD!=='undefined'&&HELD.g&&PL.sp&&P
   const l=Math.hypot(ax,az)||1,nx=ax/l,nz=az/l,k=top&&!VIEW.orbit?1.5:1,st=PL.sp.userData.c3,a=st.ang==null?Math.atan2(nx,nz):st.ang,fx=Math.sin(a),fz=Math.cos(a),ml=!!HELD.melee,u=ml?Math.max(st.aim,st.punch||0):st.aim; /* v4 r29: faca/taco seguem o soco */
   C3AIM.x=nx;C3AIM.z=nz;
   /* mão direita: ombro (−0,265; 1,30) + braço esticado para a frente conforme a pose de mira (u) */
-  const fw=(.12+.5*u)*k,lat=.27*k,hy=(.86+.44*u)*k;
-  HELD.g.position.set(PL.x+fx*fw-fz*lat,PL.gy+(PL.jy||0)+hy,PL.z+fz*fw+fx*lat);HELD.g.scale.setScalar((ml?(HELD.w==='bat'?.48:.24):GUN.w==='rpg'?.36:.24)*k);HELD.g.rotation.set(0,Math.atan2(-fz,fx),ml&&typeof meleeTilt==='function'?meleeTilt(HELD.w):0);return true}
+  const rp=!ml&&HELD.w==='rpg',fw=(rp?.285:.12+.5*u)*k,lat=(rp?.25:.27)*k,hy=(rp?1.47:.86+.44*u)*k; /* v1 r5: bazuca apoiada no ombro direito */
+  HELD.g.position.set(PL.x+fx*fw-fz*lat,PL.gy+(PL.jy||0)+hy,PL.z+fz*fw+fx*lat);HELD.g.scale.setScalar((ml?(HELD.w==='bat'?.48:.24):GUN.w==='rpg'?.5:.24)*k);HELD.g.rotation.set(0,Math.atan2(-fz,fx),ml&&typeof meleeTilt==='function'?meleeTilt(HELD.w):0);return true}
 /* v4 r14: polícia, gangue e ped que reage atiram com o braço direito erguido e uma arma na mão (igual ao jogador).
    c3Fire(p,tx,tz) é chamado em cada tiro de ped; a pose e a arma ficam 2,2 s depois do último tiro (os intervalos de tiro vão até ~1,8 s). Arma = 3 caixas com geometria/material compartilhados. */
 function c3Fire(p,tx,tz){if(!p||p===PL)return;const dx=tx-p.x,dz=tz-p.z,l=Math.hypot(dx,dz)||1;const a=p.c3aim||(p.c3aim={t:0,x:0,z:1});a.t=performance.now()+2200;a.x=dx/l;a.z=dz/l;p.mx=a.x;p.mz=a.z}
 const C3GUN={};
-function c3GunMake(smg){if(!C3GUN.mat){C3GUN.mat=new THREE.MeshLambertMaterial({color:0x26272b});C3GUN.mat.userData.cached=true;C3GUN.body=new THREE.BoxGeometry(1,1,1);C3GUN.body.userData.cached=true}
- const g=new THREE.Group(),b=(x,y,z,sx,sy,sz)=>{const m=new THREE.Mesh(C3GUN.body,C3GUN.mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=false;g.add(m)};
- /* cano para +x (mesma convenção do HELD do jogador) */
- if(smg){b(.07,0,0,.34,.075,.05);b(-.02,-.08,0,.05,.13,.045);b(.1,-.08,0,.045,.12,.04)}else{b(.05,0,0,.22,.065,.045);b(-.025,-.075,0,.055,.12,.045)}
+function c3GunMake(smg){const g=new THREE.Group(),w=weaponModel(smg?'smg':'gun'); /* v1 r5: mesmo modelo do jogador (geometria/material compartilhados) */
+ w.scale.setScalar(.25);w.traverse(o=>{if(o.isMesh){o.castShadow=false;o.layers.set(1)}});g.add(w);
  g.position.set(0,-9999,0);scene.add(g);return g}
 function c3NpcGun(o,st,k){if(!st.gun||st.gunSmg!==(o.wpn==='smg')){if(st.gun&&st.gun.parent)st.gun.parent.remove(st.gun);st.gunSmg=o.wpn==='smg';st.gun=c3GunMake(st.gunSmg)}
  const a=st.ang,fx=Math.sin(a),fz=Math.cos(a),u=st.aim,fw=(.12+.5*u)*k,lat=.27*k,hy=(.86+.44*u)*k;
