@@ -276,7 +276,7 @@ function carParts(type,colHex,st,body,li,cargoHex,riderMB,detail=false){
   if(type==='police'){const wb=COL(st.synth?'#1c1c30':'#f4f4f4'),bk=COL(st.synth?'#33e6e6':'#141414'),cc=col;
    low({y0:.3,yF:.8,dF:.1,yR:.83,dR:.05,col:(a,i,BS)=>{if(a<0||a>=BS.length-1)return wb;const x=(BS[a].x+BS[Math.min(BS.length-1,a+1)].x)/2;const side=i===1||i===2||i===12||i===13;return side&&x>-L*.3&&x<L*.22?bk:wb}});
    const ca=Object.assign;cab({xr0:-L*.34,xr1:-L*.2,xf1:L*.02,xf0:L*.19,yb:.8,yR:1.4,B:[-L*.1,-L*.06],roofCol:wb});
-   body.cbox(-.3,1.4,-.75,.2,1.47,.75,COL('#222'),.04);li.geo(CARG.lamp,mtx(-.05,1.53,-.38,.2,.08,.3),COL('#ff2a2a'));li.geo(CARG.lamp,mtx(-.05,1.53,.38,.2,.08,.3),COL('#2a5aff'));
+   /* v5 r7 (José): giroflex na metade do tamanho (base, lâmpadas e as caixas que piscam c.lb) */body.cbox(-.175,1.4,-.375,.075,1.435,.375,COL('#222'),.02);li.geo(CARG.lamp,mtx(-.05,1.465,-.19,.1,.04,.15),COL('#ff2a2a'));li.geo(CARG.lamp,mtx(-.05,1.465,.19,.1,.04,.15),COL('#2a5aff'));
    bump(.3,.3,.18);body.box(L/2-.02,.5,-.42,L/2+.03,.64,.42,COL('#111114'));ovals(.62,.66,.42);handles([-.2,.55],.7);
    for(const zs of [-1,1])body.geo(CARG.mirror,mtx(L*.19-.12,.9,zs*(hw-.04),.1,.065,.12),wb);
   }else if(type==='sedan'||type==='taxi'){
@@ -695,8 +695,8 @@ function buildCarMesh(c){
   ug.rotation.x=-Math.PI/2;ug.position.y=.06;ug.renderOrder=3;g.add(ug)}
  if(st.night&&!st.noLamps){const beam=new THREE.Mesh(new THREE.PlaneGeometry(10,5),new THREE.MeshBasicMaterial({map:glowTex,color:0xfff0c0,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,opacity:.2}));
   beam.rotation.x=-Math.PI/2;beam.position.set(L/2+4.6,.07,0);beam.renderOrder=3;beam.visible=false;g.add(beam);c.headBeam=beam}
- if(c.police){const mk=(z0,z1,col)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(.36,.14,z1-z0),S.style==='inverted'?new THREE.MeshStandardMaterial({color:col,roughness:.6}):new THREE.MeshBasicMaterial({color:col}));m.position.set(-.05,1.57,(z0+z1)/2);ch.add(m);return m};
-  c.lb=[mk(-.72,-.04,0x5a1010),mk(.04,.72,0x10205a)];const gl=new THREE.Mesh(new THREE.PlaneGeometry(14,14),new THREE.MeshBasicMaterial({map:glowTex,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,opacity:.45}));
+ if(c.police){const mk=(z0,z1,col)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(.18,.07,z1-z0),S.style==='inverted'?new THREE.MeshStandardMaterial({color:col,roughness:.6}):new THREE.MeshBasicMaterial({color:col}));m.position.set(-.05,1.47,(z0+z1)/2);ch.add(m);return m};
+  c.lb=[mk(-.36,-.02,0x5a1010),mk(.02,.36,0x10205a)];const gl=new THREE.Mesh(new THREE.PlaneGeometry(10,10),new THREE.MeshBasicMaterial({map:glowTex,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,opacity:.45}));
   gl.rotation.x=-Math.PI/2;gl.position.y=.08;gl.renderOrder=3;gl.visible=false;g.add(gl);c.lbGlow=gl}
  if(c.exploded)g.traverse(o=>{if(!o.isMesh)return;if(o.material===carBodyMat)o.material=burntMat;else if(o.material&&o.material.userData.carBody)return;else if(o.material===carLightMat||(o.material&&o.material.blending===THREE.AdditiveBlending))o.visible=false});
  c.g=g;c.ch=ch;scene.add(g);syncCar(c,0);if(!c.exploded&&(c.grime||0)>=.04&&typeof dirtApply==='function')dirtApply(c)} /* v4 r28: malha remontada (LOD/tuning) volta suja */
