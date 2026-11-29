@@ -27,15 +27,17 @@ function wav(f32,sr){const n=f32.length,b=Buffer.alloc(44+n*2);b.write('RIFF',0)
    else{oldInit(ctx,lim);engG.gain.value=0}
    const oldKind={car:'car',small:'small',hot:'small',six:'sport',muscle:'sport',super:'super',v6:'heavy',heavy:'heavy',truck:'truck',moto:'moto',boat:'boat',jet:'jet',hover:'hover'}[kind];
    if(mode==='old')engO1.setPeriodicWave(engineWave(oldKind,0));
-   const dt=1/60,GD=[.9,1.25,1.7,2.15];let rf=0,load=0,gear=0,gt=0,ramp=0,x0=0;
+   /* mesmo câmbio do jogo (engGear, js/17): 6 marchas, curva gp 1.2, giro = velocidade ÷ corte da marcha, redução com histerese */
+   const dt=1/60,NG=6,GP=1.2,bnd=g=>Math.pow((g+1)/NG,GP);let rf=0,load=0,gear=0,eg=0,ramp=0,f=0;
    for(let t=0;t<DUR-.05;t+=dt){let lt=0,want=0,moving=false;
     if(t<1.5){lt=0}else if(t<2){lt=1}else if(t<3){lt=0}
-    else if(t<9){lt=1;moving=true;gt+=dt;if(gear<3&&gt>GD[gear]){gear++;gt=0;ramp=.16}const x=Math.min(1,gt/GD[gear]);const start=gear?.42:.0;want=.22+.78*(start+(1-start)*x)}
-    else if(t<11){lt=0;moving=true;want=.22+.78*Math.max(.15,.95-(t-9)*.4)}
-    else{lt=0}
+    else if(t<9){lt=1;moving=true}else if(t<11.2){lt=0;moving=true}else{lt=0}
     load+=(lt-load)*(1-Math.exp(-dt*9));ramp=Math.max(0,ramp-dt);
-    if(!moving)want=load*.55;const k=!moving?(want>rf?4:2.2):(ramp>0?9:16);rf+=(want-rf)*(1-Math.exp(-dt*k));
-    const shift=ramp>0?Math.sin(Math.PI*ramp/.16):0;
+    if(moving)f=Math.max(0,f+dt*(lt>.5?.42*Math.pow(1-f,1.6)*(gear<2?1:.8):-(t<10.6?.05:.6)));else f=0;
+    let g=0;while(g<NG-1&&f>bnd(g))g++;if(eg>g&&f>.5*bnd(eg))g=eg;if(g>gear)ramp=.22;gear=g;eg=g;const p=f/bnd(g);
+    if(!moving||f<.01)want=load*.55;else want=Math.max((p*K.red-K.idle)/(K.red-K.idle),gear===0?load*.38*Math.max(0,1-p*1.6):0,0);
+    const k=!moving||f<.01?(want>rf?4:2.2):(ramp>0?6:10);rf+=(want-rf)*(1-Math.exp(-dt*k));
+    const shift=ramp>0?Math.sin(Math.PI*ramp/.22):0;
     if(mode==='new'){const rpm=K.idle+(K.red-K.idle)*Math.min(1.02,rf);motorApply(V,{rpm,load:load*(1-shift),lim:rf>1.01&&load>.5,vary:1,gain:1},t,dt)}
     else{const P=ENG2[oldKind]||ENG2.car,ff=(P.idle+(P.red-P.idle)*rf)/60*P.cyl/2,crank=(P.idle+(P.red-P.idle)*rf)/60;
      engO1.frequency.setTargetAtTime(ff,t,.045);engO2.frequency.setTargetAtTime(ff*.5,t,.05);engO3.frequency.setTargetAtTime(Math.max(4,crank*(P.cyl>=8?.5:1)),t,.06);

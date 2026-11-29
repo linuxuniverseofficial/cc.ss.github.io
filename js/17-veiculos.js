@@ -51,8 +51,11 @@ for(const k in VPERF){const t=VT[k],[top,t100,ng,gp]=VPERF[k],vt=top/3.6,capA=2*
 /* v3 r39: marcha ré = 1 marcha só, até 30 km/h (REV_MAX em m/s). revK = fração da força de ré conforme a velocidade de ré (rv>0):
    cheia até ~0,45 m/s antes do limite, zero logo acima dele e negativa acima (segura o carro em descida/empurrão). Física (carStep/boatStep), som e HUD usam. */
 const REV_MAX=30/3.6;function revK(rv){return rv<=0?1:clamp((REV_MAX+.15-rv)/.6,-1,1)}
-function engGear(c,sp){const t=c.t;if(!t.gears){const G=ENG_GEARS,gs=Math.max(2.5,t.vmax*.14);const g=Math.min(G-1,Math.floor(sp/gs));let r=(sp-g*gs)/gs;if(g===G-1)r=Math.min(1.6,r);return[g,r]}
- const n=t.gears,top=t.top*.97,f=Math.min(1,sp/top);let g=0;while(g<n-1&&f>Math.pow((g+1)/n,t.gp))g++;const a=Math.pow(g/n,t.gp),b=Math.pow((g+1)/n,t.gp);let r=(f-a)/Math.max(.001,b-a);if(sp>top)r=1+(sp-top)/top*2;return[g,Math.min(1.6,r)]}
+/* v1 r9→r10: 3º valor = giro PROPORCIONAL à velocidade na marcha (velocidade ÷ velocidade de corte da marcha), como num câmbio de verdade:
+   ao subir de marcha o giro cai só até b(g)/b(g+1) (≈45% na 1ª→2ª, ≈75% nas últimas), não até zero. O 2º valor (0..1 dentro da faixa) continua igual. */
+function engGear(c,sp){const t=c.t;if(!t.gears){const G=ENG_GEARS,gs=Math.max(2.5,t.vmax*.14);const g=Math.min(G-1,Math.floor(sp/gs));let r=(sp-g*gs)/gs;if(g===G-1)r=Math.min(1.6,r);return[g,r,Math.min(1.6,sp/((g+1)*gs))]}
+ const n=t.gears,top=t.top*.97,f=Math.min(1,sp/top);let g=0;while(g<n-1&&f>Math.pow((g+1)/n,t.gp))g++;if(c._eg>g&&c._eg<n&&f>.5*Math.pow((c._eg+1)/n,t.gp))g=c._eg;c._eg=g; /* v1 r10: redução só quando o giro cairia abaixo de ~50% (antes reduzia no limite e o giro pulava para o corte) */
+ const a=Math.pow(g/n,t.gp),b=Math.pow((g+1)/n,t.gp);let r=Math.max(0,(f-a)/Math.max(.001,b-a)),p=f/Math.max(.001,b);if(sp>top){r=1+(sp-top)/top*2;p=r}return[g,Math.min(1.6,r),Math.min(1.6,p)]}
 function randomType(st,x,z){const b=randomType0(st,x,z),r=R2();
  /* v4 r80: variantes novas saem da mesma fatia do tipo pai (o total de cada categoria na rua não muda) */
  return b==='sedan'?(r<.3?'wagon':r<.4?'coupe':r<.48?'regent':b):b==='suv'?(r<.38?'crossover':r<.6?'suv7':r<.72?'offroad':b):b==='hatch'?(r<.32?'mini':r<.42?'bubble':r<.54?'hothatch':b):b==='conv'&&r<.45?'roadster':b==='sports'?(r<.2?'longnose':r<.42?'muscle':b):b==='pickup'&&x!==undefined&&city.ext&&isRural(x,z)&&r<.2?'offroad':b}

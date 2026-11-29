@@ -544,13 +544,14 @@ function updateAudio(dt){hornTick();updateRadio();if(!AC)return;const t=AC.curre
  if(menuOpen){// pausado: os ticks de helicóptero/avião não rodam, então zera os loops aqui
   const mute=s=>{if(s&&s.g)s.g.gain.setTargetAtTime(0,t,.05)};for(const h of HELI.list)mute(h.snd);if(HELI.cur)mute(HELI.cur.snd);if(typeof COPH!=='undefined'&&COPH.h)mute(COPH.h.snd);for(const sl of SKY.slots)if(sl.o)mute(sl.o.snd);for(const v of vehicles)mute(v.snd)}
  if(PL.car&&!menuOpen&&!TIMEJUMP.mute){const c=PL.car,sp=Math.abs(c.fwd),vt=c.vt||(c.vt=soundVary(1,.06,(((c.id*2654435761)>>>0)%1000)/1000));
-  const rev=c.fwd<-.3;let gear=0,rpm;if(rev)rpm=Math.min(1.6,-c.fwd/REV_MAX);else{const GR=engGear(c,sp);gear=GR[0];rpm=GR[1]} /* v3 r39: ré = marcha única, giro sobe até o corte a 30 km/h */
-  const dtc=Math.min(.1,dt||0),a=c._audio284||(c._audio284={load:0,gear,ramp:0,rf:0});a.load+=((c.thr<0&&c.fwd<.8?-c.thr:Math.max(0,c.thr))-a.load)*(1-Math.exp(-dtc*9));if(a.gear!==gear){if(gear>a.gear)a.ramp=.16;a.gear=gear}a.ramp=Math.max(0,a.ramp-dtc);
+  const rev=c.fwd<-.3;let gear=0,rpm;if(rev)rpm=Math.min(1.6,-c.fwd/REV_MAX);else{const GR=engGear(c,sp);gear=GR[0];rpm=GR[2]} /* v1 r10: giro proporcional à velocidade (GR[2]), fração do corte */ /* v3 r39: ré = marcha única, giro sobe até o corte a 30 km/h */
+  const dtc=Math.min(.1,dt||0),a=c._audio284||(c._audio284={load:0,gear,ramp:0,rf:0});a.load+=((c.thr<0&&c.fwd<.8?-c.thr:Math.max(0,c.thr))-a.load)*(1-Math.exp(-dtc*9));if(a.gear!==gear){if(gear>a.gear)a.ramp=.22;a.gear=gear}a.ramp=Math.max(0,a.ramp-dtc);
   if(!ENGV&&typeof motorVoice==='function')ENGV=motorVoice(AC,engG);const kind=motorKind(c),K=MOTOR_K[kind];if(ENGV&&ENGV.kind!==kind)motorSetKind(ENGV,kind,t);
   /* v1 r8 · giro: parado = lenta + acelerador em ponto morto (sobe devagar, cai mais devagar ainda); andando = faixa da marcha (22%→100%) + patinagem; >100% = corte */
-  const sl=Math.max(...c.ws),slip=sl>3.5&&a.load>.3?Math.min(.3,(sl-3.5)*.03):0,want=sp<1.2?a.load*.55:.22+.78*Math.max(0,rpm)+slip,k=sp<1.2?(want>a.rf?4:2.2):(a.ramp>0?9:16);
+  const sl=Math.max(...c.ws),slip=sl>3.5&&a.load>.3?Math.min(.3,(sl-3.5)*.03):0,want=sp<1.2?a.load*.55:Math.max((Math.max(0,rpm)*K.red-K.idle)/(K.red-K.idle),gear===0&&!rev?a.load*.38*Math.max(0,1-rpm*1.6):0,0)+slip,k=sp<1.2?(want>a.rf?4:2.2):(a.ramp>0?6:10);
+  /* v1 r10: giro real = fração do corte × corte (lenta como piso); na 1ª a embreagem patina (giro sobe com o acelerador antes da velocidade); troca = queda suave */
   a.rf+=(want-a.rf)*(1-Math.exp(-dtc*k));const rf=a.rf,idle=sp<1.2?Math.sin(t*2.3+c.id)*.012:0,rpmV=(K.idle+(K.red-K.idle)*Math.min(1.02,Math.max(0,rf+idle)))*(c.nitro?1.03:1);
-  const shift=a.ramp>0?Math.sin(Math.PI*a.ramp/.16):0; /* troca de marcha: alívio curto do acelerador (camada sem carga) */
+  const shift=a.ramp>0?Math.sin(Math.PI*a.ramp/.22):0; /* troca de marcha: alívio curto do acelerador (camada sem carga) */
   if(ENGV)motorApply(ENGV,{rpm:rpmV,load:c.alive?a.load*(1-shift):0,lim:c.alive&&rf>1.01&&a.load>.5,turbo:c.turbo?.7:0,nitro:c.nitro,vary:vt,gain:1},t,dtc);
   engG.gain.setTargetAtTime(c.alive?.65*(RADIO.el.paused?1:.72):0,t,.06);scrG.gain.setTargetAtTime(sl>3.5?Math.min(.16,(sl-3.5)*.022)*(c.dirt?.3:1):0,t,.05)}
  else{engG.gain.setTargetAtTime(0,t,.1);scrG.gain.setTargetAtTime(0,t,.1);if(ENGV&&!menuOpen)motorIdleTick(ENGV,t,dt)}}
