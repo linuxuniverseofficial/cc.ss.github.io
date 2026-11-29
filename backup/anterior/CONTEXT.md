@@ -399,6 +399,10 @@ Estágios (`PROLOGUE`, Ctrl+Shift+F9 pula em debug): `dealer` → `driveFirst` (
 
 ## 9. Registro recente (v79 r1–r49 → v1)
 
+- **v5 r25 · Mapa: carro do Nathan com "N", cores dos carros e das setinhas.** Pedido do José.
+  - Causa do "sem N": `ownMapIcons` (`js/58-carros-proprios.js`) não desenhava nada antes de a Claire ficar livre (`claireFree`), então o carro do Nathan aparecia só como o ícone ciano de "último veículo", sem letra. Agora o do Nathan sempre aparece com o N; o da Claire só quando ela está livre.
+  - Cores: ícone do carro do Nathan ciano (`owncar0`), da Claire rosa claro (`owncar1`, `js/15-mapa.js`); letra no círculo na cor da setinha de cada um; setinha do jogador (`plArrowCol`, `js/18-barcos-ceu-personagens.js`) azul-marinho (Nathan) e rosa escuro (Claire). Nomes no `mapIconName` + EN.
+  - Testado (headless): mapa grande com os dois carros na casa segura e a setinha azul-marinho. NÃO testado: minimapa jogando com a Claire.
 - **v5 r24 · Folhas caindo devagar + aviso da polícia sem mistura de idioma.** Pedidos do José.
   - Folhas (`js/10-cidade-geracao.js` `updateWindLeaves`): desciam a ~0,55 m/s (das copas altas das árvores grandes da roça, 12–13 m, caíam em ~20 s e pareciam rápidas); agora ~0,28 m/s, planando de um lado para o outro (balanço lateral maior e mais lento, giro mais lento) e vivem até 34 s (antes 16) para chegarem ao chão. Mesmo vento, mesma quantidade nascendo.
   - Aviso "POLÍCIA NA SUA COLA": a linha "afaste-se N m da área do crime" era traduzida por pedaços (o número no meio) e saía "afaste-se 500 m from the crime scene"; agora a frase inteira vem no idioma (`S.lang`) em `startWanted` (`js/14-clima-policia.js`).

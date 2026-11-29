@@ -600,7 +600,15 @@ const CAR_GEO=new Map();
 let CAR_KIT_CUR=null; /* v4 r76: peças da oficina do carro em montagem (carGeoBuild → carParts → carKitParts, js/57) */
 function carGeoKey(c){const tk=c.tkSig||'';if(c._gkC!==c.color||c._gkT!==c.type||c._gkG!==c.cargo||c._gkS!==S.style||c._gkK!==tk){c._gkC=c.color;c._gkT=c.type;c._gkG=c.cargo;c._gkS=S.style;c._gkK=tk;c._gk=c.type+'|'+c.color+'|'+(c.cargo||'')+'|'+S.style+(tk?'|'+tk:'')}return c._gk}
 function carGeoBuild(c,gk){const st=STYLES[S.style];const body=new MB(),li=new MB(),rid=new MB();CAR_KIT_CUR=c.tk||null;try{carParts(c.type,c.color,st,body,li,c.cargo,rid,true)}finally{CAR_KIT_CUR=null}const keep=CAR_GEO.size<400,geo=mb=>{if(!mb||!mb.p.length)return null;const gg=mb.mesh(carBodyMat).geometry;gg.userData.cached=keep;return gg};
- const G={b:geo(body),a:geo(body.arch),l:geo(li)};if(keep)CAR_GEO.set(gk,G);return G}
+ const G={b:geo(body),a:geo(body.arch),l:geo(li)};if(G.b){const sp=carGlassSplit(G.b);if(sp){G.b=sp[0];G.g=sp[1];G.b.userData.cached=G.g.userData.cached=keep}}if(keep)CAR_GEO.set(gk,G);return G}
+/* v5 r26 (José): VIDRO 50% TRANSPARENTE em todos os veículos. Os triângulos de vidro (u=-8) saem da lataria para uma malha própria com
+   carGlassMat (mesmo shader da lataria = mesmo reflexo; transparente, 2 faces, sem escrever profundidade) → dá para ver quem está dentro. */
+function carGlassSplit(g){const U=g.attributes.uv.array,I=g.index?g.index.array:null,nv=g.attributes.position.count,nt=I?I.length/3|0:nv/3|0,isG=new Uint8Array(nt);let ng=0;
+ const vi=(t,k)=>I?I[t*3+k]:t*3+k;for(let t=0;t<nt;t++){if(U[vi(t,0)*2]===-8&&U[vi(t,1)*2]===-8&&U[vi(t,2)*2]===-8){isG[t]=1;ng++}}if(!ng||ng===nt)return null;
+ /* os dois pedaços dividem os mesmos atributos (só o índice muda) */
+ const mk=(want,cnt)=>{const o=new THREE.BufferGeometry();for(const k in g.attributes)o.setAttribute(k,g.attributes[k]);const ix=new (nv>65535?Uint32Array:Uint16Array)(cnt*3);let w=0;for(let t=0;t<nt;t++){if(isG[t]!==want)continue;ix[w++]=vi(t,0);ix[w++]=vi(t,1);ix[w++]=vi(t,2)}o.setIndex(new THREE.BufferAttribute(ix,1));o.computeBoundingSphere();return o};
+ return[mk(0,nt-ng),mk(1,ng)]}
+const carGlassMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.42,metalness:.18,transparent:true,opacity:.5,depthWrite:false,side:THREE.DoubleSide});carGlassMat.userData.cached=true;carGlassMat.onBeforeCompile=carLampInject;carGlassMat.customProgramCacheKey=()=>'carLampGlass';
 /* v4 r89 · vidros dos carros com reflexo único: os vidros são feitos de placas (faces planas do loft/cbox) e cada placa refletia
    o céu/sol num ângulo diferente ("quebras"). Aqui só os vértices de vidro (u=-8) ganham a normal média dos vidros vizinhos na mesma
    posição (vinco de ~32°: chanfro de 45° dos vidros em caixa, para-brisa × janela lateral e frente × verso continuam separados). Mesmo material e shader; lataria intacta. */
@@ -636,7 +644,7 @@ function carDmgDeform(base,D){const g=base.clone();const src=base.attributes.pos
  for(let i=0;i<src.length;i+=3){let x=src[i],y=src[i+1],z=src[i+2];for(const q of D){const ex=x-q.x,ey=(y-q.y)*.8,ez=z-q.z,dd=Math.sqrt(ex*ex+ey*ey+ez*ez);if(dd>=q.r)continue;const f=1-dd/q.r,k=f*f*q.d,wr=q.w?Math.sin(src[i]*9.1+src[i+2]*7.3)*Math.sin(src[i+1]*11.7+src[i]*3.1)*k*.32:0;x+=q.vx*(k+wr);y+=q.vy*k-k*.15+wr*.5;z+=q.vz*(k+wr)}dst[i]=x;dst[i+1]=y;dst[i+2]=z}
  g.attributes.position.needsUpdate=true;if(!g.index)g.computeVertexNormals();g.computeBoundingSphere();return g}
 function carDmgVariant(gk,t,G,d){const key=gk+'#'+carDmgKey(d);let V=CAR_DMG.get(key);if(V)return V;const D=carDmgDents(t,d);
- V={b:G.b?carDmgDeform(G.b,D):null,l:G.l?carDmgDeform(G.l,D):null};const keep=CAR_DMG.size<900;for(const k in V)if(V[k])V[k].userData.cached=keep;if(keep)CAR_DMG.set(key,V);return V}
+ V={b:G.b?carDmgDeform(G.b,D):null,l:G.l?carDmgDeform(G.l,D):null,g:G.g?carDmgDeform(G.g,D):null};const keep=CAR_DMG.size<900;for(const k in V)if(V[k])V[k].userData.cached=keep;if(keep)CAR_DMG.set(key,V);return V}
 function carDmgPrecalc(gk,t,G){for(const z of ['f','r','l','d'])for(const lv of [1,2])CAR_DMG_Q.push({gk,t,G,d:{[z]:lv}});if(!carDmgPrecalc.run){carDmgPrecalc.run=true;const step=()=>{const t0=performance.now();while(CAR_DMG_Q.length&&performance.now()-t0<3){const q=CAR_DMG_Q.shift();try{carDmgVariant(q.gk,q.t,q.G,q.d)}catch(e){}}if(CAR_DMG_Q.length)(window.requestIdleCallback||setTimeout)(step,{timeout:400});else carDmgPrecalc.run=false};(window.requestIdleCallback||setTimeout)(step,{timeout:400})}}
 function carDent(c,v,px,pz){if(!c||!c.t||c.t.boat||c.t.hover||c.type==='moto'||c.type==='jetski'||v<7)return;
  const t=c.t,hl=t.L/2,hw=t.W/2,ca=Math.cos(c.a),sa=Math.sin(c.a),dx=px-c.x,dz=pz-c.z,lx=dx*ca+dz*sa,lz=-dx*sa+dz*ca;
@@ -644,7 +652,7 @@ function carDent(c,v,px,pz){if(!c||!c.t||c.t.boat||c.t.hover||c.type==='moto'||c
  if(now!==was){c.dmg[z]=now;c.dmgDirty=true;if(now===2&&(z==='f'||z==='r')&&(c===PL.car||Math.hypot(c.x-PL.x,c.z-PL.z)<40))try{clang(.25)}catch(e){}}}
 const BUMPER_GEO=new THREE.BoxGeometry(1,1,1);BUMPER_GEO.userData.cached=true;const BUMPER_MAT=new THREE.MeshStandardMaterial({color:0x2a2a2e,roughness:.7});BUMPER_MAT.userData.cached=true;
 function carDmgApply(c){c.dmgDirty=false;const P=c.dentParts;if(!P)return;const d=c.dmg||{},any=(d.f|0)+(d.r|0)+(d.l|0)+(d.d|0)>0;
- const V=any?carDmgVariant(c.dmgGk,c.t,c.dmgG,d):null;P.shell.geometry=V&&V.b?V.b:c.dmgG.b;if(P.lamp)P.lamp.geometry=V&&V.l?V.l:c.dmgG.l;
+ const V=any?carDmgVariant(c.dmgGk,c.t,c.dmgG,d):null;P.shell.geometry=V&&V.b?V.b:c.dmgG.b;if(P.lamp)P.lamp.geometry=V&&V.l?V.l:c.dmgG.l;if(P.glass&&c.dmgG.g)P.glass.geometry=V&&V.g?V.g:c.dmgG.g;
  if(P.plate){const g=P.plate.geometry,src=P.plateBase.attributes.position.array,dst=g.attributes.position.array;const D=any?carDmgDents(c.t,d):[];
   for(let i=0;i<src.length;i+=3){let x=src[i],y=src[i+1],z=src[i+2];for(const q of D){const ex=x-q.x,ey=(y-q.y)*.8,ez=z-q.z,dd=Math.sqrt(ex*ex+ey*ey+ez*ez);if(dd>=q.r)continue;const f=1-dd/q.r,k=f*f*q.d,wr=q.w?Math.sin(src[i]*9.1+src[i+2]*7.3)*Math.sin(src[i+1]*11.7+src[i]*3.1)*k*.32:0;x+=q.vx*(k+wr);y+=q.vy*k-k*.15+wr*.5;z+=q.vz*(k+wr)}dst[i]=x;dst[i+1]=y;dst[i+2]=z}g.attributes.position.needsUpdate=true}
  for(const k of ['f','r']){const want=(d[k]|0)>=2&&!(c.partLost&&c.partLost['bump'+k]);let m=P['bump'+k];if(want&&!m){const t=c.t,hl=t.L/2,sg=k==='f'?1:-1;m=new THREE.Mesh(BUMPER_GEO,BUMPER_MAT);m.scale.set(.14,.16,t.W*.78);m.position.set(sg*(hl-.04),.34,t.W*.1);m.rotation.set(-.32*sg,0,.06*sg);m.castShadow=true;c.ch.add(m);P['bump'+k]=m}else if(!want&&m){c.ch.remove(m);P['bump'+k]=null}}}
@@ -719,7 +727,7 @@ function buildCarMesh(c){
  const gk=carGeoKey(c);let G=CAR_GEO.get(gk);
  if(!G)G=carGeoBuild(c,gk);
  const holed=!t.boat&&!t.hover&&c.type!=='moto'&&c.type!=='jetski';const shell=new THREE.Mesh(G.b,holed?carHoleMat(c,!!c.exploded):carBodyMat);shell.castShadow=shell.receiveShadow=true;ch.add(shell);c.dirtShell=(t.boat||t.hover||c.type==='jetski')?null:shell;
- if(G.a)ch.add(new THREE.Mesh(G.a,carBodyMat));c.lampMesh=G.l?new THREE.Mesh(G.l,carLightMat):null;if(holed){c.dentParts={shell,lamp:c.lampMesh};c.dmgGk=gk;c.dmgG=G;if(!G.pre){G.pre=true;carDmgPrecalc(gk,t,G)}if(c.dmg)c.dmgDirty=true}if(c.lampMesh)ch.add(c.lampMesh);c.rider=null;
+ if(G.a)ch.add(new THREE.Mesh(G.a,carBodyMat));let glassM=null;if(G.g){glassM=new THREE.Mesh(G.g,carGlassMat);glassM.renderOrder=1;glassM.receiveShadow=true;ch.add(glassM)}c.glassMesh=glassM;c.lampMesh=G.l?new THREE.Mesh(G.l,carLightMat):null;if(holed){c.dentParts={shell,lamp:c.lampMesh,glass:glassM};c.dmgGk=gk;c.dmgG=G;if(!G.pre){G.pre=true;carDmgPrecalc(gk,t,G)}if(c.dmg)c.dmgDirty=true}if(c.lampMesh)ch.add(c.lampMesh);c.rider=null;
  if(c.type==='taxi')ch.add(taxiSign(c));
  const nCh0=ch.children.length;addCarPlates(c,ch);
  if(c.dentParts&&ch.children.length>nCh0){const pm=ch.children[ch.children.length-1];if(pm&&pm.isMesh&&pm.geometry&&!pm.geometry.userData.cached){c.dentParts.plate=pm;c.dentParts.plateBase=pm.geometry.clone()}}
@@ -766,7 +774,7 @@ function buildCarMesh(c){
  if(c.police){const mk=(z0,z1,col)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(.18,.07,z1-z0),S.style==='inverted'?new THREE.MeshStandardMaterial({color:col,roughness:.6}):new THREE.MeshBasicMaterial({color:col}));m.position.set(-.05,1.47,(z0+z1)/2);ch.add(m);return m};
   c.lb=[mk(-.36,-.02,0x5a1010),mk(.02,.36,0x10205a)];const gl=new THREE.Mesh(new THREE.PlaneGeometry(10,10),new THREE.MeshBasicMaterial({map:glowTex,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,opacity:.45}));
   gl.rotation.x=-Math.PI/2;gl.position.y=.08;gl.renderOrder=3;gl.visible=false;g.add(gl);c.lbGlow=gl}
- if(c.exploded)g.traverse(o=>{if(!o.isMesh)return;if(o.material===carBodyMat)o.material=burntMat;else if(o.material&&o.material.userData.carBody)return;else if(o.material===carLightMat||(o.material&&o.material.blending===THREE.AdditiveBlending))o.visible=false});
+ if(c.exploded)g.traverse(o=>{if(!o.isMesh)return;if(o.material===carGlassMat){o.visible=false;return} /* v5 r26: vidro estoura na explosão */if(o.material===carBodyMat)o.material=burntMat;else if(o.material&&o.material.userData.carBody)return;else if(o.material===carLightMat||(o.material&&o.material.blending===THREE.AdditiveBlending))o.visible=false});
  c.g=g;c.ch=ch;scene.add(g);syncCar(c,0);if(!c.exploded&&(c.grime||0)>=.04&&typeof dirtApply==='function')dirtApply(c)} /* v4 r28: malha remontada (LOD/tuning) volta suja */
 function dropCarMesh(c){if(!c.g)return;c.timeGlow=null;c.timeBall=null;c.lb=null;c.lbGlow=null;c.hasWheelMeshes=false;scene.remove(c.g);c.g.traverse(o=>{if(o.userData.taxiSign)return;if(o.geometry&&!o.isSprite&&o.geometry!==wheelGeo&&o.geometry!==hubGeo&&!o.geometry.userData.cached)o.geometry.dispose();if(o.material&&o.material!==carBodyMat&&o.material!==carLightMat&&o.material!==wheelMat&&o.material!==hubMat&&o.material!==burntMat&&!o.material.userData.carBody)o.material.dispose()});c.g=null;c.ch=null;c.taxiSign=null;c.wheels=null;c.lampMesh=null;c.headBeam=null;c.wreckFade=null}
 const CLOSE_CAR_DETAILS=new Set();let closeCarDetailT=0;
