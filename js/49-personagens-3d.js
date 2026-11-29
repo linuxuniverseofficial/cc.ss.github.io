@@ -197,7 +197,7 @@ function c3Place(o){const sp=o.sp;if(!sp||!sp.isSprite)return;
  /* sem lixo por quadro: a chave (string) só é refeita quando a paleta troca de objeto ou, no jogador (lojas mudam PLAYER_PAL no lugar), a cada ~0,4 s ou quando o sprite troca de textura */
  st.kT-=dt;if(!st.slot||pal!==st.pal||o===PL&&(st.kT<=0||sp.material.map!==st.map)){st.kT=.4;st.pal=pal;st.map=sp.material.map;st.mat.uniforms.uLong.value=pal.long?1:0;const k=c3Key(pal);if(k!==st.key){st.key=k;st.slot=null}}
  if(!st.slot||C3.slots.get(st.key)!==st.slot){st.slot=c3Slot(st.key,pal);const n=C3.AW/C3.T;st.mat.uniforms.uTile.value.set((st.slot.i%n)*C3.T/C3.AW,-Math.floor(st.slot.i/n)*C3.T/C3.AH)}else st.slot.last=now;
- if(st.rag&&st.rag.ok){if(o.state==='dead'||(o===PL&&PL.ragOn)){ragPlace(o,st);return}ragEnd(st)} /* v4 r28: corpo solto (ragdoll) */
+ if(st.rag&&st.rag.ok){if(o.state==='dead'||(o.state==='down'&&o.ragDown)||(o===PL&&PL.ragOn)){ragPlace(o,st);return}ragEnd(st)} /* v4 r28: corpo solto (ragdoll) */
  /* velocidade pelo deslocamento real (suaviza troca entre parado/andar/correr) */
  let spd=0;if(st.lx!==null&&dt>0){const dx=o.x-st.lx,dz=o.z-st.lz,d=Math.hypot(dx,dz);if(d<3){spd=d/dt;st.mvx=dx;st.mvz=dz}else{st.ang=null}}st.lx=o.x;st.lz=o.z;
  const k=1-Math.exp(-dt*7),patio=o.state==='patio'&&o.patioSpot,lying=patio?o.patioSpot.kind==='recline':Math.abs(o.rot||0)>1;let sitting=patio&&!lying;
@@ -379,9 +379,9 @@ function ragPose(st){const r=st.rag,x=r.x,sc=r.sc,J=RAG.J,v0=RAG.v0,v1=RAG.v1,v2
 /* passo da simulação (chamado no update e no palco dos interiores) */
 function ragTick(dt){if(!C3_ON()||!dt)return;
  /* largada: corpo 3D recém-morto */
- for(const p of peds){if(p.state!=='dead'){if(p._ragS)p._ragS=0;continue}if(p._ragS)continue;p._ragS=1;const sp=p.sp,st=sp&&sp.userData.c3;if(!ragOK(p,st))continue;
+ for(const p of peds){const rd=p.state==='down'&&p.ragDown;if(!rd&&p.ragDown&&p.state!=='dead')p.ragDown=false;if(p.state!=='dead'&&!rd){if(p._ragS)p._ragS=0;continue}if(p._ragS)continue;const sp=p.sp,st=sp&&sp.userData.c3;if(rd&&!ragOK(p,st))continue;p._ragS=1;if(!ragOK(p,st))continue; /* v5 r20: queda (ragDown) espera o boneco 3D do ped recém-criado ficar pronto */
   const v=Math.hypot(p.vx||0,p.vz||0);if(ragStart(p,st,p.vx||0,p.vz||0,v>2?1.6+v*.28:0)){p.vx=p.vz=0}}
- for(const st of RAG.live){const o=st.o,r=st.rag;if(!r||!r.ok||!o||!o.sp||o.sp.userData.c3!==st||(o===PL?!PL.ragOn:o.state!=='dead')){ragEnd(st);continue}
+ for(const st of RAG.live){const o=st.o,r=st.rag;if(!r||!r.ok||!o||!o.sp||o.sp.userData.c3!==st||(o===PL?!PL.ragOn:o.state!=='dead'&&!(o.state==='down'&&o.ragDown))){ragEnd(st);continue}
   r.t+=dt;r.acc=Math.min(r.acc+dt,.1);{const A=r.near||(r.near=[]);A.length=0;try{const q=query((r.x[0]+r.x[3])/2,(r.x[2]+r.x[5])/2,2.6*r.sc);for(let i=0;i<q.length;i++)A.push(q[i])}catch(e){}} /* query devolve um vetor compartilhado: copia */let mv=0;const h=1/60;while(r.acc>=h){mv=Math.max(mv,ragStep(st,h));r.acc-=h}
   r.calm=mv<.35?r.calm+dt:0;ragPose(st);
   /* o ped (sombra, espólio, colisão) segue o quadril */

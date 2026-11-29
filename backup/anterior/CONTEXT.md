@@ -304,6 +304,7 @@ Estágios (`PROLOGUE`, Ctrl+Shift+F9 pula em debug): `dealer` → `driveFirst` (
 
 ---
 - Vidro de carro = face com u=−8 (`carGlassColor`); `carGlassSmooth` (embrulho do `carParts`) junta as normais das placas de vidro (vinco ~32°). Vidro novo de carro deve usar a cor `glass` para entrar nisso (v4 r89).
+- IA física do trânsito (`aiUpdate`): alvo de qualquer manobra (desvio, curva) fica dentro da rua (|lateral| ≤ RW/2−1,5); curva só começa na boca do cruzamento (v5 r19).
 - Lanterna traseira (`ovals` → `tailAt`, v5 r15): tamanho no máximo o dos carros antigos (`sz` traseiro ≤1, e ≤ meia-largura da traseira/0,85), afastada da borda real da traseira e com x onde a lataria (loft `LB`) alcança a lanterna (metade dentro). A seta traseira (`turnSignalMount`) e a luz de ré seguem `t.sigR`. Retrovisor: `mirrors` usa a lateral real (`sideAt`). Limpador de para-brisa: só o animado (`WIPER_IM`, instanciado, material das rodas); posição em `t.ws` (montado no `cab`/conv/roadster). Tipo novo de carro com para-brisa precisa de `t.ws`.
 - Chapisco da pintura: no `carLampInject` (só fora do vidro, até 9 m da câmera). Não criar outro shader de pintura para isso.
 - Veículo de serviço (táxi, viatura, ônibus, caminhão, van) nunca nasce tunado (neon/peças); só o jogador tuna na oficina (v5 r6).
@@ -398,6 +399,10 @@ Estágios (`PROLOGUE`, Ctrl+Shift+F9 pula em debug): `dealer` → `driveFirst` (
 
 ## 9. Registro recente (v79 r1–r49 → v1)
 
+- **v5 r19 · Trânsito sem subir na calçada.** Pedido do José ("NPC gostando de cortar calçada", "caos no trânsito", beco do túnel).
+  - Causa (simulação de 150 s com o trânsito todo forçado para a IA física, seed 716540, perto da rua do túnel): os carros em trilho e os da rua do túnel ficavam na rua; quem subia era a IA física (`aiUpdate`, carro depois de batida/susto/fuga, que ficou mais comum com a vida dobrada da r12): 1) na curva mirava a faixa nova 10 m antes do cruzamento e cortava a quina da calçada; 2) o desvio de carro travado (`ai.dodge`, 3,4 m para o lado) saindo da faixa de fora (5,6 m) ia a 9 m do eixo, em cima da guia (rua tem 8 m de meia-largura); 3) a roda torta da r12 (`c.pull`) puxava o carro da IA sem correção.
+  - `js/21-transito-peds.js` `aiUpdate`: na curva, mira a boca do cruzamento na própria faixa e só depois vira; o desvio fica dentro da rua (limite 6,5 m do eixo) e, na faixa de fora, desvia para dentro; o motorista compensa `c.pull`.
+  - Testado: mesma simulação, amostras de carro andando fora da rua 128 → 41 (de ~72 mil; o que sobrou é um carro empurrado na guia). NÃO testado: jogo real por muito tempo, Synthwave.
 - **v5 r18 · Lente de velocidade também no nitro.** Pedido do José.
   - `js/60-lente.js` `lensTarget`: com o nitro aceso (`c.nitro`, acima de 15 km/h) a força vai a pelo menos 0,85 e entra mais rápido (5/s em vez de 1,6/s); soltou o nitro, volta à régua da velocidade (80 km/h → vel. máx.).
   - Testado: sintaxe (`node --check`) e chamada direta (`lensTarget` com nitro). Mesmo pass/shader, sem programa novo. NÃO testado: prints novos, controle.

@@ -218,7 +218,11 @@ function convRiderTick(){
 }
 // tiro na moto: o piloto cai (não morre), levanta e sai andando
 function motoThrow(c,d){const p=spawnPed(null,{x:c.x+d.z*.9,z:c.z-d.x*.9,vx:(c.vx||0)*.5+d.x*2.5,vz:(c.vz||0)*.5+d.z*2.5,pal:c.rpal});p.state='down';p.timer=2.4;p.rot=Math.PI/2;p.hp=2;
- ouch(p.x,p.z,p.pitch);c.hasRider=false;c.ai=null;c.chase=false;c.thr=0;c.hand=true;c.sleep=false}
+ ouch(p.x,p.z,p.pitch);c.hasRider=false;c.ai=null;c.chase=false;c.thr=0;c.hand=true;c.sleep=false;return p}
+/* v5 r20 (José): batida do jogador na moto de NPC: o piloto cai (ragdoll no 3D enquanto está no chão) e levanta; batida forte (>11 m/s ≈ 40 km/h) mata (ragdoll da morte, voando no sentido da batida). A moto tomba. */
+function motoCrashRider(c,v,dx,dz){if(c.mode==='rail')toPhys(c);const f=PL.car,p=motoThrow(c,{x:dx,z:dz});if(!p)return;const k=Math.min(1,v/16);
+ p.vx=(f?f.vx*.45:0)+dx*(2+v*.45);p.vz=(f?f.vz*.45:0)+dz*(2+v*.45);c.mTip=(c.roll||0)>=0?1.25:-1.25;c.vx+=dx*v*.25;c.vz+=dz*v*.25;
+ if(v>11){p.hp=0;killPed(p)}else{p.ragDown=true;p.timer=2.6+k*1.4}}
 // v78: o jogador some ao entrar num veículo; nas embarcações abertas não havia ninguém pilotando. Sprite próprio com a
 // roupa atual (PLAYER_PAL): lancha = em pé no comando, à DIREITA (estibordo, padrão americano), um pouco atrás do meio;
 // jet ski = no centro. Recriado se o visual mudar; some ao desembarcar.
@@ -439,6 +443,7 @@ function carVsCar(A,B){const dx=A.x-B.x,dz=A.z-B.z,rs=A.t.R+B.t.R;if(dx*dx+dz*dz
   const j=-1.3*vn/(iA+iB+rnA*rnA/A.I+rnB*rnB/B.I);
   A.vx+=j*bnx*iA;A.vz+=j*bnz*iA;A.w+=rnA*j/A.I;B.vx-=j*bnx*iB;B.vz-=j*bnz*iB;B.w-=rnB*j/B.I;
   impact(A,-vn,bpx,bpz);impact(B,-vn,bpx,bpz);
+  if(-vn>4&&PL.car&&(A===PL.car||B===PL.car)){const o=A===PL.car?B:A,sg=o===A?1:-1;if(o.type==='moto'&&o.alive&&!o.net&&o.hasRider!==false&&(o.ai||o.mode==='rail'||o.chase))try{motoCrashRider(o,-vn,bnx*sg,bnz*sg)}catch(e){console.error('[moto]',e)}}
   if(-vn>4){for(const C of [A,B])if(C.ai){C.ai.stun=1.5+Math.random()}}
   if(-vn>3&&PL.car&&(A===PL.car||B===PL.car))policeWitness(A===PL.car?B:A)}}
 function impact(c,v,px,pz){if(v<3)return;if(ONLINE.on)netCrash(c,v); /* v3 r38: batidas do ranking (Lataria de Papel) */if(c===PL.car)rumble(clamp((v-3)/16,0,1),clamp((v-1)/11,.15,1),Math.min(420,110+v*14));
@@ -483,7 +488,7 @@ function syncCar(c,dt){
   c.gy+=((c.sunk?c.sunkY:groundY(c.x,c.z))-c.gy)*Math.min(1,dt*(c.sunk?.7:10))}
  if(c.hopV||c.hopY>0){c.hopY=(c.hopY||0);c.hopV-=22*dt;c.hopY+=c.hopV*dt;if(c.hopY<0){c.hopY=0;c.hopV=c.hopV<-3?-c.hopV*.3:0}}
  const ca=Math.cos(c.a),sa=Math.sin(c.a);const lng=c.ax*ca+c.az*sa,lat=-c.ax*sa+c.az*ca;
- if(!c.t.boat)c.roll+=((c.type==='moto'?clamp(lat*.04,-.6,.6):clamp(-lat*.009,-.07,.07))-c.roll)*Math.min(1,dt*6);if(!c.t.boat){const br=c.airY>0&&c.air?.bridge; /* v4 r46: no salto da ponte o nariz segue a trajetória (sobe na saída, desce suave no ar) */
+ if(c.mTip&&(c===PL.car||c.hasRider!==false))c.mTip=0;if(!c.t.boat)c.roll+=((c.mTip?c.mTip:c.type==='moto'?clamp(lat*.04,-.6,.6):clamp(-lat*.009,-.07,.07))-c.roll)*Math.min(1,dt*6);if(!c.t.boat){const br=c.airY>0&&c.air?.bridge; /* v4 r46: no salto da ponte o nariz segue a trajetória (sobe na saída, desce suave no ar) */
   c.pitch+=((br?clamp(Math.atan2(c.airV||0,Math.max(8,Math.abs(c.fwd)))*.85,-.6,.7):c.airY>0?clamp((c.airV||0)/Math.max(8,Math.abs(c.fwd))*.6,-.35,.35):c.rampY>0?.28:clamp(lng*.006,-.05,.05))-c.pitch)*Math.min(1,dt*(br?4:6)) /*v5 r13: 2.6→4, desce de nariz mais cedo*/}
  c.spin-=c.fwd*dt/c.t.wr;
  if(!c.g)return;
