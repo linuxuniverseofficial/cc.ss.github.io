@@ -308,6 +308,7 @@ Estágios (`PROLOGUE`, Ctrl+Shift+F9 pula em debug): `dealer` → `driveFirst` (
 - Lanterna traseira (`ovals` → `tailAt`, v5 r15): tamanho no máximo o dos carros antigos (`sz` traseiro ≤1, e ≤ meia-largura da traseira/0,85), afastada da borda real da traseira e com x onde a lataria (loft `LB`) alcança a lanterna (metade dentro). A seta traseira (`turnSignalMount`) e a luz de ré seguem `t.sigR`. Retrovisor: `mirrors` usa a lateral real (`sideAt`). Limpador de para-brisa: só o animado (`WIPER_IM`, instanciado, material das rodas); posição em `t.ws` (montado no `cab`/conv/roadster). Tipo novo de carro com para-brisa precisa de `t.ws`.
 - Chapisco da pintura: no `carLampInject` (só fora do vidro, até 9 m da câmera). Não criar outro shader de pintura para isso.
 - Vidro do carro é malha separada (`G.g`, `carGlassMat`, v5 r26). Efeito novo no vidro: mexer no `carGlassMat`/`carLampInject` (com `vCarGlass`), não na lataria; passar a malha `glass` para amassado/explosão.
+- Ocupantes de carro de NPC: `c.occ` é a fonte (roupa/banco/morto); quem tira ocupante do carro deve atualizar `c.occ` e `c.convN` (ver `trafficCabinFlee`, `carOccDrag`).
 - Veículo de serviço (táxi, viatura, ônibus, caminhão, van) nunca nasce tunado (neon/peças); só o jogador tuna na oficina (v5 r6).
 
 ## 7. Interiores e lugares (o que tem regra)
@@ -400,6 +401,13 @@ Estágios (`PROLOGUE`, Ctrl+Shift+F9 pula em debug): `dealer` → `driveFirst` (
 
 ## 9. Registro recente (v79 r1–r49 → v1)
 
+- **v5 r27 · Tiro pela janela mata o ocupante; vidro 75% opaco com forro escuro.** Pedidos do José.
+  - Vidro (ajuste da r26): `carGlassMat` opacidade 0,5 → 0,75. A lataria de perto (`carHoleMat`, `js/17-veiculos.js`) agora é de 2 faces e o lado de dentro sai escuro (`!gl_FrontFacing` → cor ×0,28): pelo vidro se vê o vidro do outro lado e o forro, não mais o mundo através da carcaça/colunas.
+  - Ocupantes guardados em `c.occ` (`[{pal,seat,dead}]`, `js/20` `convRiderTick`): a roupa e o banco não mudam quando a lista é refeita.
+  - `carOccShot(c,o,d)` (`js/06-posto-rodas.js`, chamado no `playerShoot` quando o tiro acerta a cabine): mata o ocupante mais perto da linha do tiro (sangue, `registerKill`), que fica tombado no banco; os vivos saem correndo (`trafficCabinFlee` agora respeita `c.occ`). Viatura continua com o comportamento antigo.
+  - Jogador entra no carro com morto: `carOccDrag` (`js/22-jogador.js` `enterExit`) põe o corpo no chão do lado da porta; no roubo de carro fechado o carona visto pelo vidro também sai.
+  - TV: canal ARMAS ganhou a frase e o quadro `tvcat/weap_window.jpg`.
+  - Testado (headless, seed 716540): motorista morto → carona foge (1 ped em fuga), carona morto → motorista foge, entrar no carro → corpo no chão, programas 335 → 335. NÃO testado: tiro real mirando com mouse/controle, 2,5D/3D dos personagens, conversível, celular.
 - **v5 r26 · Vidros dos veículos 50% transparentes, com motorista e passageiro aparecendo.** Pedido do José.
   - `js/17-veiculos.js`: `carGlassSplit` tira da lataria (`G.b`) os triângulos de vidro (u=−8) para `G.g` (mesmos atributos, só o índice muda; amassado em `carDmgVariant` também deforma `g`), desenhado com `carGlassMat` (cópia da lataria: mesmo `carLampInject`, transparente 0,5, 2 faces, sem escrever profundidade, `customProgramCacheKey` 'carLampGlass'). Explodiu → o vidro some (`explode` em `js/14` e `buildCarMesh`).
   - Ocupantes (`js/20-tv-fisica-carros.js` `convRiderTick`): o mesmo sistema dos pilotos do conversível agora vale para carro fechado (até 70 m, carro visível com vidro): 1 ou 2 NPCs sorteados (motorista + carona ao lado), o jogador e a dupla no carro dele. `carSeatSpec(t)`: banco ~0,72 m atrás da base do para-brisa (`t.ws`); van/ônibus/caminhão sem `t.ws` usam cabine reta na frente. Cintura do boneco na linha da janela (pernas atrás da porta = só da cintura para cima no vidro) e escala para a cabeça não passar do teto (0,45–0,78).

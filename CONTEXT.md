@@ -106,6 +106,7 @@ O antigo `index.html` de 3,5 MB virou: `index.html` (só HTML, 116 KB) + `css/` 
 | `js/58-carros-proprios.js` | 10 KB | Carro do Nathan e da Claire + apreensão no pátio da delegacia (v4 r79): `OWN`, `ownTick`, `ownBuy`, `ownImpound`, `ownBringNear`, ícones N/C do mapa |
 | `js/59-milharal.js` | 7 KB | Milharal nos lotes rurais (v4 r84): `CORN`, `cornBuildAll` (depois do `generateCity`), `cornTick` (corte, LOD por fileiras, balanço), `cornPush` |
 | `js/60-lente.js` | 2 KB | Lente de velocidade (v5 r15/r16): `LENS`, `lensTarget`, `lensTick` (chamado no embrulho do `updateCamera` no `js/99`); o pass `lensPass` fica no `js/02-render.js` e entra no `render()` do `js/45` |
+| `js/61-trincado.js` | 5 KB | Vidro trincado (v5 r28): `CRACK` (texturas de canvas trinca/furo, 2 materiais), `crackTick` (vida ≤55/≤30 → trincas; chamado no embrulho do `convRiderTick` no `js/99`), `crackShot` (furo do `carOccShot`), `crackClear` (no embrulho do `repairCar`) |
 | `js/99-pos-carga.js` | 1 KB | Anti z-fight dos interiores (zfWrap) + fim da proteção de carga |
 
 Os CSS entram na ordem do número (a cascata depende disso); `05-fenda.css` fica no meio do `<body>` como no index antigo. `online/api.php`, `sw.js`, `lib/`, `radios/` etc. não mudaram.
@@ -309,6 +310,7 @@ Estágios (`PROLOGUE`, Ctrl+Shift+F9 pula em debug): `dealer` → `driveFirst` (
 - Chapisco da pintura: no `carLampInject` (só fora do vidro, até 9 m da câmera). Não criar outro shader de pintura para isso.
 - Vidro do carro é malha separada (`G.g`, `carGlassMat`, v5 r26). Efeito novo no vidro: mexer no `carGlassMat`/`carLampInject` (com `vCarGlass`), não na lataria; passar a malha `glass` para amassado/explosão.
 - Ocupantes de carro de NPC: `c.occ` é a fonte (roupa/banco/morto); quem tira ocupante do carro deve atualizar `c.occ` e `c.convN` (ver `trafficCabinFlee`, `carOccDrag`).
+- Decalque no vidro do carro = filho de `c.glassMesh` e registro em `c.cracks` (senão some quando a malha é refeita); usar `crackAdd`.
 - Veículo de serviço (táxi, viatura, ônibus, caminhão, van) nunca nasce tunado (neon/peças); só o jogador tuna na oficina (v5 r6).
 
 ## 7. Interiores e lugares (o que tem regra)
@@ -401,6 +403,13 @@ Estágios (`PROLOGUE`, Ctrl+Shift+F9 pula em debug): `dealer` → `driveFirst` (
 
 ## 9. Registro recente (v79 r1–r49 → v1)
 
+- **v5 r28 · Vidro trincado.** Pedido do José.
+  - `js/61-trincado.js` (novo): decalques no vidro (quadradinho com textura de canvas, 2 materiais compartilhados `CRACK.mats`, filhos de `c.glassMesh`, `renderOrder` 2).
+  - Batida/dano: vida ≤55 → 2–3 trincas ramificadas em triângulos de vidro sorteados pela área; ≤30 → mais 2 (`crackTick`, no embrulho do `convRiderTick` no `js/99`).
+  - Tiro que mata ocupante (`carOccShot`, `js/06`): `crackShot` faz o furo (bolinha escura com raios e anéis de teia) no ponto do vidro onde o raio entra; sem acerto (câmera de cima), no vidro mais perto do alvo.
+  - Dados em `c.cracks` (espaço local do vidro): recolocados quando a malha é refeita; `repairCar` limpa (embrulho no `js/99`); explosão esconde junto com o vidro.
+  - Pré-carga: os 2 materiais no `miscPreload`. Programas 335 → 334 (nenhum novo).
+  - Testado (headless, seed 716540): trincas a 50% e 25%, furo no tiro, conserto limpa, remontagem recoloca. NÃO testado: tiro de verdade mirando, carro amassado (o decalque pode flutuar um pouco sobre o vidro deformado), celular.
 - **v5 r27 · Tiro pela janela mata o ocupante; vidro 75% opaco com forro escuro.** Pedidos do José.
   - Vidro (ajuste da r26): `carGlassMat` opacidade 0,5 → 0,75. A lataria de perto (`carHoleMat`, `js/17-veiculos.js`) agora é de 2 faces e o lado de dentro sai escuro (`!gl_FrontFacing` → cor ×0,28): pelo vidro se vê o vidro do outro lado e o forro, não mais o mundo através da carcaça/colunas.
   - Ocupantes guardados em `c.occ` (`[{pal,seat,dead}]`, `js/20` `convRiderTick`): a roupa e o banco não mudam quando a lista é refeita.

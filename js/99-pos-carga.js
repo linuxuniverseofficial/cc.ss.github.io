@@ -14,4 +14,6 @@ __CC_CARGA.fim();
 {const f0=update;update=function(dt){const r=f0.apply(this,arguments);try{dmgFxTick()}catch(e){}try{vehDebTick(dt)}catch(e){}try{wiperTick(dt)}catch(e){if(!wiperTick.err){wiperTick.err=1;console.error('[wiper]',e)}}return r}}
 {const f0=roomStageLocalTick;roomStageLocalTick=function(dt){const r=f0.apply(this,arguments);try{dmgFxTick()}catch(e){}return r}}
 /* v5 r15: lente de velocidade (js/60-lente.js) depois de cada atualização de câmera */
+{const f0=convRiderTick;convRiderTick=function(){const r=f0.apply(this,arguments);try{crackTick()}catch(e){if(!crackTick.err){crackTick.err=1;console.error('[crack]',e)}}return r}} /* v5 r28: vidro trincado */
+{const f1=repairCar;repairCar=function(c){try{crackClear(c)}catch(e){}return f1.apply(this,arguments)}}
 {const f0=updateCamera;updateCamera=function(dt){const r=f0.apply(this,arguments);try{lensTick(dt||0)}catch(e){if(!lensTick.err){lensTick.err=1;console.error('[lens]',e)}}return r}}

@@ -50,7 +50,7 @@ function trafficCabinFlee(c){
 function carOccShot(c,o,d){const R=c.convRs,Q=c.occ;if(!R||!Q||R.length!==Q.length||policeTrafficCar(c))return false;
  const sc=c.t.seat?c.t.seat.s:.78;let k=-1,bd=1e9;
  for(let i=0;i<R.length;i++){if(Q[i].dead)continue;const r=R[i],vx=r.x-o.x,vy=r.gy+1.15*sc-o.y,vz=r.z-o.z,t=Math.max(0,vx*d.x+vy*d.y+vz*d.z),ex=vx-d.x*t,ey=vy-d.y*t,ez=vz-d.z*t,q=ex*ex+ey*ey+ez*ez;if(q<bd){bd=q;k=i}}
- if(k<0)return false;const r=R[k],v=Q[k];v.dead=true;bloodHit(r.x,r.gy+1.15*sc,r.z,d);ouch(r.x,r.z,1);registerKill({x:r.x,z:r.z,pal:v.pal},true);
+ if(k<0)return false;const r=R[k],v=Q[k];v.dead=true;try{crackShot(c,o,d,new THREE.Vector3(r.x,r.gy+1.15*sc,r.z))}catch(e){console.error(e)} /* v5 r28: furo no vidro */bloodHit(r.x,r.gy+1.15*sc,r.z,d);ouch(r.x,r.z,1);registerKill({x:r.x,z:r.z,pal:v.pal},true);
  if(c.mode==='rail')toPhys(c);c.ai=null;c.hasRider=false;c.hand=true;c.thr=0;
  trafficCabinFlee(c);return true}
 function carOccDrag(c){if(!c.occ)return;const ca=Math.cos(c.a),sa=Math.sin(c.a); /* v5 r27: jogador entra num carro com morto no banco = o corpo vai para o chão do lado da porta */

@@ -69,6 +69,8 @@ function miscPreload(){if(PRELOAD.misc)return 0;PRELOAD.misc=true;const t0=perfo
  /* v5 r26: vidro transparente dos veículos (carGlassMat: lataria transparente 2 faces) */
  {const g=new THREE.BufferGeometry(),q=new Float32Array([0,0,0,1,0,0,0,1,0]);g.setAttribute('position',new THREE.BufferAttribute(q,3));g.setAttribute('normal',new THREE.BufferAttribute(new Float32Array([0,0,1,0,0,1,0,0,1]),3));g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array([-8,0,-8,0,-8,0]),2));g.setAttribute('color',new THREE.BufferAttribute(new Float32Array(9).fill(.2),3));
   const gm=new THREE.Mesh(g,carGlassMat);gm.position.set(0,-500,0);gm.receiveShadow=true;gm.castShadow=false;meshes.push(gm)}
+ /* v5 r28: trincas e furos de bala no vidro (CRACK.mats, js/61) */
+ for(const cm of CRACK.mats){const m=new THREE.Mesh(CRACK.geo,cm);m.position.set(0,-500,0);m.renderOrder=2;meshes.push(m)}
  for(const m of meshes)m.frustumCulled=false;
  try{preCompileIn(scene,camera,meshes)}catch(e){console.warn('miscPreload',e)}
  PRELOAD.miscObjs=meshes;return PRELOAD.ms.misc=Math.round(performance.now()-t0)}
