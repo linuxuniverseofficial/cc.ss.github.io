@@ -377,8 +377,8 @@ function drawMapClockUI(g,W,H,v){
  y+=B[2]+gap;
  /* 4 · veículo atual (ou o último usado, apagado) */
  box(y,B[3]);{const c=PL.car||lastVehicleForMap(),cur=!!PL.car;g.globalAlpha=c&&!cur?.6:1;
-  if(c){const fu=c.fuel,fuOk=Number.isFinite(fu)&&!(c.t&&(c.t.boat||c.t.heli));bar(y+8,'🔧',(en?'VEHICLE':'VEÍCULO')+(cur?'':en?' (LAST)':' (ÚLTIMO)'),Math.max(0,c.hp||0)/100,'#ffb347',Math.max(0,Math.round(c.hp||0))+'%');
-   bar(y+32,'⛽',en?'FUEL':'GASOLINA',fuOk?fu/100:null,'#f2c21a',fuOk?Math.round(fu)+'%':'—')}
+  if(c){const fu=c.fuel,fuOk=Number.isFinite(fu)&&!(c.t&&(c.t.boat||c.t.heli));bar(y+8,'🔧',(en?'VEHICLE':'VEÍCULO')+(cur?'':en?' (LAST)':' (ÚLTIMO)'),Math.max(0,c.hp||0)/100,'#ffb347',null); /* v5 r1: sem % (José: já tem a barra) */
+   bar(y+32,'⛽',en?'FUEL':'GASOLINA',fuOk?fu/100:null,'#f2c21a',fuOk?null:'—')}
   else{g.textAlign='center';g.fillStyle='#8a83a0';g.font='12px Segoe UI,Arial,sans-serif';g.fillText(en?'NO VEHICLE':'SEM VEÍCULO',w/2,y+B[3]/2-7)}g.globalAlpha=1}
  g.restore();drawNorth(g,q.northX,q.northY,q.r,0);
 }
