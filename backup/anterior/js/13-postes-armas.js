@@ -1317,6 +1317,11 @@ function skinSpread(n){const a=[];for(let i=0;i<n;i++)a.push((i+Math.random())/n
 const COP_PALS=skinSpread(5).map(t=>({cap:'#1a2a5a',capDark:'#0e1630',skin:skinTone(t),hair:t>.5?'#141010':'#2a1a10',shirt:'#2a4a8a',pants:'#1a2440',shoes:'#111',belt:'#111',stripe:'#d8d8d8'}));
 const COP_PAL=COP_PALS[0]; /* referência (guarda da campanha usa de base); spawn de policial usa copPal() */
 function copPal(){return COP_PALS[Math.floor(Math.random()*COP_PALS.length)]}
+/* v1 r27: NPCs com profissão — uniforme do motorista de ônibus e do paramédico (2 tons de pele cada). Entram no atlas 3D da pré-carga
+   (pedAtlas3List, js/16) junto com COP_PALS: o motorista que desce do ônibus roubado não monta boneco novo na rua. */
+const WORK_PALS={bus:skinSpread(2).map(t=>({cap:null,capDark:null,skin:skinTone(t),hair:t>.5?'#141010':'#3a2414',shirt:'#9fd0ee',pants:'#22305a',shoes:'#111',belt:'#111',stripe:null})),
+ amb:skinSpread(2).map(t=>({cap:null,capDark:null,skin:skinTone(t),hair:t>.5?'#141010':'#4a2a12',shirt:'#f0f0ec',pants:'#2a3a6a',shoes:'#111',belt:'#2a2a2a',stripe:'#e03030'}))};
+function workPal(k){const L=WORK_PALS[k];return L?L[Math.floor(Math.random()*L.length)]:null}
 function deployCops(c,bail=false){
  const out=c.copsOut||(c.copsOut=[]);
  const seats=c.copsAboard??(c.playerStolen||PL.car===c?0:2);

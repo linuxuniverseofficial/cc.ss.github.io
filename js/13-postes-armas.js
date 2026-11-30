@@ -478,8 +478,8 @@ const WPN={pistol:{name:'PISTOLA',cd:.22,dmg:9,spread:.014,key:'1'},smg:{name:'M
 const GUN={has:false,ammo:0,cd:0,firing:false,w:'pistol',inv:{}};
 function gunReset(){GUN.has=false;GUN.ammo=0;GUN.w='pistol';GUN.inv={};if(typeof MELEE!=='undefined'){MELEE.w='fist';MELEE.inv={knife:false,bat:false}}}
 function gunSelect(w,quiet){if(!GUN.inv[w])return false;if(GUN.has&&GUN.inv[GUN.w])GUN.inv[GUN.w].ammo=GUN.ammo;GUN.w=w;GUN.ammo=GUN.inv[w].ammo;GUN.has=true;GUN.cd=Math.max(GUN.cd,.15);if(!quiet)toast(WPN[w].name+' · '+GUN.ammo);return true}
-function gunCycle(dir){if(PL.heli)return;const ks=['fist','knife','bat','pistol','magnum','smg','rpg','grenade','remote','flame'].filter(k=>(k==='fist'||(k==='knife'||k==='bat'?MELEE.inv[k]:GUN.inv[k]))&&vehicleWeaponAllowed(k));if(ks.length<2)return;const i=ks.indexOf(GUN.has?GUN.w:meleeW());const k=ks[((i+dir)%ks.length+ks.length)%ks.length];if(k==='fist'){if(GUN.has)gunHolster();MELEE.w='fist'}else if(k==='knife'||k==='bat'){meleeSelect(k);toast(translatePlain(MELEE_N[k]))}else gunSelect(k)}
-function ammoCap(w){if(w==='jammer')return PLAYER_PAL.bag?50:3;return (w==='rpg'||w==='grenade'||w==='remote')?(PLAYER_PAL.bag?30:3):(PLAYER_PAL.bag?1500:150)}
+function gunCycle(dir){if(PL.heli)return;const ks=['fist','knife','bat','pistol','magnum','smg','rpg','grenade','remote','flame','portal'].filter(k=>(k==='fist'||(k==='knife'||k==='bat'?MELEE.inv[k]:GUN.inv[k]))&&vehicleWeaponAllowed(k));if(ks.length<2)return;const i=ks.indexOf(GUN.has?GUN.w:meleeW());const k=ks[((i+dir)%ks.length+ks.length)%ks.length];if(k==='fist'){if(GUN.has)gunHolster();MELEE.w='fist'}else if(k==='knife'||k==='bat'){meleeSelect(k);toast(translatePlain(MELEE_N[k]))}else gunSelect(k)}
+function ammoCap(w){if(w==='portal')return 999;if(w==='jammer')return PLAYER_PAL.bag?50:3;return (w==='rpg'||w==='grenade'||w==='remote')?(PLAYER_PAL.bag?30:3):(PLAYER_PAL.bag?1500:150)}
 function ammoClamp(){if(CHEAT.ammo)return;if(GUN.has&&GUN.inv[GUN.w])GUN.inv[GUN.w].ammo=GUN.ammo;let cut=false;for(const w in GUN.inv){const m=ammoCap(w);if(GUN.inv[w].ammo>m){GUN.inv[w].ammo=m;cut=true}}if(GUN.has&&GUN.inv[GUN.w])GUN.ammo=GUN.inv[GUN.w].ammo;if(cut)toast('SEM MOCHILA · MUNIÇÃO REDUZIDA')}
 /* r54 · ctOS: app do celular (Watch Dogs) que invade sistemas públicos. Instalado na loja de munição, vale para Nathan e Claire.
    O JAMMER deixou de ser arma: é a 1ª função do app (noite = apagão; dia = semáforos todos verdes; perto da ponte levadiça = ergue a ponte). */
@@ -1036,6 +1036,7 @@ function playerShoot(useFace){if(PL.heli){GUN.firing=false;return}if(!GUN.has||P
  if(PL.car&&camMode==='fps')LOOK.t=0;
  if(W.spread){const spread=W.spread*(1-.20*ammoUpgrade(GUN.w,'focus'));d.x+=(Math.random()-.5)*spread*2;d.y+=(Math.random()-.5)*spread;d.z+=(Math.random()-.5)*spread*2;d.normalize()}
  if(GUN.w==='flame'){fireFlame(src,by,d);return}
+ if(GUN.w==='portal'){riftFire(o,d);GUN.firing=false;return} /* v1 r28: arma de portais (js/65) */
  if(GUN.w==='grenade'){throwGrenade(d);GUN.firing=false;return}
  if(GUN.w==='remote'){remotePlant(d);GUN.firing=false;return}
  if(GUN.w==='rpg'){const s0=PL.car?o.clone().addScaledVector(d,1):(camMode==='top'?new THREE.Vector3(src.x+d.x*1.2,by+.2,src.z+d.z*1.2):o.clone().addScaledVector(d,.8));fireRocket(s0,d);return}

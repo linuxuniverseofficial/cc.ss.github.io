@@ -5,6 +5,8 @@ Pedido do José (21/11/2026): um menu em forma de TV que mostra cada mecânica d
 mecânicas houver (20, 30…). Coisas pequenas podem dividir canal (ex.: eclipse + tempestade).
 **Regra nova: toda mecânica adicionada ou ajustada precisa de um canal na TV.**
 
+- **v1 r28:** canais `jetpack` (quadros `gad_jet`, `gad_jetlab`) e `portalgun` (`gad_portal`, `gad_portal2`), capturados com Playwright (câmera fixa `CAMOV`, seed 716540 e laboratório de Point Haze).
+
 ## Estado atual (v2 r68)
 - **TV implementada no jogo.** Botão 📺 no menu (início e pausa) → `#tvcat`. 44 canais no array `TVCAT`
   (`js/48-tvcat.js`; até a r36 era o bloco "TV DE RECURSOS" no fim do script do `index.html`). Ordem e conteúdo estão lá; esta tabela é o resumo.

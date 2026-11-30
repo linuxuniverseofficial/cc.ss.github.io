@@ -179,7 +179,7 @@ function touchVisible(){if(!TOUCH.on)return;if(TOUCH.edit)return;
  if(!car&&(TOUCH.gas||TOUCH.brake||(TOUCH.pedT&&TOUCH.pedT.size))){if(TOUCH.pedT){TOUCH.pedT.clear();TOUCH.pedUpd()}TOUCH.gas=TOUCH.brake=false;keys.KeyW=keys.KeyS=false}
  /* v78: botão de CONTEXTO no lugar do antigo ENTRAR: ENTRAR só perto de veículo/helicóptero, INTERAGIR só com aviso de loja/porta/NPC
     (ou dentro de interior), SAIR dentro do veículo, PARAQUEDAS no ar; sem nada por perto ele some. Perto de carro E loja: ENTRAR + mão menor. */
- const skRide=!!(typeof SKATE!=='undefined'&&SKATE.ride&&!car&&!heli&&!air&&!PL.inside&&!PL.dead);
+ const skRide=!!(((typeof SKATE!=='undefined'&&SKATE.ride)||(typeof JP!=='undefined'&&JP.ride))&&!car&&!heli&&!air&&!PL.inside&&!PL.dead);
  const foot=!car&&!heli&&!air&&!PL.dead;
  TOUCH.ctxPrompt=(vis('ctxp')&&!CTX.skate)||['jailp','heistp','mallTag','pumpTag','tvp'].some(vis);
  const inter=foot&&(!!PL.inside||!!(CTX.shop||CTX.mall||CTX.club)||TOUCH.ctxPrompt||(typeof wardNear==='function'&&wardNear()));

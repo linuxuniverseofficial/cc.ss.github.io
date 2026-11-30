@@ -42,7 +42,7 @@ function enterExit(){if(ONLINE.on&&netEnterHook())return;if(PL.inside==='ammo'){
   const exitPed=(x,z,pal)=>{const dx=x-PL.x,dz=z-PL.z,l=Math.hypot(dx,dz)||1;
    const jp=spawnPed(null,{x,z,vx:dx/l*6.8,vz:dz/l*6.8,pal});if(jp){jp.timer=4.5;jp.spd=1.5;escaped.push(jp)}return jp};
   const x=best.x+sa*(best.t.W/2+.9),z=best.z-ca*(best.t.W/2+.9);
-  const driver=exitPed(x,z,best.occ&&best.occ[0]&&!best.occ[0].dead&&!best.occ[0].seat?best.occ[0].pal:best.rpal);if(driver)say(driver,SAY.jack);if(driver&&best.type!=='pickup')pedevReact(driver,best);
+  const job=jobOf(best),driver=exitPed(x,z,(job&&workPal(job.pal))||(best.occ&&best.occ[0]&&!best.occ[0].dead&&!best.occ[0].seat?best.occ[0].pal:best.rpal));if(driver){driver.job=job?job.k:null;say(driver,job?job.jack:SAY.jack)}if(driver&&best.type!=='pickup')pedevReact(driver,best,job); /* v1 r27: motorista com profissão (ônibus, táxi, ambulância, caminhão) */
   if(best.type==='pickup'&&best.bedN>0){
    // Dois caronas ja renderizados na caçamba saem junto com o motorista.
    const riders=best.bedRs||[];

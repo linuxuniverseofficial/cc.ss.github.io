@@ -215,7 +215,7 @@ function padGlyph(i){const g=PAD.on?padGet():null,xb=g&&/xbox|xinput|microsoft/i
 function padCtxGlyph(h){const k='<kbd>'+padGlyph(3)+'</kbd>';return h.replace('<kbd>E</kbd><kbd>F</kbd><kbd>→</kbd>',k).replace('<kbd>F</kbd><kbd>→</kbd>',k)}
 function ctxNearMode(){if(PL.car||PL.heli||PL.dead||(typeof PARA!=='undefined'&&PARA.active))return null;
  const vis=id=>{const e=document.getElementById(id);return !!e&&!e.hidden};
- const skRide=!!(typeof SKATE!=='undefined'&&SKATE.ride);
+ const skRide=!!((typeof SKATE!=='undefined'&&SKATE.ride)||(typeof JP!=='undefined'&&JP.ride));
  let nearV=!PL.inside&&vis('prompt');if(!nearV&&!PL.inside){try{nearV=!!(heliNear()||(!skRide&&(CTX.skate||skNear())))}catch(e){}}
  if(nearV||skRide)return 'enter';
  let inter=(vis('ctxp')&&!CTX.skate)||['jailp','heistp','mallTag','tvp'].some(vis)||!!(CTX.shop||CTX.mall||CTX.club);

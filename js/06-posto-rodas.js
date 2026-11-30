@@ -127,11 +127,11 @@ const WEAPON_WHEEL_GROUPS=[
 function weaponWheelItems(){
  const equipped=GUN.has?GUN.w:meleeW();
  return WEAPON_WHEEL_GROUPS.map(group=>{
-  const pages=group.filter(k=>k!=='jammer').map(k=>{
+  const pages=group.filter(k=>k!=='jammer'&&(k!=='portal'||GUN.inv.portal)).map(k=>{
    if(k==='knife'||k==='bat')return {k,n:MELEE_N[k],ic:k,ok:!!MELEE.inv[k]&&vehicleWeaponAllowed(k),sub:MELEE.inv[k]?'∞':'—'};
    const owned=GUN.inv[k],fist=k==='fist';
    return {k,n:fist?'PUNHOS':WPN[k].name,ic:k,ok:(fist||!!owned)&&vehicleWeaponAllowed(k),
-    sub:fist?'SOCO':owned?String(k===equipped?GUN.ammo:owned.ammo):'—'};
+    sub:fist?'SOCO':k==='portal'&&owned?'∞':owned?String(k===equipped?GUN.ammo:owned.ammo):'—'};
   });
   const id=group[0];
   if(id==='jammer'&&MASK.have&&CHAR.cur===0){
@@ -728,6 +728,8 @@ function v67Hud(dt){if(!GUN.has&&!PL.car&&played){$('#gun').hidden=false;hudTx('
  else if(PL.inside==='shop'&&SHOP.rob>0&&!SHOP.alarm){const k=Math.min(1,SHOP.rob/3.2),n=12,f=Math.round(k*n);h=`<span style="color:#ff4a4a">ASSALTO</span> ${'█'.repeat(f)}${'░'.repeat(n-f)}`}
  else if(SKATE.near){h='<kbd>F</kbd><kbd>→</kbd>SUBIR NO SKATE';CTX.skate=true}
  else if(SKATE.ride&&SKATE.ride.v<.6&&!PL.inside){h='<kbd>F</kbd><kbd>→</kbd>DESCER DO SKATE';CTX.skate=true}
+ else if(JP.near){h='<kbd>F</kbd><kbd>→</kbd>VESTIR O JETPACK';CTX.skate=true} /* v1 r28 (js/65) */
+ else if(JP.ride&&!JP.air&&Math.hypot(PL.vx,PL.vz)<.6){h='<kbd>F</kbd><kbd>→</kbd>TIRAR O JETPACK';CTX.skate=true}
  else if(CTX.shop)h='<kbd>E</kbd><kbd>F</kbd><kbd>→</kbd>COMPRAR LANCHE $20 · +50 VIDA';
  else if(CTX.mall&&/^fc\d$/.test(CTX.mall)){const f=MALL_FOOD[+CTX.mall[2]];h='<kbd>E</kbd><kbd>F</kbd><kbd>→</kbd>'+f[0]+' $'+f[2]+' · +'+f[3]+' VIDA'}
  else if(CTX.mall)h=CTX.mall==='skate'?'<kbd>E</kbd><kbd>F</kbd><kbd>→</kbd>SKATE SHOP · SKATES $120':CTX.mall==='cafe'?'<kbd>E</kbd><kbd>F</kbd><kbd>→</kbd>CAFÉ $5 · +25 VIDA':CTX.mall==='pharm'?'<kbd>E</kbd><kbd>F</kbd><kbd>→</kbd>FARMÁCIA · REMÉDIO $60 · +100 VIDA':CTX.mall==='jewel'?'<kbd>E</kbd><kbd>F</kbd><kbd>→</kbd>JOIAS · COLARES E FIVELAS':CTX.mall==='optic'?'<kbd>E</kbd><kbd>F</kbd><kbd>→</kbd>ÓTICA · ÓCULOS':CTX.mall==='shoes'?'<kbd>E</kbd><kbd>F</kbd><kbd>→</kbd>SAPATOS · CALÇADOS':CTX.mall==='beach'?'<kbd>E</kbd><kbd>F</kbd><kbd>→</kbd>MODA PRAIA · SUNGA E BIQUÍNI':CTX.mall&&/^vd\d+$/.test(CTX.mall)?'<kbd>E</kbd><kbd>F</kbd><kbd>→</kbd>REFRIGERANTE $1 · +1 VIDA':CTX.mall==='music'?'LOJA DE DISCOS · fone de cortesia perto das prateleiras':CTX.mall==='bag'?'<kbd>E</kbd><kbd>F</kbd><kbd>→</kbd>MALAS & MOCHILAS CO. · MOCHILA':CTX.mall==='tech'?'<kbd>E</kbd><kbd>F</kbd><kbd>→</kbd>ELETRÔNICOS · CELULAR E HEADPHONE':CTX.mall==='wear'?'<kbd>E</kbd><kbd>F</kbd><kbd>→</kbd>PROVADOR · TROCAR ROUPA E ACESSÓRIOS':'<kbd>E</kbd><kbd>F</kbd><kbd>→</kbd>COMPRAR LANCHE $20 · +50 VIDA';

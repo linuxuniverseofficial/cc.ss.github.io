@@ -166,3 +166,4 @@ skate do jogador, helicóptero, vortex/jet ski, gatos/pets, impérios, shopping,
 - **ÔNIBUS E CARONA** (`bus`): + quadros `onibus_roca`, `onibus_rota_roca`, `onibus_sujo` (pontos na roça, rota maior, barro na terra).
 - **AVIÕES** (`planes`, v4 r45): aviões do aeroporto explodem (pátio para, no ar cai), 3 explosões, 3 estrelas, voltam em 2 min (quadros `aviao_boom`, `aviao_queda`).
 - PONTES LEVADIÇAS (`bridge`, v4 r46): abre até 40°, salto com nariz seguindo a trajetória (quadro `ponte_salto`). PERSONAGENS 3D: quadro `char3d_moto` (jogador em ragdoll ao bater de moto).
+- **SIRENES E PROFISSÕES** (`emerg`, v1 r27): ambulância/viatura em ocorrência com sirene cortando o trânsito, trânsito encostando, falas dos motoristas com profissão (quadros `emerg_sirene`, `motorista_onibus`).

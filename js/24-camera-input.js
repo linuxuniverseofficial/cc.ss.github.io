@@ -32,7 +32,7 @@ function motoFpsCam(c){setLens(74,.2);c.g.updateMatrixWorld();MOTO_EYE.set(MOTO_
 function gameplayCamera(dt,snapCamera=false){const cameraStep=snapCamera?1e6:dt;LOOK.yaw=cameraAngle(LOOK.yaw);
 if(DEAL.open&&city.deal){dealCam(dt);return}if(TVM.on){tvCam(dt);return}switchCapSync();if(SWITCH.on){switchCam(dt);return}if(CAMHOP.on){camHopTick(dt);return}if(BR.fall){brFallCam(dt);return}
  let fx,fz;
- if(camMode==='top'){const roofHeight=PARA.active||PL.heli?PL.gy:0;let tx,tz,spd=0;if(PL.car){const c=PL.car;tx=c.x+c.vx*.45;tz=c.z+c.vz*.45;spd=Math.hypot(c.vx,c.vz)}else{tx=PL.x;tz=PL.z}
+ if(camMode==='top'){const roofHeight=PARA.active||PL.heli||(JP.ride&&!PL.car)?PL.gy:0;let tx,tz,spd=0;if(PL.car){const c=PL.car;tx=c.x+c.vx*.45;tz=c.z+c.vz*.45;spd=Math.hypot(c.vx,c.vz)}else{tx=PL.x;tz=PL.z}
   const k=1-Math.exp(-cameraStep*5);camT.x+=(tx-camT.x)*k;camT.z+=(tz-camT.z)*k;const hT=46+Math.min(spd,45)*1.1;camH+=(hT-camH)*(1-Math.exp(-cameraStep*1.4));
   if(VIEW.orbit){if(keys.KeyZ)ORB.yaw-=dt*1.6;if(keys.KeyC)ORB.yaw+=dt*1.6;const d=ORB.d+Math.min(spd,40)*.35,el=.9,h=d*Math.cos(el),H=d*Math.sin(el);camH=d*2;setLens(45,1);
    camera.up.set(0,1,0);camera.position.set(camT.x+Math.sin(ORB.yaw)*h,H+roofHeight,camT.z+Math.cos(ORB.yaw)*h);camera.lookAt(camT.x,1+roofHeight,camT.z)}

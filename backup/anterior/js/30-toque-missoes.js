@@ -323,14 +323,20 @@ function medUpdate(dt){const a=MIS.amb;MIS.t-=dt;
    if(pay){MIS.earned+=pay;money(pay,'PACIENTE SALVO · +$'+pay+'<br><small style="font-size:11px;color:#fff">'+MIS.saved+' salvo'+(MIS.saved>1?'s':'')+'</small>')}else toast('PACIENTE SALVO · SEM PAGAMENTO<br><small>Cheat usado nesta partida</small>');
    MIS.fare=null;MIS.dest=null;NAV.marker=null;NAV.route=null;if(NAV.beam)NAV.beam.visible=false;MIS.stage='wait';setTimeout(()=>{if(MIS.type==='med')medNext()},2500)}}}
 // Ambulâncias de rua: raras (menos que a polícia), em alta velocidade, ignorando semáforo, com giroflex.
-const AMBS={t:30,list:[]};
-function ambSpawn(){const pc=PL.car||PL;for(let k=0;k<60;k++){const a=Math.random()*6.283,dd=120+Math.random()*120,kx=clamp(Math.round((pc.x+Math.cos(a)*dd)/P),0,city.N),kz=clamp(Math.round((pc.z+Math.sin(a)*dd)/P),0,city.N),d=Math.floor(Math.random()*4);
+// v1 r27 (José): + viatura em ocorrência (c.emgRun: giroflex + sirene, sem perseguir ninguém). As duas (c.emg) furam o sinal, cortam
+// pela outra faixa ou pela contramão quando alguém trava (aiUpdate, js/21) e o trânsito da frente encosta pra elas passarem (emgYield).
+const AMBS={t:30,list:[],pt:45,pol:[]};
+function emgSpawn(kind){const pc=PL.car||PL;for(let k=0;k<60;k++){const a=Math.random()*6.283,dd=90+Math.random()*110,kx=clamp(Math.round((pc.x+Math.cos(a)*dd)/P),0,city.N),kz=clamp(Math.round((pc.z+Math.sin(a)*dd)/P),0,city.N),d=Math.floor(Math.random()*4);
   if(!canDrive(kx,kz,d)||isRural(kx*P,kz*P))continue;const li=laneValid(kx,kz,d,0)?0:1,p=lanePt(kx,kz,d,li,P/2);if(inWater(p[0],p[1])||carsNear(p[0],p[1],8).length)continue;
-  const c=makeVehicle('van',p[0],p[1],Math.atan2(D[d][1],D[d][0]),'#f4f4f0');c.ambulance=true;c.npcAmb=true;c.lightsOff=false;c.ai={kx,kz,d,li,nd:null,vmax:24+Math.random()*4,stun:0,blockT:0,ignore:0};c.sleep=false;c.vx=Math.cos(c.a)*12;c.vz=Math.sin(c.a)*12;AMBS.list.push(c);return c}return null}
-function ambTick(dt){if(!city.ext)return;AMBS.t-=dt;
- if(AMBS.t<=0){AMBS.t=40+Math.random()*50;if(S.style!=='haze'&&S.style!=='inverted'&&!PL.inside&&AMBS.list.length<1&&Math.random()<.4)ambSpawn()}
- const pc=PL.car||PL;for(const c of AMBS.list.slice()){if(c===PL.car||!vehicles.includes(c)){AMBS.list.splice(AMBS.list.indexOf(c),1);continue}
-  if(Math.hypot(c.x-pc.x,c.z-pc.z)>380&&c!==PL.lastCar){removeVehicle(c);AMBS.list.splice(AMBS.list.indexOf(c),1)}}
+  const pol=kind==='pol',c=makeVehicle(pol?'police':'van',p[0],p[1],Math.atan2(D[d][1],D[d][0]),pol?undefined:'#f4f4f0');if(!c)return null;
+  if(pol){c.emgRun=true;c.sirenOn=true;c.stationParked=false}else{c.ambulance=true;c.npcAmb=true}
+  c.emg=true;c.lightsOff=false;c.ai={kx,kz,d,li,nd:null,vmax:(pol?26:24)+Math.random()*4,stun:0,blockT:0,ignore:0};c.sleep=false;c.vx=Math.cos(c.a)*12;c.vz=Math.sin(c.a)*12;(pol?AMBS.pol:AMBS.list).push(c);return c}return null}
+function ambSpawn(){return emgSpawn('amb')}
+function ambTick(dt){if(!city.ext)return;AMBS.t-=dt;AMBS.pt-=dt;const ok=S.style!=='haze'&&S.style!=='inverted'&&!PL.inside;
+ if(AMBS.t<=0){AMBS.t=35+Math.random()*40;if(ok&&AMBS.list.length<1&&Math.random()<.5)emgSpawn('amb')}
+ if(AMBS.pt<=0){AMBS.pt=40+Math.random()*50;if(ok&&!POL.wanted&&AMBS.pol.length<1&&Math.random()<.45)emgSpawn('pol')}
+ const pc=PL.car||PL;for(const L of[AMBS.list,AMBS.pol])for(const c of L.slice()){if(c===PL.car||!vehicles.includes(c)||c.chase){if(c.chase||c===PL.car){c.emgRun=false;c.emg=false}L.splice(L.indexOf(c),1);continue}
+  if(Math.hypot(c.x-pc.x,c.z-pc.z)>380&&c!==PL.lastCar){removeVehicle(c);L.splice(L.indexOf(c),1)}}
  const on=Math.floor(simT*7)%2;for(const c of vehicles)if((c.ambulance||c.polBoat)&&c.ambL){const lit=c.alive&&!c.lightsOff;c.ambL[0].visible=!lit||on;c.ambL[1].visible=!lit||!on;c.ambL[0].material.color.setHex(lit&&on?0xff2020:0x6a1010);c.ambL[1].material.color.setHex(lit&&!on?0x2060ff:0x102050)}}
 function misStart(){if(PL.taxi){taxiSkip();return}if(MIS.type){misEnd('MISSÃO ENCERRADA');return}const c=PL.car;
  if(!c||!c.alive){toast('ENTRE NUM TÁXI, NUMA VIATURA OU NUMA AMBULÂNCIA<br><small style="font-size:11px;color:#fff">T começa a missão do veículo</small>');return}

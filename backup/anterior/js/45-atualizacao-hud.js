@@ -104,7 +104,7 @@ function update(dt){if(SKATE.ui)return;if(POOL.on){poolTick(dt);return}if(DICE.o
  }
  if(city.chimneys&&city.chimneys.length&&S.style!=='inverted'){const pp=PL.car||PL;for(const c of city.chimneys){if(Math.abs(c.x-pp.x)>240||Math.abs(c.z-pp.z)>240)continue;const dd=Math.hypot(c.x-pp.x,c.z-pp.z);if(Math.random()<dt*(dd<115?1.35:.48))emit(c.x,c.y,c.z,(WX.wx||1.5)*.4+(Math.random()-.5),1.6+Math.random(),(WX.wz||.8)*.4+(Math.random()-.5),4.2,2,8,STYLES[S.style].synth?0x4a4458:0x9a9894,false,.45)}}
  manholeSmokeTick(dt); /* v3 r36 */
- invertTick(dt);hazeTick(dt);heliTick(dt);taxiTick(dt);ambTick(dt);phoneTick(dt);try{animalsTick(dt);petsTick(dt)}catch(e){console.error(e)}heldGunTick();worldUpdate(dt);updateParts(dt);timeJumpTick(dt);
+ invertTick(dt);hazeTick(dt);heliTick(dt);taxiTick(dt);ambTick(dt);emgListTick();phoneTick(dt);try{animalsTick(dt);petsTick(dt)}catch(e){console.error(e)}heldGunTick();worldUpdate(dt);updateParts(dt);timeJumpTick(dt);
 }
 function syncVehicleHUD(){const c=PL.car,show=!!c&&!PL.dead;$('#vbars').hidden=!show;$('#carbar').hidden=!show;$('#speed').hidden=!show;$('#fuelbar').hidden=!(show&&c.alive&&!c.t.boat&&Number.isFinite(c.fuel))}
 /* v3 r5: HUD sem lixo por quadro — o elemento fica guardado e só escreve (e só monta a string) quando o valor muda.

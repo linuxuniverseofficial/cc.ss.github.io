@@ -76,6 +76,7 @@ function miscPreload(){if(PRELOAD.misc)return 0;PRELOAD.misc=true;const t0=perfo
  {const im=new THREE.InstancedMesh(SCORCH.geo,SCORCH.mat,1);im.setMatrixAt(0,new THREE.Matrix4());im.setColorAt(0,new THREE.Color(1,1,1));im.position.set(0,-500,0);meshes.push(im)} /* v5 r30: mancha das explosões */
  for(const cm of CRACK.mats){const m=new THREE.Mesh(CRACK.geo,cm);m.position.set(0,-500,0);m.renderOrder=2;meshes.push(m)}
  for(const m of gzKeepMeshes())meshes.push(m);
+ try{for(const g of gadPreMeshes())meshes.push(g)}catch(e){console.warn('gadgets',e)} /* v1 r28: jetpack e portais também no mundo */
  for(const m of meshes)m.frustumCulled=false;
  try{preCompileIn(scene,camera,meshes)}catch(e){console.warn('miscPreload',e)}
  PRELOAD.miscObjs=meshes;return PRELOAD.ms.misc=Math.round(performance.now()-t0)}
@@ -97,7 +98,7 @@ function stagePreload(){if(PRELOAD.stageCity===city)return 0;PRELOAD.stageCity=c
  for(const r of roots){take(r);r.visible=true}
  take(PL.sp);take(PL.sh);try{if(HELD&&HELD.g)take(HELD.g)}catch(e){}
  /* arma/faca/taco na mão: o palco mantém o HELD.g visível, mas no loading ele ainda não existe → amostras de cada tipo (ficam guardadas: material descartado solta o programa) */
- if(!PRELOAD.held){PRELOAD.held=[];for(const k of ['gun','smg','magnum','rpg','grenade','remote','jammer','knife','bat','flame']){try{const p=k==='flame'?{g:ammoShowcaseWeapon('flame')}:makePickup('__pre',0,-9999,0,{pickups:[]},k);const i=pickups.indexOf(p);if(i>=0)pickups.splice(i,1);try{removePickupGlow(p)}catch(e){}if(p.g){if(p.g.parent)p.g.parent.remove(p.g);p.g.position.set(0,-9999,0);p.g.traverse(o=>{if(o.isMesh)o.castShadow=false});PRELOAD.held.push(p.g)}}catch(e){}}}
+ if(!PRELOAD.held){PRELOAD.held=[];for(const k of ['gun','smg','magnum','rpg','grenade','remote','jammer','knife','bat','flame']){try{const p=k==='flame'?{g:ammoShowcaseWeapon('flame')}:makePickup('__pre',0,-9999,0,{pickups:[]},k);const i=pickups.indexOf(p);if(i>=0)pickups.splice(i,1);try{removePickupGlow(p)}catch(e){}if(p.g){if(p.g.parent)p.g.parent.remove(p.g);p.g.position.set(0,-9999,0);p.g.traverse(o=>{if(o.isMesh)o.castShadow=false});PRELOAD.held.push(p.g)}}catch(e){}}try{for(const g of gadPreMeshes())PRELOAD.held.push(g)}catch(e){console.warn('gadgets',e)} /* v1 r28: jetpack, arma de portais e os 2 portais (js/65) */}
  for(const g of PRELOAD.held)tmp.add(g);for(const g of gzKeepMeshes())tmp.add(g);try{take(PART_NORM_IM);take(PART_ADD_IM)}catch(e){}
  let n=0;for(const q of peds){if(n>=6)break;if(q&&q.sp&&q.sp.parent===scene){take(q.sp);if(q.sh)take(q.sh);n++}}
  try{const L=tmp.children.filter(o=>o.isLight&&(o.isDirectionalLight||o.isPointLight)),vis=L.map(o=>o.visible),D=L.filter(o=>o.isDirectionalLight),P=L.filter(o=>o.isPointLight);
