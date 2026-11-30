@@ -198,7 +198,7 @@ function winReflPatch(mat,night){if(!mat||mat.userData.winRefl)return mat;mat.us
  /* v4 r10: cenários sorteados por janela (k): 0 sala (sofá+quadro), 1 quarto (cama+cabeceira), 2 sala com TV (tela acende à
     noite e ilumina a sala), 3 sala com abajur (luz quente no canto), 4 corredor (fundo longo, portas nas laterais, luzes no teto).
     Móveis = caixas com interseção analítica (wrBox), sem laço nem textura. */
- vec3 wrRoom(vec2 c,vec3 d,vec3 id,vec3 lamp,float amb){
+ vec3 wrRoom0(vec2 c,vec3 d,vec3 id,vec3 lamp,float amb){
   float Wc=3.5,Hc=3.2,h0=wrHs(id),h1=wrHs(id+3.1),h2=wrHs(id+7.7),k=floor(wrHs(id+5.9)*5.);
   float D=k>3.5?9.+h0*5.:3.+h0*3.;
   vec3 p=vec3(c.x*Wc,c.y*Hc,0.);d.xy=sign(d.xy)*max(abs(d.xy),vec2(1e-4));vec3 iv=1./d;
@@ -235,6 +235,29 @@ function winReflPatch(mat,night){if(!mat||mat.userData.winRefl)return mat;mat.us
   float fall=1.-.55*clamp(qz/D,0.,1.);
   vec3 L=lamp*1.5*mix(1.,.75,clamp(qz/D,0.,1.))+vec3(amb)*fall*mix(vec3(1.),hor*1.3,.25)+gcol*glow*.35;
   return col*sh*L;}
+ /* v1 r25 (José): borda interna e cortinas sorteadas para o cômodo não ficar tão exposto.
+    Borda = batente de ~9 cm em volta do vidro + peitoril mais largo embaixo, com sombra para dentro.
+    Cortina (sorteio wrHs(id+19.7)): <.3 nada; <.72 duas folhas de pano nas laterais (largura sorteada, pregas em seno);
+    resto = persiana descida de cima (ripas). Ficam 12 cm atrás do vidro (paralaxe pequena) e a luz da sala atravessa. */
+ vec3 wrRoom(vec2 c,vec3 d,vec3 id,vec3 lamp,float amb){
+  float Wc=3.5,Hc=3.2,hc=wrHs(id+19.7),hw=wrHs(id+23.3),hk=wrHs(id+29.1);
+  vec2 pc=c+d.xy*(.12/max(d.z,.05))/vec2(Wc,Hc);
+  vec3 fab=hk<.25?vec3(.78,.72,.6):hk<.5?vec3(.55,.18,.16):hk<.75?vec3(.3,.38,.5):vec3(.86,.84,.8);
+  if(synth>.5)fab=hk<.33?vec3(.6,.2,.6):hk<.66?vec3(.18,.45,.6):vec3(.75,.3,.5);
+  if(wrInv>.5)fab=mix(vec3(dot(fab,vec3(.3,.59,.11))),vec3(.45,.3,.3),.5)*.7;
+  vec3 Lc=lamp*1.15+vec3(amb)*mix(vec3(1.),hor*1.3,.25);
+  vec3 col;float cov=0.;vec3 cc=vec3(0.);
+  if(hc>.3&&hc<.72){float w=.12+hw*.26;float e=min(pc.x,1.-pc.x);
+   if(e<w&&pc.y>0.&&pc.y<1.){float pr=.82+.18*sin((pc.x*Wc)*26.+hk*6.);cc=fab*pr*Lc*(1.+.35*step(.04,max(lamp.r,lamp.g)));
+    cov=1.-smoothstep(w-.015,w,e);if(wrInv>.5)cov*=step(.28,wrHs(vec3(floor(pc*vec2(14.,9.)),id.z)));}}
+  else if(hc>=.72){float hb=.18+hw*.5;if(pc.y>1.-hb){float sl=.75+.25*smoothstep(.0,.35,fract(pc.y*Hc*9.));
+    cc=mix(fab,vec3(.85,.84,.8),.5)*sl*Lc*(1.+.25*step(.04,max(lamp.r,lamp.g)));cov=smoothstep(1.-hb,1.-hb+.012,pc.y);}}
+  col=cov>.99?cc:mix(wrRoom0(c,d,id,lamp,amb),cc,cov);
+  float bx=.09/Wc,by=.09/Hc,bs=.16/Hc,ex=min(c.x,1.-c.x),ey=min(c.y,1.-c.y);
+  float fr=max(1.-smoothstep(bx*.85,bx,ex),max(1.-smoothstep(bs*.85,bs,c.y),1.-smoothstep(by*.85,by,1.-c.y)));
+  vec3 fc=(hw<.5?vec3(.86,.85,.82):vec3(.28,.28,.3))*(.35+.65*clamp(amb*1.6+dot(lamp,vec3(.33)),0.,1.));
+  float sh2=1.-.35*(1.-smoothstep(0.,bx*2.2,min(ex,1.-c.y)));
+  return mix(col*sh2,fc,fr);}
 `;
   sh.fragmentShader=dec+sh.fragmentShader.replace('#include <tonemapping_fragment>',`#ifdef USE_MAP
    if(fxK.z>.5){vec3 wrT=texture2D(map,vUv).rgb;float wrG=smoothstep(.015,.06,wrT.b-wrT.r)*(1.-smoothstep(.5,.62,wrT.b));
@@ -244,15 +267,15 @@ function winReflPatch(mat,night){if(!mat||mat.userData.winRefl)return mat;mat.us
     vec2 wrC=fract(vUv*8.);vec2 wrA=(wrC-wrRect.xy)/(wrRect.zw-wrRect.xy);vec2 wrE=fwidth(wrC)*1.5/(wrRect.zw-wrRect.xy);
     float wrIn=smoothstep(0.,wrE.x,wrA.x)*smoothstep(0.,wrE.x,1.-wrA.x)*smoothstep(0.,wrE.y,wrA.y)*smoothstep(0.,wrE.y,1.-wrA.y);
     if(wrMull>0.)wrIn*=smoothstep(wrMull,wrMull+fwidth(wrC.x)*1.5,abs(wrC.x-.5));
-    if(vWrStreet>.5){vec3 wrId=vec3(floor(vUv*8.),floor(dot(wrN,vWrW)*.37));float wrI=max(wrG,step(.04,wrL)*wrVt)*wrIn*(1.-smoothstep(90.,160.,wrDist))*step(wrHs(wrId+11.3),wrPct)*smoothstep(.22,.5,dot(-wrV,wrN)); /* v4 r60: limite de ângulo: some a partir de ~60° da frente (zero a ~77°) */
-    if(wrI>.01){vec3 wrUp=vec3(0.,1.,0.);vec3 wrTg=normalize(cross(wrUp,-wrN));vec3 wrD=vec3(dot(wrV,wrTg),wrV.y,max(dot(wrV,-wrN),.02));wrD.xy*=.38*wrD.z*mix(.3,1.,smoothstep(4.,28.,wrDist));wrD.xy=clamp(wrD.xy,-.24*wrD.z,.24*wrD.z); /* v4 r60: inclinação máxima do raio (paredes do cômodo não esticam na diagonal) */ /* v4 r10: de perto desloca ainda menos */
+    if(vWrStreet>.5){vec3 wrId=vec3(floor(vUv*8.),floor(dot(wrN,vWrW)*.37));float wrI=max(wrG,step(.04,wrL)*wrVt)*wrIn*(1.-smoothstep(90.,160.,wrDist))*step(wrHs(wrId+11.3),wrPct)*smoothstep(.42,.72,dot(-wrV,wrN)); /* v1 r25: some a partir de ~45° (zero a ~65°). v4 r60: limite de ângulo: some a partir de ~60° da frente (zero a ~77°) */
+    if(wrI>.01){vec3 wrUp=vec3(0.,1.,0.);vec3 wrTg=normalize(cross(wrUp,-wrN));vec3 wrD=vec3(dot(wrV,wrTg),wrV.y,max(dot(wrV,-wrN),.02));wrD.xy*=.24*wrD.z*mix(.3,1.,smoothstep(4.,28.,wrDist))*mix(1.,.45,smoothstep(30.,110.,wrDist));wrD.xy=clamp(wrD.xy,-.14*wrD.z,.14*wrD.z); /* v1 r25 (José): mais fechado; de longe desloca bem menos */ /* v4 r60: inclinação máxima do raio (paredes do cômodo não esticam na diagonal) */ /* v4 r10: de perto desloca ainda menos */
      vec3 wrLamp=totalEmissiveRadiance*step(.04,wrL)*mix(1.,.5,synth);float wrAmb=mix(mix(.55,.025,night)*(.4+.6*sunDim),.1,wrInv); /* v4 r13: no Synthwave a janela acesa (1,25 + bloom forte) estourava em branco; no Invertido não há luz elétrica: TV desligada e só a penumbra vermelha de fora */
      gl_FragColor.rgb=mix(gl_FragColor.rgb,wrRoom(wrA,wrD,wrId,wrLamp,wrAmb),wrI);}}
     wrG*=1.-smoothstep(.04,.3,wrL);
     ${WINDOW_REFLECTION_GLSL}}
    #endif
    #include <tonemapping_fragment>`)};
- mat.customProgramCacheKey=()=>key+'|winRefl5';mat.needsUpdate=true;return mat}
+ mat.customProgramCacheKey=()=>key+'|winRefl6';mat.needsUpdate=true;return mat}
 // neon (MeshBasic): núcleo mais branco no tubo, zumbido sutil e, à noite, brilho acima de 1 (o bloom pega quando ligado).
 /* v4 r13: steady=true (M.neonSt) = mesmo núcleo quente, sem zumbido nem falha (letreiros fixos: cruz e faixa do hospital) */
 function fxNeonPatch(mat,steady){if(!mat||mat.userData.fxNeon||!mat.isMeshBasicMaterial)return mat;mat.userData.fxNeon=true;const old=mat.onBeforeCompile,key=(mat.customProgramCacheKey&&mat.customProgramCacheKey())||'';
