@@ -287,7 +287,7 @@ function robTick(dt){const now=gameMin();
    faixa existente e livre, sem mirar para fora da via. Viaturas/serviços são excluídos. */
 const PANIC={t:0,scan:0,carRadius:25};
 function panicCarStart(c){
- if(!c.alive||c===PL.car||c.police||c.chase||c.crim||c.svc||c.taxiAI||c.bench||c.display||c.stationParked||c.keep||c.special||c.tollHold>0||c.t.boat||c.t.hover||c.airY>0||c.weaponPanic||simT<(c.weaponPanicCd||0)||!(c.mode==='rail'||c.ai))return;
+ if(!c.alive||c===PL.car||c.noDrv||c.hasRider===false||c.police||c.chase||c.crim||c.svc||c.taxiAI||c.bench||c.display||c.stationParked||c.keep||c.special||c.tollHold>0||c.t.boat||c.t.hover||c.airY>0||c.weaponPanic||simT<(c.weaponPanicCd||0)||!(c.mode==='rail'||c.ai))return;
  if(c.mode==='rail'){
   if(c._railDelay){railUpdate(c,c._railDelay);c._railDelay=0}
   toPhys(c);

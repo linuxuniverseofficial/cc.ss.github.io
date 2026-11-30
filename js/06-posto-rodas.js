@@ -31,7 +31,7 @@ function trafficCabinFlee(c){
  const ca=Math.cos(c.a),sa=Math.sin(c.a),open=c.type==='conv'||c.type==='roadster';
  const count=open?(c.convRs?.length||c.convN||1):1;
  if(c.mode==='rail')toPhys(c);
- c.ai=null;c.hasRider=false;c.hand=true;c.thr=0;c.convN=0;
+ c.ai=null;c.hasRider=false;c.hand=true;c.thr=0;c.convN=0;driverlessMark(c);
  const exit=(side,back,pal)=>{
   const x=c.x+ca*back-sa*side,z=c.z+sa*back+ca*side;
   const dx=x-PL.x,dz=z-PL.z,l=Math.hypot(dx,dz)||1;
@@ -45,6 +45,15 @@ function trafficCabinFlee(c){
   c.bedN=0;
  }
 }
+/* v1 r35 (José): carro sem ninguém ao volante (motorista morto pela janela, motorista que fugiu, viatura com os 2 policiais mortos)
+   não anda mais: c.noDrv tem prioridade sobre toda IA do laço de veículos (polícia, táxi, pânico de arma, rota de fuga),
+   que antes devolvia a rota ao carro (panicCarRejoin) e ele seguia dirigido "pelo morto". Sem motorista o carro perde
+   o controle (volante puxa para um lado, sem acelerador, freio leve do corpo) e para. Jogador entrando limpa (carOccDrag). */
+function driverlessMark(c){if(!c||c===PL.car||c.noDrv)return;if(c.mode==='rail')toPhys(c);c.noDrv=true;c.noDrvT=0;c.noDrvS=(Math.random()<.5?-1:1)*(.18+Math.random()*.3);
+ c.ai=null;c.chase=false;c.target=null;c.weaponPanic=null;c.pedevGo=null;c.hasRider=false;c.sleep=false}
+function driverlessTick(c,dt){c.noDrvT=(c.noDrvT||0)+dt;const v=c.fwd||0,sp=Math.abs(v);
+ if(sp<.8){c.thr=0;c.hand=true;c.steerT=0;return}
+ c.hand=false;c.steerT=c.noDrvT<2.2?c.noDrvS:c.noDrvS*.4;c.thr=c.noDrvT<.5?0:-.22*Math.sign(v)}
 /* v5 r27 (José): tiro pela janela acerta o ocupante mais perto da linha do tiro: ele morre e tomba no banco (fica lá até alguém tirar);
    se era o motorista e há carona, o carona sai correndo (se era o carona, o motorista foge a pé). O carro fica largado. */
 function carOccShot(c,o,d){const R=c.convRs,Q=c.occ;if(!R||!Q||R.length!==Q.length||policeTrafficCar(c))return false;
@@ -53,7 +62,7 @@ function carOccShot(c,o,d){const R=c.convRs,Q=c.occ;if(!R||!Q||R.length!==Q.leng
  if(k<0)return false;const r=R[k],v=Q[k];v.dead=true;try{crackShot(c,o,d,new THREE.Vector3(r.x,r.gy+1.15*sc,r.z))}catch(e){console.error(e)} /* v5 r28: furo no vidro */bloodHit(r.x,r.gy+1.15*sc,r.z,d);ouch(r.x,r.z,1);registerKill({x:r.x,z:r.z,pal:v.pal},true);
  if(c.mode==='rail')toPhys(c);c.ai=null;c.hasRider=false;c.hand=true;c.thr=0;
  trafficCabinFlee(c);return true}
-function carOccDrag(c){if(!c.occ)return;const ca=Math.cos(c.a),sa=Math.sin(c.a); /* v5 r27: jogador entra num carro com morto no banco = o corpo vai para o chão do lado da porta */
+function carOccDrag(c){c.noDrv=false;if(!c.occ)return;const ca=Math.cos(c.a),sa=Math.sin(c.a); /* v5 r27: jogador entra num carro com morto no banco = o corpo vai para o chão do lado da porta */
  for(const q of c.occ){if(!q.dead)continue;const side=(q.seat?1:-1)*(c.t.W/2+.8),p=spawnPed(null,{x:c.x-.2*ca-side*sa,z:c.z-.2*sa+side*ca,pal:q.pal});if(p){p.roadLoot=true;killPed(p)}}
  c.occ=null;c.convN=0}
 function carBlocksMelee(c,q){
@@ -97,7 +106,7 @@ function meleeTick(dt){MELEE.cd=Math.max(0,MELEE.cd-dt);if(MELEE.t>0){MELEE.t-=d
    fg.style.transform=`translate(${k*10*big}px,${k*34*big+bob}px) rotate(${-k*6*big}deg)`;fg.classList.toggle('shot',age<55)}}}
  const fist=$('#fist');if(fist){const on=camMode==='fps'&&!VIEW.tp&&!(typeof c3Fp==='function'&&c3Fp())&&!PL.car&&!PL.heli&&!PL.dead&&((!GUN.has&&meleeW()==='fist')||(GUN.has&&(GUN.w==='grenade'||GUN.w==='remote'||GUN.w==='jammer')))&&played&&!menuOpen;if(fist.hidden===on)fist.hidden=!on;if(on){const k=MELEE.t>0?Math.sin(Math.max(0,MELEE.t)/MELEE.T*Math.PI):0,bob=Math.hypot(PL.vx,PL.vz)>.5?Math.sin(PL.anim*1.6)*6:0;fist.style.transform=`translate(${-k*60}px,${-k*70+bob}px) scale(${1+k*.25})`}}}
 /* armas: punhos entram no ciclo */
-function gunHolster(quiet){if(GUN.has&&GUN.inv[GUN.w])GUN.inv[GUN.w].ammo=GUN.ammo;GUN.has=false;GUN.firing=false;if(!quiet)toast('PUNHOS<br><small style="font-size:11px;color:#fff">R ou clique: soco</small>')}
+function gunHolster(quiet){if(GUN.has&&GUN.inv[GUN.w])GUN.inv[GUN.w].ammo=GUN.ammo;GUN.has=false;GUN.firing=false;if(!quiet)gunHudFlash()} /* v1 r35: troca mostrada no ícone da arma, sem aviso empilhado */
 // v275: seleção de armas em veículos, inspirada no drive-by do GTA V.
 // Motorista: armas de uma mão/compactas + jammer. Nathan de carona: também pode usar bazuca.
 // Granadas/bombas programadas continuam reservadas ao uso a pé.
@@ -170,7 +179,7 @@ function wheelPaint(){const els=$('#whlRing').children;for(let i=0;i<els.length;
 function wheelPick(){const L=Math.hypot(WHL.vx,WHL.vy);if(L<26)return;WHL.moved=true;const n=WHL.items.length;let a=Math.atan2(WHL.vy,WHL.vx)+Math.PI/2;a=((a%(Math.PI*2))+Math.PI*2)%(Math.PI*2);const i=Math.round(a/(Math.PI*2)*n)%n;if(i!==WHL.sel){WHL.sel=i;clang(.06)}wheelPaint()}
 function wheelMove(dx,dy){WHL.vx+=dx;WHL.vy+=dy;const L=Math.hypot(WHL.vx,WHL.vy);if(L>110){WHL.vx*=110/L;WHL.vy*=110/L}wheelPick();wheelPaint()}
 function wheelClose(apply){if(!WHL.open)return;const kind=WHL.open,it=WHL.items[WHL.sel],tap=performance.now()-WHL.t0<220&&!WHL.moved;WHL.open=null;$('#wheel').hidden=true;if(!apply)return;
- if(kind==='wpn'){if(tap){gunCycle(1);return}if(!it||!it.ok)return;if(it.k==='mask'){maskWear(!(MASK.original&&!MASK.off));return}if(it.k==='fist'||it.k==='knife'||it.k==='bat'){const ch=GUN.has||meleeW()!==it.k;if(it.k==='fist'&&GUN.has)gunHolster();meleeSelect(it.k);if(ch&&it.k!=='fist')toast(translatePlain(MELEE_N[it.k]))}else if(!GUN.has||GUN.w!==it.k)gunSelect(it.k);return}
+ if(kind==='wpn'){if(tap){gunCycle(1);return}if(!it||!it.ok)return;if(it.k==='mask'){maskWear(!(MASK.original&&!MASK.off));return}if(it.k==='fist'||it.k==='knife'||it.k==='bat'){const ch=GUN.has||meleeW()!==it.k;if(it.k==='fist'&&GUN.has)gunHolster();meleeSelect(it.k);if(ch)gunHudFlash()}else if(!GUN.has||GUN.w!==it.k)gunSelect(it.k);return}
  if(tap){radioStep(1);return}if(!it)return;
  if(it.k===-1){if(!RADIO.userOff){RADIO.userOff=true;RADIO.el.pause();toast('RÁDIO DESLIGADO')}return}
  RADIO.userOff=false;if(radioLive()){RADIO.blocked=false;RADIO.liveErrT=-1e9;toast('RÁDIO · KRFM AO VIVO');return}
@@ -688,7 +697,7 @@ function gasMapIcons(g,s,rot=0){for(const l of city.lms||[]){if(l.name!=='gas')c
 function wzSave(){return WZ.list.map(z=>({x:z.x,z:z.z,r:z.r,cells:z.cells?[...z.cells]:null,looks:z.looks,cars:z.cars,age:z.age||0,lvl:z.lvl||1}))}
 /* ---------- HUD e tick ---------- */
 function v67Tick(dt){CTX.car=false;CTX.shop=false;CTX.club=false;CTX.st=null;CTX.mall=null;meleeTick(dt);statsTick(dt);if(PL.car){donutTick(dt);fuelTick(dt);try{dirtTick(dt)}catch(e){console.error(e)}}gasTick(dt);shopTick(dt);mallTick(dt);ammoTick(dt);clubContextTick();wzTick(dt)}
-function v67Hud(dt){if(!GUN.has&&!PL.car&&played){$('#gun').hidden=false;hudTx('#gun span',MELEE_N[meleeW()]);hudTx('#gun b','')}
+function v67Hud(dt){gunHud(dt); /* v1 r35: ícone da arma (js/13) */
  const fb=$('#fuelbar');if(fb){const c=PL.car,show=!!(c&&c.alive&&!c.t.boat&&c.fuel!==undefined);if(fb.hidden===show)fb.hidden=!show;if(show){fb.querySelector('i').style.width=Math.max(0,c.fuel)+'%';fb.classList.toggle('low',c.fuel<15)}}
  {const tg=$('#pumpTag');let show=false;const c=PL.car;
   if(c&&c.alive&&!c.t.boat&&!PL.dead&&!NAV.open&&!PL.inside){let best=null,bd=14;for(const st of GAS.list.values()){if(st.burnt||!st.spots||Math.abs(st.x-c.x)>40||Math.abs(st.z-c.z)>40)continue;for(const sp of st.spots){const d=Math.hypot(c.x-sp[0],c.z-sp[1]);if(d<bd){bd=d;best=sp}}}

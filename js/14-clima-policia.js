@@ -187,6 +187,7 @@ function aheadNode(c){const N=city.N,ca=Math.cos(c.a),sa=Math.sin(c.a),kx=Math.r
 function policeDrive(c,dt){if(!c.alive){c.thr=0;return}
   if(c.playerStolen){c.thr=0;c.hand=true;c.steerT=0;return} // v78k: viatura roubada pelo jogador fica parada quando ele desce
  if(c.copsOut&&c.copsOut.length){c.thr=0;c.hand=true;c.steerT=0;return}
+ if(c.copsAboard===0){driverlessMark(c);return} /* v1 r35: os policiais desceram e morreram/sumiram = viatura vazia, não sai andando sozinha */
  {const pt=polTgt();if((c.copsAboard??2)>0&&!c.target&&!PL.car&&!PL.dead&&Math.hypot(pt.x-c.x,pt.z-c.z)<17&&Math.abs(c.fwd)<3.5&&simT>(c.nextDeploy||0)){c.nextDeploy=simT+20;deployCops(c);c.thr=0;c.hand=true;return}}
  if(c.target&&(!c.target.alive||!vehicles.includes(c.target))){c.chase=false;c.target=null;c.thr=0;c.hand=true;return}const tgt=c.target||polTgt(),tx=tgt.x+(tgt.vx||0)*.5,tz=tgt.z+(tgt.vz||0)*.5,dist=Math.hypot(tx-c.x,tz-c.z);let wx=tx,wz=tz,turnAhead=0;
  const ca=Math.cos(c.a),sa=Math.sin(c.a);
