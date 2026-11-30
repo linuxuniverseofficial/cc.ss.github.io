@@ -190,9 +190,11 @@ const CONV_SIGN=(()=>{const o={};for(const k of ['duo','solo','park','self','npc
 /* v5 r26: banco do carro fechado a partir do para-brisa (t.ws): motorista ~.7 m atrás da base do vidro, sentado abaixo da linha da janela;
    escala para a cabeça não passar do teto (o corpo abaixo da janela fica escondido pela porta = só da cintura para cima pelo vidro) */
 function carSeatSpec(t){const hw=t.W/2,ws=t.ws;let belt,roof,x;
- if(ws){belt=ws.by;x=ws.bx-.72;roof=(t.roofY?t.roofY(x):t.H)||t.H}else{belt=t.H*.47;roof=t.H;x=t.L/2-(t.L>6?1.1:1.35)} /* van/ônibus/caminhão: cabine reta na frente */
+ if(ws){belt=ws.by;x=ws.bx-.72;roof=t.H-.04} /* v1 r14: t.roofY(x) devolve a curva do teto relativa (sedã .83, abaixo da janela .92) e todo mundo caía no tamanho mínimo; o teto de dentro é a altura do carro */else{belt=t.H*.47;roof=t.H;x=t.L/2-(t.L>6?1.1:1.35)} /* van/ônibus/caminhão: cabine reta na frente */
  /* cintura (~53% da altura do boneco) na linha da janela: as pernas ficam atrás da porta/painel = só da cintura para cima no vidro; cabeça abaixo do teto */
- const s=Math.max(.45,Math.min(.78,(roof-.08-belt)/.85)),y=Math.max(.1,belt-.95*s);return{x,y,s,z:Math.min(ws?.42:.5,hw-.42)}}
+ /* v1 r14 (José): tamanho real. Antes a cintura ficava na linha da janela (s ≤ .78, sedã .45 = boneco pequeno). Agora a cabeça fica
+    rente ao teto (6 cm) e os pés no assoalho (~.3): s = (teto − .36) / 1,8 (altura do boneco = 1,8·s), entre .45 e .95. */
+ const s=Math.max(.45,Math.min(.95,(roof-.36)/1.8)),y=Math.max(.1,s>=.95?belt-.8*s:roof-.06-1.8*s); /* van/ônibus/caminhão (teto alto, s no máximo): peito na linha da janela */return{x,y,s,z:Math.min(ws?.42:.5,hw-.42)}}
 function convRiderTick(){
  if(CONVR.size){for(const [rs,c] of CONVR){if(!vehicles.includes(c)||!c.convRs||!c.convRs.includes(rs)){riderFree(rs);CONVR.delete(rs)}}}
  for(const c of vehicles){const open=c.type==='conv'||c.type==='roadster',closed=!open&&!c.t.boat&&!c.t.hover&&c.type!=='moto'&&!c.glassGone; /* v5 r26 (José): carro fechado também mostra motorista/passageiro pelo vidro 50% */
@@ -220,7 +222,7 @@ function convRiderTick(){
   }}
   const ca=Math.cos(c.a),sa=Math.sin(c.a),y=c.gy+(c.hopY||0)+(c.airY||0)+(c.rampY||0)+(c.type==='roadster'?.12:.2);
   const c3o=typeof C3_ON==='function'&&C3_ON(),ws=c.t.ws,seat=open?null:(c.t.seat||(c.t.seat=carSeatSpec(c.t)));
-  for(let k=0;k<c.convRs.length;k++){const o=c.convRs[k],oq=occ&&occ[k],sd=oq?oq.seat:k;const xl=c.type==='conv'?-c.t.L*.22+.48:open?(sd?-.65:-.18):seat.x,zl=open?(sd?.40:-.40):(sd?seat.z:-seat.z);o.x=c.x+xl*ca-zl*sa;o.z=c.z+xl*sa+zl*ca;o.gy=open?y+(c.type==='conv'?-.24:0):y-(c.type==='roadster'?.12:.2)+seat.y; /* v5 r33: conversível = sentado no assento rebaixado (quadril ~.62, cabeça ~.5 acima da porta) */o.rot=-((c.roll||0)+(c.susp?c.susp.r:0))*.9;
+  for(let k=0;k<c.convRs.length;k++){const o=c.convRs[k],oq=occ&&occ[k],sd=oq?oq.seat:k;const xl=c.type==='conv'?-c.t.L*.22+.48:open?(sd?-.65:-.18):seat.x,zl=open?(sd?.40:-.40):(sd?seat.z:-seat.z);o.x=c.x+xl*ca-zl*sa;o.z=c.z+xl*sa+zl*ca;o.gy=open?y+(c.type==='conv'?-.24:0):y-(c.type==='roadster'?.12:.2)+seat.y+(c3o?.4*seat.s:0); /* v1 r14: boneco 3D sentado é ~.4·s mais baixo que o sprite em pé: sobe para a cabeça ficar rente ao teto */ /* v5 r33: conversível = sentado no assento rebaixado (quadril ~.62, cabeça ~.5 acima da porta) */o.rot=-((c.roll||0)+(c.susp?c.susp.r:0))*.9;
    if(open&&c3o){const rd=c.type==='roadster',x3=rd?-c.t.L*.18+.32:-c.t.L*.22+.24,z3=rd?(sd?.37:-.37):zl;o.x=c.x+x3*ca-z3*sa;o.z=c.z+x3*sa+z3*ca;o.gy=y+(rd?.355:.06);if(o.sp&&o.sp.isSprite&&o.sp.center.y!==0)o.sp.center.set(.5,0)} /* v1 r8: boneco 3D sentado no estofado (quadril sobre o assento, à frente do encosto), sem os ajustes do sprite */
    if(oq&&oq.dead){o.rot+=(sd?-1:1)*.75;o.gy-=.1*(open?.78:seat.s)} /* v5 r27: morto tomba de lado no banco */
    setFrame(o.tex,pickDir(ca,sa,o.x,o.z),0);placeSprite(o);o.sp.scale.multiplyScalar(open?.78:seat.s);o.sh.visible=false;
