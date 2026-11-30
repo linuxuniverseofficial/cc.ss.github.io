@@ -79,6 +79,7 @@ function miscPreload(){if(PRELOAD.misc)return 0;PRELOAD.misc=true;const t0=perfo
  try{for(const g of gadPreMeshes())meshes.push(g)}catch(e){console.warn('gadgets',e)} /* v1 r28: jetpack e portais também no mundo */
  for(const m of meshes)m.frustumCulled=false;
  try{preCompileIn(scene,camera,meshes)}catch(e){console.warn('miscPreload',e)}
+ try{if(typeof PGUN!=='undefined'&&PGUN.rt[0])preCompileIn(scene,camera,meshes,PGUN.rt[0])}catch(e){console.warn('miscPreload RT',e)} /* v1 r31: vista do portal desenha em render target (sem tone mapping): mesma lista também nessa variação */
  PRELOAD.miscObjs=meshes;return PRELOAD.ms.misc=Math.round(performance.now()-t0)}
 
 /* ---------- palcos dos interiores (v4 r49) ----------
