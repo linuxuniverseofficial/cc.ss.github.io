@@ -363,12 +363,30 @@ vec4 sfDirt(vec2 p,float px){float P=sfStK.x,hw=sfStK.z;float t=mix(.92,1.06,sfV
   if(abs(p.x-cx)<hw){vec3 r=sfRut1(p.y,p.x-cx,cx/P+97.,px);t*=1.-rA*r.x*.22+rB*r.y*.08;g.x+=r.z*rB;}}
  return vec4(t,g,0.);}
 `;
+/* v1 r19 · PBR: relevo (normal), oclusão (AO × cavity) e aspereza por superfície, de texturas PRONTAS feitas pelo tools/pbr-gen.js
+   a partir de um height map (tex/pbr/*.png, 256×256 RGBA: R,G = normal x,y · B = AO×cavity · A = aspereza, .5 = a do material).
+   Lidas em coordenada de mundo DENTRO do shader do SURF (mesmo programa, compilado no loading: nenhum shader, malha ou draw call novo).
+   Tamanhos batem com o SURF: asfalto/calçada/areia/reboco 2 m, tijolo 2×1,36 m (4 tijolos × 8 fiadas), concreto 2,4 m (juntas da fôrma).
+   Antes da imagem chegar fica uma textura neutra de 4×4 (relevo zero). Chave: a mesma do SURF (sfOn); força em SURF.U.sfPb
+   (x = relevo, y = oclusão, z = aspereza). Remover: tirar o bloco PB do surfPatch (CONTEXT §2b). */
+const PBR={files:{asph:'asfalto',side:'calcada',sand:'areia',brick:'tijolo',plast:'reboco',conc:'concreto'},T:{}};
+SURF.U.sfPb={value:new THREE.Vector4(1,1,1,0)};
+(function pbrLoad(){const c=document.createElement('canvas');c.width=c.height=4;const x=c.getContext('2d');x.fillStyle='rgba(128,128,255,.5)';x.fillRect(0,0,4,4);
+ let an=1;try{an=Math.min(4,renderer.capabilities.getMaxAnisotropy()||1)}catch(e){}
+ for(const k in PBR.files){const t=new THREE.Texture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.flipY=false;t.anisotropy=an;t.needsUpdate=true;PBR.T[k]={value:t};
+  const im=new Image();im.onload=()=>{t.image=im;t.needsUpdate=true;SURF.U.sfPb.value.w++};im.onerror=()=>console.warn('PBR: faltou tex/pbr/'+PBR.files[k]+'.png');
+  im.src='tex/pbr/'+PBR.files[k]+'.png?v='+(typeof BUILD_TAG!=='undefined'?BUILD_TAG:'0')}})();
+const PB_GLSL=`uniform vec4 sfPb;vec3 pbN=vec3(0.,1.,0.);float pbK=0.,pbAO=1.,pbR=0.;
+void pbSet(vec4 q,vec3 T,vec3 V,vec3 N,float k){vec2 d=q.rg*2.-1.;float z=sqrt(max(1.-dot(d,d),0.));pbN=normalize(N*z+T*d.x-V*d.y);pbK=k;pbAO=mix(1.,q.b,k);pbR=(q.a-.5)*k;}
+vec3 pbWallK(vec3 bc){float mx=max(bc.r,max(bc.g,bc.b)),warm=(bc.r-bc.b)/max(mx,.001);float kb=smoothstep(.22,.27,warm)*(1.-smoothstep(.58,.66,(bc.g-bc.b)/max(bc.r-bc.b,.001))),kp=smoothstep(.1,.13,warm)*(1.-kb);return vec3(kb,kp,1.-kb-kp);}
+`;
 function surfVert(sh){sh.vertexShader='varying vec3 sfW;varying vec3 sfN;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n sfW=(modelMatrix*vec4(transformed,1.)).xyz;sfN=normalize(mat3(modelMatrix)*objectNormal);')}
 // kind: 'asph' (chão de asfalto), 'sand' (areia da praia), 'wall' (paredes de prédios/casas, com janelas no map)
 function surfPatch(mat,kind){if(!mat||mat.userData.surf)return mat;mat.userData.surf=kind;const old=mat.onBeforeCompile,key=(mat.customProgramCacheKey&&mat.customProgramCacheKey())||'';
  mat.onBeforeCompile=(sh,r)=>{if(old)old.call(mat,sh,r);gzOffSh(sh);sh.uniforms.sfOn=SURF.U.sfOn;sh.uniforms.sfSeed=SURF.U.sfSeed;sh.uniforms.sfSt=SURF.U.sfSt;sh.uniforms.sfStK=SURF.U.sfStK;sh.uniforms.sfPaint=SURF.U.sfPaint;sh.uniforms.sfPaintW=SURF.U.sfPaintW;sh.uniforms.sfAge=SURF.U.sfAge;surfVert(sh);
+  const pb=kind!=='paint';if(pb){sh.uniforms.sfPb=SURF.U.sfPb;if(kind==='wall'){sh.uniforms.sfPbB=PBR.T.brick;sh.uniforms.sfPbP=PBR.T.plast;sh.uniforms.sfPbC=PBR.T.conc}else sh.uniforms.sfPbA=PBR.T[kind]}
   const head=`float sfD=distance(sfW,cameraPosition);float sfF=sfOn*(1.-smoothstep(120.,170.,sfD));float sfPx=length(fwidth(sfW));`;
-  let fs=SURF_GLSL+'\n'+sh.fragmentShader;
+  let fs=SURF_GLSL+(pb?PB_GLSL+(kind==='wall'?'uniform sampler2D sfPbB;uniform sampler2D sfPbP;uniform sampler2D sfPbC;\n':'uniform sampler2D sfPbA;\n'):'')+'\n'+sh.fragmentShader;
   if(kind==='paint')fs=fs.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
    #ifdef USE_COLOR
    {${head}if(sfF>.01&&sfN.y>.6&&sfIsDirt(vColor)){vec2 g=sfDirt(sfW.xz,sfPx).yz*sfF;normal=normalize(normal+(viewMatrix*vec4(-g.x,0.,-g.y,0.)).xyz);}}
@@ -413,8 +431,39 @@ function surfPatch(mat,kind){if(!mat||mat.userData.surf)return mat;mat.userData.
      float lum=dot(bc,vec3(.3,.59,.11));if(sfOn>.5&&sfN.y>.6&&!sfIsDirt(bc)&&(lum>.72||distance(bc,sfPaint)<.12||distance(bc,sfPaintW)<.12||(bc.r>.7&&bc.g>.5&&bc.b<bc.r*.4))){
       vec2 cw=sfW.xz;float lvl=.32+.68*(sfH(floor(cw/76.+.5)*1.37+sfSeed)*.6+sfH(floor(cw/19.)*2.11+sfSeed+5.3)*.4);
       vec3 aged=sfAge*mix(vec3(1.),vec3(1.07,1.02,.9),sfV(cw*.21+9.));diffuseColor.rgb*=mix(vec3(1.),aged,.55+.45*lvl);}}`:'';
+  /* v1 r19 · PBR (ver PBR acima): escolhe a textura e a base (tangente T, eixo das linhas V, normal N) por tipo */
+  const G='vec3(1.,0.,0.),vec3(0.,0.,1.),vec3(0.,1.,0.)';
+  const pbBody=!pb?'':kind==='asph'?`if(sfN.y>.6)pbSet(texture2D(sfPbA,sfW.xz*.5),${G},sfF);`
+   :kind==='sand'?`if(sfN.y>-.2)pbSet(texture2D(sfPbA,sfW.xz*.5),${G},sfF);`
+   :kind==='side'?`if(sfN.y>.6){vec3 bc=vec3(.6);
+     #ifdef USE_COLOR
+     bc=vColor;
+     #endif
+     float st=max(bc.r,max(bc.g,bc.b))-min(bc.r,min(bc.g,bc.b));float k=sfF*(1.-smoothstep(.09,.12,st));if(k>.01)pbSet(texture2D(sfPbA,sfW.xz*.5),${G},k);}`
+   :`if(abs(sfN.y)<.5){vec3 bc=vec3(.6);
+     #ifdef USE_COLOR
+     bc=vColor;
+     #endif
+     float wm=1.;
+     #ifdef USE_MAP
+     vec3 pT=texture2D(map,vUv).rgb;wm=smoothstep(.88,.97,min(pT.r,min(pT.g,pT.b)));
+     #endif
+     if(wm>.01){vec3 kk=pbWallK(bc),n=normalize(sfN);vec2 tg=normalize(vec2(-n.z,n.x));float s=dot(sfW.xz,tg),y=sfW.y;vec4 q=vec4(0.);
+      if(kk.x>.01)q+=kk.x*texture2D(sfPbB,vec2(s*.5,y/1.36));if(kk.y>.01)q+=kk.y*texture2D(sfPbP,vec2(s,y)*.5);if(kk.z>.01)q+=kk.z*texture2D(sfPbC,vec2(s,y)/2.4);
+      pbSet(q,vec3(tg.x,0.,tg.y),vec3(0.,1.,0.),n,sfF*wm);}}`;
+  const pbCol=pb?'diffuseColor.rgb*=mix(1.,pbAO,.35*sfPb.y);':'';
   fs=fs.replace('#include <color_fragment>',`#include <color_fragment>
-   {${head}if(sfF>.01){${body}}}${tint}`);
+   {${head}if(sfF>.01){${body}${pbBody}${pbCol}}}${tint}`);
+  if(pb){fs=fs.replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+   roughnessFactor=clamp(roughnessFactor+pbR*sfPb.z,.04,1.);`);
+   fs=fs.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+   if(pbK>.001){vec3 pv=normalize((viewMatrix*vec4(pbN,0.)).xyz);
+    #ifdef DOUBLE_SIDED
+    pv*=faceDirection;
+    #endif
+    normal=normalize(mix(normal,pv,min(1.,pbK*sfPb.x)));}`);
+   fs=fs.replace('#include <aomap_fragment>',`#include <aomap_fragment>
+   reflectedLight.indirectDiffuse*=mix(1.,pbAO,sfPb.y);`)}
   sh.fragmentShader=fs};
  mat.customProgramCacheKey=()=>key+'|surf-'+kind;mat.needsUpdate=true;return mat}
 function surfApply(){SURF.U.sfOn.value=S.fxSurf!==false?1:0;GRAO.A.x=S.fxSurf!==false?1:0} /* v1 r14: o GRÃO segue a mesma chave */

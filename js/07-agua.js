@@ -149,7 +149,7 @@ vec4 fwTexB(sampler2D t,vec2 uv,float b){
 `;
   F=F.replace('#include <map_fragment>',THREE.ShaderChunk.map_fragment).replace('#include <emissivemap_fragment>',THREE.ShaderChunk.emissivemap_fragment); /* os #include só são expandidos depois do onBeforeCompile */
   F=F.split('texture2D( map, vUv )').join('fwTex( map, vUv )').split('texture2D( emissiveMap, vUv )').join('fwTex( emissiveMap, vUv )')
-   .split('texture2D(map,vUv)').join('fwTex(map,vUv)').split('texture2D(emissiveMap,vUv,2.)').join('fwTexB(emissiveMap,vUv,2.)').split('texture2D(emissiveMap,vUv,3.5)').join('fwTexB(emissiveMap,vUv,3.5)');
+   .split('texture2D(map,vUv)').join('fwTex(map,vUv)').split('texture2D(sfPbM,vUv)').join('fwTex(sfPbM,vUv)').split('texture2D(emissiveMap,vUv,2.)').join('fwTexB(emissiveMap,vUv,2.)').split('texture2D(emissiveMap,vUv,3.5)').join('fwTexB(emissiveMap,vUv,3.5)');
   if(wr)F=F.split('wrRect.').join('fwRect.').split('if(wrMull>0.)wrIn*=smoothstep(wrMull,wrMull+').join('if(fwMull>0.)wrIn*=smoothstep(fwMull,fwMull+');
   F=F.replace('void main() {',pre+'void main() {\n {float fwI=floor(vUv.y*.125);fwL=fwI<.5?0.:mod(fwI-1.,6.);'+(wr?fwRectGLSL():'')+'}');
   sh.fragmentShader=F};
@@ -369,7 +369,7 @@ vec4 sfDirt(vec2 p,float px){float P=sfStK.x,hw=sfStK.z;float t=mix(.92,1.06,sfV
    Tamanhos batem com o SURF: asfalto/calçada/areia/reboco 2 m, tijolo 2×1,36 m (4 tijolos × 8 fiadas), concreto 2,4 m (juntas da fôrma).
    Antes da imagem chegar fica uma textura neutra de 4×4 (relevo zero). Chave: a mesma do SURF (sfOn); força em SURF.U.sfPb
    (x = relevo, y = oclusão, z = aspereza). Remover: tirar o bloco PB do surfPatch (CONTEXT §2b). */
-const PBR={files:{asph:'asfalto',side:'calcada',sand:'areia',brick:'tijolo',plast:'reboco',conc:'concreto'},T:{}};
+const PBR={files:{asph:'asfalto',side:'calcada',sand:'areia',brick:'tijolo',plast:'reboco',conc:'concreto',gen:'generico'},T:{}}; /* gen = relevo genérico (js/64) */
 SURF.U.sfPb={value:new THREE.Vector4(1,1,1,0)};
 (function pbrLoad(){const c=document.createElement('canvas');c.width=c.height=4;const x=c.getContext('2d');x.fillStyle='rgba(128,128,255,.5)';x.fillRect(0,0,4,4);
  let an=1;try{an=Math.min(4,renderer.capabilities.getMaxAnisotropy()||1)}catch(e){}
@@ -450,18 +450,22 @@ function surfPatch(mat,kind){if(!mat||mat.userData.surf)return mat;mat.userData.
      #endif
      if(wm>.01){vec3 kk=pbWallK(bc),n=normalize(sfN);vec2 tg=normalize(vec2(-n.z,n.x));float s=dot(sfW.xz,tg),y=sfW.y;vec4 q=vec4(0.);
       if(kk.x>.01)q+=kk.x*texture2D(sfPbB,vec2(s*.5,y/1.36));if(kk.y>.01)q+=kk.y*texture2D(sfPbP,vec2(s,y)*.5);if(kk.z>.01)q+=kk.z*texture2D(sfPbC,vec2(s,y)/2.4);
-      pbSet(q,vec3(tg.x,0.,tg.y),vec3(0.,1.,0.),n,sfF*wm);}}`;
+      pbSet(q,vec3(tg.x,0.,tg.y),vec3(0.,1.,0.),n,sfF*wm);
+      /* v1 r20: furos de amarração do concreto em relevo (mesmo sorteio do sfWall: grade de .6 m, só em metade das placas) */
+      if(kk.z>.01&&wm>.5){vec2 pn=vec2(s/2.4,y/1.2);vec2 th=fract(vec2(s/.6,y/.6)+.5)-.5;float hr=length(th);
+       if(hr<.075&&sfH(floor(pn)+2.)>.5&&sfAA(sfPx,6.)>.01){float rim=smoothstep(.03,.05,hr)*(1.-smoothstep(.06,.075,hr));vec2 dir=-th/max(hr,.001);
+        vec3 T3=vec3(tg.x,0.,tg.y);pbN=normalize(pbN+(T3*dir.x+vec3(0.,1.,0.)*dir.y)*rim*1.2*kk.z*sfF);pbAO*=1.-.45*kk.z*sfF*(1.-smoothstep(.04,.065,hr));}}}}`;
   const pbCol=pb?'diffuseColor.rgb*=mix(1.,pbAO,.35*sfPb.y);':'';
   fs=fs.replace('#include <color_fragment>',`#include <color_fragment>
    {${head}if(sfF>.01){${body}${pbBody}${pbCol}}}${tint}`);
   if(pb){fs=fs.replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
    roughnessFactor=clamp(roughnessFactor+pbR*sfPb.z,.04,1.);`);
    fs=fs.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
-   if(pbK>.001){vec3 pv=normalize((viewMatrix*vec4(pbN,0.)).xyz);
+   if(pbK>.001){vec3 pv=normalize((viewMatrix*vec4(pbN,0.)).xyz),gv=normalize((viewMatrix*vec4(normalize(sfN),0.)).xyz);
     #ifdef DOUBLE_SIDED
-    pv*=faceDirection;
+    pv*=faceDirection;gv*=faceDirection;
     #endif
-    normal=normalize(mix(normal,pv,min(1.,pbK*sfPb.x)));}`);
+    normal=normalize(normal+(pv-gv)*min(1.,pbK*sfPb.x));}`); /* v1 r20: soma o desvio (não substitui): o relevo do atlas (mapPbrPatch) continua por baixo */
    fs=fs.replace('#include <aomap_fragment>',`#include <aomap_fragment>
    reflectedLight.indirectDiffuse*=mix(1.,pbAO,sfPb.y);`)}
   sh.fragmentShader=fs};

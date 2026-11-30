@@ -107,7 +107,7 @@ const PRESETS={
  areia:{sizeX:2,sizeY:2,depth:.0035,rough:.95,roughRange:.1,occ:.35,make(w,h){const st=stones(w,h,9000,.6,1.3,31,1);
   return field(w,h,(u,v,x,y)=>{const i=y*w+x;return .18*st[i]+.55*fbm(u,v,4,3,32)+.27*fbm(u,v,48,2,33)})}},
  /* tijolo: 4 tijolos de 0,5 m × 8 fiadas de 0,17 m (1,36 m), juntas fundas, bordas lascadas — bate com sfWall */
- tijolo:{sizeX:2,sizeY:1.36,depth:.011,rough:.88,roughRange:.2,occ:.55,make(w,h){const bw=w/4,bh=h/8;
+ tijolo:{sizeX:2,sizeY:1.36,depth:.015,rough:.88,roughRange:.2,occ:.65,make(w,h){const bw=w/4,bh=h/8;
   return field(w,h,(u,v,x,y)=>{const row=Math.floor(y/bh),uu=(x/bw+.5*(row%2)),fu=uu-Math.floor(uu),fv=y/bh-row,id=Math.floor(uu)%4;
    const ex=Math.min(fu,1-fu)*bw,ey=Math.min(fv,1-fv)*bh;const chip=(fbm(u,v,24,2,40)-.5)*.9;const e=Math.min(ex,ey)+chip;
    const mortar=1-Math.min(1,Math.max(0,(e-2.4)/1.4));const brick=.78+.12*hash(id,row,41)+.12*(fbm(u,v,32,3,42)-.5)+.08*(fbm(u,v,4,2,44+row)-.5);
@@ -116,13 +116,16 @@ const PRESETS={
  reboco:{sizeX:2,sizeY:2,depth:.008,rough:.9,roughRange:.16,occ:.7,make(w,h){const st=stones(w,h,3800,1.2,3.2,51,.8);
   return field(w,h,(u,v,x,y)=>{const i=y*w+x;return .45*st[i]+.3*fbm(u,v,16,3,52)+.25*fbm(u,v,3,2,53)})}},
  /* concreto: placas de fôrma 2,4×1,2 m (juntas em s=0 e y=0/1,2 — bate com sfWall), marcas de tábua e poros */
- concreto:{sizeX:2.4,sizeY:2.4,depth:.009,rough:.84,roughRange:.2,occ:.7,make(w,h){
+ concreto:{sizeX:2.4,sizeY:2.4,depth:.016,rough:.84,roughRange:.2,occ:.8,make(w,h){
   return field(w,h,(u,v,x,y)=>{const jx=Math.min(x,w-x),jy=Math.min(y%(h/2),h/2-y%(h/2));const j=Math.min(jx,jy);const joint=1-Math.min(1,Math.max(0,(j-.6)/1.4));
    const board=.06*Math.sin(v*2*Math.PI*12+fbm(u,v,4,2,61)*3);const pore=hash(x,y,62)>.988?-.9:0;
-   return .55+.25*fbm(u,v,8,4,63)+board+.12*fbm(u,v,64,1,64)+pore*.35-joint*.5})}},
+   return .55+.25*fbm(u,v,8,4,63)+board+.12*fbm(u,v,64,1,64)+pore*.35-joint*1.1})}},
+ /* genérico (v1 r20): reboco/concreto fino para tudo que não tem textura (telhado, meio-fio, peitoril, poste…); quadro de 1,5 m */
+ generico:{sizeX:1.5,sizeY:1.5,depth:.004,rough:.88,roughRange:.16,occ:.6,make(w,h){const st=stones(w,h,2600,.8,2.2,71,1.1);
+  return field(w,h,(u,v,x,y)=>{const i=y*w+x;const pit=hash(x,y,72)>.992?-.6:0;return .35*st[i]+.35*fbm(u,v,6,4,73)+.2*fbm(u,v,48,2,74)+pit*.3})}},
 };
 /* nome do preset → nome do arquivo do jogo (tex/pbr/) */
-const GAME_FILE={asfalto:'asfalto',calcada:'calcada',areia:'areia',tijolo:'tijolo',reboco:'reboco',concreto:'concreto'};
+const GAME_FILE={asfalto:'asfalto',calcada:'calcada',areia:'areia',tijolo:'tijolo',reboco:'reboco',concreto:'concreto',generico:'generico'};
 
 function toU8(a,f=v=>v){const o=new Uint8Array(a.length);for(let i=0;i<a.length;i++)o[i]=Math.max(0,Math.min(255,Math.round(f(a[i])*255)));return o}
 function packGame(m,w,h,amt=1){const o=new Uint8Array(w*h*4);
