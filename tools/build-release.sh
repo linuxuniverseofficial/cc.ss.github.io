@@ -36,7 +36,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 work, template = map(Path, sys.argv[1:])
 android = work / 'android'
-web = {'appicons', 'css', 'js', 'lib', 'radios', 'tvcat', 'index.html',
+web = {'appicons', 'css', 'js', 'lib', 'radios', 'tex', 'tvcat', 'index.html',
        'locale_en_catalog.json', 'peds.json', 'version.txt', 'manifest.webmanifest'}
 files = subprocess.check_output(['git', 'ls-files', '-z']).decode().split('\0')
 with ZipFile(work / 'windows/game.zip', 'w', ZIP_DEFLATED) as bundle:
