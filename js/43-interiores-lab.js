@@ -90,7 +90,7 @@ function motelRoomBuild(){if(MOTEL.grp)return;const X=SAFE.IN.x+110,Z=SAFE.IN.z-
  for(const p of [lights[0],lights[1]]){const sh=new THREE.Mesh(new THREE.CylinderGeometry(.13,.22,.26,10,1,true),new THREE.MeshBasicMaterial({color:0xffd59a,side:THREE.DoubleSide}));sh.position.set(X+p[0],1.05,Z+p[2]);g.add(sh)}
  {const s=new THREE.Mesh(new THREE.CylinderGeometry(.16,.16,.04,10),new THREE.MeshBasicMaterial({color:0xfff0d0}));s.position.set(X+W-1.4,H-.02,Z-2.1);g.add(s)}
  const tvs=new THREE.Mesh(new THREE.PlaneGeometry(.52,.36),new THREE.MeshBasicMaterial({color:0x2a3c48}));tvs.position.set(X+W-.572,1.1,Z+1.0);tvs.rotation.y=-Math.PI/2;g.add(tvs);MOTEL.tv=tvs.material;
- const fan=new THREE.Group();fan.position.set(X,H-.32,Z+.3);const fm=new THREE.MeshBasicMaterial({color:0x4a3220});fan.add(new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,.14,10),new THREE.MeshBasicMaterial({color:0xb08a50})));
+ const fan=new THREE.Group();fan.position.set(X,H-.32,Z+.3);const fm=gzOn(new THREE.MeshBasicMaterial({color:0x4a3220}));fan.add(new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,.14,10),gzOn(new THREE.MeshBasicMaterial({color:0xb08a50}))));
  const rod=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.32,6),fm);rod.position.y=.2;fan.add(rod);const bulb=new THREE.Mesh(new THREE.SphereGeometry(.08,8,6),new THREE.MeshBasicMaterial({color:0xffe2b0}));bulb.position.y=-.1;fan.add(bulb);
  for(let k=0;k<4;k++){const bl=new THREE.Mesh(new THREE.BoxGeometry(.75,.02,.17),fm);bl.position.set(Math.cos(k*Math.PI/2)*.48,0,Math.sin(k*Math.PI/2)*.48);bl.rotation.y=-k*Math.PI/2;fan.add(bl)}g.add(fan);MOTEL.fan=fan;
  // ---------- colisões: paredes externas, divisórias do banheiro (com vão) e móveis ----------

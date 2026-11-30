@@ -286,7 +286,7 @@ vec3 roomLit(){vec3 w=vRW,n=normalize(vRN);float y=w.y-uRY.x,H=uRY.y;
    float leak=smoothstep(.58,.84,rmN(vec2(s*.7,3.1)))*smoothstep(H-1.6,H,y)*(.6+.4*rmN(vec2(s*3.,y*4.)));f*=mix(vec3(1.),vec3(.66,.58,.46),clamp(damp*.75+leak*.7,0.,1.)*uRP.w);}
   else if(n.y>.5){float st=smoothstep(.6,.9,rmN(w.xz*.7))*(.5+.5*rmN(w.xz*3.1));f*=mix(vec3(1.),vec3(.72,.66,.56),st*.5*uRP.w);}}
  return f;}`;
-function roomLitMat(R,opt){const m=new THREE.MeshBasicMaterial(Object.assign({vertexColors:true},opt||{}));const L=(R.lights||[]).slice(0,8);while(L.length<8)L.push([0,-99,0]);const wc=COL(R.warm||'#ffc890');
+function roomLitMat(R,opt){const m=gzOn(new THREE.MeshBasicMaterial(Object.assign({vertexColors:true},opt||{}))); /* v1 r14: GRÃO nos interiores */const L=(R.lights||[]).slice(0,8);while(L.length<8)L.push([0,-99,0]);const wc=COL(R.warm||'#ffc890');
  const U={uRB:{value:new THREE.Vector4(R.x0,R.z0,R.x1,R.z1)},uRY:{value:new THREE.Vector2(R.y0||0,R.H)},uRW:{value:new THREE.Vector3(wc.r,wc.g,wc.b)},uRP:{value:new THREE.Vector4(R.amb??.48,R.pow??.8,R.rad??6.5,R.grime||0)},uRL:{value:L.map(p=>new THREE.Vector3(...p))},uRN:{value:Math.min(8,(R.lights||[]).length)}};m.userData.U=U;
  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vRW;varying vec3 vRN;').replace('#include <project_vertex>','#include <project_vertex>\nvRW=(modelMatrix*vec4(transformed,1.)).xyz;vRN=normalize(mat3(modelMatrix)*normal);');
@@ -294,7 +294,7 @@ function roomLitMat(R,opt){const m=new THREE.MeshBasicMaterial(Object.assign({ve
  m.customProgramCacheKey=()=>'roomLit1';return m}
 // luminárias em grade no teto quando o cômodo não tem as suas
 function roomGrid(x0,z0,x1,z1,y){const o=[],w=x1-x0,d=z1-z0,nx=Math.max(1,Math.min(4,Math.round(Math.sqrt(8*w/d)))),nz=Math.max(1,Math.min(Math.floor(8/nx),Math.round(nx*d/w)||1));for(let i=0;i<nx;i++)for(let j=0;j<nz;j++)o.push([x0+(i+.5)*(x1-x0)/nx,y,z0+(j+.5)*(z1-z0)/nz]);return o.slice(0,8)}
-function mallMat(opt){const m=new THREE.MeshBasicMaterial(Object.assign({vertexColors:true},opt||{}));m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,MALL_LU);
+function mallMat(opt){const m=gzOn(new THREE.MeshBasicMaterial(Object.assign({vertexColors:true},opt||{}))); /* v1 r14: GRÃO (prateleiras, vitrines, piso) */m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,MALL_LU);
  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vMW;varying vec3 vMN;').replace('#include <project_vertex>','#include <project_vertex>\nvMW=(modelMatrix*vec4(transformed,1.)).xyz;vMN=normalize(mat3(modelMatrix)*normal);');
  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vMW;varying vec3 vMN;\n'+MALL_GLSL).replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=mallLight(vMW,normalize(vMN));')};
  m.customProgramCacheKey=()=>'mallLit1';return m}

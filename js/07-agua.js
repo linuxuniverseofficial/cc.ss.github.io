@@ -47,7 +47,7 @@ const WTR_CAUS=`uniform float wT;uniform vec4 wQ;uniform float wCy;varying vec3 
 function wtrVert(sh){sh.vertexShader='varying vec3 vWw;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n vWw=(modelMatrix*vec4(transformed,1.)).xyz;')}
 // água (mar e rio): kind 'sea' ganha marulho em direção à praia (AQ.inl); dir = [x,z]
 function waterPatch(mat,kind){const old=mat.onBeforeCompile,key=(mat.customProgramCacheKey&&mat.customProgramCacheKey())||'';const sw={value:new THREE.Vector3(0,1,0)};mat.userData.wSw=sw;
- mat.onBeforeCompile=sh=>{if(old)old.call(mat,sh);const K=skyMat.uniforms;Object.assign(sh.uniforms,WTR.U,{top:K.top,hor:K.hor,sunDir:K.sunDir,night:K.night,sunDim:K.sunDim,csSun:K.csSun,synth:K.synth,moonD:K.moonD,wSw:sw});
+ mat.onBeforeCompile=sh=>{if(old)old.call(mat,sh);gzOffSh(sh);const K=skyMat.uniforms;Object.assign(sh.uniforms,WTR.U,{top:K.top,hor:K.hor,sunDir:K.sunDir,night:K.night,sunDim:K.sunDim,csSun:K.csSun,synth:K.synth,moonD:K.moonD,wSw:sw});
   wtrVert(sh);const spec=sh.fragmentShader.includes('moonReflect')?'moonReflect':sh.fragmentShader.includes('celestialSpec')?'celestialSpec':'1.';
   sh.fragmentShader=WTR_GLSL+'\n'+sh.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
    float wDist=length(vWw-cameraPosition);vec3 wv=wvSum(vWw.xz,wDist);vec3 nW=normalize(vec3(-wv.x,1.,-wv.y));normal=normalize((viewMatrix*vec4(nW,0.)).xyz);`)
@@ -366,7 +366,7 @@ vec4 sfDirt(vec2 p,float px){float P=sfStK.x,hw=sfStK.z;float t=mix(.92,1.06,sfV
 function surfVert(sh){sh.vertexShader='varying vec3 sfW;varying vec3 sfN;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n sfW=(modelMatrix*vec4(transformed,1.)).xyz;sfN=normalize(mat3(modelMatrix)*objectNormal);')}
 // kind: 'asph' (chão de asfalto), 'sand' (areia da praia), 'wall' (paredes de prédios/casas, com janelas no map)
 function surfPatch(mat,kind){if(!mat||mat.userData.surf)return mat;mat.userData.surf=kind;const old=mat.onBeforeCompile,key=(mat.customProgramCacheKey&&mat.customProgramCacheKey())||'';
- mat.onBeforeCompile=(sh,r)=>{if(old)old.call(mat,sh,r);sh.uniforms.sfOn=SURF.U.sfOn;sh.uniforms.sfSeed=SURF.U.sfSeed;sh.uniforms.sfSt=SURF.U.sfSt;sh.uniforms.sfStK=SURF.U.sfStK;sh.uniforms.sfPaint=SURF.U.sfPaint;sh.uniforms.sfPaintW=SURF.U.sfPaintW;sh.uniforms.sfAge=SURF.U.sfAge;surfVert(sh);
+ mat.onBeforeCompile=(sh,r)=>{if(old)old.call(mat,sh,r);gzOffSh(sh);sh.uniforms.sfOn=SURF.U.sfOn;sh.uniforms.sfSeed=SURF.U.sfSeed;sh.uniforms.sfSt=SURF.U.sfSt;sh.uniforms.sfStK=SURF.U.sfStK;sh.uniforms.sfPaint=SURF.U.sfPaint;sh.uniforms.sfPaintW=SURF.U.sfPaintW;sh.uniforms.sfAge=SURF.U.sfAge;surfVert(sh);
   const head=`float sfD=distance(sfW,cameraPosition);float sfF=sfOn*(1.-smoothstep(120.,170.,sfD));float sfPx=length(fwidth(sfW));`;
   let fs=SURF_GLSL+'\n'+sh.fragmentShader;
   if(kind==='paint')fs=fs.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
@@ -417,7 +417,7 @@ function surfPatch(mat,kind){if(!mat||mat.userData.surf)return mat;mat.userData.
    {${head}if(sfF>.01){${body}}}${tint}`);
   sh.fragmentShader=fs};
  mat.customProgramCacheKey=()=>key+'|surf-'+kind;mat.needsUpdate=true;return mat}
-function surfApply(){SURF.U.sfOn.value=S.fxSurf!==false?1:0}
+function surfApply(){SURF.U.sfOn.value=S.fxSurf!==false?1:0;GRAO.A.x=S.fxSurf!==false?1:0} /* v1 r14: o GRÃO segue a mesma chave */
 /* v3 r36 · STREET: sorteio próprio da seed (não mexe no R()). Tampas só em cruzamentos (3+ ruas) de asfalto; bocas-de-lobo em cada lado de
    cada trecho de rua com 35% (≈1–2 por quarteirão). Fora: zona rural/terra, pontes, água, Point Haze. city.manholes = lista para a fumaça. */
 function streetTexBuild(){const N=city.N|0,n=N+1,data=new Uint8Array(n*n*4),r=mulberry32((S.seed^0x6b0e1d3)>>>0),list=[];city.manholes=list;

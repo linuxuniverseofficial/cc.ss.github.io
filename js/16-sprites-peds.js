@@ -179,7 +179,7 @@ function charModel3D(p0,face={}){const p={...p0};if(!p.shirt){p.shirt=p0.skin;p.
  const mats=[],geos=[],tex=[];
  const rbox=(w,h,d,rmax=1.6)=>{const r=Math.min(rmax,Math.min(w,h,d)*.28),ge=new THREE.BoxGeometry(w,h,d,4,4,4),pa=ge.attributes.position,v=new THREE.Vector3(),hx=w/2-r,hy=h/2-r,hz=d/2-r;
   if(r>.12){for(let i=0;i<pa.count;i++){v.fromBufferAttribute(pa,i);const cx=Math.max(-hx,Math.min(hx,v.x)),cy=Math.max(-hy,Math.min(hy,v.y)),cz=Math.max(-hz,Math.min(hz,v.z)),o=new THREE.Vector3(v.x-cx,v.y-cy,v.z-cz);if(o.lengthSq()>1e-8)o.setLength(r);pa.setXYZ(i,cx+o.x,cy+o.y,cz+o.z)}ge.computeVertexNormals()}return ge};
- const g=new THREE.Group(),lam=c=>{const m=new THREE.MeshLambertMaterial({color:new THREE.Color(c)});mats.push(m);return m},
+ const g=new THREE.Group(),lam=c=>{const m=gzOff(new THREE.MeshLambertMaterial({color:new THREE.Color(c)}));mats.push(m);return m},
   box=(par,w,h,d,x,y,z,c,rmax)=>{const ge=rbox(w,h,d,rmax);geos.push(ge);const o=new THREE.Mesh(ge,Array.isArray(c)?c:lam(c));o.position.set(x,y,z);par.add(o);return o};
  const fc=cv(32,32),fg=fc.getContext('2d'),R=(x,y,w,h,c)=>{fg.fillStyle=c;fg.fillRect(x,y,w,h)},skD=shadeHex(p.skin),lip='#a04a42';
  const paint=f=>{fg.clearRect(0,0,32,32);R(0,0,32,32,p.skin);R(0,27,32,5,skD);

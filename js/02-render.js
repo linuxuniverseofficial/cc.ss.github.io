@@ -159,6 +159,36 @@ float csF(vec2 p){return csN(p)*.55+csN(p*2.+vec2(17.,9.))*.3+csN(p*4.+vec2(5.,3
  const lk='* getShadowMask();';if(L.lambert.fragmentShader.includes(lk))L.lambert.fragmentShader=L.lambert.fragmentShader.replace(lk,'* getShadowMask() * csShadeF();');
  for(const n of ['lambert','phong','standard','physical']){const u=L[n]&&L[n].uniforms;if(u){u.csA={value:CLDSH.A};u.csB={value:CLDSH.B}}}
 }catch(e){console.warn('csPatchShaders',e)}})();
+/* v1 r14 · GRÃO (José: "NÃO PODE TER TEXTURA LISA em lugar algum"). Ruído leve em coordenada de MUNDO em toda superfície sem textura:
+   manchas largas (~3 m) + médias (~60 cm) com leve quente/frio, manchas de desgaste e grão fino (~4 cm, some de 5 a 16 m).
+   Entra direto no ShaderChunk (color_pars/worldpos/color_fragment), então NÃO cria programa novo: vale sozinho para todo
+   lambert/phong/standard (#define GZ_AUTO). MeshBasic (interiores com luz própria: roomLitMat, mallMat, cassino…) entra por opção: gzOn(mat).
+   Fica de fora: material com map (já tem textura), alfa < .5 (partícula/fade), e quem tem ruído próprio: gzOff(mat) (lataria, água, SURF, boneco).
+   GRAO.A: x liga (0 = early-out; segue Gráficos › Texturas de areia, asfalto e prédios), y manchas, z grão, w desgaste. GRAO.B: xy semente, z quente/frio. */
+const GRAO={A:{x:1,y:.13,z:.08,w:.08},B:{x:0,y:0,z:.05,w:0}};
+/* distância pela posição na vista (vGzV): o uniform cameraPosition só chega em standard/phong/shader; lambert e basic ficavam sem grão */
+const GZ_GLSL=`float gzH(vec2 p){vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
+float gzN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gzH(i),gzH(i+vec2(1.,0.)),f.x),mix(gzH(i+vec2(0.,1.)),gzH(i+1.),f.x),f.y);}
+vec3 gzApply(vec3 c){if(gzA.x<=0.)return c;float d=length(vGzV);if(d>150.)return c;
+ vec2 q=vGzW.xz+vec2(vGzW.y*.83,-vGzW.y*.57)+gzB.xy;
+ float big=gzN(q*.33),mid=gzN(q*1.6+11.3),spot=smoothstep(.64,.86,gzN(q*.85+47.1)*.62+gzN(q*3.4+5.)*.38);
+ float ff=1.-smoothstep(5.,16.,d),fine=(gzH(floor(q*24.))-.5)*ff+(gzH(floor(q*7.)+3.7)-.5)*.45*(1.-smoothstep(12.,40.,d));
+ float v=(big-.5)*gzA.y+(mid-.5)*gzA.y*.6+fine*gzA.z-spot*gzA.w;float t=(big-.5)*gzB.z;
+ return c*mix(vec3(1.),vec3(1.+v+t,1.+v,1.+v-t),gzA.x*(1.-smoothstep(110.,150.,d)));}
+`;
+(function gzPatchShaders(){try{
+ const C=THREE.ShaderChunk,L=THREE.ShaderLib,G='#if (defined(GZ_AUTO)||defined(GZ_ON))&&!defined(NO_GZ)&&!defined(USE_MAP)\n';
+ for(const n of ['lambert','phong','standard','physical']){const l=L[n];if(l){l.vertexShader='#define GZ_AUTO\n'+l.vertexShader;l.fragmentShader='#define GZ_AUTO\n'+l.fragmentShader}}
+ C.color_pars_vertex+='\n'+G+'varying vec3 vGzW,vGzV;\n#endif\n';
+ C.worldpos_vertex+='\n'+G+'{vec4 gzw=vec4(transformed,1.);\n#ifdef USE_INSTANCING\ngzw=instanceMatrix*gzw;\n#endif\nvGzW=(modelMatrix*gzw).xyz;vGzV=(viewMatrix*vec4(vGzW,1.)).xyz;}\n#endif\n';
+ C.color_pars_fragment+='\n'+G+'varying vec3 vGzW,vGzV;uniform vec4 gzA,gzB;\n'+GZ_GLSL+'#endif\n';
+ C.color_fragment+='\n'+G+'if(diffuseColor.a>.5)diffuseColor.rgb=gzApply(diffuseColor.rgb);\n#endif\n';
+ for(const n of ['basic','lambert','phong','standard','physical']){const u=L[n]&&L[n].uniforms;if(u){u.gzA={value:GRAO.A};u.gzB={value:GRAO.B}}}
+}catch(e){console.warn('gzPatchShaders',e)}})();
+function gzDef(m,k){if(m){m.defines=Object.assign({},m.defines||{});m.defines[k]='';m.needsUpdate=true}return m}
+function gzOn(m){return gzDef(m,'GZ_ON')}
+function gzOff(m){return gzDef(m,'NO_GZ')}
+function gzOffSh(sh){sh.vertexShader='#define NO_GZ\n'+sh.vertexShader;sh.fragmentShader='#define NO_GZ\n'+sh.fragmentShader}
 function csSS(a,b,x){const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)}
 function csFr(x){return x-Math.floor(x)}
 function csHj(x,y){let a=csFr(x*.1031),b=csFr(y*.1031),c=a;const d=a*(b+33.33)+b*(c+33.33)+c*(a+33.33);a+=d;b+=d;c+=d;return csFr((a+b)*c)}

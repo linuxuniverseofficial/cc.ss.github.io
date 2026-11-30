@@ -37,7 +37,7 @@ const LOOT_NM={tv:'TV',mic:'MICRO-ONDAS',dvd:'DVD PLAYER',cel:'CELULAR',joia:'JO
 function heistNight(){const hh=Math.floor(DN.tod/60)%24;return hh>=22||hh<8}
 function heistReset(){houseDispose(HEIST.house);HEIST.house=null;HEIST.built={};HEIST.list=[];HEIST.night=-1;HEIST.robbed=new Set();HEIST.dogs=new Set();HEIST.cur=null;HEIST.items=[];if(HEIST.grps)for(const k in HEIST.grps){scene.remove(HEIST.grps[k]);disposeGroup(HEIST.grps[k])}HEIST.grps={};
  for(const a of HEIST.arrows)a.visible=false;if(HEIST.pawnGrp){scene.remove(HEIST.pawnGrp);disposeGroup(HEIST.pawnGrp);HEIST.pawnGrp=null}HEIST.pawn=null;HEIST.pawnPending=!city.haze}
-function lootModel(kind){const g=new THREE.Group(),B=(w,h,d,col,x,y,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshBasicMaterial({color:col}));m.position.set(x,y,z);g.add(m);return m};
+function lootModel(kind){const g=new THREE.Group(),B=(w,h,d,col,x,y,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),gzOn(new THREE.MeshBasicMaterial({color:col})));m.position.set(x,y,z);g.add(m);return m};
  // modelos de frente para -x (lado de onde o jogador chega no rack/balcão)
  if(kind==='tv'){B(.07,.82,1.42,0x18181c,0,.5,0);B(.01,.72,1.32,0x26405a,-.04,.5,0);B(.01,.2,.5,0x3a5a7a,-.045,.62,-.3);B(.05,.18,.08,0x18181c,.02,.05,0);B(.26,.03,.5,0x26262c,.02,0,0);B(.01,.03,.03,0xff3a3a,-.04,.13,.62)}
  else if(kind==='mic'){B(.42,.3,.58,0xe8e8ea,0,.15,0);B(.01,.22,.36,0x1a1a20,-.212,.15,-.06);B(.01,.22,.12,0x2a2a30,-.212,.15,.2);for(let i=0;i<3;i++)B(.01,.025,.06,0x7dff8a,-.216,.22-i*.05,.2);B(.02,.2,.02,0xb0b0b8,-.22,.15,.12)}
@@ -81,7 +81,7 @@ function housePainting(g,R,px,py,pz,ry,w,h){const cvs=cv(64,48),gg=cvs.getContex
  if(kind===0){gg.fillStyle=pal[1];gg.fillRect(0,30,64,18);gg.fillStyle=pal[3];gg.beginPath();gg.arc(20+R()*24,26,10,0,7);gg.fill();gg.fillStyle=pal[2];gg.fillRect(0,40,64,8)}
  else if(kind===1){for(let k=0;k<6;k++){gg.fillStyle=pal[1+Math.floor(R()*3)];gg.fillRect(R()*50,R()*36,8+R()*20,6+R()*16)}}
  else{gg.fillStyle=pal[2];gg.beginPath();gg.moveTo(0,48);gg.lineTo(22,14);gg.lineTo(40,36);gg.lineTo(52,22);gg.lineTo(64,48);gg.fill();gg.fillStyle=pal[3];gg.beginPath();gg.arc(48,10,5,0,7);gg.fill()}
- const tex=new THREE.CanvasTexture(cvs);tex.magFilter=THREE.NearestFilter;const fr=new THREE.Mesh(new THREE.BoxGeometry(w+.12,h+.12,.05),new THREE.MeshBasicMaterial({color:0x2a1a10}));fr.position.set(px,py,pz);fr.rotation.y=ry;g.add(fr);
+ const tex=new THREE.CanvasTexture(cvs);tex.magFilter=THREE.NearestFilter;const fr=new THREE.Mesh(new THREE.BoxGeometry(w+.12,h+.12,.05),gzOn(new THREE.MeshBasicMaterial({color:0x2a1a10})));fr.position.set(px,py,pz);fr.rotation.y=ry;g.add(fr);
  const pic=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:tex}));pic.position.set(px+Math.sin(ry)*.035,py,pz+Math.cos(ry)*.035);pic.rotation.y=ry;g.add(pic)}
 function houseBuild(X,Z,seed,safe){
  const L=houseLayout(seed,safe),R=L.R,H=3.1,C=h=>COL(h),pk=a=>a[Math.floor(R()*a.length)];

@@ -13,6 +13,8 @@ const PRELOAD={keep:[],mud:new Set(),petMode:'',ms:{}};
 function preKeep(m){PRELOAD.keep.push(m);return m}
 /* compila uma lista de malhas numa cena (contexto de luz/fog/neblina daquela cena) e devolve as malhas para fora */
 function preCompileIn(sc,cam,meshes,rt){const old=renderer.getRenderTarget();for(const m of meshes)sc.add(m);try{if(rt!==undefined)renderer.setRenderTarget(rt);renderer.compile(sc,cam)}finally{for(const m of meshes)sc.remove(m);if(rt!==undefined)renderer.setRenderTarget(old)}}
+/* v1 r14: GRÃO em MeshBasic de cor (móveis/peças dos interiores e do assalto: gzOn) = variante própria de programa → guardiões (rua e palco) */
+function gzKeepMeshes(){if(!PRELOAD.gz){PRELOAD.gz=[];const g=new THREE.BoxGeometry(.1,.1,.1);for(const o of [{color:0x808080},{color:0x808080,side:THREE.DoubleSide}]){const m=new THREE.Mesh(g,preKeep(gzOn(new THREE.MeshBasicMaterial(o))));m.position.set(0,-500,0);m.frustumCulled=false;PRELOAD.gz.push(m)}}return PRELOAD.gz}
 function preCam(){const c=new THREE.OrthographicCamera(-1,1,1,-1,-10,10);c.position.set(0,0,5);c.lookAt(0,0,0);return c}
 
 /* ---------- cães e gatos ---------- */
@@ -73,6 +75,7 @@ function miscPreload(){if(PRELOAD.misc)return 0;PRELOAD.misc=true;const t0=perfo
  {const im=new THREE.InstancedMesh(MARKS.geo,MARKS.mat,1);im.setMatrixAt(0,new THREE.Matrix4());im.position.set(0,-500,0);meshes.push(im)} /* v5 r29: marcas de bala (InstancedMesh) */
  {const im=new THREE.InstancedMesh(SCORCH.geo,SCORCH.mat,1);im.setMatrixAt(0,new THREE.Matrix4());im.setColorAt(0,new THREE.Color(1,1,1));im.position.set(0,-500,0);meshes.push(im)} /* v5 r30: mancha das explosões */
  for(const cm of CRACK.mats){const m=new THREE.Mesh(CRACK.geo,cm);m.position.set(0,-500,0);m.renderOrder=2;meshes.push(m)}
+ for(const m of gzKeepMeshes())meshes.push(m);
  for(const m of meshes)m.frustumCulled=false;
  try{preCompileIn(scene,camera,meshes)}catch(e){console.warn('miscPreload',e)}
  PRELOAD.miscObjs=meshes;return PRELOAD.ms.misc=Math.round(performance.now()-t0)}
@@ -95,13 +98,13 @@ function stagePreload(){if(PRELOAD.stageCity===city)return 0;PRELOAD.stageCity=c
  take(PL.sp);take(PL.sh);try{if(HELD&&HELD.g)take(HELD.g)}catch(e){}
  /* arma/faca/taco na mão: o palco mantém o HELD.g visível, mas no loading ele ainda não existe → amostras de cada tipo (ficam guardadas: material descartado solta o programa) */
  if(!PRELOAD.held){PRELOAD.held=[];for(const k of ['gun','smg','magnum','rpg','grenade','remote','jammer','knife','bat','flame']){try{const p=k==='flame'?{g:ammoShowcaseWeapon('flame')}:makePickup('__pre',0,-9999,0,{pickups:[]},k);const i=pickups.indexOf(p);if(i>=0)pickups.splice(i,1);try{removePickupGlow(p)}catch(e){}if(p.g){if(p.g.parent)p.g.parent.remove(p.g);p.g.position.set(0,-9999,0);p.g.traverse(o=>{if(o.isMesh)o.castShadow=false});PRELOAD.held.push(p.g)}}catch(e){}}}
- for(const g of PRELOAD.held)tmp.add(g);try{take(PART_NORM_IM);take(PART_ADD_IM)}catch(e){}
+ for(const g of PRELOAD.held)tmp.add(g);for(const g of gzKeepMeshes())tmp.add(g);try{take(PART_NORM_IM);take(PART_ADD_IM)}catch(e){}
  let n=0;for(const q of peds){if(n>=6)break;if(q&&q.sp&&q.sp.parent===scene){take(q.sp);if(q.sh)take(q.sh);n++}}
  try{const L=tmp.children.filter(o=>o.isLight&&(o.isDirectionalLight||o.isPointLight)),vis=L.map(o=>o.visible),D=L.filter(o=>o.isDirectionalLight),P=L.filter(o=>o.isPointLight);
   /* o palco alterna sol (dia/noite) e luz da explosão: compila as 4 combinações */
   for(const d of [1,0])for(const q of [1,0]){D.forEach(o=>o.visible=!!d);P.forEach(o=>o.visible=!!q);renderer.compile(tmp,camera)}
   L.forEach((o,i)=>o.visible=vis[i])}catch(e){console.warn('stagePreload',e)}
- finally{for(const g of PRELOAD.held||[])tmp.remove(g);for(let i=moved.length-1;i>=0;i--){const [o,par,idx,vis]=moved[i];tmp.remove(o);par.children.splice(Math.max(0,Math.min(idx,par.children.length)),0,o);o.parent=par;o.visible=vis}}
+ finally{for(const g of PRELOAD.held||[])tmp.remove(g);for(const g of gzKeepMeshes())tmp.remove(g);for(let i=moved.length-1;i>=0;i--){const [o,par,idx,vis]=moved[i];tmp.remove(o);par.children.splice(Math.max(0,Math.min(idx,par.children.length)),0,o);o.parent=par;o.visible=vis}}
  return PRELOAD.ms.stage=Math.round(performance.now()-t0)}
 
 /* ---------- boneco 3D × combinações de luz (v4 r49) ----------

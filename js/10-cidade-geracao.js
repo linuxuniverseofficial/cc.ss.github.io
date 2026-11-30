@@ -423,7 +423,7 @@ async function generateCity(){
  M.hwinSoft=jammerMaterial(new THREE.MeshStandardMaterial({vertexColors:true,roughness:.3,emissive:0xffc880,emissiveIntensity:0}));
  M.mark=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.8,emissive:night?0x262428:0,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});if(S.style==='inverted')rotMat(M.mark); /* v2 r1: podridão nas estradas de terra e faixas */surfPatch(M.mark,'paint'); /* v3 r36: faixas desgastadas em ~40% da cidade (SURF) */
  M.glow=jammerBasicMaterial(new THREE.MeshBasicMaterial({map:glowTex,vertexColors:true,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}));
- M.pole=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.6,metalness:.3});
+ M.pole=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.86,metalness:.12}); /* v1 r14: poste mais fosco (era .6/.3) */
  M.head=new THREE.MeshBasicMaterial({vertexColors:true});
  M.lglowBase=shade(st.lamp||(S.style==='modern'||city.haze?'#ff9440':'#ffc070'),night?.5:S.style==='modern'||city.haze?.52:.42); /* v4 r55: sódio */
  M.lglow=new THREE.MeshBasicMaterial({map:glowTex,color:M.lglowBase.clone(),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4});/* v1 r14: factor -2 igual ao M.mark (terra das ruas rurais): com factor 0 a terra (puxada pela inclinacao) passava na frente do halo em camera obliqua = halo em barrinhas/sumido. v78: factor -4 (proporcional a inclinacao) fazia o halo (y .075) vazar por cima da calcada (y .2) em camera obliqua = dente no pe do poste. 7,5 cm sobre o asfalto ja bastam contra z-fight. */
