@@ -172,13 +172,17 @@ function empEnter(e){if(POL.wanted){toast('NÃO DÁ PRA ENTRAR PROCURADO');EMP.l
  for(const q of peds.slice())if(!q.fixed)removePed(q);empDespawn(e);const before=e.gang.length;empGang(e,2,'bat',X,Z-.5,2.6);empGang(e,2,'fist',X,Z-.5,2.6);if(!EMP.arrIn)EMP.arrIn=makeArrow();EMP.arrIn.position.set(X,1.5,Z+D-.9);EMP.arrIn.visible=true;
  toast(I.biz+'<br><small style="font-size:11px;color:#fff">derrube os capangas e destrua as '+I.good.toLowerCase()+'s (tiros ou E)</small>')}
 function empExit(){empRoomClearCols();const e=EMP.cur;fadeFlash();PL.inside=false;doorExit({x:e.x,z:e.z+1.2,nx:0,nz:1});EMP.lock=1.5;if(EMP.grp)EMP.grp.visible=false;if(EMP.arrIn)EMP.arrIn.visible=false;empDespawn(e);EMP.cur=null;EMP.inner=null}
-function empTick(dt){if(!played)return;if(S.style==='inverted'){if(EMP.arrOut)EMP.arrOut.visible=false;return}if(EMP.key!==S.seed+':'+S.style)empInit();if(!EMP.sites.length)return;EMP.lock=Math.max(0,EMP.lock-dt);const pc=PL.car||PL;
+function empTick(dt){if(!played)return;if(S.style==='inverted'){if(EMP.arrOut)EMP.arrOut.visible=false;if(EMP.arrCash)EMP.arrCash.visible=false;return}if(EMP.key!==S.seed+':'+S.style)empInit();if(!EMP.sites.length){if(EMP.arrCash)EMP.arrCash.visible=false;return}EMP.lock=Math.max(0,EMP.lock-dt);const pc=PL.car||PL;
  // dias: lucros e ataques
  const day=Math.floor(gameMin()/1440);if(day!==EMP.day){const n=Math.max(0,Math.min(3,day-EMP.day));EMP.day=day;for(const e of EMP.sites){if(e.phase!=='owned'||!e.type)continue;const T=EMP_TYPES[e.type];for(let k=0;k<n;k++){if(!e.attack)e.cofre=Math.min(T.inc*3,e.cofre+T.inc);if(!e.attack&&Math.random()<T.risk){e.attack=true;phoneMission('Contador: Tão atacando o '+EMP_INFO[e.id].nm.toLowerCase()+'! O lucro parou até você resolver.')}}}}
  // interior
- if(PL.inside==='emp'&&EMP.cur){const e=EMP.cur;empGangTick(e,dt);if(EMP.arrIn){EMP.arrIn.position.y=1.5+Math.sin(simT*3)*.18;EMP.arrIn.rotation.y=simT*1.8}
+ if(PL.inside==='emp'&&EMP.cur){const e=EMP.cur;if(EMP.arrCash)EMP.arrCash.visible=false;empGangTick(e,dt);if(EMP.arrIn){EMP.arrIn.position.y=1.5+Math.sin(simT*3)*.18;EMP.arrIn.rotation.y=simT*1.8}
   const left=empGangAlive(e).length,gl=EMP.inner.goods.filter(g=>g.hp>0).length;if(e.phase==='inside'){sideHud('<span style="color:#ff8a1a">IMPÉRIO</span> · capangas '+left+' · '+EMP_INFO[e.id].good.toLowerCase()+'s '+gl);if(!left&&!gl){e.phase='sale';clang(.4);toast('<span style="color:#3dd46a">TERRITÓRIO LIMPO</span><br><small style="font-size:11px;color:#fff">o negócio está à venda · compre na porta ($'+EMP_INFO[e.id].price.toLocaleString(S.lang==='en'?'en-US':'pt-BR')+')</small>');sideHud(null)}}
   if(!PL.dead&&EMP.lock<=0&&EMP.IN&&Math.hypot(PL.x-EMP.IN.x,PL.z-(EMP.IN.z+7-.9))<.8)empExit();if(PL.dead){empDespawn(e);empRoomClearCols();EMP.cur=null;EMP.inner=null}return}
+ /* v1 r30 (José): porta do império comprado/à venda = seta VERDE com luz no chão (antes nada marcava onde comprar/recolher o lucro) */
+ if(!EMP.arrCash){EMP.arrCash=makeArrow();EMP.arrCash.traverse(o=>{if(o.material&&o.material.color)o.material.color.setHex(0x3dd46a)})}
+ {let ow=null,od=120;for(const e of EMP.sites)if(e.phase==='owned'||e.phase==='sale'){const d=Math.hypot(pc.x-e.x,pc.z-e.z);if(d<od){od=d;ow=e}}
+  EMP.arrCash.visible=!!ow&&!PL.inside&&!(ow.phase==='owned'&&ow.attack);if(ow){EMP.arrCash.position.set(ow.x,1.5+Math.sin(simT*3)*.18,ow.z);EMP.arrCash.rotation.y=simT*1.8}}
  if(!storyOK('empire'))return;let hud=null;
  for(const e of EMP.sites){const d=Math.hypot(pc.x-e.x,pc.z-e.z),near=d<90;
   if(e.phase==='rival'){if(near&&!e.car){const spot=empCarSpot(e);const c=makeVehicle('suv',spot.x,spot.z,spot.a,'#5a1020');c.hand=true;c.sleep=false;c.empire=e.id;c.hp=60;e.car=c}

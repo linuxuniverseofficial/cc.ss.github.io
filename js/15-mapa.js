@@ -261,7 +261,7 @@ function mapPoiEntries(){if(S.style==='inverted'&&!mapPoiEntries.base){let A=[];
  // Locais do Imperio conservam seu simbolo (supermercado, aeroporto etc.);
  // o estado do negocio apenas colore o desenho, sem criar um segundo icone de predio.
  for(const l of city.lms||[]){const k=M[l.name];if(k&&(!EMP_IDS.includes(l.name)||!EMP.sites.some(e=>e.id===l.name)))A.push({k,...mapPlaceEntrance(l.ri,{x:l.x,z:l.z})})}
- for(const e of EMP.sites)A.push({k:e.id,...mapPlaceEntrance(e.ri,{x:e.x,z:e.z}),emp:empIcon(e)});
+ for(const e of EMP.sites){A.push({k:e.id,...mapPlaceEntrance(e.ri,{x:e.x,z:e.z}),emp:empIcon(e)});if(e.phase==='owned'||e.phase==='sale')A.push({k:'empCash',x:e.x,z:e.z})} /* v1 r30: a porta de comprar/recolher fica na calçada da frente, longe do ícone do prédio */
  for(const d of (city.deals&&city.deals.length?city.deals:(city.deal?[city.deal]:[])))A.push({k:'deal',...mapPlaceEntrance(d.ri,{x:d.ex??d.tx??d.cx,z:d.ez??d.tz??d.cz})});
  // Assaltos noturnos: casas sorteadas (ate 15), marcadas como pequenos pontos brancos.
  if(heistNight()&&HEIST.list.length)for(const hs of HEIST.list)if(!HEIST.robbed.has(hs.id))A.push({k:'heist',x:hs.out.x,z:hs.out.z});
@@ -316,6 +316,8 @@ MAP_ICON_DEFS.gangY={c:'#f2d21a',p:'M3 3H21V21H3ZM7 7V17H17V7Z'};MAP_ICON_DEFS.g
 MAP_ICON_DEFS.toll={c:'#b98cff',p:'M1 9L5.5 4 10 9H9V22H2V9ZM9 11H23V15.5H9Z',d:'M4 11.5H7V15H4ZM13 11V15.5M17 11V15.5M21 11V15.5',e:'M21 15.5V20'};
 MAP_ICON_DEFS.copHeli={c:'#87bcdf',p:'M6 9H15Q19 9 19 13V15H7L4 13H2V10H4L6 12Z',e:'M4 5H21M12 5V9M8 16V19M16 16V19M6 19H18'};
 MAP_ICON_DEFS.mycar={c:'#55dfcf',p:MAP_ICON_DEFS.deal.p,d:MAP_ICON_DEFS.deal.d};MAP_ICON_DEFS.owncar={c:'#f4f1ea',p:MAP_ICON_DEFS.deal.p,d:MAP_ICON_DEFS.deal.d};MAP_ICON_DEFS.owncar0={c:'#55dfcf',p:MAP_ICON_DEFS.deal.p,d:MAP_ICON_DEFS.deal.d};MAP_ICON_DEFS.owncar1={c:'#ffb3d6',p:MAP_ICON_DEFS.deal.p,d:MAP_ICON_DEFS.deal.d}; /* v5 r25 (José): carro do Nathan ciano, da Claire rosa claro */ /* v4 r79: carro do Nathan/da Claire (letra no canto, ownLetterBadge) */
+/* v1 r30 (José): porta do império comprado (recolher o lucro) = saco de dinheiro verde, no ponto exato da porta */
+MAP_ICON_DEFS.empCash={c:'#3dd46a',p:'M9 2.5H15L13.4 6Q20.5 9 20.5 15.8Q20.5 21.5 12 21.5Q3.5 21.5 3.5 15.8Q3.5 9 10.6 6Z',d:'M14.6 11.2Q14 9.8 12 9.8Q9.6 9.8 9.8 11.6Q10 13.1 12 13.4Q14.4 13.8 14.3 15.6Q14.1 17.2 12 17.2Q9.9 17.2 9.4 15.7M12 8.4V18.6'};
 const MAP_ICON_PATHS=new Map();
 // v78: volta o comportamento simples — ícones NÃO desviam mais; quando se sobrepõem, o mais perto do jogador fica por cima
 // (desenho adiado por canvas e ordenado pela distância na tela até o jogador). No mapa grande dá pra dar zoom (roda/+/−),
@@ -410,7 +412,7 @@ function mapLegendItems(){
   ['hosp','HOSPITAL',has('hosp')],['pol','DELEGACIA',has('pol')],['mall','SHOPPING',has('mall')],['bank','BANCO',has('bank')],['pawn','CASA DE PENHORES',has('pawn')],['motel','MOTEL',has('motel')],['ammo','MUNIÇÕES · ARMAS',has('ammo')],['mkt','SUPERMERCADO',has('mkt')],['gas','POSTO',(city.lms||[]).some(l=>l.name==='gas')],
   ['hall','PREFEITURA',has('hall')],['univ','UNIVERSIDADE',has('univ')],['stad','ESTÁDIO',has('stad')],['cem','CEMITÉRIO',has('cem')],['sky','ARRANHA-CÉU',has('sky')],['ind','INDÚSTRIA',has('ind')],['air','AEROPORTO',has('air')],
   ['beach','PRAIA',has('beach')],['parachute','SALTO DE PARAQUEDAS',has('parachute')],['rift','FENDA · UPSIDE DOWN',has('rift')],
-  ['wz','ÁREA DE BUSCA DA POLÍCIA',WZ.list.length>0],['wzOff','BUSCA ENCERRANDO · CRIME AQUI DEVOLVE AS ESTRELAS',WZ.fade.length>0],['obra','OBRA · RUA FECHADA',!!(typeof OBRA!=='undefined'&&OBRA.seg&&OBRA.phase!=='off')],['gangY','GANGUE AMARELA',!!(typeof GANG!=='undefined'&&gangOK()&&GANG.T.some(t=>t.g===0&&!t.clear))],['gangG','GANGUE VERDE',!!(typeof GANG!=='undefined'&&gangOK()&&GANG.T.some(t=>t.g===1&&!t.clear))],['rain','CHUVA',CELLS.some(c=>c.s>=.05)],['unknown','ITEM OU VEÍCULO RARO (RADAR)',true],['chase','VIATURA TE SEGUINDO (RADAR)',true]];
+  ['wz','ÁREA DE BUSCA DA POLÍCIA',WZ.list.length>0],['wzOff','BUSCA ENCERRANDO · CRIME AQUI DEVOLVE AS ESTRELAS',WZ.fade.length>0],['obra','OBRA · RUA FECHADA',!!(typeof OBRA!=='undefined'&&OBRA.seg&&OBRA.phase!=='off')],['empCash','IMPÉRIO · PORTA DO LUCRO',has('empCash')],['gangY','GANGUE AMARELA',!!(typeof GANG!=='undefined'&&gangOK()&&GANG.T.some(t=>t.g===0&&!t.clear))],['gangG','GANGUE VERDE',!!(typeof GANG!=='undefined'&&gangOK()&&GANG.T.some(t=>t.g===1&&!t.clear))],['rain','CHUVA',CELLS.some(c=>c.s>=.05)],['unknown','ITEM OU VEÍCULO RARO (RADAR)',true],['chase','VIATURA TE SEGUINDO (RADAR)',true]];
  return all.filter(q=>q[2]&&storyMap(q[0])&&(!city.haze||q[0]==='gps'||q[0]==='beach'||q[0]==='rain'));
  }
 function mapLegendRender(){

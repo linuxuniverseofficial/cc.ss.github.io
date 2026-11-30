@@ -162,6 +162,9 @@ const RIDER_POOL={list:[],world:-1,s8:null},CONV_NOPACK=new WeakMap();
 function riderPoolSync(){const P=RIDER_POOL,w=city.worldNo||0,s8=S.sprite8===true;if(P.world!==w||P.s8!==s8){for(const o of P.list)killChar(o);P.list.length=0;P.world=w;P.s8=s8}}
 function riderMake(pal){riderPoolSync();const L=RIDER_POOL.list;for(let i=L.length-1;i>=0;i--){const o=L[i];if(o.pal===pal){L.splice(i,1);o.sp.visible=true;return o}}return makeCharacter(pal)}
 function riderFree(o){riderPoolSync();if(o&&o.sp&&o.sp.isSprite)o.sp.center.set(.5,0);if(!o||!o.sp||o.pal===PLAYER_PAL||RIDER_POOL.list.length>=24){killChar(o);return}o.sp.visible=false;o.sh.visible=false;o.sp.position.y=-9999;o.sh.position.y=-9999;RIDER_POOL.list.push(o)}
+/* v1 r30 (José): a cópia sem mochila era guardada por objeto; PLAYER_PAL muda no lugar (Maskara, roupa, jaula), então o boneco no banco
+   saía com a roupa velha (Maskara virava a skin padrão no carro). Toda troca de visual (applyPlayerLook) joga fora a cópia e remonta o banco/lancha. */
+function playerSeatLookReset(){CONV_NOPACK.delete(PLAYER_PAL);if(PL.car)PL.car.convSign=null;for(const c of vehicles)if(c.convRs&&c.convRs.some(r=>r.rpal===PLAYER_PAL))c.convSign=null;if(typeof PBOAT!=='undefined')PBOAT.pal=null}
 function convNoPack(pal){let q=CONV_NOPACK.get(pal);if(!q){q={...pal,pack:false};CONV_NOPACK.set(pal,q)}return q}
 function killChar(o){scene.remove(o.sp);scene.remove(o.sh);o.sp.material.dispose();charTexRelease(o.tex);o.sh.geometry.dispose();o.sh.material.dispose()}
 // piloto 2D das motos (NPC); some quando a moto é roubada ou quando ele cai
