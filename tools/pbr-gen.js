@@ -120,7 +120,7 @@ const PRESETS={
   return field(w,h,(u,v,x,y)=>{const jx=Math.min(x,w-x),jy=Math.min(y%(h/2),h/2-y%(h/2));const j=Math.min(jx,jy);const joint=1-Math.min(1,Math.max(0,(j-.6)/1.4));
    const board=.06*Math.sin(v*2*Math.PI*12+fbm(u,v,4,2,61)*3);const pore=hash(x,y,62)>.988?-.9:0;
    return .55+.25*fbm(u,v,8,4,63)+board+.12*fbm(u,v,64,1,64)+pore*.35-joint*1.1})}},
- /* genérico (v1 r20): reboco/concreto fino para tudo que não tem textura (telhado, meio-fio, peitoril, poste…); quadro de 1,5 m */
+ /* genérico (v1 r21): reboco/concreto fino para tudo que não tem textura (telhado, meio-fio, peitoril, poste…); quadro de 1,5 m */
  generico:{sizeX:1.5,sizeY:1.5,depth:.004,rough:.88,roughRange:.16,occ:.6,make(w,h){const st=stones(w,h,2600,.8,2.2,71,1.1);
   return field(w,h,(u,v,x,y)=>{const i=y*w+x;const pit=hash(x,y,72)>.992?-.6:0;return .35*st[i]+.35*fbm(u,v,6,4,73)+.2*fbm(u,v,48,2,74)+pit*.3})}},
 };

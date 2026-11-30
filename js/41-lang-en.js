@@ -473,3 +473,4 @@ Object.assign(LANG_EN,{"IR PARA PERTO DA OBRA (BACKROOMS)": "GO NEAR THE ROADWOR
 Object.assign(LANG_EN,{"NENHUM NO MAPA": "NONE ON THE MAP"});
 Object.assign(LANG_EN,{"Toque num item para marcar o mais perto · L: ocultar": "Tap an item to mark the nearest one · L: hide"});
 Object.assign(LANG_EN,{"Preparando arquivos do jogo…": "Preparing game files…"});
+Object.assign(LANG_EN,{"PEDÁGIO · $10": "TOLL · $10"});

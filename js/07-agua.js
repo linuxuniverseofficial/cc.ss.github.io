@@ -451,7 +451,7 @@ function surfPatch(mat,kind){if(!mat||mat.userData.surf)return mat;mat.userData.
      if(wm>.01){vec3 kk=pbWallK(bc),n=normalize(sfN);vec2 tg=normalize(vec2(-n.z,n.x));float s=dot(sfW.xz,tg),y=sfW.y;vec4 q=vec4(0.);
       if(kk.x>.01)q+=kk.x*texture2D(sfPbB,vec2(s*.5,y/1.36));if(kk.y>.01)q+=kk.y*texture2D(sfPbP,vec2(s,y)*.5);if(kk.z>.01)q+=kk.z*texture2D(sfPbC,vec2(s,y)/2.4);
       pbSet(q,vec3(tg.x,0.,tg.y),vec3(0.,1.,0.),n,sfF*wm);
-      /* v1 r20: furos de amarração do concreto em relevo (mesmo sorteio do sfWall: grade de .6 m, só em metade das placas) */
+      /* v1 r21: furos de amarração do concreto em relevo (mesmo sorteio do sfWall: grade de .6 m, só em metade das placas) */
       if(kk.z>.01&&wm>.5){vec2 pn=vec2(s/2.4,y/1.2);vec2 th=fract(vec2(s/.6,y/.6)+.5)-.5;float hr=length(th);
        if(hr<.075&&sfH(floor(pn)+2.)>.5&&sfAA(sfPx,6.)>.01){float rim=smoothstep(.03,.05,hr)*(1.-smoothstep(.06,.075,hr));vec2 dir=-th/max(hr,.001);
         vec3 T3=vec3(tg.x,0.,tg.y);pbN=normalize(pbN+(T3*dir.x+vec3(0.,1.,0.)*dir.y)*rim*1.2*kk.z*sfF);pbAO*=1.-.45*kk.z*sfF*(1.-smoothstep(.04,.065,hr));}}}}`;
@@ -465,7 +465,7 @@ function surfPatch(mat,kind){if(!mat||mat.userData.surf)return mat;mat.userData.
     #ifdef DOUBLE_SIDED
     pv*=faceDirection;gv*=faceDirection;
     #endif
-    normal=normalize(normal+(pv-gv)*min(1.,pbK*sfPb.x));}`); /* v1 r20: soma o desvio (não substitui): o relevo do atlas (mapPbrPatch) continua por baixo */
+    normal=normalize(normal+(pv-gv)*min(1.,pbK*sfPb.x));}`); /* v1 r21: soma o desvio (não substitui): o relevo do atlas (mapPbrPatch) continua por baixo */
    fs=fs.replace('#include <aomap_fragment>',`#include <aomap_fragment>
    reflectedLight.indirectDiffuse*=mix(1.,pbAO,sfPb.y);`)}
   sh.fragmentShader=fs};

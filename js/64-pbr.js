@@ -1,5 +1,5 @@
 'use strict';
-/* Coastal Chaos · js/64-pbr.js — PBR das texturas de canvas (v1 r20) e relevo genérico das superfícies sem textura.
+/* Coastal Chaos · js/64-pbr.js — PBR das texturas de canvas (v1 r21) e relevo genérico das superfícies sem textura.
    Script clássico (não é módulo): todos os js/NN-*.js dividem o mesmo escopo global e entram na ordem do index.html.
 
    1) ATLAS (pbrFromCanvas): as texturas que o jogo desenha em canvas pela seed (atlas de fachadas/janelas, atlas de superfícies
