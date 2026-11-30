@@ -114,7 +114,7 @@ function storyMissionAudioReset(advanceFlashback=false){
  if(flash&&flash.songs.length>1){sceneRadioEnsureOrder(flash);flash.pos=(flash.pos+1)%flash.songs.length}
  if(AC){const t=AC.currentTime;
   const zero=node=>{try{if(node&&node.gain){node.gain.cancelScheduledValues(t);node.gain.setValueAtTime(0,t)}}catch(e){}};
-  if(POL.siren)zero(POL.siren.g);
+  if(POL.siren)zero(POL.siren.g);if(POL.sirenB)zero(POL.sirenB.g);
   zero(engG);zero(scrG);
   if(PL.car){PL.car.sirenOn=false;PL.car.lightsOff=true}
   const mute=s=>{if(s&&s.g)zero(s.g)};

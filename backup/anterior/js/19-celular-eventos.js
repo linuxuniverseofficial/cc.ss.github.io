@@ -310,7 +310,8 @@ function heliAct(){const h=HELI.cur;
   if(h.phase==='down')return true;
   {const sh=shipAt(h.x,h.z);if(sh){const[lx,lz]=shipLocal(sh,h.x,h.z);if(lx<-SHIP_L/2+11||Math.abs(lz)>SHIP_W/2-2.5){toast('POUSE NO CONVÉS · CENTRALIZE NO NAVIO');return true}const c=shipContainerAt(sh,h.x,h.z,-.15),support=SEA_Y+(c?c.top:SHIP_DECK);if(support+HELI_SK>h.y-1){toast('CONTÊINER ALTO DEMAIS · SUBA MAIS');return true}h.landY=support+HELI_SK;h.roofC=null;h.onShip=sh;h.phase='down';toast(c?'POUSANDO NO CONTÊINER…':'POUSANDO NO CONVÉS…');return true}}
   if(inWater(h.x,h.z)){toast('NÃO DÁ PRA POUSAR NA ÁGUA');return true}
-  {const b=bldAt(h.x,h.z);if(b){if(b.x1-b.x0<9||b.z1-b.z0<9||h.x<b.x0+3.5||h.x>b.x1-3.5||h.z<b.z0+3.5||h.z>b.z1-3.5){toast('TELHADO PEQUENO DEMAIS · CENTRALIZE');return true}if(roofTop(b)+HELI_SK>h.y-1){toast('PRÉDIO ALTO DEMAIS');return true}h.landY=roofTop(b)+HELI_SK;h.roofC=b}
+  {const b=bldAt(h.x,h.z);if(b&&b.skyTier!=null){const hi=bldAt(h.x,h.z,4.5);if(b.noLand||hi&&hi.top>b.top){toast('SEM ESPAÇO PARA POUSAR AQUI');return true}} /* v1 r26: Sunset Tower: topo tem a agulha, recuos são estreitos */
+  if(b){if(b.x1-b.x0<9||b.z1-b.z0<9||h.x<b.x0+3.5||h.x>b.x1-3.5||h.z<b.z0+3.5||h.z>b.z1-3.5){toast('TELHADO PEQUENO DEMAIS · CENTRALIZE');return true}if(roofTop(b)+HELI_SK>h.y-1){toast('PRÉDIO ALTO DEMAIS');return true}h.landY=roofTop(b)+HELI_SK;h.roofC=b}
    else{if(bldAt(h.x,h.z,4)){toast('SEM ESPAÇO PARA POUSAR AQUI');return true}h.landY=null;h.roofC=null}}
   h.phase='down';toast('POUSANDO…');return true}
  const n=heliNear();if(!n)return false;heliBoard(n);return true}

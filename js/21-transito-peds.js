@@ -316,10 +316,19 @@ function reacquire(c){const N=city.N,ca=Math.cos(c.a),sa=Math.sin(c.a);
 /* v3 r5: sem closure/objeto por carro por quadro (antes: chk=()=>{} e dbStopFor({...ai,s})) */
 const AI_DBQ={kx:0,kz:0,d:0,turn:null,s:0};
 function aiChk(c,ca,sa,scan,ox,oz,len,block){const ex=ox-c.x,ez=oz-c.z;if(ex*ex+ez*ez>(scan+2)*(scan+2))return block;const lx=ex*ca+ez*sa,lz=-ex*sa+ez*ca;if(lx>0&&lx<scan&&Math.abs(lz)<2.2)return Math.min(block,lx-c.t.L/2-len);return block}
+/* v1 r27: lista dos veículos com sirene ligada (polícia, ambulância, viatura em perseguição, o jogador de giroflex+sirene), refeita a
+   cada quadro no emgListTick (js/45). Carro comum com uma delas atrás, no mesmo sentido, a menos de 42 m: reduz e encosta na guia
+   por ~1,6 s (ai.yieldT). O da contramão só reduz. */
+const EMGL=[];
+function emgListTick(){EMGL.length=0;for(let i=0;i<vehicles.length;i++){const c=vehicles[i];if(c.alive&&!c.t.boat&&sirenCar(c)&&(c!==PL.car||c.sirenOn))EMGL.push(c)}}
+function emgYield(c,ai,ca,sa,dt){for(let i=0;i<EMGL.length;i++){const e=EMGL[i];if(e===c)continue;const ex=c.x-e.x,ez=c.z-e.z,d2=ex*ex+ez*ez;if(d2>42*42)continue;
+  const ec=Math.cos(e.a),es=Math.sin(e.a),along=ex*ec+ez*es,side=-ex*es+ez*ec,dot=ca*ec+sa*es,ev=Math.hypot(e.vx||0,e.vz||0);if(ev<3)continue;
+  if(dot>.5&&along>0&&Math.abs(side)<7){ai.yieldT=1.6;ai.yieldV=along<14?2.5:6;return}
+  if(dot<-.5&&along>0&&along<30&&Math.abs(side)<9){ai.yieldT=Math.max(ai.yieldT||0,.6);ai.yieldV=7}}}
 function aiUpdate(c,dt){
  const ai=c.ai,N=city.N,panic=!!c.weaponPanic,checkpoint=checkpointFor(c);
  if(!laneValid(ai.kx,ai.kz,ai.d,ai.li||0))ai.li=0;
- if(panic)ai.panicLaneCd=Math.max(0,(ai.panicLaneCd||0)-dt);
+ if(panic||c.emg)ai.panicLaneCd=Math.max(0,(ai.panicLaneCd||0)-dt);
  const off=laneOff(ai.kx,ai.kz,ai.d,ai.li||0);
  if(!c.alive){c.thr=0;c.hand=true;return}
  if(ai.stun>0){ai.stun-=dt;c.thr=-.4;c.steerT=0;if(ai.stun<=0)reacquire(c);return}
@@ -341,14 +350,15 @@ function aiUpdate(c,dt){
  if(!straight&&s>P-RW/2-22)vt=Math.min(vt,panic?6.8:5.5);
  if(city.dbs&&city.dbs.length){const q=AI_DBQ;q.kx=ai.kx;q.kz=ai.kz;q.d=ai.d;q.turn=ai.turn;q.s=s;const stop=dbStopFor(q,c.t);if(stop!==null)vt=Math.min(vt,Math.max(0,stop)*1.1)}
  // traffic light
- if(s<SEG_END-1&&!c.crim&&!c.npcAmb&&!panic){const stopS=SEG_END-4.4-c.t.L/2,dist=stopS-s;if(dist>-.6){const sg=sigT(bkx,bkz,ai.d);if(sg===2||(sg===1&&dist>2.5))vt=Math.min(vt,Math.max(0,dist)*1.1)}}
+ if(s<SEG_END-1&&!c.crim&&!c.npcAmb&&!c.emg&&!panic){const stopS=SEG_END-4.4-c.t.L/2,dist=stopS-s;if(dist>-.6){const sg=sigT(bkx,bkz,ai.d);if(sg===2||(sg===1&&dist>2.5))vt=Math.min(vt,Math.max(0,dist)*1.1)}}
  const ca=Math.cos(c.a),sa=Math.sin(c.a);let block=99;
  const scan=panic?30:20,nearbyCars=carsNearTmp(c.x,c.z,scan+3);
  for(const o of nearbyCars)if(o!==c&&o.alive)block=aiChk(c,ca,sa,scan,o.x,o.z,o.t.L/2,block);
  if(!PL.car&&!PL.dead)block=aiChk(c,ca,sa,scan,PL.x,PL.z,.4,block);
  for(const p of peds)if(p.state==='flee'||p.state==='down'||p.blitzCop)block=aiChk(c,ca,sa,scan,p.x,p.z,.4,block);
  if(c.crim&&block<14){ai.dodge=Math.max(ai.dodge||0,.5);ai.side=ai.side||(off>3?-1:off<-3?1:(R2()<.5?1:-1))}
- if(panic&&block<17&&block>0&&s>RW/2+9&&s<SEG_END-20&&(ai.panicLaneCd||0)<=0){
+ const emgPass=c.emg&&block<18&&block>0; /* v1 r27: ambulância/viatura em ocorrência tenta a outra faixa do mesmo sentido; sem espaço, corta pela contramão (dodge pro lado do canteiro central) */
+ if((panic||emgPass)&&block<17&&block>0&&s>RW/2+9&&s<SEG_END-20&&(ai.panicLaneCd||0)<=0){
   // Só ultrapassa pela OUTRA faixa do MESMO sentido e se houver espaço lateral.
   // Ruas estreitas ou faixa ocupada: freia e espera, sem usar calçada ou contramão.
   const other=1-(ai.li||0);
@@ -363,15 +373,18 @@ function aiUpdate(c,dt){
     const ox=q.x-c.x,oz=q.z-c.z,along=ox*dx+oz*dz,side=ox*rx+oz*rz;
     if(along>-4&&along<17&&Math.abs(side-shift)<c.t.W*.5+1){clear=false;break}
    }
-   if(clear){ai.li=other;ai.panicLaneCd=3.0;tx+=rx*shift;tz+=rz*shift;vt=Math.min(vt,Math.max(5,block*1.35));}
+   if(clear){ai.li=other;ai.panicLaneCd=c.emg?1.6:3.0;tx+=rx*shift;tz+=rz*shift;if(!c.emg)vt=Math.min(vt,Math.max(5,block*1.35));}
   }
  }
+ if(emgPass&&(ai.panicLaneCd||0)<1.2&&block<14){ai.dodge=Math.max(ai.dodge||0,.7);ai.side=off>.5?-1:off<-.5?1:(ai.side||1)}
+ if(!c.emg&&!panic&&!c.crim&&EMGL.length)emgYield(c,ai,ca,sa,dt);
+ if(ai.yieldT>0){ai.yieldT-=dt;vt=Math.min(vt,ai.yieldV);const lim=RW/2-1.5,o=off>=0?1:-1,sh=clamp(off+o*2.6,-lim,lim)-off;tx+=rx*sh;tz+=rz*sh} /* encosta na guia pra sirene passar */
  if(c.jamRush&&JAMMER.day&&JAMMER.left>0&&!panic){block=99;vt=Math.max(vt,straight?ai.vmax:9)} /* r54: ctOS de dia — ignora quem está na frente e o sinal */
  if(block<99){
   const lim=panic?Math.min(Math.max(0,(block-2.6)*1.7),Math.sqrt(Math.max(0,block-2.8)*13)):
    Math.max(0,(block-2.2)*1.1);
   if(panic)vt=Math.min(vt,(ai.panicLaneCd||0)>2.2?Math.max(lim,5):lim);
-  else if(ai.ignore>0||ai.dodge>0)vt=Math.min(vt,ai.dodge>0?Math.max(lim,4.5):4);
+  else if(ai.ignore>0||ai.dodge>0)vt=Math.min(vt,ai.dodge>0?Math.max(lim,c.emg?11:4.5):4);
   else vt=Math.min(vt,lim)
  }
  if(vt<.5&&block<99&&block<4){ai.blockT+=dt;const near=Math.hypot(c.x-PL.x,c.z-PL.z)<40;

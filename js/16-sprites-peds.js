@@ -302,7 +302,7 @@ function ped3Res(){return MOB_LITE?2:3}
 function ped3Scratch(){const R=ped3Res(),W=128*R,H=768*R;let s=PED3.scratch;if(!s||s.width!==W||s.height!==H){if(s)s.dispose();s=PED3.scratch=pedAtlasRT(W,H)}else{renderer.setRenderTarget(s);s.viewport.set(0,0,W,H);s.scissorTest=false;renderer.setClearColor(0x000000,0);renderer.clear(true,true,false)}return s}
 function ped3Copy(rt){const t=new THREE.DataTexture(null,rt.width,rt.height,THREE.RGBAFormat);t.magFilter=THREE.NearestFilter;t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;t.flipY=false;t.needsUpdate=true;
  renderer.setRenderTarget(rt);rt.viewport.set(0,0,rt.width,rt.height);rt.scissorTest=false;renderer.setRenderTarget(rt);renderer.copyFramebufferToTexture(new THREE.Vector2(0,0),t);t.isSharedChar=true;t.isAtlas8=true;t.isChar=true;t.dirsN=16;return t}
-function pedAtlas3List(){return[...PED_PALS,...(typeof COP_PALS!=='undefined'?COP_PALS:[]),...BEACH_PALS]}
+function pedAtlas3List(){return[...PED_PALS,...(typeof COP_PALS!=='undefined'?COP_PALS:[]),...(typeof WORK_PALS!=='undefined'?[...WORK_PALS.bus,...WORK_PALS.amb]:[]),...BEACH_PALS]}
 function pedAtlas3BakeOne(p,R){if(PED3.idx.has(p))return;const rt=ped3Scratch(),M=charModel3D(p);ATLAS8.scene.add(M.g);try{for(let r=0;r<16;r++)char3DBakeRow(rt,M,0,0,r,R)}finally{ATLAS8.scene.remove(M.g);M.dispose()}PED3.idx.set(p,ped3Copy(rt))}
 function pedAtlas3Build(){if(PED3.built)return PED3.ms;const t0=performance.now();const R=ped3Res();
  char3DBakeWith(()=>{for(const p of pedAtlas3List())pedAtlas3BakeOne(p,R)});

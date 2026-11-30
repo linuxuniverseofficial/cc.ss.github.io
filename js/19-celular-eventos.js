@@ -537,7 +537,22 @@ function pedevPlayerJack(c){for(let k=0;k<24;k++){const a=R2()*6.283,d=10+R2()*7
   PEDEV.cur={kind:'pjack',p,c,t:10,x0:c.x,z0:c.z};return true}
  return false}
 // chamada pelo enterExit quando o jogador rouba um carro com motorista
-function pedevReact(drv,car){if(!drv)return;const r=R2();if(r<PEDEV.P.flee)return;drv.pal0=car.rpal;
+/* v1 r27 (José): NPC com profissão — quem dirige ônibus, táxi, ambulância ou caminhão reclama do jeito do trabalho, não do "meu carro".
+   jack = fala na hora do roubo; after = segunda fala (no lugar do "Devolve meu carro!"); calm = não saca arma (motorista de ônibus e paramédico). */
+const JOBS={
+ bus:{k:'bus',pal:'bus',calm:true,jack:['Eu não ganho o suficiente pra isso!','Leva! O ônibus nem é meu!','E o horário da linha?!','Ei! Tem que pagar a passagem!'],
+  after:['Agora é relatório pra preencher...','Mais um dia normal na linha.','Vou bater o ponto e ir pra casa.','A garagem vai descontar do meu salário!']},
+ amb:{k:'amb',pal:'amb',calm:true,jack:['Sério? Uma ambulância?!','Eu tava indo salvar alguém!','Tem paciente esperando!'],
+  after:['Alguém chama outra ambulância!','Isso vai dar processo!','Pelo menos liga a sirene!']},
+ taxi:{k:'taxi',pal:null,jack:['Ei! Esse é meu ganha-pão!','O taxímetro tá rodando, hein!','Nem pagou a corrida!'],
+  after:['Volta aqui, a corrida não é de graça!','A diária do táxi vai sair do meu bolso!','Devolve meu táxi!']},
+ truck:{k:'truck',pal:null,jack:['A carga tem prazo!','Meu chefe vai me matar!','Ei! Isso é carga registrada!'],
+  after:['Quem vai assinar a entrega agora?','Volta com o meu caminhão!']}};
+function jobOf(c){if(!c)return null;if(c.busLine||c.type==='bus')return JOBS.bus;if(c.ambulance)return JOBS.amb;if(c.type==='taxi')return JOBS.taxi;if(c.type==='truck')return JOBS.truck;return null}
+function pedevReact(drv,car,job){if(!drv)return;const r=R2();
+ if(job&&job.calm){drv.pal0=drv.pal;setTimeout(()=>{if(peds.includes(drv)&&drv.state!=='dead')say(drv,job.after,2.4)},2600);return} /* não reage armado: só reclama de novo */
+ if(r<PEDEV.P.flee)return;drv.pal0=car.rpal;
+ if(job&&r<PEDEV.P.flee+PEDEV.P.retake){drv.fixed=true;drv.pedev='retake';PEDEV.ret.push({p:drv,c:car,t:14,wait:.7});setTimeout(()=>{if(peds.includes(drv))say(drv,job.after,2)},700);return}
  if(r<PEDEV.P.flee+PEDEV.P.retake){drv.fixed=true;drv.pedev='retake';PEDEV.ret.push({p:drv,c:car,t:14,wait:.7});setTimeout(()=>{if(peds.includes(drv))say(drv,['Devolve meu carro!','Volta aqui, ladrão!','Esse carro é meu!'],2)},700);return}
  drv.robberyGun=6+R2()*2;drv.robberyShootT=.6+R2()*.6;drv.robberyCar=car;setTimeout(()=>{if(peds.includes(drv))say(drv,['Vai levar bala!','Desce do meu carro!','Ninguém rouba meu carro!'],1.8)},500)}
 function pedevPoliceAfter(c){if(EVT.cars.length||POL.wanted||R2()>.35)return;const cop=spawnPoliceCar(60,140,c);if(!cop)return;

@@ -533,7 +533,7 @@ function transitionAudioStop(){
  boomStop();RADIO.el.pause();stopLive();RADIO.label.hidden=true;
  if(!AC)return;const t=AC.currentTime;
  const zero=n=>{if(n?.gain){n.gain.cancelScheduledValues(t);n.gain.setTargetAtTime(0,t,.035)}};
- zero(engG);zero(scrG);if(POL.siren)zero(POL.siren.g);
+ zero(engG);zero(scrG);if(POL.siren)zero(POL.siren.g);if(POL.sirenB)zero(POL.sirenB.g);
  const mute=s=>{if(s?.g)zero(s.g)};
  for(const c of vehicles)mute(c.snd);for(const h of HELI.list)mute(h.snd);
  if(HELI.cur)mute(HELI.cur.snd);if(COPH.h)mute(COPH.h.snd);

@@ -271,12 +271,20 @@ function togglePoliceLights(){
 function policeVisual(c){if(!c.lb)return;if(c.lightsOff){c.lb[0].material.color.setHex(0x3a0808);c.lb[1].material.color.setHex(0x0a1440);if(c.lbGlow)c.lbGlow.visible=false;return}const ph=Math.floor((simT+c.id*.37)*7)%2;
  c.lb[0].material.color.setHex(ph?0xff2020:0x3a0808);c.lb[1].material.color.setHex(ph?0x0a1440:0x2a6aff);
  if(c.lbGlow){c.lbGlow.visible=true;c.lbGlow.material.opacity=c.chase?.5:.26;c.lbGlow.material.color.setHex(ph?0xff2020:0x2a6aff)}}
-function sirenUpdate(){if(!AC)return;if(!POL.siren){try{const o=AC.createOscillator();o.type='triangle';o.frequency.value=900;const lfo=AC.createOscillator();lfo.frequency.value=.55;const lg=AC.createGain();lg.gain.value=320;lfo.connect(lg);lg.connect(o.frequency);
-  const o2=AC.createOscillator();o2.type='square';o2.frequency.value=1;const g=AC.createGain();g.gain.value=0;const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=2600;
-  const pn=AC.createPanner();pn.panningModel='HRTF';pn.distanceModel='inverse';pn.refDistance=8;pn.rolloffFactor=1;o.connect(f);f.connect(g);g.connect(pn);pn.connect(master);o.start();lfo.start();POL.siren={g,pn}}catch(e){return}}
- const pc=PL.car||PL;let best=null,bd=1e9;for(const c of vehicles)if((c.chase||c.polBoat||c.bench&&c.police&&c.sirenOn||c===PL.car&&(c.police||c.ambulance)&&c.sirenOn||c.npcAmb&&c!==PL.car)&&c.alive&&!c.target&&!c.lightsOff){const d=Math.hypot(c.x-pc.x,c.z-pc.z);if(d<bd){bd=d;best=c}}
- const t=AC.currentTime;POL.siren.g.gain.setTargetAtTime(best&&!menuOpen&&!STORYFAIL.active&&!STORYINTRO.active?.16:0,t,.15);
- if(best){const pn=POL.siren.pn;if(pn.positionX){pn.positionX.value=best.x;pn.positionY.value=1.5;pn.positionZ.value=best.z}else pn.setPosition(best.x,1.5,best.z)}
+/* v1 r27: duas sirenes ao mesmo tempo — polícia (wail, sobe e desce devagar) e ambulância (hi-lo, dois tons) — cada uma no veículo
+   mais perto que está com ela ligada. Antes era uma só, e viatura que perseguia OUTRO carro (c.target: perseguição de evento, roubo
+   na rua) ficava muda; agora ela toca também. sirenCar(c) = 'pol' | 'amb' | null. */
+function sirenCar(c){if(!c.alive||c.lightsOff)return null;
+ if(c.ambulance)return(c.npcAmb&&c!==PL.car)||c.sirenOn?'amb':null;
+ if(c.chase||c.polBoat||c.emgRun||c.police&&c.sirenOn&&(c.bench||c===PL.car))return'pol';return null}
+function sirenVoice(kind){try{const o=AC.createOscillator();o.type=kind==='amb'?'square':'triangle';o.frequency.value=kind==='amb'?760:900;const lfo=AC.createOscillator();lfo.type=kind==='amb'?'square':'sine';lfo.frequency.value=kind==='amb'?1.35:.55;const lg=AC.createGain();lg.gain.value=kind==='amb'?190:320;lfo.connect(lg);lg.connect(o.frequency);
+  const g=AC.createGain();g.gain.value=0;const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=kind==='amb'?1900:2600;
+  const pn=AC.createPanner();pn.panningModel='HRTF';pn.distanceModel='inverse';pn.refDistance=8;pn.rolloffFactor=1;o.connect(f);f.connect(g);g.connect(pn);pn.connect(master);o.start();lfo.start();return{g,pn}}catch(e){return null}}
+function sirenUpdate(){if(!AC)return;if(!POL.siren)POL.siren=sirenVoice('pol');if(!POL.sirenB)POL.sirenB=sirenVoice('amb');if(!POL.siren||!POL.sirenB)return;
+ const pc=PL.car||PL;let bp=null,dp=1e9,ba=null,da=1e9;for(const c of vehicles){const k=sirenCar(c);if(!k)continue;const d=Math.hypot(c.x-pc.x,c.z-pc.z);if(k==='amb'){if(d<da){da=d;ba=c}}else if(d<dp){dp=d;bp=c}}
+ const t=AC.currentTime,mute=menuOpen||STORYFAIL.active||STORYINTRO.active;
+ for(const[V,best,vol]of[[POL.siren,bp,.16],[POL.sirenB,ba,.12]]){V.g.gain.setTargetAtTime(best&&!mute?vol:0,t,.15);
+  if(best){const pn=V.pn;if(pn.positionX){pn.positionX.value=best.x;pn.positionY.value=1.5;pn.positionZ.value=best.z}else pn.setPosition(best.x,1.5,best.z)}}
 }
 
 /* ================= DAY / NIGHT (Modern only) ================= */
