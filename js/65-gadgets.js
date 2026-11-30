@@ -241,7 +241,7 @@ function riftCross(o,d,lim){if(!riftOn())return null;let best=null;
    e a menos de 45 m, câmera na frente dele. Desliga com Reflexos desligados (gráfico BAIXO). Os dois portais somem do render (sem recursão). */
 const PGV={cam:new THREE.PerspectiveCamera(),T:new THREE.Matrix4(),m1:new THREE.Matrix4(),pl:new THREE.Plane(),cp:new THREE.Vector4(),q:new THREE.Vector4(),fr:new THREE.Frustum(),pm:new THREE.Matrix4(),bx:new THREE.Box3(),sz:new THREE.Vector2(),sp:new THREE.Sphere(),n:new THREE.Vector3(),cc:new THREE.Color(),v1:new THREE.Vector3(),pos:new THREE.Vector3(),hid:[],bb:new WeakMap(),ms:0,N:0};
 PGV.cam.matrixAutoUpdate=false;
-function riftViewWant(i){const A=PGUN.p[i],g=PGUN.g[i];if(!A||!g||!g.visible||S.refl===false||PL.inside||(typeof ROOM_STAGE!=='undefined'&&ROOM_STAGE.mode))return false;
+function riftViewWant(i){const A=PGUN.p[i],g=PGUN.g[i];if(!A||!g||!g.visible||S.fxPortal===false||PL.inside||(typeof ROOM_STAGE!=='undefined'&&ROOM_STAGE.mode))return false;
  const cp=camera.position,dx=cp.x-A.x,dz=cp.z-A.z;if(dx*dx+dz*dz>45*45)return false;if(dx*A.nx+dz*A.nz<.15)return false;
  PGV.pm.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);PGV.fr.setFromProjectionMatrix(PGV.pm);PGV.sp.center.set(A.x,A.y+PG_H/2,A.z);PGV.sp.radius=PG_H*.6;return PGV.fr.intersectsSphere(PGV.sp)}
 function riftViewRender(){if(!PGUN.g[0]||!PGUN.g[1])return;const on=riftOn();const want=[on&&riftViewWant(0),on&&riftViewWant(1)];

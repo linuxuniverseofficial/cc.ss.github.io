@@ -158,7 +158,7 @@ function jpCheat(){if(JP.ride){toast(translatePlain('VOCÊ JÁ ESTÁ DE JETPACK'
  if(typeof SKATE!=='undefined'&&SKATE.ride)skDismount(false);const it=jpPlaceItem(PL.x,PL.gy||0,PL.z,0);jpMount(it)}
 
 /* ---------------- ARMA DE PORTAIS ---------------- */
-const PGUN={p:[null,null],next:0,g:[null,null],col:[0xff3ad8,0x2ee8ff],v:new THREE.Vector3(),depth:0};
+const PGUN={p:[null,null],next:0,g:[null,null],col:[0xff3ad8,0x2ee8ff],v:new THREE.Vector3(),depth:0,fall:new Set(),rt:[null,null],vf:0,vOk:[0,0]};
 const PG_W=1.2,PG_H=2.8;
 /* visual (pré-montado no loading, nunca descartado): anel oval, dois discos de brilho girando (aditivos) e brilho no chão (visível de cima) */
 function riftVisual(i){if(PGUN.g[i])return PGUN.g[i];const g=new THREE.Group(),c=PGUN.col[i];
@@ -167,8 +167,14 @@ function riftVisual(i){if(PGUN.g[i])return PGUN.g[i];const g=new THREE.Group(),c
  const d1=new THREE.Mesh(new THREE.PlaneGeometry(2,2),dm());d1.scale.set(PG_W*1.15,PG_H*.58,1);d1.position.set(0,PG_H/2,.02);g.add(d1);
  const d2=new THREE.Mesh(new THREE.PlaneGeometry(2,2),dm());d2.scale.set(PG_W*.9,PG_H*.42,1);d2.position.set(0,PG_H/2,.04);g.add(d2);
  const fl=new THREE.Mesh(new THREE.PlaneGeometry(2,2),dm());fl.rotation.x=-Math.PI/2;fl.scale.set(1.6,1.1,1);fl.position.set(0,.06,.7);g.add(fl);
+ /* v1 r31: vista do outro lado (render target do outro portal, amostrado em coordenada de tela; sem recursão) */
+ const rt=PGUN.rt[i]||(PGUN.rt[i]=new THREE.WebGLRenderTarget(16,16,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter}));rt.texture.generateMipmaps=false;
+ const vw=new THREE.Mesh(new THREE.CircleGeometry(1,40),new THREE.ShaderMaterial({uniforms:{map:{value:rt.texture},tint:{value:new THREE.Color(c)},op:{value:0}},transparent:true,depthWrite:false,
+  vertexShader:'varying vec4 vC;varying vec2 vU;void main(){vU=uv;vC=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position=vC;}',
+  fragmentShader:'uniform sampler2D map;uniform vec3 tint;uniform float op;varying vec4 vC;varying vec2 vU;void main(){vec2 s=vC.xy/vC.w*.5+.5;vec3 c=texture2D(map,s).rgb;float r=length(vU-.5)*2.;c=mix(c,tint,smoothstep(.8,1.,r)*.7);gl_FragColor=vec4(c,op);}'}));
+ vw.scale.set(PG_W*.98,PG_H/2*.98,1);vw.position.set(0,PG_H/2,.01);vw.visible=false;g.add(vw);vw.name='pgView';
  g.traverse(o=>{if(o.isMesh){o.castShadow=false;o.frustumCulled=false;o.renderOrder=3;if(o.material)o.material.userData.cached=true}});
- ring.name='pgRing';d1.name='pgGlow1';d2.name='pgGlow2';fl.name='pgFloor';g.userData.parts={ring,d1,d2,fl};g.position.set(0,-9999,0);g.visible=false;PGUN.g[i]=g;return g}
+ ring.name='pgRing';d1.name='pgGlow1';d2.name='pgGlow2';fl.name='pgFloor';vw.renderOrder=2;g.userData.parts={ring,d1,d2,fl,vw};g.position.set(0,-9999,0);g.visible=false;PGUN.g[i]=g;return g}
 function riftSame(p){return !!p&&p.seed===S.seed&&p.style===S.style&&(p.inside||false)===(PL.inside||false)}
 function riftOn(){return riftSame(PGUN.p[0])&&riftSame(PGUN.p[1])}
 /* disparo: parede = colado na face mais perto do ponto atingido; senão, em pé no chão virado para quem atirou */
@@ -180,9 +186,11 @@ function riftFire(o,d){GUN.ammo=999;if(GUN.inv.portal)GUN.inv.portal.ammo=999;
   let best=null;for(const q of dd){const fr=q[1]*(o.x-x)+q[2]*(o.z-z)>0,sc=q[0]+(fr?0:50);if(!best||sc<best[0])best=[sc,q]}
   const q=best[1];nx=q[1];nz=q[2];if(nx){x=(nx<0?b.x0:b.x1)+nx*.07;z=clamp(z,b.z0+PG_W*.6,b.z1-PG_W*.6)}else{z=(nz<0?b.z0:b.z1)+nz*.07;x=clamp(x,b.x0+PG_W*.6,b.x1-PG_W*.6)}wall=true}
  else{let dx=o.x-x,dz=o.z-z;const l=Math.hypot(dx,dz);if(l<.3){dx=-d.x;dz=-d.z}const L=Math.hypot(dx,dz)||1;nx=dx/L;nz=dz/L}
- const y=PL.inside?groundY(x+nx*.8,z+nz*.8):Math.min(jpGround(x+nx*.8,z+nz*.8),jpGround(x,z)+.2);
- const i=PGUN.next;PGUN.next=1-i;PGUN.p[i]={x,z,y,nx,nz,wall,...jpSpace(),t:simT};
- const g=riftVisual(i);if(g.parent!==scene)scene.add(g);g.position.set(x,y,z);g.rotation.set(0,Math.atan2(nx,nz),0);g.visible=true;g.userData.born=simT;
+ let y=PL.inside?groundY(x+nx*.8,z+nz*.8):Math.min(jpGround(x+nx*.8,z+nz*.8),jpGround(x,z)+.2);
+ /* v1 r31: na parede o portal fica na altura do tiro (alto na fachada: o que sai cai lá de cima); perto do chão encosta no chão */
+ if(wall&&!PL.inside){const top=jpTop(h.wall),hy=pt.y-PG_H/2;if(hy>y+1.2&&top-PG_H>y+1.2)y=Math.min(hy,top-PG_H)}
+ const i=PGUN.next;PGUN.next=1-i;PGUN.p[i]={x,z,y,nx,nz,wall,hi:y>jpGround(x+nx*.8,z+nz*.8)+1.2,...jpSpace(),t:simT};
+ const g=riftVisual(i);if(g.parent!==scene)scene.add(g);g.position.set(x,y,z);g.rotation.set(0,Math.atan2(nx,nz),0);g.visible=true;g.userData.born=simT;g.userData.parts.fl.visible=!PGUN.p[i].hi;
  for(let k=0;k<18;k++)emit(x,y+Math.random()*PG_H,z,nx*2+(Math.random()-.5)*3,(Math.random()-.5)*2,nz*2+(Math.random()-.5)*3,.5,.18,.04,PGUN.col[i],true,1);
  /* rastro do disparo */
  const mz=new THREE.Vector3(PL.x+d.x*.8,(PL.gy||0)+1.15,PL.z+d.z*.8);try{tracer(camMode==='top'?mz:o,new THREE.Vector3(x,y+1.4,z))}catch(e){}
@@ -198,31 +206,70 @@ function riftIn(A,x,z,y,R,vx,vz){if(y<A.y-1.2||y>A.y+PG_H-.3)return false;const 
 function riftOut(A,B,x,z,R){const m=riftMap(A,B,x,z),lat=clamp(-(m.x-B.x)*B.nz+(m.z-B.z)*B.nx,-PG_W*.7,PG_W*.7),dist=R+.95;m.x=B.x-B.nz*lat+B.nx*dist;m.z=B.z+B.nx*lat+B.nz*dist;return m}
 function riftVel(m,o,B,min){const vx=o.vx*m.c-o.vz*m.s,vz=o.vx*m.s+o.vz*m.c;o.vx=vx;o.vz=vz;const vn=vx*B.nx+vz*B.nz;if(vn<min){o.vx+=B.nx*(min-vn);o.vz+=B.nz*(min-vn)}}
 function riftFx(P,i){for(let k=0;k<10;k++)emit(P.x+P.nx*.3,P.y+.4+Math.random()*2,P.z+P.nz*.3,P.nx*3+(Math.random()-.5)*2,(Math.random()-.5)*2,P.nz*3+(Math.random()-.5)*2,.45,.2,.04,PGUN.col[i],true,1)}
-function riftPlayer(A,B,ia){const car=PL.car,o=car||PL,R=car?car.t.L/2:.4,y=car?(car.gy||0):(PL.gy||0);
+function riftPlayer(A,B,ia){const car=PL.car,o=car||PL,R=car?car.t.L/2:.4,y=car?(car.gy||0)+(car.airY||0):(PL.gy||0)+(PL.jy||0);
  if(!riftIn(A,o.x,o.z,y,R,o.vx||0,o.vz||0))return false;
  const ox=o.x,oz=o.z,m=riftOut(A,B,o.x,o.z,R);
- if(car){if(car.mode==='rail')toPhys(car);car.x=m.x;car.z=m.z;car.a+=m.r;riftVel(m,car,B,4);car.sleep=false;try{syncCar(car,0)}catch(e){}PL.x=car.x;PL.z=car.z;car._riftT=simT+.7}
+ if(car){if(car.mode==='rail')toPhys(car);car.x=m.x;car.z=m.z;car.a+=m.r;riftVel(m,car,B,4);car.sleep=false;riftDropCar(car,B);try{syncCar(car,0)}catch(e){}PL.x=car.x;PL.z=car.z;car._riftT=simT+.7}
  else{PL.x=m.x;PL.z=m.z;riftVel(m,PL,B,1.5);const f=PL.face||[1,0];PL.face=[f[0]*m.c-f[1]*m.s,f[0]*m.s+f[1]*m.c];const fx=-Math.sin(PL.yaw),fz=-Math.cos(PL.yaw);PL.yaw=Math.atan2(-(fx*m.c-fz*m.s),-(fx*m.s+fz*m.c));
-  if(JP.ride){JP.y=Math.max(jpGround(PL.x,PL.z),JP.y-A.y+B.y);JP.lx=PL.x;JP.lz=PL.z}else PL.gy=B.y}
+  if(JP.ride){JP.y=Math.max(jpGround(PL.x,PL.z),JP.y-A.y+B.y);JP.lx=PL.x;JP.lz=PL.z}else{const g=jpGround(PL.x,PL.z);if(B.hi){PL.gy=g;PL.jy=Math.max(0,B.y+(PL.jy||0)-g);PL.jv=Math.min(PL.jv||0,0)}else PL.gy=B.y}}
  camT.x+=o.x-ox;camT.z+=o.z-oz;chasePos.x+=o.x-ox;chasePos.z+=o.z-oz;PL._riftT=simT+.7;riftFx(B,1-ia);try{clang(.2)}catch(e){}return true}
-function riftTick(dt){for(let i=0;i<2;i++){const g=PGUN.g[i],P=PGUN.p[i];if(!g)continue;const on=riftSame(P);if(g.visible!==on)g.visible=on;if(!on)continue;
-  const u=g.userData.parts,b=Math.min(1,(simT-(g.userData.born||0))*4);u.ring.scale.set(PG_W*b,PG_H/2*b,1);u.d1.rotation.z=simT*1.6;u.d2.rotation.z=-simT*2.3;u.d1.material.opacity=.75+.2*Math.sin(simT*5+i);u.fl.material.opacity=.55+.25*Math.sin(simT*3+i);
+function riftTick(dt){if(PGUN.fall.size)riftFallTick(dt);for(let i=0;i<2;i++){const g=PGUN.g[i],P=PGUN.p[i];if(!g)continue;const on=riftSame(P);if(g.visible!==on)g.visible=on;if(!on)continue;
+  const u=g.userData.parts,b=Math.min(1,(simT-(g.userData.born||0))*4);u.ring.scale.set(PG_W*b,PG_H/2*b,1);u.d1.rotation.z=simT*1.6;u.d2.rotation.z=-simT*2.3;const vOn=u.vw.visible;u.d1.material.opacity=(vOn?.1:.75)+(vOn?.04:.2)*Math.sin(simT*5+i);u.d2.material.opacity=vOn?.06:1;u.fl.material.opacity=.55+.25*Math.sin(simT*3+i);
   if(Math.random()<dt*8){const a=Math.random()*6.283;emit(P.x-P.nz*Math.cos(a)*PG_W+P.nx*.1,P.y+PG_H/2+Math.sin(a)*PG_H/2,P.z+P.nx*Math.cos(a)*PG_W+P.nz*.1,P.nx*.8,.3,P.nz*.8,.5,.12,.02,PGUN.col[i],true,1)}}
  if(!riftOn())return;
  for(let i=0;i<2;i++){const A=PGUN.p[i],B=PGUN.p[1-i];
   if(!PL.dead&&!PL.heli&&!PL.taxi&&(PL._riftT||0)<simT&&riftPlayer(A,B,i))break;
   for(const q of peds){if(!q||q.net||q.fixed||q.state==='inside'||q.inCar||q.hidden||!q.sp||(q._riftT||0)>simT)continue;if(Math.abs(q.x-A.x)>3||Math.abs(q.z-A.z)>3)continue;
-   if(!riftIn(A,q.x,q.z,q.gy||0,.35,q.vx||0,q.vz||0))continue;const m=riftOut(A,B,q.x,q.z,.35);q.x=m.x;q.z=m.z;riftVel(m,q,B,1);q.gy=B.y;q._riftT=simT+.8;
+   if(!riftIn(A,q.x,q.z,(q.gy||0)+(q.jy||0),.35,q.vx||0,q.vz||0))continue;const m=riftOut(A,B,q.x,q.z,.35);q.x=m.x;q.z=m.z;riftVel(m,q,B,1);q._riftT=simT+.8;
+   if(B.hi){q.gy=groundY(q.x,q.z);q.jy=Math.max(0,B.y-q.gy);q._pgV=0;PGUN.fall.add(q)}else{q.gy=B.y;q.jy=0}
    if(q.tx!==undefined){q.tx=q.x+B.nx*4;q.tz=q.z+B.nz*4}riftFx(B,1-i)}
   if(PL.inside)continue;
   for(const c of carsNearTmp(A.x,A.z,7)){if(!c||c===PL.car||c.net||!c.alive||c.t.boat||c.display||(c._riftT||0)>simT)continue;if(Math.hypot(c.vx,c.vz)<.8)continue;
-   if(!riftIn(A,c.x,c.z,c.gy||0,c.t.L/2,c.vx,c.vz))continue;if(c.mode==='rail')toPhys(c);const m=riftOut(A,B,c.x,c.z,c.t.L/2);c.x=m.x;c.z=m.z;c.a+=m.r;riftVel(m,c,B,4);c.sleep=false;c._riftT=simT+.8;try{syncCar(c,0)}catch(e){}riftFx(B,1-i)}}}
+   if(!riftIn(A,c.x,c.z,(c.gy||0)+(c.airY||0),c.t.L/2,c.vx,c.vz))continue;if(c.mode==='rail')toPhys(c);const m=riftOut(A,B,c.x,c.z,c.t.L/2);c.x=m.x;c.z=m.z;c.a+=m.r;riftVel(m,c,B,4);c.sleep=false;c._riftT=simT+.8;riftDropCar(c,B);try{syncCar(c,0)}catch(e){}riftFx(B,1-i)}}}
+/* v1 r31: saída de portal alto: carro entra em voo balístico (airTick) e ped cai (jy) — batida forte derruba */
+function riftDropCar(c,B){c.gy=groundY(c.x,c.z);if(!B.hi){c.airY=0;return}c.airY=Math.max(.01,B.y-c.gy);c.airV=0;c.air={t:0,x0:c.x,z0:c.z,portal:true};c.rampY=0}
+function riftFallTick(dt){for(const q of PGUN.fall){if(!q||!peds.includes(q)||q.state==='dead'){PGUN.fall.delete(q);continue}
+  q._pgV=(q._pgV||0)-16*dt;q.jy=(q.jy||0)+q._pgV*dt;if(q.jy<=0){const v=-q._pgV;q.jy=0;q._pgV=0;PGUN.fall.delete(q);if(v>8){try{thud(Math.min(8,v*.5));knockPedDown(q,q.vx*.2||0,q.vz*.2||0)}catch(e){}}}}}
 /* tiros atravessam: o raio que cruza a boca de um portal continua saindo do outro (todos os rayHit: jogador, polícia, gangues) */
 function riftCross(o,d,lim){if(!riftOn())return null;let best=null;
  for(let i=0;i<2;i++){const A=PGUN.p[i],dn=d.x*A.nx+d.z*A.nz;if(dn>=-1e-4)continue;const t=((A.x-o.x)*A.nx+(A.z-o.z)*A.nz)/dn;if(t<=.05||t>=lim||(best&&t>=best.t))continue;
   const hx=o.x+d.x*t,hy=o.y+d.y*t,hz=o.z+d.z*t,lat=-(hx-A.x)*A.nz+(hz-A.z)*A.nx;if(Math.abs(lat)>PG_W||hy<A.y-.05||hy>A.y+PG_H)continue;best={t,i,hx,hy,hz}}
  if(!best)return null;const A=PGUN.p[best.i],B=PGUN.p[1-best.i],m=riftMap(A,B,best.hx,best.hz);
  const no=new THREE.Vector3(m.x+B.nx*.12,best.hy-A.y+B.y,m.z+B.nz*.12),nd=new THREE.Vector3(d.x*m.c-d.z*m.s,d.y,d.x*m.s+d.z*m.c);return{t:best.t,o:no,d:nd}}
+/* v1 r31: vista pelo portal. Câmera virtual = câmera do jogo levada de A para B (mesma projeção, plano de corte oblíquo na boca de B: nada atrás dele aparece,
+   sem trocar shader). Render target a ~1/3 da tela, um portal por quadro e um quadro de folga (cada vista atualiza a cada 3 quadros), só com o portal à vista
+   e a menos de 45 m, câmera na frente dele. Desliga com Reflexos desligados (gráfico BAIXO). Os dois portais somem do render (sem recursão). */
+const PGV={cam:new THREE.PerspectiveCamera(),T:new THREE.Matrix4(),m1:new THREE.Matrix4(),pl:new THREE.Plane(),cp:new THREE.Vector4(),q:new THREE.Vector4(),fr:new THREE.Frustum(),pm:new THREE.Matrix4(),bx:new THREE.Box3(),sz:new THREE.Vector2(),sp:new THREE.Sphere(),n:new THREE.Vector3(),cc:new THREE.Color(),v1:new THREE.Vector3(),pos:new THREE.Vector3(),hid:[],bb:new WeakMap(),ms:0,N:0};
+PGV.cam.matrixAutoUpdate=false;
+function riftViewWant(i){const A=PGUN.p[i],g=PGUN.g[i];if(!A||!g||!g.visible||S.refl===false||PL.inside||(typeof ROOM_STAGE!=='undefined'&&ROOM_STAGE.mode))return false;
+ const cp=camera.position,dx=cp.x-A.x,dz=cp.z-A.z;if(dx*dx+dz*dz>45*45)return false;if(dx*A.nx+dz*A.nz<.15)return false;
+ PGV.pm.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);PGV.fr.setFromProjectionMatrix(PGV.pm);PGV.sp.center.set(A.x,A.y+PG_H/2,A.z);PGV.sp.radius=PG_H*.6;return PGV.fr.intersectsSphere(PGV.sp)}
+function riftViewRender(){if(!PGUN.g[0]||!PGUN.g[1])return;const on=riftOn();const want=[on&&riftViewWant(0),on&&riftViewWant(1)];
+ for(let i=0;i<2;i++){const vw=PGUN.g[i].userData.parts.vw;if(!want[i]){PGUN.vOk[i]=0;vw.material.uniforms.op.value=0}vw.visible=!!PGUN.vOk[i];vw.material.uniforms.op.value=Math.min(1,(vw.material.uniforms.op.value||0)+.2)}
+ const k=(PGUN.vf++)%3;if(k>1||!want[k])return;const t0=performance.now();riftViewDraw(k);PGUN.vOk[k]=1;PGUN.g[k].userData.parts.vw.visible=true;PGV.ms+=(performance.now()-t0-PGV.ms)*.1;PGV.N++}
+function riftViewDraw(i){const A=PGUN.p[i],B=PGUN.p[1-i],rt=PGUN.rt[i],c=PGV.cam;
+ renderer.getDrawingBufferSize(PGV.sz);const w=Math.max(64,Math.floor(PGV.sz.x*.33)),h=Math.max(64,Math.floor(PGV.sz.y*.33));if(rt.width!==w||rt.height!==h)rt.setSize(w,h);
+ camera.updateMatrixWorld();const r=riftRot(A,B);PGV.T.makeTranslation(B.x,B.y,B.z).multiply(PGV.m1.makeRotationY(-r)).multiply(PGV.m1.makeTranslation(-A.x,-A.y,-A.z));
+ c.matrix.multiplyMatrices(PGV.T,camera.matrixWorld);c.matrixWorld.copy(c.matrix);c.matrixWorldInverse.copy(c.matrix).invert();c.projectionMatrix.copy(camera.projectionMatrix);c.near=camera.near;c.far=camera.far;
+ /* plano oblíquo (boca de B, normal para fora) */
+ PGV.n.set(B.nx,0,B.nz);PGV.pl.setFromNormalAndCoplanarPoint(PGV.n,PGV.v1.set(B.x-B.nx*.02,B.y,B.z-B.nz*.02)).applyMatrix4(c.matrixWorldInverse);
+ const cp=PGV.cp.set(PGV.pl.normal.x,PGV.pl.normal.y,PGV.pl.normal.z,PGV.pl.constant),e=c.projectionMatrix.elements,q=PGV.q;
+ q.x=(Math.sign(cp.x)+e[8])/e[0];q.y=(Math.sign(cp.y)+e[9])/e[5];q.z=-1;q.w=(1+e[10])/e[14];cp.multiplyScalar(2/cp.dot(q));e[2]=cp.x;e[6]=cp.y;e[10]=cp.z+1;e[14]=cp.w;c.projectionMatrixInverse.copy(c.projectionMatrix).invert();
+ const pos=PGV.pos.setFromMatrixPosition(c.matrixWorld);
+ const sp=sky.position.clone(),sm=renderer.shadowMap.autoUpdate,rv=typeof rain!=='undefined'&&rain.visible,v0=PGUN.g[0].userData.parts.vw.visible,v1=PGUN.g[1].userData.parts.vw.visible,ar=renderer.autoClear;
+ sky.position.copy(pos);renderer.shadowMap.autoUpdate=false;if(typeof rain!=='undefined')rain.visible=false;PGUN.g[0].userData.parts.vw.visible=false;PGUN.g[1].userData.parts.vw.visible=false;
+ /* chunks perto de B que a câmera virtual vê (a câmera do jogo só liga os que ela vê) */
+ PGV.pm.multiplyMatrices(camera.projectionMatrix,c.matrixWorldInverse);PGV.fr.setFromProjectionMatrix(PGV.pm);
+ if(city.chunks)for(const ch of city.chunks.values()){if(ch.group.visible)continue;const dd=Math.hypot(Math.max(ch.x0-pos.x,0,pos.x-ch.x1),Math.max(ch.z0-pos.z,0,pos.z-ch.z1));if(dd>70)continue;PGV.bx.min.set(ch.x0-12,-5,ch.z0-12);PGV.bx.max.set(ch.x1+12,(ch.y1||60)+8,ch.z1+12);if(PGV.fr.intersectsBox(PGV.bx))ch.group.visible=true}
+ /* plano oblíquo deforma o plano de fundo: esconde raízes da cena longe da câmera virtual (interiores no vazio, a 1,5 km) */
+ const hid=PGV.hid;hid.length=0;for(const o of scene.children){if(!o.visible||o===city.group||o===sky||o.isLight||o===PGUN.g[0]||o===PGUN.g[1])continue;let d;
+  if(o.position.x*o.position.x+o.position.z*o.position.z>1)d=Math.hypot(o.position.x-pos.x,o.position.z-pos.z);
+  else{let bb=PGV.bb.get(o);if(!bb||bb.n!==o.children.length){const b=new THREE.Box3();try{b.setFromObject(o)}catch(e){}bb={b,n:o.children.length};PGV.bb.set(o,bb)}const b=bb.b;if(b.isEmpty()||!isFinite(b.min.x)||!isFinite(b.max.x))continue;d=Math.hypot(Math.max(b.min.x-pos.x,0,pos.x-b.max.x),Math.max(b.min.z-pos.z,0,pos.z-b.max.z))}
+  if(d>150){o.visible=false;hid.push(o)}}
+ const prev=renderer.getRenderTarget(),cc0=renderer.getClearColor(PGV.cc).clone(),ca0=renderer.getClearAlpha();
+ try{renderer.setRenderTarget(rt);renderer.setClearColor(scene.fog?scene.fog.color:skyMat.uniforms.hor.value,1);renderer.autoClear=false;renderer.clear();renderer.render(scene,c)}
+ finally{renderer.setRenderTarget(prev);renderer.setClearColor(cc0,ca0);renderer.autoClear=ar;sky.position.copy(sp);renderer.shadowMap.autoUpdate=sm;if(typeof rain!=='undefined')rain.visible=rv;PGUN.g[0].userData.parts.vw.visible=v0;PGUN.g[1].userData.parts.vw.visible=v1;for(const o of hid)o.visible=true;hid.length=0;if(city.chunks)cullChunks()}}
+renderReflection=(f=>function(){const r=f.apply(this,arguments);try{riftViewRender()}catch(e){console.warn('portal view',e)}return r})(renderReflection);
 rayHit=(f=>function(o,d,maxD){const h=f.apply(this,arguments);if(PGUN.depth>0||!PGUN.p[0]||!PGUN.p[1])return h;
  let x;try{x=riftCross(o,d,h&&h.pt?o.distanceTo(h.pt):maxD)}catch(e){x=null}if(!x)return h;
  const a=[...arguments];a[0]=x.o;a[1]=x.d;a[2]=Math.max(1,maxD-x.t);PGUN.depth++;try{return f.apply(this,a)}finally{PGUN.depth--}})(rayHit);
