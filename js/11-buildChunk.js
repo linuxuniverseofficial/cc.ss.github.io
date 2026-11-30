@@ -1497,7 +1497,9 @@ function buildChunk(ci,cj){const key=ci+','+cj;if(city.chunks.has(key))return;if
     const n=Math.max(2,Math.round(h/3.2));for(let k=0;k<=n;k++){const t=-h+k*(2*h/n);det.box(cx+t-.28,y0,cz-h-.18,cx+t+.28,y1+.4,cz-h,pier);det.box(cx+t-.28,y0,cz+h,cx+t+.28,y1+.4,cz+h+.18,pier);det.box(cx-h-.18,y0,cz+t-.28,cx-h,y1+.4,cz+t+.28,pier);det.box(cx+h,y0,cz+t-.28,cx+h+.18,y1+.4,cz+t+.28,pier)}
     if(y1<109){const led=COL(mallPal().a),e=h+.22;for(const[x0,z0,x1,z1] of [[cx-e,cz-e-.05,cx+e,cz-e+.05],[cx-e,cz+e-.05,cx+e,cz+e+.05],[cx-e-.05,cz-e,cx-e+.05,cz+e],[cx+e-.05,cz-e,cx+e+.05,cz+e]])neonDN.box(x0,y1-.05,z0,x1,y1+.45,z1,led)} /* v79r2: cada recuo ganha a mesma faixa de LED da coroa (antes só um friso amarelo à noite) */
     else if(night)neon.box(cx-h-.25,y1-.2,cz-h-.25,cx+h+.25,y1,cz+h+.25,COL('#ffe2a0'))}
-   det.geo(GEO.cone,mtx(cx,109+10,cz,1.4,20,1.4),pier);det.box(cx-.12,129,cz-.12,cx+.12,133,cz+.12,cDet);neon.box(cx-.25,133,cz-.25,cx+.25,133.5,cz+.25,COL('#ff2a1a'));addCol(cx-hb,cz-hb,cx+hb,cz+hb,'bld');
+   det.geo(GEO.cone,mtx(cx,109+10,cz,1.4,20,1.4),pier);det.box(cx-.12,129,cz-.12,cx+.12,133,cz+.12,cDet);neon.box(cx-.25,133,cz-.25,cx+.25,133.5,cz+.25,COL('#ff2a1a'));for(let i=0;i<tiers.length;i++){const[s1,,y1]=tiers[i],h=hb*s1,c=addCol(cx-h,cz-h,cx+h,cz+h,'bld');c.top=y1;c.skyTier=i;if(i===tiers.length-1)c.noLand=true}
+   /* v1 r26 (José): um colisor por recuo, cada um com a altura real (antes era um só na base, e o roofTop pelo raio achava o 3º/4º recuo: topo atravessável de heli/a pé e "voo" num telhado plano a 84 m). bldAt devolve o mais alto que contém o ponto. Topo (109) tem a agulha no meio: sem pouso de helicóptero */
+   
    const e=F.pt(W/2,(D-2*hb)/2);F.box(W/2-3,W/2+3,(D-2*hb)/2-2.4,(D-2*hb)/2,3.6,3.9,COL('#2a2a30'));doorAt(F,W/2,(D-2*hb)/2);
    if(!night)for(const s2 of [-1,1]){const p=F.pt(W/2+s2*(hb+1),2.5);tree(p[0],p[1],.26,1)}
    /* v78 · ARRANHA-CÉU: terraços dos recuos, coroa com LED, letreiro, balancim e entrada */

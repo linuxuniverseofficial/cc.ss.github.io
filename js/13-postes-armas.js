@@ -883,7 +883,7 @@ function vinylTick(dt){if(VINYL.got.size<VINYL.N||city.haze||S.style==='inverted
  const cx=s.x+s.nx*4.6,cz=s.z+s.nz*4.6,c=VINYL.car;if(c&&c.alive&&Math.hypot(c.x-cx,c.z-cz)<6)return;if(PL.car&&PL.car===c&&dp<40)return;if(dp<40&&VINYL.carInit)return;
  if(carsNear(cx,cz,3).length)return;const v=makeVehicle('sports',cx,cz,Math.atan2(tz,tx),'#ff3ea5');v.hand=true;v.sleep=true;v.hasNitro=true;v.vinylCar=true;VINYL.car=v;VINYL.carInit=true}
 
-function heldGunTick(){const hw=GUN.has?GUN.w:meleeW(),melee=!GUN.has&&hw!=='fist',show=(GUN.has||melee)&&!PL.car&&!PL.heli&&!PL.dead&&!PL.down&&!PARA.active&&!TVM.on&&(camMode==='top'||VIEW.tp||typeof c3Fp==='function'&&c3Fp())&&running;HELD.melee=melee;
+function heldGunTick(){const hw=GUN.has?GUN.w:meleeW(),melee=!GUN.has&&hw!=='fist',show=(GUN.has||melee)&&!PL.car&&!PL.heli&&!PL.dead&&!(PL.down>0)&&!PARA.active&&!TVM.on&&(camMode==='top'||VIEW.tp||typeof c3Fp==='function'&&c3Fp())&&running;HELD.melee=melee;
  if(!show||HELD.w!==hw){if(HELD.g){scene.remove(HELD.g);HELD.g.traverse(o=>{if(o.userData.shared)return;if(o.geometry&&!o.isSprite)o.geometry.dispose();if(o.material)o.material.dispose()});HELD.g=null;HELD.w=null}if(!show)return}
  if(!HELD.g){const p=hw==='flame'?{g:ammoShowcaseWeapon('flame')}:makePickup('__held',0,0,0,{pickups:[]},hw==='pistol'?'gun':hw);const i=pickups.indexOf(p);if(i>=0)pickups.splice(i,1);
   // O brilho agora é independente da arma/ícone: não deve seguir a mão do jogador.

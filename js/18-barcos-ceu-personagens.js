@@ -624,10 +624,12 @@ const _rcR=new THREE.Raycaster(),_rcO=new THREE.Vector3(),_rcD=new THREE.Vector3
 function roofTop(c){if(c.top!=null)return c.top;const k=chunkOf((c.x0+c.x1)/2,(c.z0+c.z1)/2),ch=city.chunks.get(k[0]+','+k[1]);let best=null;
  if(ch)for(const[u,v] of [[.3,.3],[.7,.7],[.3,.7],[.7,.3]]){_rcO.set(c.x0+(c.x1-c.x0)*u,400,c.z0+(c.z1-c.z0)*v);_rcR.set(_rcO,_rcD);_rcR.far=420;const hit=_rcR.intersectObject(ch.group,true).find(q=>q.object.isMesh&&q.object.visible);if(hit)best=best===null?hit.point.y:Math.min(best,hit.point.y)}
  c.top=best===null?3:best;return c.top}
-function bldAt(x,z,pad=0){return query(x,z,2).find(b=>!b.dead&&b.kind==='bld'&&x>b.x0-pad&&x<b.x1+pad&&z>b.z0-pad&&z<b.z1+pad)||null}
+/* v1 r26: prédio escalonado (Sunset Tower: um colisor por recuo, um dentro do outro) → devolve o MAIS ALTO que contém o ponto (antes: o 1º da lista) */
+function bldAt(x,z,pad=0){const q=query(x,z,2);let best=null,bt=0;for(let i=0;i<q.length;i++){const b=q[i];if(b.dead||b.kind!=='bld'||!(x>b.x0-pad&&x<b.x1+pad&&z>b.z0-pad&&z<b.z1+pad))continue;
+ if(!best){best=b;if(b.skyTier==null)break;bt=b.top;continue}if(b.skyTier!=null&&b.top>bt){best=b;bt=b.top}}return best}
 // Telhado vira um "terraço": dá para andar, embarcar no helicóptero e saltar de paraquedas pelas bordas.
-function roofSite(c){const y=roofTop(c);return{x0:c.x0+.6,z0:c.z0+.6,x1:c.x1-.6,z1:c.z1-.6,y,x:(c.x0+c.x1)/2,z:(c.z0+c.z1)/2,landings:[{x:1e9,z:1e9}],free:true}}
-function standOnRoof(c){const s=roofSite(c);paraTargetClear();PARA.active={roof:true,s,g:null,target:{x:1e9,z:1e9}};PL.gy=s.y;PL.jy=PL.jv=0;PL.x=clamp(PL.x,s.x0,s.x1);PL.z=clamp(PL.z,s.z0,s.z1)}
+function roofSite(c){const y=roofTop(c);return{tier:c.skyTier!=null,x0:c.x0+.6,z0:c.z0+.6,x1:c.x1-.6,z1:c.z1-.6,y,x:(c.x0+c.x1)/2,z:(c.z0+c.z1)/2,landings:[{x:1e9,z:1e9}],free:true}}
+function standOnRoof(c){const s=roofSite(c);paraTargetClear();PARA.active={roof:true,s,g:null,target:{x:1e9,z:1e9}};PL.gy=s.y;PL.jy=PL.jv=0;PL.x=clamp(PL.x,s.x0,s.x1);PL.z=clamp(PL.z,s.z0,s.z1);if(s.tier&&paraRoofWall(s,PL.x,PL.z)){const cx=s.x,cz=s.z,dx=PL.x-cx,dz=PL.z-cz,m=Math.max(Math.abs(dx),Math.abs(dz)),e=(s.x1-s.x0)/2-.4;if(m<.01){PL.x=cx+e;PL.z=cz}else{PL.x=cx+dx/m*e;PL.z=cz+dz/m*e}}} /* v1 r26: caiu no terraço por dentro do recuo de cima → vai para a faixa livre */
 /* ================= TÁXI =================
    G (teclado) ou ↑ no direcional (controle, a pé): chama o táxi mais próximo do quarteirão. Ele vem até você e encosta.
    Segure F (ou Y/△) para entrar como passageiro; um toque rápido continua roubando o carro, como em GTA.

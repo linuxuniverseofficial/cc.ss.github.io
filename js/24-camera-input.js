@@ -53,7 +53,7 @@ if(DEAL.open&&city.deal){dealCam(dt);return}if(TVM.on){tvCam(dt);return}switchCa
   const want=new THREE.Vector3(c.x-ca*hd,c.gy+(c.airY||0)*.7+Math.max(.8,ht),c.z-sa*hd);chasePos.lerp(want,1-Math.exp(-cameraStep*(LOOK.t<lookHold()?14:5)));
   setLens(68,.35);
   camera.up.set(0,1,0);camera.position.copy(chasePos);camera.lookAt(c.x+ca*12,c.gy+(c.airY||0)+[1.5,1.3,1.15][zc],c.z+sa*12);fx=c.x;fz=c.z;
- }else if(VIEW.tp&&GUN.has&&!PL.dead&&!PL.down){// sobre o ombro (TPS): mira no centro da tela
+ }else if(VIEW.tp&&GUN.has&&!PL.dead&&!(PL.down>0)){// sobre o ombro (TPS): mira no centro da tela
   setLens(62,.15);const cp=Math.cos(PL.pitch),ax=-Math.sin(PL.yaw)*cp,ay=Math.sin(PL.pitch),az=-Math.cos(PL.yaw)*cp,rx=Math.cos(PL.yaw),rz=-Math.sin(PL.yaw);
   const inB=(x,z)=>query(x,z,.6).some(b=>!b.dead&&b.kind!=='pole'&&b.kind!=='tree'&&x>b.x0-.25&&x<b.x1+.25&&z>b.z0-.25&&z<b.z1+.25);
   const hx=PL.x+rx*1.05,hz=PL.z+rz*1.05,hy=PL.gy+(PL.jy||0)+2.05;let dd=3.6;for(;dd>.6;dd-=.25){if(!inB(hx-ax*dd,hz-az*dd))break}if(PL.inside==='backrooms'&&BR.m){const hl=Math.max(.05,Math.hypot(ax,az));dd=Math.min(dd,brCamDist(hx,hz,-ax/hl,-az/hl,3.6*hl)/hl)}else if(PL.inside==='lab'){const hl=Math.max(.05,Math.hypot(ax,az));dd=Math.min(dd,colCamDist(hx,hz,-ax/hl,-az/hl,3.6*hl)/hl)}

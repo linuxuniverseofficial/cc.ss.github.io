@@ -8,7 +8,7 @@ function spawnPlayer(){const N=city.N,cx=city.core?city.core.x:N*P/2,cz=city.cor
  // a free car waiting at the curb
  if(city.haze){if(city.safe){PL.x=city.safe.x;PL.z=city.safe.z+1.5}camT.x=PL.x;camT.z=PL.z;return}
  let sx=PL.x;for(let k=0;k<40;k++){const x=PL.x+(k%2?1:-1)*Math.ceil(k/2)*1.5;if(!query(x,z1-2.5,3).some(b=>b.x1>x-2.6&&b.x0<x+2.6&&b.z1>z1-3.7&&b.z0<z1-1.3)){sx=x;break}}
- const OC=ONLINE.on&&ONLINE.me&&ONLINE.me.car,c=OC?makeVehicle(OC.type,sx,z1-2.5,Math.PI,OC.color):makeVehicle('sports',sx,z1-2.5,Math.PI,STYLES[S.style].synth?'#ff2e88':'#d62828');if(OC)setCarPlate(c,OC.plate);city.startCar=c;c.hand=true;c.sleep=true;PL.x=sx+3.4;PL.z=z1-1.2;
+ const OC=ONLINE.on&&ONLINE.me&&ONLINE.me.car,c=OC?makeVehicle(OC.type,sx,z1-2.5,Math.PI,OC.color):makeVehicle('sports',sx,z1-2.5,Math.PI,STYLES[S.style].synth?'#ff2e88':'#d62828');if(OC)setCarPlate(c,OC.plate);city.startCar=c;c.hand=true;c.sleep=true;c.owned=true;c.legal=true; /* v1 r26 (José): o carro do começo é seu: entrar nele não é roubo (sem procurado) e a placa é regular na blitz */PL.x=sx+3.4;PL.z=z1-1.2;
  camT.x=PL.x;camT.z=PL.z}
 function respawnBase(){const wasDead=PL.dead;worldReset();if(wasDead)try{homeOnDeath()}catch(e){console.error(e)}if(PL.dead&&!PL.inside&&!ONLINE.on){/* v4 r19: primeiro o dinheiro em mãos, o resto sai da conta corrente do banco */const m=Math.max(0,PL.money||0),fee=Math.max(100,Math.min(1000,Math.round(m*.1))),pd=bankPay(fee),tot=pd.hand+pd.acc;if(tot>0)setTimeout(()=>toast('CONTA DO HOSPITAL · −$'+tot+(pd.acc?'<br><small style="font-size:11px;color:#fff">$'+pd.acc+' '+translatePlain('DA CONTA NO BANCO')+'</small>':'')),2600)}if(POL.wanted)endWanted(true);for(const q of peds.slice())if(q.cop)removePed(q);for(const c of vehicles)c.copsOut=null;const r=perim(rectNear(PL.x+(R2()-.5)*300,PL.z+(R2()-.5)*300));const pt=perimPoint(r,R2()*400);const hs=city.haze&&city.safe?{x:city.safe.x,z:city.safe.z+1.5,hz:true}:worldRespawnSpot();
  PL.armor=0;PL.x=hs?hs.x:pt[0];PL.z=hs?hs.z:pt[1];PL.vx=PL.vz=0;PL.inside=false;PL.hp=100;PL.dead=false;PL.rot=0;PL.down=0;document.body.classList.remove('ko-grayscale');$('#ko').hidden=true;$('#ko').textContent='NOCAUTE';toast(hs&&hs.hz?'POINT HAZE<br><small style="font-size:11px;color:#fff">você acordou nas ruínas do castelo</small>':hs?(hs.pol?'DELEGACIA<br><small style="font-size:11px;color:#fff">você foi liberado</small>':'HOSPITAL<br><small style="font-size:11px;color:#fff">você recebeu alta</small>'):'DE VOLTA ÀS RUAS')}
@@ -133,6 +133,8 @@ function paraInit(){
  PARA.group=new THREE.Group();PARA.group.visible=S.style!=='inverted';scene.add(PARA.group);
  for(const site of PARA.sites){const arrow=makeArrow();arrow.visible=true;arrow.position.set(site.ex,groundY(site.ex,site.ez)+1.5,site.ez);PARA.group.add(arrow);site.arrow=arrow}
 }
+/* v1 r26: no terraço de um recuo da Sunset Tower, o recuo mais alto ao lado é parede */
+function paraRoofWall(s,x,z){const b=bldAt(x,z,.3);return !!(b&&b.skyTier!=null&&b.top>s.y+.5)}
 function paraNear(){if(S.style==='inverted'||PARA.active||PL.car||PL.dead||PL.inside)return null;return PARA.sites.find(s=>Math.hypot(PL.x-s.ex,PL.z-s.ez)<2.8)}
 function paraEdge(a){const s=a.s;return [{side:0,d:PL.z-s.z0,dx:0,dz:-1},{side:1,d:s.z1-PL.z,dx:0,dz:1},{side:2,d:PL.x-s.x0,dx:-1,dz:0},{side:3,d:s.x1-PL.x,dx:1,dz:0}].sort((a,b)=>a.d-b.d)[0]}
 function paraAtEdge(a){return paraEdge(a).d<1.6}
@@ -195,9 +197,10 @@ function paraPlayer(dt){
    if(PL.jv||PL.jy){PL.jv-=9.8*dt;PL.jy=Math.max(0,PL.jy+PL.jv*dt);if(!PL.jy)PL.jv=0;}
    PL.gy=a.s.y;
    if(PL.x<a.s.x0||PL.x>a.s.x1||PL.z<a.s.z0||PL.z>a.s.z1){a.roof=false;a.freefall=true;a.fallSpeed=-Math.max(0,PL.jv);a.vx=dx*4.3;a.vz=dz*4.3;PL.gy+=PL.jy;PL.jy=PL.jv=0;}
-  }else{PL.x=clamp(PL.x+dx*4.3*dt,a.s.x0,a.s.x1);PL.z=clamp(PL.z+dz*4.3*dt,a.s.z0,a.s.z1);PL.gy=a.s.y;}
+  }else{const nx=clamp(PL.x+dx*4.3*dt,a.s.x0,a.s.x1),nz=clamp(PL.z+dz*4.3*dt,a.s.z0,a.s.z1);if(!a.s.tier||!paraRoofWall(a.s,nx,nz)){PL.x=nx;PL.z=nz}else if(!paraRoofWall(a.s,nx,PL.z))PL.x=nx;else if(!paraRoofWall(a.s,PL.x,nz))PL.z=nz;PL.gy=a.s.y;} /* v1 r26: terraço da Sunset Tower: o recuo de cima é parede */
  }else if(a.freefall){
-  PL.x+=a.vx*dt;PL.z+=a.vz*dt;a.fallSpeed+=9.8*dt;PL.gy-=a.fallSpeed*dt;
+  {const nx=PL.x+a.vx*dt,nz=PL.z+a.vz*dt,b=bldAt(nx,nz,.3);if(b&&b.skyTier!=null&&b.top>PL.gy+.05){a.vx=a.vz=0}else{PL.x=nx;PL.z=nz}} /* v1 r26: na queda, a parede do recuo segura */a.fallSpeed+=9.8*dt;PL.gy-=a.fallSpeed*dt;
+  {const b=bldAt(PL.x,PL.z);if(b&&b.skyTier!=null&&PL.gy<=b.top+.05&&PL.gy+a.fallSpeed*dt*2>=b.top){paraTargetClear();if(a.fallSpeed>17&&!maskSafe()){PL.gy=b.top;PARA.active=null;PL.hp=0;killPlayer('QUEDA');return true}standOnRoof(b);try{thud(Math.min(9,a.fallSpeed*.6))}catch(e){}if(a.fallSpeed>9&&!maskSafe()){PL.hp-=armorHit(Math.round((a.fallSpeed-9)*6));if(PL.hp<=0){PARA.active=null;killPlayer('QUEDA')}}return true}} /* v1 r26: queda do topo da Sunset Tower para no recuo de baixo (antes atravessava até o chão) */
   const floor=groundY(PL.x,PL.z);if(PL.gy<=floor){PL.gy=floor;paraTargetClear();PARA.active=null;if(drownAt(PL.x,PL.z))drown();else{PL.hp=0;killPlayer('QUEDA');}return true;}
  }else{
   if(!a.g)a.g=paraModel(false);
@@ -294,7 +297,7 @@ function updatePlayer(dt){
   c.nitro=!!((c.special||c.hasNitro)&&(up||thr>.3)&&(keys.ShiftLeft||keys.ShiftRight||PAD.nitro));c.thr=thr;c.steerT=st;c.hand=!!keys.Space||PAD.hand||isoHand;c.sleep=false;if(duoAutoOn())duoAuto(c,dt);if(RACE.on&&RACE.count>0&&c===RACE.car){c.thr=0;c.hand=true;c.nitro=false}PL.x=c.x;PL.z=c.z;
   if(c.type==='moto'||c.type==='jetski'){const vis=camMode!=='fps'||VIEW.tp;PL.sp.visible=vis;PL.sh.visible=false;PL.gy=c.gy+(c.airY||0)+(c.rampY||0)+(c.type==='moto'?.42:(camMode==='top'&&!VIEW.orbit?.04:.08));PL.jy=0;PL.rot=-(c.roll||0)*.9;const ca=Math.cos(c.a),sa=Math.sin(c.a);plFace(ca,sa);setFrame(PL.tex,pickDir(ca,sa,c.x-ca*.15,c.z-sa*.15),0);{const o=PL_CAR_SPR;o.state=PL.state;o.patioSpot=PL.patioSpot;o.sp=PL.sp;o.sh=PL.sh;o.rot=PL.rot;o.jy=PL.jy;o.gy=PL.gy;o.balcony=PL.balcony;o.x=c.x-ca*.15;o.z=c.z-sa*.15;placeSprite(o)}}
   return}
- if(PL.down>0||PL.dead){PL.down-=dt;PL.x+=PL.vx*dt;PL.z+=PL.vz*dt;PL.vx*=Math.exp(-dt*3);PL.vz*=Math.exp(-dt*3);circleVsWorld(PL,.4);if(PL.down<=0&&!PL.dead)PL.rot=0}
+ if(PL.down>0||PL.dead){PL.down-=dt;PL.x+=PL.vx*dt;PL.z+=PL.vz*dt;PL.vx*=Math.exp(-dt*3);PL.vz*=Math.exp(-dt*3);circleVsWorld(PL,.4);if(PL.down<=0){PL.down=0;if(!PL.dead)PL.rot=0}} /* v1 r26: não fica negativo (−0,01 é "verdadeiro" e escondia a arma na mão: heldGunTick) */
  else if(SKATE.ride)skMove(dt);
  else{
   let mx=0,mz=0;

@@ -310,7 +310,8 @@ function heliAct(){const h=HELI.cur;
   if(h.phase==='down')return true;
   {const sh=shipAt(h.x,h.z);if(sh){const[lx,lz]=shipLocal(sh,h.x,h.z);if(lx<-SHIP_L/2+11||Math.abs(lz)>SHIP_W/2-2.5){toast('POUSE NO CONVÉS · CENTRALIZE NO NAVIO');return true}const c=shipContainerAt(sh,h.x,h.z,-.15),support=SEA_Y+(c?c.top:SHIP_DECK);if(support+HELI_SK>h.y-1){toast('CONTÊINER ALTO DEMAIS · SUBA MAIS');return true}h.landY=support+HELI_SK;h.roofC=null;h.onShip=sh;h.phase='down';toast(c?'POUSANDO NO CONTÊINER…':'POUSANDO NO CONVÉS…');return true}}
   if(inWater(h.x,h.z)){toast('NÃO DÁ PRA POUSAR NA ÁGUA');return true}
-  {const b=bldAt(h.x,h.z);if(b){if(b.x1-b.x0<9||b.z1-b.z0<9||h.x<b.x0+3.5||h.x>b.x1-3.5||h.z<b.z0+3.5||h.z>b.z1-3.5){toast('TELHADO PEQUENO DEMAIS · CENTRALIZE');return true}if(roofTop(b)+HELI_SK>h.y-1){toast('PRÉDIO ALTO DEMAIS');return true}h.landY=roofTop(b)+HELI_SK;h.roofC=b}
+  {const b=bldAt(h.x,h.z);if(b&&b.skyTier!=null){const hi=bldAt(h.x,h.z,4.5);if(b.noLand||hi&&hi.top>b.top){toast('SEM ESPAÇO PARA POUSAR AQUI');return true}} /* v1 r26: Sunset Tower: topo tem a agulha, recuos são estreitos */
+  if(b){if(b.x1-b.x0<9||b.z1-b.z0<9||h.x<b.x0+3.5||h.x>b.x1-3.5||h.z<b.z0+3.5||h.z>b.z1-3.5){toast('TELHADO PEQUENO DEMAIS · CENTRALIZE');return true}if(roofTop(b)+HELI_SK>h.y-1){toast('PRÉDIO ALTO DEMAIS');return true}h.landY=roofTop(b)+HELI_SK;h.roofC=b}
    else{if(bldAt(h.x,h.z,4)){toast('SEM ESPAÇO PARA POUSAR AQUI');return true}h.landY=null;h.roofC=null}}
   h.phase='down';toast('POUSANDO…');return true}
  const n=heliNear();if(!n)return false;heliBoard(n);return true}
@@ -440,7 +441,7 @@ function evtEnd(){EVT.ending=true;try{evtEnd0()}finally{EVT.ending=false}}
 function evtEnd0(){for(const c of EVT.cars)if(vehicles.includes(c)&&c!==PL.car&&c!==PL.lastCar){if(c.target)c.target=null;removeVehicle(c)}else if(c){c.target=null;c.chase=false}EVT.cars=[]}
 function evtSpawn(ctr,minD,maxD){const type=pick2(['sedan','sports','hatch','sedan','suv']);
  for(let k=0;k<90;k++){const a=Math.random()*6.283,dd=minD+Math.random()*(maxD-minD),kx=clamp(Math.round((ctr.x+Math.cos(a)*dd)/P),0,city.N),kz=clamp(Math.round((ctr.z+Math.sin(a)*dd)/P),0,city.N),d=Math.floor(Math.random()*4);
-  if(!canDrive(kx,kz,d))continue;const li=laneValid(kx,kz,d,0)?0:1;const p=lanePt(kx,kz,d,li,P/2+6);if(inWater(p[0],p[1])||carsNear(p[0],p[1],10).length)continue;if(!TVM.on&&!spawnHidden(p[0],p[1],minD*.8,260))continue; /* v1 r24: perseguição nasce fora da vista */
+  if(!canDrive(kx,kz,d))continue;const li=laneValid(kx,kz,d,0)?0:1;const p=lanePt(kx,kz,d,li,P/2+6);if(inWater(p[0],p[1])||carsNear(p[0],p[1],10).length)continue;if(!TVM.on&&!spawnHidden(p[0],p[1],minD*.8,260))continue; /* v1 r26: perseguição nasce fora da vista */
   const ang=Math.atan2(D[d][1],D[d][0]),cr=makeVehicle(type,p[0],p[1],ang,pick2(['#c82020','#202020','#e8e8e8','#2a2a6a','#d8a020']));cr.ai={kx,kz,d,li,nd:null,vmax:24+Math.random()*7,stun:0,blockT:0,ignore:0};cr.crim=true;cr.evt=true;cr.hp=100;cr.sleep=false;cr.vx=Math.cos(ang)*10;cr.vz=Math.sin(ang)*10;
   const bx=p[0]-Math.cos(ang)*15,bz=p[1]-Math.sin(ang)*15;if(inWater(bx,bz)||groundY(bx,bz)!==0){removeVehicle(cr);continue}
   const cop=makeVehicle('police',bx,bz,ang);cop.sleep=false;cop.vx=Math.cos(ang)*9;cop.vz=Math.sin(ang)*9;startChase(cop);cop.target=cr;cop.evt=true;
@@ -710,7 +711,7 @@ function obraClear(){for(const c of OBRA.cols)remCol(c);OBRA.cols=[];if(OBRA.grp
  for(const q of OBRA.peds)if(peds.includes(q))removePed(q);OBRA.peds=[];OBRA.key=null;OBRA.seg=null;OBRA.hole=null;OBRA.pit=null;OBRA.gl=null;OBRA.phase='off'}
 function obraAlpha(a){OBRA.a=a;for(const m of OBRA.mats){m.opacity=a;m.depthWrite=a>.98&&!m.userData.obraDecal}
  if(OBRA.phase==='out')for(const q of OBRA.peds)if(peds.includes(q)&&q.state!=='dead'){try{q.sp.material.alphaTest=.02;q.sp.material.opacity=q.sh.material.opacity=a}catch(e){}}}
-/* v1 r24: obra só aparece/some longe do jogador e fora da vista (o José viu uma nascer na frente dele em 1 s, girando o carro).
+/* v1 r26: obra só aparece/some longe do jogador e fora da vista (o José viu uma nascer na frente dele em 1 s, girando o carro).
    Cada ponto do trecho: ≥70 m do jogador e da câmera e, se estiver no campo de visão, ≥220 m. Conferido a cada 0,5 s. */
 function spawnHidden(x,z,minD,farD){const f=PL.car||PL,cp=camera.position,d=Math.min(Math.hypot(x-f.x,z-f.z),Math.hypot(x-cp.x,z-cp.z));if(d<minD)return false;if(d>=(farD||1e9))return true;return !scnInView(x,z)}
 function obraHidden(){const g=OBRA.seg;if(!g)return true;const [kx,kz,d]=g;for(const t of [.1,.3,.5,.7,.9]){if(!spawnHidden(kx*P+D[d][0]*P*t,kz*P+D[d][1]*P*t,70,220))return false}return true}
