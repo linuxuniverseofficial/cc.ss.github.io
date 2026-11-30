@@ -381,20 +381,23 @@ function carStep(c,h){
  if(c===PL.car&&SPEC.on&&CHAR.cur===1&&!t.boat){delta*=2;c.w+=c.steer*Math.min(1,Math.abs(vfB)/8)*Math.sign(vfB||1)*2.4*h}
  c.delta=delta;
  const Nw=c.m*9.81/4;let Fx=0,Fz=0,T=0;
+ /* v1 r24: carro parado de freio de mão sem jogador (estacionado, trânsito parado) segura nas 4 rodas (antes só as de trás, a 48%:
+    um carro fraco empurrava uma fileira inteira). Freio de pé também vale com o carro de lado (antes só com vfB>0,8 → girando, S virava ré). */
+ const park=c.hand&&c!==PL.car&&!c.donut,spB=Math.hypot(c.vx,c.vz),brk=c.thr<0&&(vfB>.8||(spB>4&&vfB>-spB*.5));
  for(let k=0;k<4;k++){
   const front=k<2,lx=front?t.wb:-t.wb,lz=(k%2?1:-1)*t.tw;
   const rx=lx*ca-lz*sa,rz=lx*sa+lz*ca;
   const pvx=c.vx-c.w*rz,pvz=c.vz+c.w*rx;
   const wa=c.a+(front?delta:0),wx=Math.cos(wa),wz=Math.sin(wa),nx=-wz,nz=wx;
   const vf=pvx*wx+pvz*wz,vl=pvx*nx+pvz*nz;
-  const hb=c.hand&&!front;
-  let ks=t.ks,mu=t.mu;const wet=c===PL.car?Math.max(WX.f,(c.dirt||0)*.6):0;if(wet>.05){mu*=1-.2*wet;ks*=1-.18*wet}if(c.mudG>.01){mu*=1-.45*c.mudG;ks*=1-.4*c.mudG}if(hb){ks*=.22;mu*=.48}
+  const hb=c.hand&&(!front||park);
+  let ks=t.ks,mu=t.mu;const wet=c===PL.car?Math.max(WX.f,(c.dirt||0)*.6):0;if(wet>.05){mu*=1-.2*wet;ks*=1-.18*wet}if(c.mudG>.01){mu*=1-.45*c.mudG;ks*=1-.4*c.mudG}if(hb&&!park){ks*=.22;mu*=.48}
   let fl=-ks*vl;const cap=mu*Nw;let slip=0;
   if(Math.abs(fl)>cap){fl=Math.sign(fl)*cap;slip=Math.abs(vl)}
   let ff=-t.kr*(c.turbo?.5:1)*vf;
   if(c.thr>0&&!front&&c.alive){ff+=c.thr*t.eng*drive/2*(c.nitro?1.75:1);if(!hb)ff=Math.min(ff,cap*1.25)}
-  if(c.thr<0){ if(vfB>.8)ff+=-clamp(vf*c.m*3,-Nw*.95,Nw*.95)*(-c.thr); else if(!front&&c.alive)ff+=c.thr*t.eng*drive*.45/2*revK(-vfB); }
-  if(hb)ff+=-clamp(vf*c.m*3,-Nw*.85,Nw*.85);
+  if(c.thr<0){ if(brk)ff+=-clamp(vf*c.m*3,-Nw*1.1,Nw*1.1)*(-c.thr); else if(!front&&c.alive)ff+=c.thr*t.eng*drive*.45/2*revK(-vfB); }
+  if(hb)ff+=-clamp(vf*c.m*3,-Nw*(park?mu*.75:.85),Nw*(park?mu*.75:.85));
   const tot=Math.hypot(ff,fl),cap2=cap*1.3;if(tot>cap2){const s=cap2/tot;ff*=s;fl*=s;slip=Math.max(slip,!front&&c.thr>.5&&Math.abs(vfB)<14?6:Math.abs(vl)+1)}
   if(c.ws[k]<slip)c.ws[k]=slip;
   const fx=ff*wx+fl*nx,fz=ff*wz+fl*nz;Fx+=fx;Fz+=fz;T+=rx*fz-rz*fx;
@@ -402,19 +405,31 @@ function carStep(c,h){
  }
  const sp=Math.hypot(c.vx,c.vz),cdk=t.cd*(c.turbo?.25:1)/dmgK;Fx-=(cdk*sp+c.m*mud*.75)*c.vx;Fz-=(cdk*sp+c.m*mud*.75)*c.vz;
  c.ax=Fx/c.m;c.az=Fz/c.m;
- c.vx+=c.ax*h;c.vz+=c.az*h;c.w+=T/c.I*h;c.w*=1-.6*h;if(c.donut){c.w+=(c.donut-c.w)*Math.min(1,h*5);c.vx*=1-1.1*h;c.vz*=1-1.1*h}
+ c.vx+=c.ax*h;c.vz+=c.az*h;c.w+=T/c.I*h;c.w*=1-.6*h;
+ /* v1 r24: controle de estabilidade do carro do jogador: giro muito acima do que o volante pede (raspão a 130 km/h, batida de lado) é freado.
+    Freio de mão, zerinho, especial da Claire e moto ficam de fora; a roda torta (c.pull) entra no esterço, então o carro continua puxando. */
+ if(c===PL.car&&!c.hand&&!c.donut&&c.type!=='moto'&&!(SPEC.on&&CHAR.cur===1)&&spB>6){const w0=vfB*Math.tan(delta)/(2*t.wb),e=c.w-w0,ex=Math.abs(e)-.35;if(ex>0)c.w-=Math.sign(e)*ex*Math.min(1,h*4)}if(c.donut){c.w+=(c.donut-c.w)*Math.min(1,h*5);c.vx*=1-1.1*h;c.vz*=1-1.1*h}
  c.x+=c.vx*h;c.z+=c.vz*h;c.a+=c.w*h;
 }
 function pointVel(c,px,pz){const rx=px-c.x,rz=pz-c.z;return[c.vx-c.w*rz,c.vz+c.w*rx]}
 function resolveStatic(c,px,pz,nx,nz,depth){
  c.x+=nx*depth;c.z+=nz*depth;const rx=px-c.x,rz=pz-c.z;const pvx=c.vx-c.w*rz,pvz=c.vz+c.w*rx;const vn=pvx*nx+pvz*nz;
- if(vn<0){const rn=rx*nz-rz*nx;const j=-(1.25)*vn/(1/c.m+rn*rn/c.I);c.vx+=j*nx/c.m;c.vz+=j*nz/c.m;c.w+=rn*j/c.I;
+ if(vn<0){const rn=rx*nz-rz*nx;const j=-(1.04)*vn/(1/c.m+rn*rn/c.I); /* v1 r24: 1,25 → 1,04 (o carro quicava na parede) */c.vx+=j*nx/c.m;c.vz+=j*nz/c.m;c.w+=rn*j/c.I;
   const tx=-nz,tz=nx,vt=pvx*tx+pvz*tz;const jt=clamp(-vt*c.m*.15,-j*.4,j*.4);c.vx+=jt*tx/c.m;c.vz+=jt*tz/c.m;
+  if(c._hn){c._hn[0]+=nx;c._hn[1]+=nz;c._hn[2]=Math.max(c._hn[2],-vn)}
   impact(c,-vn,px,pz)}}
 const CP=[[.5,.5],[.5,-.5],[-.5,.5],[-.5,-.5],[.5,0],[-.5,0],[0,.5],[0,-.5],[.25,.5],[.25,-.5],[-.25,.5],[-.25,-.5]];
 function carVsWorld(c){
  const t=c.t,ca=Math.cos(c.a),sa=Math.sin(c.a),hl=t.L/2,hw=t.W/2;
  const near=query(c.x,c.z,t.R+1);
+ /* v1 r24: os pontos de contato resolvidos um a um somavam impulso (100 km/h na parede voltava a 14 km/h e jogava o carro 4 m pra trás).
+    No fim, a velocidade de volta fica em no máximo 6% da batida e o giro ganho na batida em ±1,6 rad/s. */
+ const HN=c._hn||(c._hn=[0,0,0]);HN[0]=HN[1]=HN[2]=0;const w0=c.w;
+ carVsWorld0(c,t,ca,sa,hl,hw,near);
+ if(HN[2]>0){const l=Math.hypot(HN[0],HN[1]);if(l>1e-4){const nx=HN[0]/l,nz=HN[1]/l,vo=c.vx*nx+c.vz*nz,mx=HN[2]*.06+.15;if(vo>mx){c.vx-=(vo-mx)*nx;c.vz-=(vo-mx)*nz}}
+  c.w=w0+clamp(c.w-w0,-1.6,1.6)}
+}
+function carVsWorld0(c,t,ca,sa,hl,hw,near){
  for(let q=0;q<near.length;q++){const b=near[q];
   if(b.dead||c.x+t.R<b.x0||c.x-t.R>b.x1||c.z+t.R<b.z0||c.z-t.R>b.z1)continue;
   if(b.drawbridgeGate&&c===PL.car)continue;
@@ -453,8 +468,10 @@ function carVsCar(A,B){const dx=A.x-B.x,dz=A.z-B.z,rs=A.t.R+B.t.R;if(dx*dx+dz*dz
  const iA=1/A.m,iB=1/B.m,s=best/(iA+iB);A.x+=bnx*s*iA;A.z+=bnz*s*iA;B.x-=bnx*s*iB;B.z-=bnz*s*iB;
  const[avx,avz]=pointVel(A,bpx,bpz),[bvx,bvz]=pointVel(B,bpx,bpz);const vn=(avx-bvx)*bnx+(avz-bvz)*bnz;
  if(vn<0){const rAx=bpx-A.x,rAz=bpz-A.z,rBx=bpx-B.x,rBz=bpz-B.z;const rnA=rAx*bnz-rAz*bnx,rnB=rBx*bnz-rBz*bnx;
-  const j=-1.3*vn/(iA+iB+rnA*rnA/A.I+rnB*rnB/B.I);
-  A.vx+=j*bnx*iA;A.vz+=j*bnz*iA;A.w+=rnA*j/A.I;B.vx-=j*bnx*iB;B.vz-=j*bnz*iB;B.w-=rnB*j/B.I;
+  const j=-1.12*vn/(iA+iB+rnA*rnA/A.I+rnB*rnB/B.I); /* v1 r24: 1,3 → 1,12 (batida menos elástica: a fileira estacionada não sai voando) */
+  /* v1 r24: raspão não faz o carro do jogador rodar: giro da batida limitado a 1,2 rad/s por impacto */
+  const wA=rnA*j/A.I,wB=-rnB*j/B.I,WC=1.2;
+  A.vx+=j*bnx*iA;A.vz+=j*bnz*iA;A.w+=A===PL.car?clamp(wA,-WC,WC):wA;B.vx-=j*bnx*iB;B.vz-=j*bnz*iB;B.w+=B===PL.car?clamp(wB,-WC,WC):wB;
   impact(A,-vn,bpx,bpz);impact(B,-vn,bpx,bpz);
   if(-vn>4&&PL.car&&(A===PL.car||B===PL.car)){const o=A===PL.car?B:A,sg=o===A?1:-1;if(o.type==='moto'&&o.alive&&!o.net&&o.hasRider!==false&&(o.ai||o.mode==='rail'||o.chase))try{motoCrashRider(o,-vn,bnx*sg,bnz*sg)}catch(e){console.error('[moto]',e)}}
   if(-vn>4){for(const C of [A,B])if(C.ai){C.ai.stun=1.5+Math.random()}}
@@ -474,6 +491,9 @@ function waterBob(x,z,t){const A=(riverZone(x,z)?.35:1)*.32,ix=(AQ.inl&&AQ.inl[0
  BOB_W[0][0]=ix;BOB_W[0][1]=iz;BOB_W[1][0]=ix*.8-iz*.6;BOB_W[1][1]=iz*.8+ix*.6;BOB_W[2][0]=-iz;BOB_W[2][1]=ix;let h=0,gx=0,gz=0;
  for(const w of BOB_W){const ph=(x*w[0]+z*w[1])*w[2]-t*w[4],a=w[3]*A;h+=Math.sin(ph)*a;const d=Math.cos(ph)*a*w[2];gx+=d*w[0];gz+=d*w[1]}BOB.h=h;BOB.gx=gx;BOB.gz=gz;return BOB}
 function bobTilt(c,k){const ca=Math.cos(c.a),sa=Math.sin(c.a);return[(BOB.gx*ca+BOB.gz*sa)*k,-(BOB.gz*ca-BOB.gx*sa)*k]} /* [pitch, roll] */
+/* v1 r24: altura da folha da ponte "prolongada" além da ponta, do lado onde está o carro (só para roda sobre o vão, antes do salto) */
+function dbLeafExt(c,x,z){const hc=dbAt(c.x,c.z);if(!hc)return -9;const d=hc[0],sd=hc[1]<0?-1:1,a=d.ang;if(a<.01)return -9;const s=(x-d.cx)*d.ux+(z-d.cz)*d.uz,l=-(x-d.cx)*d.uz+(z-d.cz)*d.ux;if(Math.abs(l)>RW/2)return -9;
+ const dd=DB_G-s*sd;if(dd<=DB_G*Math.cos(a)||dd>DB_G*1.4)return -9;return dd*Math.tan(a)}
 function syncCar(c,dt){
  if(c.dmgDirty&&c.dentParts&&c.ch)carDmgApply(c);
  if(c.t.boat){const lv=waterLevel(c.x,c.z),sd=c.type==='jetski'&&!boatOK(c.x,c.z)?groundY(c.x,c.z)+.04:-1e9;const wb=waterBob(c.x,c.z,simT),calm=1-.6*clamp(Math.abs(c.fwd)/22,0,1),bt=bobTilt(c,calm*(c.type==='jetski'?1.3:1));c.gy=sd>lv?sd:lv+wb.h*calm+Math.sin(simT*2.1+c.id)*.02; /* v79r2: jet ski encalhando sobe na areia (na Haze afundava na praia antes de parar) */ /* v3 r27: sobe/desce e inclina com a ondulação (waterBob) */c.roll=(sd>lv?0:bt[1])+Math.sin(simT*1.7+c.id*2)*.015+clamp(-c.w*c.fwd*.01,-.15,.15);c.pitch=clamp(c.fwd/40,0,.12)+(sd>lv?0:bt[0])+Math.sin(simT*1.3+c.id)*.01;if(Math.abs(c.fwd)>3&&Math.random()<dt*30){const ca=Math.cos(c.a),sa=Math.sin(c.a);emit(c.x-ca*(c.t.L/2+.4)+(Math.random()-.5)*1.5*-sa,lv+.2,c.z-sa*(c.t.L/2+.4)+(Math.random()-.5)*1.5*ca,-ca*2+(Math.random()-.5)*2,.6+Math.random(),-sa*2+(Math.random()-.5)*2,1,.6,2,0xf4f8ff,false,.7)}}
@@ -482,17 +502,21 @@ function syncCar(c,dt){
   // v104: suspensão por roda: cada roda lê o chão (calçada = +20 cm); a carroceria segue com mola amortecida (heave, pitch e roll)
   const t=c.t,ca0=Math.cos(c.a),sa0=Math.sin(c.a),tw=t.vtw!==undefined?t.vtw:t.tw,H=c.wh||(c.wh=[0,0,0,0]);let sum=0;
   // a roda "rola" sobre a quina: amostra o chão em volta do contato e usa o perfil do pneu (círculo), depois filtra
-  const r=t.wr,HS=c.whs||(c.whs=[null,null,null,null]),fx=ca0,fz=sa0;
+  const r=t.wr,HS=c.whs||(c.whs=[null,null,null,null]),fx=ca0,fz=sa0,onDb=!!(city.dbs&&city.dbs.length&&dbAt(c.x,c.z)&&dbAt(c.x,c.z)[0].ang>.01);
   for(let k=0;k<4;k++){const xl=k<2?t.wb:-t.wb,zl=(k%2?1:-1)*tw,wx=c.x+xl*ca0-zl*sa0,wz=c.z+xl*sa0+zl*ca0;let h=-9;
    for(const d of SUSP_OFF){const dx=d*r,lift=r-Math.sqrt(r*r-dx*dx);h=Math.max(h,groundY(wx+fx*dx,wz+fz*dx)-lift)}
-   HS[k]=HS[k]===null||Math.abs(h-HS[k])>.6?h:HS[k]+(h-HS[k])*Math.min(1,dt*16);H[k]=HS[k];sum+=H[k]}
+   if(onDb)h=Math.max(h,dbLeafExt(c,wx,wz)); /* v1 r24: roda que passou da ponta da folha segue a inclinação (antes o nariz caía antes do salto) */
+   HS[k]=HS[k]===null||onDb||Math.abs(h-HS[k])>.6?h:HS[k]+(h-HS[k])*Math.min(1,dt*16); /* v1 r24: na folha da ponte sem filtro (atrasava 0,5 m) */H[k]=HS[k];sum+=H[k]}
   const mean=sum/4;if(!c.susp||Math.abs(mean-c.gy)>.6){c.gy=mean;c.susp={v:0,p:0,pv:0,r:0,rv:0}}
   const Sp=c.susp,K=120,D=10.5,st=Math.min(dt,.04);
+  /* v1 r24: na folha da ponte levadiça o chão sobe rápido (7 m/s a 20°, 80 km/h): a mola atrasava ~0,5 m (rodas dentro da folha)
+     e passava do limite de 0,6 m → o carro "pulava" de volta pra cima a cada quadro. Lá o amortecedor segue a velocidade do chão. */
+  let gv=0;if(onDb&&dt>0&&c._mPrev!=null)gv=clamp((mean-c._mPrev)/dt,-14,14);c._mPrev=mean;
   // Motos têm distância lateral das rodas zero: não existe suspensão diferencial entre lados.
   // Se essa divisão foi feita por zero, a rotação da carroceria vira NaN e apenas as rodas aparecem.
   if(Math.abs(tw)<=.001){Sp.r=0;Sp.rv=0}
   const pt=Math.atan(((H[0]+H[1])-(H[2]+H[3]))/2/(2*t.wb)),rt=Math.abs(tw)>.001?Math.atan(((H[0]+H[2])-(H[1]+H[3]))/2/(2*tw)):0;
-  Sp.v+=(K*(mean-c.gy)-D*Sp.v)*st;c.gy+=Sp.v*st;Sp.pv+=(K*(pt-Sp.p)-D*Sp.pv)*st;Sp.p+=Sp.pv*st;Sp.rv+=(K*(rt-Sp.r)-D*Sp.rv)*st;Sp.r+=Sp.rv*st;
+  if(gv){Sp.v+=(K*(mean-c.gy)-D*(Sp.v-gv))*st;Sp.v+=(gv-Sp.v)*Math.min(1,st*12)}else Sp.v+=(K*(mean-c.gy)-D*Sp.v)*st;c.gy+=Sp.v*st;Sp.pv+=(K*(pt-Sp.p)-D*Sp.pv)*st;Sp.p+=Sp.pv*st;Sp.rv+=(K*(rt-Sp.r)-D*Sp.rv)*st;Sp.r+=Sp.rv*st;
   // fim de curso: se alguma roda passaria do topo do arco, a carroceria é empurrada pra cima (como bater no batente) em vez da roda entrar na lataria
   {const A=t.arch;if(A){let ex=0;for(let k=0;k<4;k++){const xl=k<2?t.wb:-t.wb,zl=(k%2?1:-1)*tw,cyk=xl*Math.sin((c.pitch||0)+Sp.p)-zl*Math.sin((c.roll||0)+Sp.r),cap=k<2?A.capF:A.capR,up=Math.min(A.r0-t.wr,(cap>5?9:cap)-2*t.wr)-.012;ex=Math.max(ex,H[k]-c.gy-cyk-up)}if(ex>0){c.gy+=ex;if(Sp.v<0)Sp.v=0}}}}
  else if(c.air?.bridge){c.gy=0;c.susp=null;c.wh=null;c.whs=null}

@@ -508,6 +508,8 @@ function blitzRandomSite(near){
   if([-24,0,16].some(t=>riverZone(x+ux*t,z+uz*t)||inWater(x+ux*t,z+uz*t)))continue;
   candidates.push({kx,kz,d,s,x,z});
  }
+ /* v1 r24: blitz não nasce perto nem à vista do jogador (se houver outro lugar) */
+ {const hid=candidates.filter(q=>spawnHidden(q.x,q.z,90,240)&&spawnHidden(q.x+D[q.d][0]*16,q.z+D[q.d][1]*16,90,240)&&spawnHidden(q.x-D[q.d][0]*24,q.z-D[q.d][1]*24,90,240));if(hid.length){candidates.length=0;candidates.push(...hid)}}
  const last=BLITZ.lastSite,far=candidates.filter(q=>!last||Math.hypot(q.x-last.x,q.z-last.z)>P*1.5),pool=far.length?far:candidates;
  if(!pool.length)return null;const q=near?pool.reduce((a,b)=>Math.hypot(b.x-near.x,b.z-near.z)<Math.hypot(a.x-near.x,a.z-near.z)?b:a):pool[Math.floor(Math.random()*pool.length)];BLITZ.lastSite={x:q.x,z:q.z};return q;
 }
