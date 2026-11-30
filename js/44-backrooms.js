@@ -209,15 +209,22 @@ function brMiniMap(g,p,rot,w,h){if(!BR.mapCv)return false;const k=2.6,Sz=BR.W*BR
  g.drawImage(BR.mapCv,BR.ox,BR.oz,Sz,BR.H*BR.C);{const r=brExitRect();if(r)brGlitchRect(g,BR.ox+r[0],BR.oz+r[1],r[2],r[3],.4)}
  for(const e of BR.ents){if(e.peek||Math.abs(e.x-p.x)>34||Math.abs(e.z-p.z)>34)continue;g.fillStyle=(simT*6|0)%2?'#ff2a2a':'#a01010';g.beginPath();g.arc(e.x,e.z,1.3,0,7);g.fill()}
  if(brNetOn())for(const q of ONLINE.peers.values()){const b=q.br;if(!b||Math.abs(b.x-p.x)>34||Math.abs(b.z-p.z)>34)continue;g.fillStyle='#000';g.beginPath();g.arc(b.x,b.z,1.5,0,7);g.fill();g.fillStyle=netPeerCol(q);g.beginPath();g.arc(b.x,b.z,1.1,0,7);g.fill()} /* r14: outros jogadores só por perto */
- g.restore();return true}
+ g.restore();brMiniFlash(g,p,rot,w,h);return true}
+/* v1 r37 (José): de vez em quando o minimapa "falha" e mostra por um instante, bem fraco, o labirinto inteiro com a saída e você nele */
+function brMiniFlash(g,p,rot,w,h){const now=performance.now(),F=BR.mf||(BR.mf={next:now+4000+Math.random()*6000,end:0,a:0});
+ if(now>=F.next){F.end=now+120+Math.random()*260;F.a=.1+Math.random()*.08;F.next=now+(Math.random()<.3?350+Math.random()*500:5000+Math.random()*9000)}
+ if(now>F.end||!BR.mapCv)return;const Sz=BR.W*BR.C,Hz=BR.H*BR.C,ks=Math.min(w,h)*.94/Math.max(Sz,Hz),jx=(Math.random()-.5)*5;
+ g.save();g.translate(w/2+jx,h/2);g.rotate(rot);g.scale(ks,ks);g.translate(-(BR.ox+Sz/2),-(BR.oz+Hz/2));g.imageSmoothingEnabled=false;
+ g.globalAlpha=F.a;g.drawImage(BR.mapCv,BR.ox,BR.oz,Sz,Hz);{const r=brExitRect();if(r)brGlitchRect(g,BR.ox+r[0],BR.oz+r[1],r[2],r[3],.4/ks,F.a*2.4)}
+ g.globalAlpha=Math.min(.45,F.a*3);g.fillStyle="#fff";g.beginPath();g.arc(p.x,p.z,2.6/ks,0,7);g.fill();g.restore()}
 function brBigDraw(g,W,H){const Sz=BR.W*BR.C,Hz=BR.H*BR.C,sc=Math.min(W*.92/Sz,H*.8/Hz),ox=(W-Sz*sc)/2,oy=(H-Hz*sc)/2+H*.04;g.fillStyle='#0b0906';g.fillRect(0,0,W,H);g.imageSmoothingEnabled=false;
  if(BR.mapCv)g.drawImage(BR.mapCv,ox,oy,Sz*sc,Hz*sc);/* v3 r13: a saída NÃO aparece no mapa grande (pedido do José); só no minimapa */playerArrow(g,ox+(PL.x-BR.ox)*sc,oy+(PL.z-BR.oz)*sc,1.6);
  const fs=H<500?22:30;g.save();g.font='800 '+fs+'px Fredoka, Arial Black, sans-serif';g.textBaseline='top';g.lineWidth=5;g.strokeStyle='#000';g.fillStyle='#f2dc72';g.strokeText('BACKROOMS',14,12);g.fillText('BACKROOMS',14,12);
  const sub=translatePlain('NÍVEL 0');g.font='700 '+Math.round(fs*.5)+'px Segoe UI, Arial, sans-serif';g.lineWidth=3;g.strokeText(sub,15,16+fs);g.fillStyle='#fff';g.fillText(sub,15,16+fs);g.restore();NAV.icons=[]}
 /* falha no mapa: faixas coloridas/pretas sorteadas a cada 110 ms sobre um retângulo (sem lixo por quadro); u = 1 m na escala atual */
-function brGlitchRect(g,x0,z0,w,h,u){const pd=4+6*u;x0-=pd;z0-=pd;w+=pd*2;h+=pd*2;let s=((Math.floor(performance.now()/110)+7)*2654435761)>>>0;
+function brGlitchRect(g,x0,z0,w,h,u,am){am=am??1;const pd=4+6*u;x0-=pd;z0-=pd;w+=pd*2;h+=pd*2;let s=((Math.floor(performance.now()/110)+7)*2654435761)>>>0;
  g.save();for(let k=0;k<9;k++){s=(s*1664525+1013904223)>>>0;const y=z0+(s/4294967296)*h;s=(s*1664525+1013904223)>>>0;const hh=u*2+(s/4294967296)*h*.25;s=(s*1664525+1013904223)>>>0;const dx=((s/4294967296)-.5)*w*.35;s=(s*1664525+1013904223)>>>0;
-  g.globalAlpha=.55+.45*(s/4294967296);g.fillStyle=BR_GLC[s%BR_GLC.length];g.fillRect(x0+dx,y,w,hh)}
+  g.globalAlpha=am*(.55+.45*(s/4294967296));g.fillStyle=BR_GLC[s%BR_GLC.length];g.fillRect(x0+dx,y,w,hh)}
  g.restore()}
 function brMapGlitch(g,sc){} /* v3 r16: sem falha no mapa (a entrada agora é o buraco da obra, que já aparece como obra) */
 /* ---------- efeito de tela e carregamento ---------- */
