@@ -11,22 +11,32 @@
 <p>Start on foot. Grab a car. Head across town.</p>
 <ul>
     <li><strong>Cars, motorcycles, buses, trucks, speedboats, jet skis, helicopters</strong>, from a humble Kipwell Zip to a Veycross Slipstream R, and a few rides you'll have to find for yourself.</li>
-    <li><strong>Buy your dream car</strong> at the dealership, pick your plate, then make it yours at the workshop: paint, nitro, turbo, neon.</li>
+    <li><strong>Buy your dream car</strong> at the dealership, pick your plate, then make it yours at the <strong>tuning shop</strong>: paint, nitro, turbo, neon, spoilers, racing stripes, hood scoops and more.</li>
+    <li><strong>Drop the top</strong>: in a convertible, everyone on board rides in plain sight, hair in the wind, waving at the beach as you cruise by.</li>
     <li><strong>Fill up at the gas station</strong>, grab a snack at the convenience store, and try not to get too close to the tire shop's scrapyard next door.</li>
     <li><strong>Hit a dirt jump</strong> out in the countryside, launch from a back-alley ramp, or <strong>parachute from a rooftop</strong> and aim for the target on the sand.</li>
     <li><strong>Raise the drawbridges</strong> from the booth, or wait for the boats to pass. Find the hidden <strong>Neon Road</strong>, a street that only lights up for those who know where to look.</li>
     <li><strong>Grab a skateboard</strong> from your garage and cruise the sidewalks: push, carve, ollie, and eat the pavement when you hit something. Get up to full speed and hold the jump for a <strong>kickflip</strong>, but land it straight or you're kissing the asphalt. Put your headphones on and the radio rides with you. The mall's skate shop sells new decks with custom colors, prints and your own 6-character text.</li>
     <li><strong>Dress the part</strong>: shirts, prints, caps, glasses, jewelry. Put your own letter, number or symbol on your shirt.</li>
 </ul>
+<h2>Feel every ride</h2>
+<p>Every vehicle has its own voice. A tired old sedan coughs through its gears, a pickup rumbles, a V8 roars down the avenue and a motorcycle screams past you at the light. Close your eyes and you'll know what just drove by.</p>
+<ul>
+    <li><strong>Glass that shines</strong>: windshields and shop windows catch the sunset, the neon and the sky above.</li>
+    <li><strong>Damage you can see</strong>: dents, cracked windows, bullet holes in the doors, bumpers and parts falling off in the middle of the chase. Push it too far and there's nothing left but a burning shell.</li>
+    <li><strong>Bring it home in one piece</strong>, or don't. The workshop fixes everything. Your pride is another story.</li>
+</ul>
 <h2>Make money. Make trouble.</h2>
 <p>Pick up taxi fares, take on vigilante work, race at night, or survive a rampage. Spend the cash on clothes, weapons, fuel and upgrades. In free roam, the pause menu's <strong>Minigames</strong> shortcut drops you straight at any casino table, and if you're broke, a loan shark will front you $10,000. Pay it back in ten hours, or his crew comes looking for you, guns out, every few hours until you do.</p>
 <p>Try your luck at the <strong>casino</strong>: slots, blackjack, video poker, roulette a <strong>pool table</strong> where Seu Zé is waiting for a game of <em>castigado</em> (evens vs odds, and ball 1 is the penalty), and a <strong>Liar's Dice</strong> table where Dona Cida and Tonhão shake their cups the old frontier way: bid, call the bluff, or go for the exact count with <em>spot on</em>. Dance until sunrise at the <strong>nightclub</strong>, and maybe have one drink too many: the room starts to spin, and five drinks is the limit. Shop across two floors of the <strong>mall</strong>, and check into the roadside <strong>motel</strong> if you need a place to hide. Some businesses in town have a less respectable side, and the people running them won't hand over the keys without a fight. <strong>Build an empire</strong> if you can hold it.</p>
 <p>And there's a bank. With a vault. Just saying.</p>
+<p>When words aren't enough, you've got options. Every weapon is built to look good up close: a <strong>bazooka</strong> resting on your shoulder, a <strong>flamethrower</strong> with its fuel tank strapped to your back, and plenty in between. Switch to <strong>first person</strong> and see your own hands, your own sleeves and the weapon you're holding, right in front of you.</p>
 <p>Don't expect the police to look the other way. Patrol cars, checkpoints, helicopters and local word-of-mouth can turn a quiet afternoon into a five-alarm chase.</p>
 <h2>A world that lives without you</h2>
 <ul>
     <li><strong>Day turns to night</strong>, the Moon changes phase, and the skyline lights up in neon.</li>
-    <li><strong>Rain forms far away and drifts across the map.</strong> When a storm rolls in, the sky closes, the wind picks up, and the streets change with it.</li>
+    <li><strong>Clouds you can watch move.</strong> Rain forms far away and drifts across the map. When a storm rolls in, the sky closes, thunder rolls, lightning cuts through the clouds and the streets change with it.</li>
+    <li><strong>Dogs and cats</strong> around town. A cat might end up sharing your safe house. Some dogs are guarding things you shouldn't touch.</li>
     <li><strong>Beaches full of life</strong>: sunbathers, umbrellas, gulls over the shore, a lighthouse at the end of the sand.</li>
     <li><strong>From the towers of DOWNTOWN to the beachfront of Saltwater Drive</strong>, the quiet streets of Almond Grove, the canals of Cedar Reach, the warehouses of Iron Yard and the dirt roads of Heron Acres, and places that seem to be hiding something. Cross a district line and its name rolls onto the screen, old-school style.</li>
 </ul>
@@ -34,13 +44,13 @@
 <h2>Beyond the city limits</h2>
 <p>Sunset Shores isn't the only place you can end up.</p>
 <ul>
-    <li><strong>Parallel worlds</strong>: a synthwave dimension drenched in neon, a dark and silent <strong>Upside Down</strong>, and <strong>Point Haze</strong>, a foggy island of dead trees out at sea, reachable by boat or helicopter.</li>
+    <li><strong>Parallel worlds</strong>: the same city reflected in a <strong>Synthwave</strong> dimension drenched in neon and endless sunset, a dark and silent <strong>Upside Down</strong> washed in red, where nothing feels right, and <strong>Point Haze</strong>, a foggy island of dead trees out at sea, reachable by boat or helicopter.</li>
     <li><strong>A secret military lab</strong> is buried under Point Haze. Two floors of sealed rooms, a cargo elevator, a containment tank with something floating in it, and Tesla coils you really shouldn't get close to. Break in and see what they're hiding.</li>
     <li>In the Upside Down the doors still open: empty, dark buildings where nothing works, but nothing follows you in either.</li>
     <li>Some masks give more than a disguise. Ever tried running across the water?</li>
 </ul>
 <h2>Online with your friends</h2>
-<p>Pick <strong>ONLINE</strong> in the menu and share the city with up to 24 players, SA-MP style: an empty city, just you and your crew.</p>
+<p>Some trouble is better with friends. Pick <strong>ONLINE</strong> in the menu and share the city with up to 24 players, SA-MP style: an empty city, just you and your crew.</p>
 <ul>
     <li><strong>Same city, same sky</strong>: a new map every day, the same hour and the same weather for everyone.</li>
     <li><strong>Your look, your ride</strong>: choose Nathan or Claire, the clothes, the car and the plate before you join. Export your setup to a file and import it next time.</li>
@@ -57,7 +67,7 @@
 <p>And some might leave you wondering whether you're still in the same city at all.</p>
 <h2>See the city your way</h2>
 <ul>
-    <li><strong>First person, third person, top-down or isometric</strong>: switch any time.</li>
+    <li><strong>First person, third person, top-down or isometric</strong>: switch any time. In first person you really are there, arms, weapon and all.</li>
     <li><strong>Map + GPS</strong> with route guidance that respects one-way streets, and a marker on your last vehicle so you can always find it again. Inside a building, the map switches to its floor plan.</li>
     <li><strong>Photo mode</strong>: change the hour, the weather and the lens, add an eclipse or a VHS look, freeze your character and walk the camera around for the perfect angle, or hide them and take the shot.</li>
     <li><strong>Original soundtrack</strong> for the tense moments, plus radio stations on the road.</li>
