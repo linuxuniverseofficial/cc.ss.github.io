@@ -27,6 +27,7 @@ function adsAtlas(){if(ADS.mat)return ADS.mat;const W=1024,H=512,c=cv(W,H),g=c.g
   g.restore();g.textAlign='left';g.textBaseline='middle';g.fillStyle=a[4];fitFill(g,translatePlain(a[0]),x+14,y+50,228,40,'Fredoka, Arial Black, sans-serif');
   g.globalAlpha=.9;fitFill(g,translatePlain(a[1]),x+16,y+90,200,20,'Fredoka, Arial, sans-serif');g.globalAlpha=1;
   g.strokeStyle='rgba(0,0,0,.35)';g.lineWidth=4;g.strokeRect(x+2,y+2,252,124)});
+ try{pbrBakeCanvas(c,.8)}catch(e){} /* v1 r22: relevo assado nos outdoors (js/64) */
  const t=new THREE.CanvasTexture(c);t.anisotropy=4;ADS.tex=t;ADS.mat=dnSignMat(t,.55);ADS.mat.side=THREE.DoubleSide;ADS.mat.userData.cached=true;return ADS.mat}
 /* r33 · PICHAÇÃO: atlas 8×4 (32 desenhos) feito uma vez em canvas — pichação reta de letras altas, throw-ups, tags e símbolos.
    Gerado com sorteio fixo (não usa R()). Material compartilhado (cached), decal a 4 cm da parede + polygonOffset (sem z-fight). */

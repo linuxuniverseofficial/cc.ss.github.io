@@ -890,14 +890,28 @@ function buildChunk(ci,cj){const key=ci+','+cj;if(city.chunks.has(key))return;if
   for(const f of alongX?['e','w']:['n','s']){const u=alongX?cz:cx;fq(f,u-.22,u+.22,h+.25,h+.62,.045,dark);for(const y of [h+.32,h+.44,h+.56])fq(f,u-.19,u+.19,y,y+.025,.055,trim)}
   const a=front==='n'||front==='s'?x0:z0;fbox(x0,z0,x1,z1,front,a+.15,a+.22,.55,h-.08,.08,.15,lodMid,metal);
  };
- const buildHouseFence=(plan)=>{if(!plan)return;ch.houseFenceLines=ch.houseFenceLines||new Map();ch.houseFencePosts=ch.houseFencePosts||new Set();const white=plan.kind==='white',wood=COL(white?'#eee9dc':'#815735'),shade=COL(white?'#d1cbbf':'#67432a'),base=.24,h=white?.98:1.02;
- for(const edge of plan.segments)for(const q of claimFenceSpan(ch.houseFenceLines,edge)){const H=q.z0===q.z1,L=H?q.x1-q.x0:q.z1-q.z0,point=t=>[q.x0+(H?t:0),q.z0+(H?0:t)],box=(a,b,y0,y1,w,col)=>{const A=point(a),B=point(b);lodNear.box(H?A[0]:A[0]-w/2,y0,H?A[1]-w/2:A[1],H?B[0]:B[0]+w/2,y1,H?B[1]+w/2:B[1],col)};
- const posts=Math.max(1,Math.ceil(L/2.6));for(let k=0;k<=posts;k++){const [x,z]=point(L*k/posts),pk=x.toFixed(3)+','+z.toFixed(3);if(ch.houseFencePosts.has(pk))continue;ch.houseFencePosts.add(pk);lodNear.box(x-.075,base,z-.075,x+.075,base+h+.08,z+.075,wood)}
+ /* v1 r23 (José, seed 203382): cada trecho de cerca guarda a faixa de vértices no lodNear, o colisor e os postes que criou,
+    para fenceCut() abrir passagem depois (garagem/acesso de carro montado depois da cerca, ex.: garagem de reserva da micro-ilha). */
+ const buildHouseFence=(plan)=>{if(!plan)return;ch.houseFenceLines=ch.houseFenceLines||new Map();ch.houseFencePosts=ch.houseFencePosts||new Set();
+ for(const edge of plan.segments)for(const q of claimFenceSpan(ch.houseFenceLines,edge))fenceSpan(plan,q)};
+ const fenceSpan=(plan,q)=>{const white=plan.kind==='white',wood=COL(white?'#eee9dc':'#815735'),shade=COL(white?'#d1cbbf':'#67432a'),base=.24,h=white?.98:1.02,v0=lodNear.p.length/3,myPosts=[];
+ {const H=q.z0===q.z1,L=H?q.x1-q.x0:q.z1-q.z0,point=t=>[q.x0+(H?t:0),q.z0+(H?0:t)],box=(a,b,y0,y1,w,col)=>{const A=point(a),B=point(b);lodNear.box(H?A[0]:A[0]-w/2,y0,H?A[1]-w/2:A[1],H?B[0]:B[0]+w/2,y1,H?B[1]+w/2:B[1],col)};
+ const posts=Math.max(1,Math.ceil(L/2.6));for(let k=0;k<=posts;k++){const [x,z]=point(L*k/posts),pk=x.toFixed(3)+','+z.toFixed(3);if(ch.houseFencePosts.has(pk))continue;ch.houseFencePosts.add(pk);myPosts.push(pk);lodNear.box(x-.075,base,z-.075,x+.075,base+h+.08,z+.075,wood)}
  for(const y of white?[base+.26,base+.65]:[base+.35,base+.76])box(0,L,y,y+(white?.065:.15),white?.055:.08,shade);
  if(white){const n=Math.max(1,Math.floor(L/plan.spacing)),step=L/n,w=Math.min(.13,step*.31);for(let k=0;k<n;k++){const t=step*(k+.5),A=point(t-w/2),B=point(t+w/2),C=point(t),y=base+h-.13;
  for(const sign of [-1,1]){const dx=H?0:sign*.027,dz=H?sign*.027:0,ref=[C[0]-dx,base+.4,C[1]-dz];lodNear.qa([A[0]+dx,base,A[1]+dz],[B[0]+dx,base,B[1]+dz],[B[0]+dx,y,B[1]+dz],[A[0]+dx,y,A[1]+dz],wood,ref);lodNear.qa([A[0]+dx,y,A[1]+dz],[B[0]+dx,y,B[1]+dz],[C[0]+dx,base+h,C[1]+dz],[C[0]+dx,base+h,C[1]+dz],wood,ref)}}}
  const c=addCol(Math.min(q.x0,q.x1)-.065,Math.min(q.z0,q.z1)-.065,Math.max(q.x0,q.x1)+.065,Math.max(q.z0,q.z1)+.065,'rock');c.low=base+h;
+ (ch.houseFenceSpans||(ch.houseFenceSpans=[])).push({plan,q,v0,v1:lodNear.p.length/3,col:c,posts:myPosts});
  }};
+ /* abre a cerca onde ela cruza o retângulo (acesso de carro): some com o trecho (vértices colapsados + colisor fora) e refaz as sobras */
+ const fenceCut=(a0,b0,a1,b1)=>{if(!ch.houseFenceSpans)return 0;let n=0;
+  for(const sp of ch.houseFenceSpans.slice()){if(sp.cut)continue;const q=sp.q,H=q.z0===q.z1,line=H?q.z0:q.x0,lo=H?q.x0:q.z0,hi=H?q.x1:q.z1,l0=H?b0:a0,l1=H?b1:a1,g0=H?a0:b0,g1=H?a1:b1;
+   if(line<l0-.15||line>l1+.15||g1<=lo+.01||g0>=hi-.01)continue;
+   sp.cut=true;n++;const P=lodNear.p;for(let v=sp.v0;v<sp.v1;v++){P[v*3]=P[sp.v0*3];P[v*3+1]=P[sp.v0*3+1];P[v*3+2]=P[sp.v0*3+2]}
+   const c=sp.col;c.dead=true;for(const k of c.keys){const l=grid.get(k);if(l){const i=l.indexOf(c);if(i>=0)l.splice(i,1)}}{const i=colliders.indexOf(c);if(i>=0)colliders.splice(i,1)}{const i=ch.cols.indexOf(c);if(i>=0)ch.cols.splice(i,1)}
+   for(const pk of sp.posts)ch.houseFencePosts.delete(pk);
+   for(const [u,v] of [[lo,g0],[g1,hi]])if(v-u>.45)fenceSpan(sp.plan,H?{x0:u,z0:q.z0,x1:v,z1:q.z1}:{x0:q.x0,z0:u,x1:q.x1,z1:v})}
+  return n};
  // Uma árvore do jardim deve respeitar o recuo real da casa, não só os limites do lote.
  // Candidatos na lateral da área frontal (oposta à porta). Não cria árvore atravessando paredes.
  const houseTreeSpot=(x0,z0,x1,z1,hx0,hz0,hx1,hz1,face,door)=>{
@@ -2881,7 +2895,9 @@ function buildChunk(ci,cj){const key=ci+','+cj;if(city.chunks.has(key))return;if
    const ox=dx>0?x1:dx<0?x0:null,oz=dz>0?z1:dz<0?z0:null;
    if(oz!==null){det.box(x0,H-.35,oz-.12,x1,H,oz+.12,tr);marks.box(x0+.3,.012,oz-.25,x1-.3,.02,oz-.05,COL('#ffd21a'))}
    else{det.box(ox-.12,H-.35,z0,ox+.12,H,z1,tr);marks.box(ox-.25,.012,z0+.3,ox-.05,.02,z1-.3,COL('#ffd21a'))}
-   const mx=(x0+x1)/2,mz=(z0+z1)/2;city.delSlot={x:mx-dx*.6,z:mz-dz*.6,a:Math.atan2(dz,dx)}}
+   const mx=(x0+x1)/2,mz=(z0+z1)/2;city.delSlot={x:mx-dx*.6,z:mz-dz*.6,a:Math.atan2(dz,dx)};
+   /* v1 r23: a cerca das casas já estava montada e fechava a boca da garagem (seed 203382): abre o pátio de manobra até a calçada */
+   {const AP=7.5;if(dz!==0)fenceCut(x0+.1,dz>0?z1:z0-AP,x1-.1,dz>0?z1+AP:z0);else fenceCut(dx>0?x1:x0-AP,z0+.1,dx>0?x1+AP:x0,z1-.1)}}
  }}
  for(const p of pendingParkingSidewalk)finishParkingSidewalk(p.bx0,p.bz0,p.bx1,p.bz1,p.ri,p.col);
  /* --- assemble --- */
