@@ -481,3 +481,4 @@ Object.assign(LANG_EN,{"ARMA DE PORTAIS": "PORTAL GUN","VESTIR O JETPACK": "PUT 
 /* v1 r30: porta do império no mapa */
 Object.assign(LANG_EN,{"IMPÉRIO · PORTA DO LUCRO": "EMPIRE · PROFIT DOOR"});
 Object.assign(LANG_EN,{"Vista pelos portais da arma de portais": "View through the portal gun portals"}); /* v1 r32 */
+Object.assign(LANG_EN,{"Desligada (só o brilho)": "Off (glow only)", "Foto com paralaxe (leve)": "Snapshot with parallax (light)", "Ao vivo (mais pesado)": "Live (heavier)"}); /* v1 r35 */

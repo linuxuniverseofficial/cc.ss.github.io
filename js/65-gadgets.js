@@ -158,8 +158,8 @@ function jpCheat(){if(JP.ride){toast(translatePlain('VOCÊ JÁ ESTÁ DE JETPACK'
  if(typeof SKATE!=='undefined'&&SKATE.ride)skDismount(false);const it=jpPlaceItem(PL.x,PL.gy||0,PL.z,0);jpMount(it)}
 
 /* ---------------- ARMA DE PORTAIS ---------------- */
-const PGUN={p:[null,null],next:0,g:[null,null],col:[0xff3ad8,0x2ee8ff],v:new THREE.Vector3(),depth:0,fall:new Set(),rt:[null,null],vf:0,vOk:[0,0]};
-const PG_W=1.2,PG_H=2.8;
+const PGUN={p:[null,null],next:0,g:[null,null],col:[0xff3ad8,0x2ee8ff],v:new THREE.Vector3(),depth:0,fall:new Set(),rt:[null,null],vf:0,vOk:[0,0],cube:[null,null],cPos:[null,null],cOk:[0,0],cTod:[0,0],cDirty:[1,1],cMs:0};
+const PG_W=1.2,PG_H=2.8,PG_CUBE=256;
 /* visual (pré-montado no loading, nunca descartado): anel oval, dois discos de brilho girando (aditivos) e brilho no chão (visível de cima) */
 function riftVisual(i){if(PGUN.g[i])return PGUN.g[i];const g=new THREE.Group(),c=PGUN.col[i];
  const ring=new THREE.Mesh(new THREE.TorusGeometry(1,.07,8,40),new THREE.MeshBasicMaterial({color:c}));ring.scale.set(PG_W,PG_H/2,1);ring.position.y=PG_H/2;g.add(ring);
@@ -169,9 +169,11 @@ function riftVisual(i){if(PGUN.g[i])return PGUN.g[i];const g=new THREE.Group(),c
  const fl=new THREE.Mesh(new THREE.PlaneGeometry(2,2),dm());fl.rotation.x=-Math.PI/2;fl.scale.set(1.6,1.1,1);fl.position.set(0,.06,.7);g.add(fl);
  /* v1 r31: vista do outro lado (render target do outro portal, amostrado em coordenada de tela; sem recursão) */
  const rt=PGUN.rt[i]||(PGUN.rt[i]=new THREE.WebGLRenderTarget(16,16,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter}));rt.texture.generateMipmaps=false;
- const vw=new THREE.Mesh(new THREE.CircleGeometry(1,40),new THREE.ShaderMaterial({uniforms:{map:{value:rt.texture},tint:{value:new THREE.Color(c)},op:{value:0}},transparent:true,depthWrite:false,
-  vertexShader:'varying vec4 vC;varying vec2 vU;void main(){vU=uv;vC=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position=vC;}',
-  fragmentShader:'uniform sampler2D map;uniform vec3 tint;uniform float op;varying vec4 vC;varying vec2 vU;void main(){vec2 s=vC.xy/vC.w*.5+.5;vec3 c=texture2D(map,s).rgb;float r=length(vU-.5)*2.;c=mix(c,tint,smoothstep(.8,1.,r)*.7);gl_FragColor=vec4(c,op);}'}));
+ for(let j=0;j<2;j++)if(!PGUN.cube[j]){PGUN.cube[j]=new THREE.WebGLCubeRenderTarget(PG_CUBE,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,generateMipmaps:false});PGUN.cube[j].texture.generateMipmaps=false}
+ /* v1 r35: md 0 = ao vivo (RT em coordenada de tela); md 1 = foto (cubemap tirado no outro portal ao criar; raio levado de A para B por uT e corrigido por uma esfera de raio uR em volta do ponto da foto = paralaxe) */
+ const vw=new THREE.Mesh(new THREE.CircleGeometry(1,40),new THREE.ShaderMaterial({uniforms:{map:{value:rt.texture},cube:{value:PGUN.cube[1-i].texture},md:{value:0},uT:{value:new THREE.Matrix4()},uC:{value:new THREE.Vector3()},uR:{value:16},tint:{value:new THREE.Color(c)},op:{value:0}},transparent:true,depthWrite:false,
+  vertexShader:'varying vec4 vC;varying vec2 vU;varying vec3 vW;void main(){vU=uv;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vC=projectionMatrix*viewMatrix*w;gl_Position=vC;}',
+  fragmentShader:'uniform sampler2D map;uniform samplerCube cube;uniform float md,uR;uniform mat4 uT;uniform vec3 uC;uniform vec3 tint;uniform float op;varying vec4 vC;varying vec2 vU;varying vec3 vW;void main(){vec3 c;if(md<.5){vec2 s=vC.xy/vC.w*.5+.5;c=texture2D(map,s).rgb;}else{vec3 d=normalize(vW-cameraPosition);vec3 p=(uT*vec4(vW,1.)).xyz;vec3 e=normalize(mat3(uT)*d);vec3 L=p-uC;float b=dot(L,e),q=dot(L,L)-uR*uR,h=b*b-q;vec3 dir=h>0.?(p+(-b+sqrt(h))*e)-uC:e;c=textureCube(cube,dir).rgb;}float r=length(vU-.5)*2.;c=mix(c,tint,smoothstep(.8,1.,r)*.7);gl_FragColor=vec4(c,op);}'}));
  vw.scale.set(PG_W*.98,PG_H/2*.98,1);vw.position.set(0,PG_H/2,.01);vw.visible=false;g.add(vw);vw.name='pgView';
  g.traverse(o=>{if(o.isMesh){o.castShadow=false;o.frustumCulled=false;o.renderOrder=3;if(o.material)o.material.userData.cached=true}});
  ring.name='pgRing';d1.name='pgGlow1';d2.name='pgGlow2';fl.name='pgFloor';vw.renderOrder=2;g.userData.parts={ring,d1,d2,fl,vw};g.position.set(0,-9999,0);g.visible=false;PGUN.g[i]=g;return g}
@@ -189,7 +191,7 @@ function riftFire(o,d){GUN.ammo=999;if(GUN.inv.portal)GUN.inv.portal.ammo=999;
  let y=PL.inside?groundY(x+nx*.8,z+nz*.8):Math.min(jpGround(x+nx*.8,z+nz*.8),jpGround(x,z)+.2);
  /* v1 r31: na parede o portal fica na altura do tiro (alto na fachada: o que sai cai lá de cima); perto do chão encosta no chão */
  if(wall&&!PL.inside){const top=jpTop(h.wall),hy=pt.y-PG_H/2;if(hy>y+1.2&&top-PG_H>y+1.2)y=Math.min(hy,top-PG_H)}
- const i=PGUN.next;PGUN.next=1-i;PGUN.p[i]={x,z,y,nx,nz,wall,hi:y>jpGround(x+nx*.8,z+nz*.8)+1.2,...jpSpace(),t:simT};
+ const i=PGUN.next;PGUN.next=1-i;PGUN.cDirty[i]=1;PGUN.cOk[i]=0;PGUN.p[i]={x,z,y,nx,nz,wall,hi:y>jpGround(x+nx*.8,z+nz*.8)+1.2,...jpSpace(),t:simT};
  const g=riftVisual(i);if(g.parent!==scene)scene.add(g);g.position.set(x,y,z);g.rotation.set(0,Math.atan2(nx,nz),0);g.visible=true;g.userData.born=simT;g.userData.parts.fl.visible=!PGUN.p[i].hi;
  for(let k=0;k<18;k++)emit(x,y+Math.random()*PG_H,z,nx*2+(Math.random()-.5)*3,(Math.random()-.5)*2,nz*2+(Math.random()-.5)*3,.5,.18,.04,PGUN.col[i],true,1);
  /* rastro do disparo */
@@ -241,12 +243,23 @@ function riftCross(o,d,lim){if(!riftOn())return null;let best=null;
    e a menos de 45 m, câmera na frente dele. Desliga com Reflexos desligados (gráfico BAIXO). Os dois portais somem do render (sem recursão). */
 const PGV={cam:new THREE.PerspectiveCamera(),T:new THREE.Matrix4(),m1:new THREE.Matrix4(),pl:new THREE.Plane(),cp:new THREE.Vector4(),q:new THREE.Vector4(),fr:new THREE.Frustum(),pm:new THREE.Matrix4(),bx:new THREE.Box3(),sz:new THREE.Vector2(),sp:new THREE.Sphere(),n:new THREE.Vector3(),cc:new THREE.Color(),v1:new THREE.Vector3(),pos:new THREE.Vector3(),hid:[],bb:new WeakMap(),ms:0,N:0};
 PGV.cam.matrixAutoUpdate=false;
-function riftViewWant(i){const A=PGUN.p[i],g=PGUN.g[i];if(!A||!g||!g.visible||S.fxPortal===false||PL.inside||(typeof ROOM_STAGE!=='undefined'&&ROOM_STAGE.mode))return false;
+function riftViewWant(i){const A=PGUN.p[i],g=PGUN.g[i];if(!A||!g||!g.visible||PL.inside||(typeof ROOM_STAGE!=='undefined'&&ROOM_STAGE.mode))return false;
  const cp=camera.position,dx=cp.x-A.x,dz=cp.z-A.z;if(dx*dx+dz*dz>45*45)return false;if(dx*A.nx+dz*A.nz<.15)return false;
  PGV.pm.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);PGV.fr.setFromProjectionMatrix(PGV.pm);PGV.sp.center.set(A.x,A.y+PG_H/2,A.z);PGV.sp.radius=PG_H*.6;return PGV.fr.intersectsSphere(PGV.sp)}
-function riftViewRender(){if(!PGUN.g[0]||!PGUN.g[1])return;const on=riftOn();const want=[on&&riftViewWant(0),on&&riftViewWant(1)];
- for(let i=0;i<2;i++){const vw=PGUN.g[i].userData.parts.vw;if(!want[i]){PGUN.vOk[i]=0;vw.material.uniforms.op.value=0}vw.visible=!!PGUN.vOk[i];vw.material.uniforms.op.value=Math.min(1,(vw.material.uniforms.op.value||0)+.2)}
+function riftViewMode(){const m=S.portalView;return m==='off'||m==='live'?m:'snap'}
+function riftViewRender(){if(!PGUN.g[0]||!PGUN.g[1])return;const on=riftOn(),mode=riftViewMode(),want=[on&&mode!=='off'&&riftViewWant(0),on&&mode!=='off'&&riftViewWant(1)];
+ if(mode==='snap'){/* foto: tira (no máximo uma por quadro) quando o portal muda ou a hora do dia andou 45 min; mostra sem custo de render */
+  if(on)for(let j=0;j<2;j++){const dt=Math.abs((DN.tod||0)-PGUN.cTod[j]);if(PGUN.cOk[j]&&Math.min(dt,1440-dt)>45)PGUN.cDirty[j]=1;if(PGUN.cDirty[j]){riftSnap(j);break}}
+  for(let i=0;i<2;i++){const vw=PGUN.g[i].userData.parts.vw,U=vw.material.uniforms,ok=want[i]&&PGUN.cOk[1-i];if(!ok)U.op.value=0;vw.visible=!!ok;if(!ok)continue;U.md.value=1;U.op.value=Math.min(1,U.op.value+.2);
+   const A=PGUN.p[i],B=PGUN.p[1-i];U.uT.value.makeTranslation(B.x,B.y,B.z).multiply(PGV.m1.makeRotationY(-riftRot(A,B))).multiply(PGV.m1.makeTranslation(-A.x,-A.y,-A.z));U.uC.value.copy(PGUN.cPos[1-i])}
+  PGUN.vOk[0]=PGUN.vOk[1]=0;return}
+ for(let i=0;i<2;i++){const vw=PGUN.g[i].userData.parts.vw;vw.material.uniforms.md.value=0;if(!want[i]){PGUN.vOk[i]=0;vw.material.uniforms.op.value=0}vw.visible=!!PGUN.vOk[i];vw.material.uniforms.op.value=Math.min(1,(vw.material.uniforms.op.value||0)+.2)}
  const k=(PGUN.vf++)%3;if(k>1||!want[k])return;const t0=performance.now();riftViewDraw(k);PGUN.vOk[k]=1;PGUN.g[k].userData.parts.vw.visible=true;PGV.ms+=(performance.now()-t0-PGV.ms)*.1;PGV.N++}
+function riftHideFar(pos){const hid=PGV.hid;hid.length=0;for(const o of scene.children){if(!o.visible||o===city.group||o===sky||o.isLight||o===PGUN.g[0]||o===PGUN.g[1])continue;let d;
+  if(o.position.x*o.position.x+o.position.z*o.position.z>1)d=Math.hypot(o.position.x-pos.x,o.position.z-pos.z);
+  else{let bb=PGV.bb.get(o);if(!bb||bb.n!==o.children.length){const b=new THREE.Box3();try{b.setFromObject(o)}catch(e){}bb={b,n:o.children.length};PGV.bb.set(o,bb)}const b=bb.b;if(b.isEmpty()||!isFinite(b.min.x)||!isFinite(b.max.x))continue;d=Math.hypot(Math.max(b.min.x-pos.x,0,pos.x-b.max.x),Math.max(b.min.z-pos.z,0,pos.z-b.max.z))}
+  if(d>150){o.visible=false;hid.push(o)}}
+ return hid}
 function riftViewDraw(i){const A=PGUN.p[i],B=PGUN.p[1-i],rt=PGUN.rt[i],c=PGV.cam;
  renderer.getDrawingBufferSize(PGV.sz);const w=Math.max(64,Math.floor(PGV.sz.x*.33)),h=Math.max(64,Math.floor(PGV.sz.y*.33));if(rt.width!==w||rt.height!==h)rt.setSize(w,h);
  camera.updateMatrixWorld();const r=riftRot(A,B);PGV.T.makeTranslation(B.x,B.y,B.z).multiply(PGV.m1.makeRotationY(-r)).multiply(PGV.m1.makeTranslation(-A.x,-A.y,-A.z));
@@ -262,13 +275,22 @@ function riftViewDraw(i){const A=PGUN.p[i],B=PGUN.p[1-i],rt=PGUN.rt[i],c=PGV.cam
  PGV.pm.multiplyMatrices(camera.projectionMatrix,c.matrixWorldInverse);PGV.fr.setFromProjectionMatrix(PGV.pm);
  if(city.chunks)for(const ch of city.chunks.values()){if(ch.group.visible)continue;const dd=Math.hypot(Math.max(ch.x0-pos.x,0,pos.x-ch.x1),Math.max(ch.z0-pos.z,0,pos.z-ch.z1));if(dd>70)continue;PGV.bx.min.set(ch.x0-12,-5,ch.z0-12);PGV.bx.max.set(ch.x1+12,(ch.y1||60)+8,ch.z1+12);if(PGV.fr.intersectsBox(PGV.bx))ch.group.visible=true}
  /* plano oblíquo deforma o plano de fundo: esconde raízes da cena longe da câmera virtual (interiores no vazio, a 1,5 km) */
- const hid=PGV.hid;hid.length=0;for(const o of scene.children){if(!o.visible||o===city.group||o===sky||o.isLight||o===PGUN.g[0]||o===PGUN.g[1])continue;let d;
-  if(o.position.x*o.position.x+o.position.z*o.position.z>1)d=Math.hypot(o.position.x-pos.x,o.position.z-pos.z);
-  else{let bb=PGV.bb.get(o);if(!bb||bb.n!==o.children.length){const b=new THREE.Box3();try{b.setFromObject(o)}catch(e){}bb={b,n:o.children.length};PGV.bb.set(o,bb)}const b=bb.b;if(b.isEmpty()||!isFinite(b.min.x)||!isFinite(b.max.x))continue;d=Math.hypot(Math.max(b.min.x-pos.x,0,pos.x-b.max.x),Math.max(b.min.z-pos.z,0,pos.z-b.max.z))}
-  if(d>150){o.visible=false;hid.push(o)}}
+ const hid=riftHideFar(pos);
  const prev=renderer.getRenderTarget(),cc0=renderer.getClearColor(PGV.cc).clone(),ca0=renderer.getClearAlpha();
  try{renderer.setRenderTarget(rt);renderer.setClearColor(scene.fog?scene.fog.color:skyMat.uniforms.hor.value,1);renderer.autoClear=false;renderer.clear();renderer.render(scene,c)}
  finally{renderer.setRenderTarget(prev);renderer.setClearColor(cc0,ca0);renderer.autoClear=ar;sky.position.copy(sp);renderer.shadowMap.autoUpdate=sm;if(typeof rain!=='undefined')rain.visible=rv;PGUN.g[0].userData.parts.vw.visible=v0;PGUN.g[1].userData.parts.vw.visible=v1;for(const o of hid)o.visible=true;hid.length=0;if(city.chunks)cullChunks()}}
+/* v1 r35: foto do outro lado (cubemap PG_CUBE² × 6 faces) no ponto em frente ao portal j, à altura dos olhos; pico único ao criar/reposicionar */
+function riftSnap(j){const P=PGUN.p[j];PGUN.cDirty[j]=0;if(!riftSame(P))return;const t0=performance.now();
+ const pos=(PGUN.cPos[j]||(PGUN.cPos[j]=new THREE.Vector3())).set(P.x+P.nx*.6,P.y+1.5,P.z+P.nz*.6);
+ const cc=PGV.cube||(PGV.cube=new THREE.CubeCamera(.1,160,PGUN.cube[j]));cc.renderTarget=PGUN.cube[j];cc.position.copy(pos);cc.updateMatrixWorld(true);
+ const sp=sky.position.clone(),sm=renderer.shadowMap.autoUpdate,rv=typeof rain!=='undefined'&&rain.visible,g0=PGUN.g[0].visible,g1=PGUN.g[1].visible,ar=renderer.autoClear;
+ sky.position.copy(pos);renderer.shadowMap.autoUpdate=false;if(typeof rain!=='undefined')rain.visible=false;PGUN.g[0].visible=PGUN.g[1].visible=false;
+ if(city.chunks)for(const ch of city.chunks.values()){if(ch.group.visible)continue;const dd=Math.hypot(Math.max(ch.x0-pos.x,0,pos.x-ch.x1),Math.max(ch.z0-pos.z,0,pos.z-ch.z1));if(dd<=90)ch.group.visible=true}
+ const hid=riftHideFar(pos),cc0=renderer.getClearColor(PGV.cc).clone(),ca0=renderer.getClearAlpha();
+ try{renderer.setClearColor(scene.fog?scene.fog.color:skyMat.uniforms.hor.value,1);renderer.autoClear=true;cc.update(renderer,scene);PGUN.cOk[j]=1;PGUN.cTod[j]=DN.tod||0}
+ catch(e){console.warn('portal snap',e)}
+ finally{renderer.setClearColor(cc0,ca0);renderer.autoClear=ar;sky.position.copy(sp);renderer.shadowMap.autoUpdate=sm;if(typeof rain!=='undefined')rain.visible=rv;PGUN.g[0].visible=g0;PGUN.g[1].visible=g1;for(const o of hid)o.visible=true;hid.length=0;if(city.chunks)cullChunks()}
+ PGUN.cMs=Math.round(performance.now()-t0)}
 renderReflection=(f=>function(){const r=f.apply(this,arguments);try{riftViewRender()}catch(e){console.warn('portal view',e)}return r})(renderReflection);
 rayHit=(f=>function(o,d,maxD){const h=f.apply(this,arguments);if(PGUN.depth>0||!PGUN.p[0]||!PGUN.p[1])return h;
  let x;try{x=riftCross(o,d,h&&h.pt?o.distanceTo(h.pt):maxD)}catch(e){x=null}if(!x)return h;

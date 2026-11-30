@@ -471,7 +471,11 @@ Estágios (`PROLOGUE`, Ctrl+Shift+F9 pula em debug): `dealer` → `driveFirst` (
 
 ## 9. Registro recente (v79 r1–r49 → v1)
 
-- **v1 r33 · Gaivotas sem a "asa de avião" na cauda.** Pedido do José: a cauda das aves era um leque branco de .38 de largura (dois triângulos até x −.58), que de cima parecia um estabilizador de avião.
+- **v1 r34 · Gaivotas com um par de asas só (corrige a r33).** O José marcou no print: a "asa de avião" não era a cauda, era o recorte traseiro da asa (pontas brancas saindo para trás até x −.39), que parecia um 2º par de asas.
+  - `js/19-celular-eventos.js`: cauda da r32 de volta; `birdWingGeometry` sem o recorte traseiro (bordo de fuga reto da ponta até o corpo, x ≈ −.13; cinza só nos 2 trechos da ponta). Vale para gaivotas e pombos. Só geometria, sem shader novo.
+  - Testado (headless): ave isolada de baixo/cima/lado r32 × r34; bando no jogo (seed 716540); sintaxe ok, sem erros. NÃO testado: Synthwave na tela, celular.
+  - Arquivos: `js/19-celular-eventos.js`, `CONTEXT.md`, versão (`index.html` só `?v=`, `js/inicio-versao.js`, `version.txt`).
+- **v1 r33 · (desfeito na r34) Gaivotas sem a "asa de avião" na cauda.** Pedido do José: a cauda das aves era um leque branco de .38 de largura (dois triângulos até x −.58), que de cima parecia um estabilizador de avião.
   - `js/19-celular-eventos.js` `birdsInit`: o leque virou uma cauda curta e estreita (quad de x −.28 a −.45, meia-largura .055→.07, cor `#e4e2da`). Asas com ponta cinza não mudaram. Vale para gaivotas e pombos (mesma malha). Só geometria: mesmo material, sem shader novo (pré-carga não muda).
   - Testado (headless, swiftshader): ave isolada de baixo/cima/lado antes × depois; bando de gaivotas no jogo (seed 716540, 13h); sintaxe ok, sem erros.
   - NÃO testado: Synthwave na tela (mesma malha; aves não aparecem no Invertido/Point Haze), celular.
