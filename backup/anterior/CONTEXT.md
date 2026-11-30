@@ -471,6 +471,11 @@ Estágios (`PROLOGUE`, Ctrl+Shift+F9 pula em debug): `dealer` → `driveFirst` (
 
 ## 9. Registro recente (v79 r1–r49 → v1)
 
+- **v1 r33 · Gaivotas sem a "asa de avião" na cauda.** Pedido do José: a cauda das aves era um leque branco de .38 de largura (dois triângulos até x −.58), que de cima parecia um estabilizador de avião.
+  - `js/19-celular-eventos.js` `birdsInit`: o leque virou uma cauda curta e estreita (quad de x −.28 a −.45, meia-largura .055→.07, cor `#e4e2da`). Asas com ponta cinza não mudaram. Vale para gaivotas e pombos (mesma malha). Só geometria: mesmo material, sem shader novo (pré-carga não muda).
+  - Testado (headless, swiftshader): ave isolada de baixo/cima/lado antes × depois; bando de gaivotas no jogo (seed 716540, 13h); sintaxe ok, sem erros.
+  - NÃO testado: Synthwave na tela (mesma malha; aves não aparecem no Invertido/Point Haze), celular.
+  - Arquivos: `js/19-celular-eventos.js`, `CONTEXT.md`, versão (`index.html` só `?v=`, `js/inicio-versao.js`, `version.txt`).
 - **v1 r32 · Chave da vista pelos portais no menu Gráficos.** Pedido do José: switch próprio para ligar/desligar o efeito da arma de portais (desligado = igual à r30).
   - `index.html` (checkbox `#fxPortal` "Vista pelos portais da arma de portais", depois da lente), `js/27-ui.js` (`fxUI`, listener, presets: BAIXO false, MÉDIO/ALTO true, `CFG_DEF`), `js/01-base.js` (`S.fxPortal`, `cfgObj`), `js/47-laco-principal.js` (`applyCfgObj`: config antiga sem a chave → desligada se era BAIXO), `js/41-lang-en.js` (EN), `js/65-gadgets.js` (`riftViewWant` olha `S.fxPortal` em vez de `S.refl`: independente de Reflexos).
   - Testado (headless, seed 716540): desmarcar → `S.fxPortal` false, vista some (só o brilho), salvo na config; preset BAIXO → false e caixa desmarcada, preset continua "LOW"; ALTO → true e "HIGH"; EN "View through the portal gun portals"; sem erros.

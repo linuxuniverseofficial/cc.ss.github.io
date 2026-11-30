@@ -377,9 +377,9 @@ function skyTick(dt){if(!city.ext)return;if(S.style==='haze'||S.style==='inverte
 const BIRDS={body:null,left:null,right:null,mat:null,flocks:[],clock:0,scan:0,get cap(){return MOB_LITE?12:24}};
 function birdsClear(){for(const k of ['body','left','right']){const m=BIRDS[k];if(m){scene.remove(m);m.geometry.dispose();BIRDS[k]=null}}if(BIRDS.mat)BIRDS.mat.dispose();BIRDS.mat=null;BIRDS.flocks=[];BIRDS.clock=0;BIRDS.scan=0}
 function birdWingGeometry(side){
- // Broad shoulder, swept tip and a notched trailing edge: a solid wing silhouette from below.
- const pts=[[.19,0,.10],[.28,.025,.43],[.05,.015,.89],[-.28,-.01,1.19],[-.16,-.02,.91],[-.34,-.015,.96],[-.23,-.01,.70],[-.39,0,.70],[-.29,.015,.39],[-.27,0,.10]],mb=new MB(),root=[-.02,.025,.24*side];
- for(let i=0;i<pts.length;i++){const a=pts[i],b=pts[(i+1)%pts.length],A=[a[0],a[1],a[2]*side],B=[b[0],b[1],b[2]*side],col=COL(i>=2&&i<=5?'#777a7b':'#eeeeea');mb.qa(root,A,B,B,col,[0,-2,0])}
+ // Broad shoulder and swept tip. v1 r33: sem o recorte traseiro (as pontas que saíam para trás pareciam um 2º par de asas).
+ const pts=[[.19,0,.10],[.28,.025,.43],[.05,.015,.89],[-.28,-.01,1.19],[-.13,-.015,.84],[-.13,0,.45],[-.11,0,.10]],mb=new MB(),root=[-.02,.025,.24*side];
+ for(let i=0;i<pts.length;i++){const a=pts[i],b=pts[(i+1)%pts.length],A=[a[0],a[1],a[2]*side],B=[b[0],b[1],b[2]*side],col=COL(i>=2&&i<=3?'#777a7b':'#eeeeea');mb.qa(root,A,B,B,col,[0,-2,0])}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(mb.p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(mb.n,3));g.setAttribute('color',new THREE.Float32BufferAttribute(mb.c,3));return g;
 }
 function birdsInit(){
@@ -387,8 +387,7 @@ function birdsInit(){
  m.geo(sphere,mtx(0,0,0,.36,.14,.14),wh);m.geo(sphere,mtx(.30,.10,0,.16,.14,.12),wh);
  m.geo(beak,mtx(.49,.095,0,.075,.22,.065,0,0,-Math.PI/2),COL('#d9aa4a'));
  for(const side of [-1,1])m.geo(sphere,mtx(.365,.145,side*.105,.025,.025,.018),COL('#181a1b'));
- /* v1 r33: cauda curta e estreita de pássaro (a antiga, um leque de .38 de largura, parecia o estabilizador de um avião) */
- m.qa([-.28,.03,-.055],[-.28,.03,.055],[-.45,.025,.07],[-.45,.025,-.07],COL('#e4e2da'),[0,-2,0]);
+ for(const side of [-1,1])m.qa([-.27,.03,0],[-.58,.02,side*.19],[-.52,.03,0],[-.52,.03,0],COL('#d9d7ce'),[0,-2,0]);
  sphere.dispose();beak.dispose();
  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(m.p,3));geo.setAttribute('normal',new THREE.Float32BufferAttribute(m.n,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(m.c,3));
  BIRDS.mat=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
