@@ -882,9 +882,10 @@ function buildChunk(ci,cj){const key=ci+','+cj;if(city.chunks.has(key))return;if
   /* v5 r3: style.upQ = metade com andar em cima (sobrado 'half'): a aba do beiral do térreo não passa por baixo dela (era a "aba no meio" da parede) */
   for(const f of ['n','s','e','w']){const ns=f==='n'||f==='s',a=ns?x0:z0,b=ns?x1:z1,Q=style.upQ;let sg=[[a-.34,b+.34]];
    if(Q){const line=f==='n'?z0:f==='s'?z1:f==='w'?x0:x1,qLine=f==='n'?Q[1]:f==='s'?Q[3]:f==='w'?Q[0]:Q[2];if(Math.abs(line-qLine)<1e-4){const qa=ns?Q[0]:Q[1],qb=ns?Q[2]:Q[3],lo=qa<=a+1e-4?a-.34:qa,hi=qb>=b-1e-4?b+.34:qb;sg=[[a-.34,lo],[hi,b+.34]].filter(v=>v[1]-v[0]>.05)}}
-   for(const[u0,u1] of sg)fbox(x0,z0,x1,z1,f,u0,u1,h-.10,h+.025,.27,.40,lodMid,trim.clone().multiplyScalar(.87))}
+   for(const[u0,u1] of sg)fbox(x0,z0,x1,z1,f,u0,u1,h-.10,h+.025,.27,.385,lodMid,trim.clone().multiplyScalar(.87))} /* v1 r12: aba termina 1,5 cm antes da empena do telhado (.40 = mesmo plano do triângulo da empena → parede piscando) */
   const alongX=x1-x0>=z1-z0,cx=(x0+x1)/2,cz=(z0+z1)/2;
-  if(alongX)lodMid.box(x0-.4,h+rh-.03,cz-.075,x1+.4,h+rh+.065,cz+.075,rc.clone().multiplyScalar(.9));else lodMid.box(cx-.075,h+rh-.03,z0-.4,cx+.075,h+rh+.065,z1+.4,rc.clone().multiplyScalar(.9));
+  /* v1 r12: cumeeira até .385 (em .4 a ponta ficava no plano da empena) */
+  if(alongX)lodMid.box(x0-.385,h+rh-.03,cz-.075,x1+.385,h+rh+.065,cz+.075,rc.clone().multiplyScalar(.9));else lodMid.box(cx-.075,h+rh-.03,z0-.385,cx+.075,h+rh+.065,z1+.385,rc.clone().multiplyScalar(.9));
   for(const f of alongX?['e','w']:['n','s']){const u=alongX?cz:cx;fq(f,u-.22,u+.22,h+.25,h+.62,.045,dark);for(const y of [h+.32,h+.44,h+.56])fq(f,u-.19,u+.19,y,y+.025,.055,trim)}
   const a=front==='n'||front==='s'?x0:z0;fbox(x0,z0,x1,z1,front,a+.15,a+.22,.55,h-.08,.08,.15,lodMid,metal);
  };
@@ -1889,7 +1890,7 @@ function buildChunk(ci,cj){const key=ci+','+cj;if(city.chunks.has(key))return;if
    {const bulb=COL(mallPal().d),B=night?neon:neonDN,metal=COL(night?'#5a5e6a':'#a8acb4'),dmetal=COL(night?'#2e3038':'#5a5e66'),grav=COL(night?'#3a3446':'#8e8a80'),dx0=K.door.x;
     const dot=(x,y,z)=>B.box(x-.07,y-.07,z-.07,x+.07,y+.07,z+.07,bulb);
     for(let x=dx0-4.1;x<=dx0+4.1;x+=.45)dot(x,4.5,casZ1+3.86);for(let z=casZ1+.3;z<=casZ1+3.7;z+=.45){dot(dx0-4.26,4.5,z);dot(dx0+4.26,4.5,z)}
-    for(let x=dx0-6.8;x<=dx0+6.8;x+=.5){dot(x,casH+.72,casZ1+.62);dot(x,casH+3.28,casZ1+.62)}for(let y=casH+.72;y<=casH+3.28;y+=.5){dot(dx0-6.85,y,casZ1+.62);dot(dx0+6.85,y,casZ1+.62)}
+    for(let x=dx0-6.8;x<=dx0+6.8;x+=.5){dot(x,casH+.72,casZ1+.635);dot(x,casH+3.28,casZ1+.635)}for(let y=casH+.72;y<=casH+3.28;y+=.5){dot(dx0-6.85,y,casZ1+.635);dot(dx0+6.85,y,casZ1+.635)}
     // manobrista: púlpito com caixa de chaves e cone; carro VIP na vaga da frente
     {const x=dx0+5.4,z=casZ1+2.4;det.box(x-.35,0,z-.3,x+.35,1.15,z+.3,COL('#1a1218'));det.box(x-.42,1.15,z-.37,x+.42,1.22,z+.37,gold);det.box(x-.3,.6,z+.3,x+.3,1,z+.33,red);addCol(x-.4,z-.35,x+.4,z+.35,'rock');det.geo(GEO.cone,mtx(x+1.2,.35,z+.4,.25,.7,.25),COL('#ff8a1a'))}
     {const id='cas-vip'+curRi;if(!city.taken.has(id)){const c=makeVehicle('super',cx-7.5,casZ1+6.8,-Math.PI/2,'#121216');c.hand=true;c.sleep=true;c.spotId=id;ch.cars.push(c)}}
