@@ -85,9 +85,11 @@ function lampGlowGeometry(){
   mb.quad([-half,y0,z0],[-half,y1,z1],[half,y1,z1],[half,y0,z0],0,nY,nZ,[0,0,1,1],white);
   mb.u.splice(mb.u.length-8,8,0,v0,0,v1,1,v1,1,v0);
  };
- strip(back,.205,0,.205,1,0);
- strip(0,.205,0,.025,0,1);
- strip(0,.025,front,.025,1,0);
+ /* v1 r14: halo 4 cm acima do asfalto (era 2,5 cm). A estrada de terra fica em y .015 e o halo ficava só 1 cm acima:
+    com o near curto do modo foto o teste de profundidade não separava os dois = halo em barrinhas. Calçada (.2) → .215. */
+ strip(back,.215,0,.215,1,0);
+ strip(0,.215,0,.04,0,1);
+ strip(0,.04,front,.04,1,0);
  return mb.mesh(null).geometry;
 }
 function buildChunkLamps(ch){const M=city.M,n=ch.lamps.length;if(!n)return;const night=city.st.night;

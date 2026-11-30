@@ -426,7 +426,7 @@ async function generateCity(){
  M.pole=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.6,metalness:.3});
  M.head=new THREE.MeshBasicMaterial({vertexColors:true});
  M.lglowBase=shade(st.lamp||(S.style==='modern'||city.haze?'#ff9440':'#ffc070'),night?.5:S.style==='modern'||city.haze?.52:.42); /* v4 r55: sódio */
- M.lglow=new THREE.MeshBasicMaterial({map:glowTex,color:M.lglowBase.clone(),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,polygonOffset:true,polygonOffsetFactor:0,polygonOffsetUnits:-2});/* v78: factor -4 (proporcional a inclinacao) fazia o halo (y .075) vazar por cima da calcada (y .2) em camera obliqua = dente no pe do poste. 7,5 cm sobre o asfalto ja bastam contra z-fight. */
+ M.lglow=new THREE.MeshBasicMaterial({map:glowTex,color:M.lglowBase.clone(),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4});/* v1 r14: factor -2 igual ao M.mark (terra das ruas rurais): com factor 0 a terra (puxada pela inclinacao) passava na frente do halo em camera obliqua = halo em barrinhas/sumido. v78: factor -4 (proporcional a inclinacao) fazia o halo (y .075) vazar por cima da calcada (y .2) em camera obliqua = dente no pe do poste. 7,5 cm sobre o asfalto ja bastam contra z-fight. */
  M.tl=new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide});
  M.water=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.16,metalness:.3,emissive:S.style==='inverted'?0x000000:night?0x08061a:0x061a26,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
  // Rio: mesma atenuação do reflexo da fonte celestial aplicada ao mar;

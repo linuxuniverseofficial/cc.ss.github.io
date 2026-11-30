@@ -302,7 +302,10 @@ function photoCam(){const k=PHOTO.keys,step=.25*Math.max(1,PHOTO.dist/10),fx=-Ma
  if(mx||mz){PHOTO.tx+=(fx*mz+rx*mx)*step;PHOTO.tz+=(fz*mz+rz*mx)*step;const ox=PHOTO.tx-PHOTO.bx,oz=PHOTO.tz-PHOTO.bz,o=Math.hypot(ox,oz),L=30;if(o>L){PHOTO.tx=PHOTO.bx+ox/o*L;PHOTO.tz=PHOTO.bz+oz/o*L}}
  const cp=Math.cos(PHOTO.pitch),x=PHOTO.tx+Math.sin(PHOTO.yaw)*cp*PHOTO.dist,z=PHOTO.tz+Math.cos(PHOTO.yaw)*cp*PHOTO.dist;let y=PHOTO.ty+Math.sin(PHOTO.pitch)*PHOTO.dist;
  try{const g=groundY(x,z);if(y<g+.3)y=g+.3}catch(e){}
- camera.up.set(0,1,0);if(camera.fov!==PHOTO.fov||camera.near!==.1){camera.fov=PHOTO.fov;camera.near=.1;camera.updateProjectionMatrix()}camera.position.set(x,y,z);camera.lookAt(PHOTO.tx,PHOTO.ty,PHOTO.tz)}
+ /* v1 r14: near proporcional à distância/altura da câmera (era fixo em .1 = 10x menos precisão de profundidade que a câmera do alto, near 1):
+    camadas rentes ao chão (halo dos postes sobre a terra, marcas) brigavam e viravam barrinhas. De perto continua .1. */
+ let gy=y-.3;try{gy=groundY(x,z)}catch(e){}const nr=Math.round(clamp(Math.min(PHOTO.dist,y-gy)*.04,.1,1)*20)/20;
+ camera.up.set(0,1,0);if(camera.fov!==PHOTO.fov||camera.near!==nr){camera.fov=PHOTO.fov;camera.near=nr;camera.updateProjectionMatrix()}camera.position.set(x,y,z);camera.lookAt(PHOTO.tx,PHOTO.ty,PHOTO.tz)}
 {const _uc=updateCamera;updateCamera=function(dt,snap){if(PHOTO.on){photoCam();try{photoFaceTick()}catch(e){}return}if(POOL.on){poolCam(dt);return}if(DICE.on){diceCam(dt);return}return _uc(dt,snap)}}
 /* v79r28: filtro VHS do modo foto — sem scanlines. Ao vivo: filtro SVG (#vhsF: luma levemente borrada na horizontal,
    vermelho puxado pra esquerda e azul borrado/puxado pra direita = sangria de cor) + OSD "PLAY ▶ / SP / data" + chiado e faixa de tracking embaixo (#vhsOSD).
