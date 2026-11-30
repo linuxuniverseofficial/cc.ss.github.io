@@ -387,7 +387,8 @@ function birdsInit(){
  m.geo(sphere,mtx(0,0,0,.36,.14,.14),wh);m.geo(sphere,mtx(.30,.10,0,.16,.14,.12),wh);
  m.geo(beak,mtx(.49,.095,0,.075,.22,.065,0,0,-Math.PI/2),COL('#d9aa4a'));
  for(const side of [-1,1])m.geo(sphere,mtx(.365,.145,side*.105,.025,.025,.018),COL('#181a1b'));
- for(const side of [-1,1])m.qa([-.27,.03,0],[-.58,.02,side*.19],[-.52,.03,0],[-.52,.03,0],COL('#d9d7ce'),[0,-2,0]);
+ /* v1 r33: cauda curta e estreita de pássaro (a antiga, um leque de .38 de largura, parecia o estabilizador de um avião) */
+ m.qa([-.28,.03,-.055],[-.28,.03,.055],[-.45,.025,.07],[-.45,.025,-.07],COL('#e4e2da'),[0,-2,0]);
  sphere.dispose();beak.dispose();
  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(m.p,3));geo.setAttribute('normal',new THREE.Float32BufferAttribute(m.n,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(m.c,3));
  BIRDS.mat=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
