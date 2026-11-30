@@ -132,12 +132,22 @@ function facadeAtlasPatch(mat){if(!mat||mat.userData.fwAtlas)return mat;mat.user
   const wr=F.indexOf('uniform vec4 wK,wrRect;')>=0;
   const pre=`float fwL;${wr?'vec4 fwRect;float fwMull;':''}
 vec2 fwUV(vec2 uv){return vec2(uv.x,(7.-fwL+fract(uv.y))*.125);}
+/* v1 r22: leitura NÍTIDA do atlas (José: janela borrada/chapada). O atlas tem 32 px por janela (~11 cm por texel na fachada):
+   de perto o filtro linear borrava moldura, caixilho e vidro. Agora a borda entre texels vira um degrau antisserrilhado de 1 pixel
+   de tela (sharp bilinear); de longe (texel menor que o pixel) volta ao filtro normal com mipmap. */
+vec2 fwCrisp(vec2 uv,vec2 duv){vec2 ts=vec2(256.,2048.),p=fwUV(uv)*ts,w=max(abs(duv)*ts,vec2(1e-4));vec2 f=fract(p)-.5;
+ return (floor(p)+.5+clamp(f/w,-.5,.5))/ts;}
+/* nitido so nas bordas: onde o texel vizinho e parecido (degrade do vidro, cortina) fica o filtro linear,
+   senao o degrade de 32 px vira escada de blocos de perto */
 vec4 fwTex(sampler2D t,vec2 uv){
+ vec2 du=fwidth(uv)*vec2(1.,.125);
 #if __VERSION__>=300
- return textureGrad(t,fwUV(uv),dFdx(uv)*vec2(1.,.125),dFdy(uv)*vec2(1.,.125));
+ vec2 gx=dFdx(uv)*vec2(1.,.125),gy=dFdy(uv)*vec2(1.,.125);
+ vec4 a=textureGrad(t,fwUV(uv),gx,gy),b=textureGrad(t,fwCrisp(uv,du),gx,gy);
 #else
- return texture2D(t,fwUV(uv));
+ vec4 a=texture2D(t,fwUV(uv)),b=texture2D(t,fwCrisp(uv,du));
 #endif
+ vec4 d=abs(a-b);return mix(a,b,smoothstep(.025,.09,max(max(d.r,d.g),max(d.b,d.a))));
 }
 vec4 fwTexB(sampler2D t,vec2 uv,float b){
 #if __VERSION__>=300
@@ -384,7 +394,7 @@ function surfVert(sh){sh.vertexShader='varying vec3 sfW;varying vec3 sfN;\n'+sh.
 // kind: 'asph' (chão de asfalto), 'sand' (areia da praia), 'wall' (paredes de prédios/casas, com janelas no map)
 function surfPatch(mat,kind){if(!mat||mat.userData.surf)return mat;mat.userData.surf=kind;const old=mat.onBeforeCompile,key=(mat.customProgramCacheKey&&mat.customProgramCacheKey())||'';
  mat.onBeforeCompile=(sh,r)=>{if(old)old.call(mat,sh,r);gzOffSh(sh);sh.uniforms.sfOn=SURF.U.sfOn;sh.uniforms.sfSeed=SURF.U.sfSeed;sh.uniforms.sfSt=SURF.U.sfSt;sh.uniforms.sfStK=SURF.U.sfStK;sh.uniforms.sfPaint=SURF.U.sfPaint;sh.uniforms.sfPaintW=SURF.U.sfPaintW;sh.uniforms.sfAge=SURF.U.sfAge;surfVert(sh);
-  const pb=kind!=='paint';if(pb){sh.uniforms.sfPb=SURF.U.sfPb;if(kind==='wall'){sh.uniforms.sfPbB=PBR.T.brick;sh.uniforms.sfPbP=PBR.T.plast;sh.uniforms.sfPbC=PBR.T.conc}else sh.uniforms.sfPbA=PBR.T[kind]}
+  const pb=true;if(pb){sh.uniforms.sfPb=SURF.U.sfPb;if(kind==='wall'){sh.uniforms.sfPbB=PBR.T.brick;sh.uniforms.sfPbP=PBR.T.plast;sh.uniforms.sfPbC=PBR.T.conc}else sh.uniforms.sfPbA=PBR.T[kind==='paint'?'asph':kind]} /* v1 r22: faixas/terra (paint) com a brita do asfalto aparecendo pela tinta */
   const head=`float sfD=distance(sfW,cameraPosition);float sfF=sfOn*(1.-smoothstep(120.,170.,sfD));float sfPx=length(fwidth(sfW));`;
   let fs=SURF_GLSL+(pb?PB_GLSL+(kind==='wall'?'uniform sampler2D sfPbB;uniform sampler2D sfPbP;uniform sampler2D sfPbC;\n':'uniform sampler2D sfPbA;\n'):'')+'\n'+sh.fragmentShader;
   if(kind==='paint')fs=fs.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
@@ -433,7 +443,7 @@ function surfPatch(mat,kind){if(!mat||mat.userData.surf)return mat;mat.userData.
       vec3 aged=sfAge*mix(vec3(1.),vec3(1.07,1.02,.9),sfV(cw*.21+9.));diffuseColor.rgb*=mix(vec3(1.),aged,.55+.45*lvl);}}`:'';
   /* v1 r19 · PBR (ver PBR acima): escolhe a textura e a base (tangente T, eixo das linhas V, normal N) por tipo */
   const G='vec3(1.,0.,0.),vec3(0.,0.,1.),vec3(0.,1.,0.)';
-  const pbBody=!pb?'':kind==='asph'?`if(sfN.y>.6)pbSet(texture2D(sfPbA,sfW.xz*.5),${G},sfF);`
+  const pbBody=!pb?'':kind==='paint'?`if(sfN.y>.6)pbSet(texture2D(sfPbA,sfW.xz*.5),${G},sfF*.7);`:kind==='asph'?`if(sfN.y>.6)pbSet(texture2D(sfPbA,sfW.xz*.5),${G},sfF);`
    :kind==='sand'?`if(sfN.y>-.2)pbSet(texture2D(sfPbA,sfW.xz*.5),${G},sfF);`
    :kind==='side'?`if(sfN.y>.6){vec3 bc=vec3(.6);
      #ifdef USE_COLOR

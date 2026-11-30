@@ -60,11 +60,19 @@ function c3Paint(g,ox,oy,p0){const p={...p0};const bare=!p.shirt;if(bare){p.shir
 /* ---------- atlas: um quadro por roupa; o que não é usado há tempo é reaproveitado ---------- */
 function c3Atlas(){if(!C3.cv){C3.cv=cv(C3.AW,C3.AH);C3.g=C3.cv.getContext('2d');C3.g.imageSmoothingEnabled=false;
   const t=new THREE.CanvasTexture(C3.cv);t.magFilter=t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;C3.tex=t;
+  /* v1 r22 · PBR do boneco: relevo/oclusão por quadro, feitos junto com a pintura (c3Slot → c3PbSlot), mesmo arranjo do atlas */
+  const pd=new Uint8Array(C3.AW*C3.AH*4);for(let i=0;i<pd.length;i+=4){pd[i]=pd[i+1]=128;pd[i+2]=255;pd[i+3]=128}
+  const pt=new THREE.DataTexture(pd,C3.AW,C3.AH,THREE.RGBAFormat);pt.magFilter=pt.minFilter=THREE.LinearFilter;pt.generateMipmaps=false;pt.flipY=false;pt.needsUpdate=true;C3.pbT=pt;
   const n=(C3.AW/C3.T)*(C3.AH/C3.T);for(let i=n-1;i>=0;i--)C3.free.push(i)}return C3.tex}
 function c3Slot(key,pal){c3Atlas();let s=C3.slots.get(key);const now=performance.now();if(s){s.last=now;return s}
  let i=C3.free.pop();if(i===undefined){let old=null;for(const v of C3.slots.values())if(!old||v.last<old.last)old=v;C3.slots.delete(old.key);i=old.i}
  s={key,i,last:now,gen:++C3.gen};C3.slots.set(key,s);const ox=(i%(C3.AW/C3.T))*C3.T,oy=Math.floor(i/(C3.AW/C3.T))*C3.T;
- try{c3Paint(C3.g,ox,oy,pal);c3Grade(C3.g,ox,oy)}catch(e){console.error(e)}C3.tex.needsUpdate=true;return s}
+ try{c3Paint(C3.g,ox,oy,pal);c3Grade(C3.g,ox,oy)}catch(e){console.error(e)}C3.tex.needsUpdate=true;try{c3PbSlot(ox,oy)}catch(e){console.warn('c3PbSlot',e)}return s}
+/* v1 r22: mapa PBR do quadro (mesma conta do tools/pbr-gen.js, js/64): altura = tom da pintura (costura, cinto, gola, bolso, cabelo saltam ou afundam) */
+function c3PbSlot(ox,oy){if(!C3.pbT||typeof pbrPackHeight!=='function')return;const T=C3.T,src=C3.g.getImageData(ox,oy,T,T).data,H=new Float32Array(T*T);
+ for(let y=0;y<T;y++)for(let x=0;x<T;x++){const j=((T-1-y)*T+x)*4;H[y*T+x]=(src[j]*.3+src[j+1]*.59+src[j+2]*.11)/255}
+ const out=pbrPackHeight(H,T,T,{mx:.015,my:.015,depth:.012,soft:1,wrap:false,occ:.7}),D=C3.pbT.image.data,AW=C3.AW,r0=C3.AH-oy-T;
+ for(let y=0;y<T;y++)D.set(out.subarray(y*T*4,(y+1)*T*4),((r0+y)*AW+ox)*4);C3.pbT.needsUpdate=true}
 /* v4 r11: mesmo acabamento do 2D/2.5D (charGrade, CHAR_GRADE): roupa menos saturada e grão fixo por texel, traços escuros (olhos) intactos.
    Contorno e pés mais escuros ficam no shader (C3_FS), porque no 3D a silhueta muda com a câmera. */
 function c3Grade(g,ox,oy){if(typeof CHAR_GRADE==='undefined'||!CHAR_GRADE.on)return;const G=CHAR_GRADE,T=C3.T,id=g.getImageData(ox,oy,T,T),o=id.data;
@@ -126,7 +134,7 @@ function c3Geo(){if(C3.geo)return C3.geo;const P=[],N=[],U=[],K=[],I=[];let vi=0
 const C3_VS=`
 attribute float part;
 uniform float uPhase,uAmt,uRun,uAim,uPunch,uSit,uAir,uIdle,uLong,uRagOn,uRpg,uFp,uPitch;uniform vec2 uTile;uniform vec3 uLight,uSunDir;uniform mat4 uRM[11];
-varying vec2 vUv,vLoc;varying vec3 vLight,vVN,vVP;varying float vFeet;
+varying vec2 vUv,vLoc;varying vec3 vLight,vVN,vVP,vSunV;varying float vFeet,vD;
 #include <fog_pars_vertex>
 vec3 rx(vec3 v,vec3 p,float a){v-=p;float c=cos(a),s=sin(a);return p+vec3(v.x,c*v.y-s*v.z,s*v.y+c*v.z);}
 vec3 rxn(vec3 n,float a){float c=cos(a),s=sin(a);return vec3(n.x,c*n.y-s*n.z,s*n.y+c*n.z);}
@@ -159,26 +167,33 @@ void main(){
  }}
  p.y+=bob;
  vec4 wp=modelMatrix*vec4(p,1.);vec3 wn=normalize(mat3(modelMatrix)*n);
- float d=max(dot(wn,uSunDir),0.);vLight=uLight*(.74+.42*d);
+ float d=max(dot(wn,uSunDir),0.);vLight=uLight*(.74+.42*d);vD=d;vSunV=mat3(viewMatrix)*uSunDir;
  vec4 mvPosition=viewMatrix*wp;gl_Position=projectionMatrix*mvPosition;
  vUv=uv+uTile;vLoc=uv;vVN=mat3(viewMatrix)*wn;vVP=mvPosition.xyz;vFeet=clamp((.42-position.y)/.38,0.,1.); /* v4 r11: contorno e sombra dos pés (C3_FS) */
  #include <fog_vertex>
 }`;
 const C3_FS=`
-uniform sampler2D map;uniform float uAlpha,uBlink,uGrade;uniform vec2 uTile;varying vec2 vUv,vLoc;varying vec3 vLight,vVN,vVP;varying float vFeet;
+uniform sampler2D map,uPb;uniform vec4 uPbK;uniform float uAlpha,uBlink,uGrade;uniform vec2 uTile;varying vec2 vUv,vLoc;varying vec3 vLight,vVN,vVP,vSunV;varying float vFeet,vD;
+/* v1 r22 · PBR do boneco: normal do relevo (base pelas derivadas da UV) e luz do sol por pixel em vez de por vértice; oclusão nas costuras */
+vec3 c3Perturb(vec3 N,vec3 pos,vec2 uv,vec2 d){vec3 q0=dFdx(pos),q1=dFdy(pos);vec2 s0=dFdx(uv),s1=dFdy(uv);vec3 q1p=cross(q1,N),q0p=cross(N,q0);vec3 T=q1p*s0.x+q0p*s1.x,B=q1p*s0.y+q0p*s1.y;float det=max(dot(T,T),dot(B,B));if(det<=0.)return N;float sc=inversesqrt(det);float z=sqrt(max(1.-dot(d,d),0.));return normalize(T*(d.x*sc)+B*(d.y*sc)+N*z);}
 #include <fog_pars_fragment>
 void main(){vec2 uvv=vUv;float lid=1.;
  /* r52: piscar = olhos (pixels 15–24 × 10–11 do quadro da cabeça) trocados pela pele logo abaixo; a linha de baixo um pouco mais escura (pálpebra) */
  if(uBlink>.5){vec2 q=vec2(vLoc.x*${C3.AW}.,(1.-vLoc.y)*${C3.AH}.);if(q.x>15.&&q.x<25.&&q.y>10.&&q.y<12.){uvv=vec2(16.5/${C3.AW}.,1.-13.5/${C3.AH}.)+uTile;lid=q.y>11.?.78:1.;}}
  vec3 c=texture2D(map,uvv).rgb*vLight*lid;
+ if(uPbK.w>.5){vec4 pq=texture2D(uPb,uvv);vec3 N=normalize(vVN);if(!gl_FrontFacing)N=-N;vec3 np=c3Perturb(N,vVP,vUv,(pq.rg*2.-1.)*uPbK.x);
+  float d2=max(dot(np,normalize(vSunV)),0.);c*=(.74+.42*d2)/(.74+.42*vD)*mix(1.,pq.b,.65*uPbK.y);}
  /* v4 r11: acabamento do 2D no 3D (CHAR_GRADE): pés até 22% mais escuros perto do chão e contorno na borda da silhueta com o tom escuro da própria peça (34% + leve roxo), não preto */
  if(uGrade>.5){c*=1.-.1*vFeet;float rim=1.-abs(dot(normalize(vVN),normalize(-vVP)));c=mix(c,c*.6+vec3(.02,.014,.03),.55*smoothstep(.8,.97,rim));} /* v4 r13: mais leve (r11 parecia graxa visto de cima) */
  c=floor(c*63.+.5)/63.; /* v4 r1: 64 níveis (31 desenhava curvas de nível no tronco) */gl_FragColor=vec4(c,uAlpha);
  #include <fog_fragment>
 }`;
 function c3Material(){if(!C3.base)C3.base=new THREE.ShaderMaterial({vertexShader:C3_VS,fragmentShader:C3_FS,fog:true,
-  uniforms:THREE.UniformsUtils.merge([THREE.UniformsLib.fog,{map:{value:null},uTile:{value:new THREE.Vector2()},uPhase:{value:0},uAmt:{value:0},uRun:{value:0},uAim:{value:0},uRpg:{value:0},uFp:{value:0},uPitch:{value:0},uPunch:{value:0},uSit:{value:0},uAir:{value:0},uIdle:{value:0},uLong:{value:0},uRagOn:{value:0},uRM:{value:Array.from({length:11},()=>new THREE.Matrix4())},uBlink:{value:0},uGrade:{value:1},uAlpha:{value:1},uLight:{value:new THREE.Color(1,1,1)},uSunDir:{value:new THREE.Vector3(0,1,0)}}])});
- const m=C3.base.clone();m.uniforms.map.value=c3Atlas();m.uniforms.uSunDir.value=C3.sunDir;return m}
+  uniforms:THREE.UniformsUtils.merge([THREE.UniformsLib.fog,{map:{value:null},uTile:{value:new THREE.Vector2()},uPhase:{value:0},uAmt:{value:0},uRun:{value:0},uAim:{value:0},uRpg:{value:0},uFp:{value:0},uPitch:{value:0},uPunch:{value:0},uSit:{value:0},uAir:{value:0},uIdle:{value:0},uLong:{value:0},uRagOn:{value:0},uRM:{value:Array.from({length:11},()=>new THREE.Matrix4())},uBlink:{value:0},uGrade:{value:1},uPb:{value:null},uPbK:{value:null},uAlpha:{value:1},uLight:{value:new THREE.Color(1,1,1)},uSunDir:{value:new THREE.Vector3(0,1,0)}}])});
+ C3.base.extensions.derivatives=true;const m=C3.base.clone();m.uniforms.map.value=c3Atlas();m.uniforms.uPb.value=C3.pbT;m.uniforms.uPbK.value=C3.pbK;m.uniforms.uSunDir.value=C3.sunDir;return m}
+/* v1 r22: força do PBR do boneco (x relevo, y oclusão, w liga; segue a chave do SURF em c3PbSync) */
+C3.pbK=new THREE.Vector4(1,1,1,1);
+function c3PbSync(){const k=SURF&&SURF.U&&SURF.U.sfPb?SURF.U.sfPb.value:null;C3.pbK.set(k?k.x:1,k?k.y:1,k?k.z:1,(SURF.U.sfOn.value>.5&&(!k||k.x>0))?1:0)}
 /* ---------- boneco preso a um sprite de personagem ---------- */
 function c3Make(o){const sp=o.sp,mat=c3Material(),mesh=new THREE.Mesh(c3Geo(),mat);mesh.matrixAutoUpdate=false;mesh.layers.set(1);mesh.castShadow=mesh.receiveShadow=false;mesh.raycast=()=>{};mesh.name='char3d';
  const st={mesh,mat,key:null,slot:null,ang:null,ph:Math.random()*6,amt:0,run:0,aim:0,punch:0,sit:0,air:0,lie:0,lx:null,lz:null,t:performance.now(),kT:0,o};
@@ -189,7 +204,7 @@ function c3Drop(sp){const st=sp&&sp.userData.c3;if(!st)return;if(st.rag)ragEnd(s
 const _c3m=new THREE.Matrix4(),_c3a=new THREE.Matrix4(),_c3q=new THREE.Quaternion(),_c3e=new THREE.Euler(),_c3v=new THREE.Vector3(),_c3s=new THREE.Vector3();
 function c3AngTo(a,b,k){let d=b-a;d=Math.atan2(Math.sin(d),Math.cos(d));return a+d*k}
 /* chamado depois do placeSprite original: decide pose, ângulo e roupa */
-function c3Place(o){const sp=o.sp;if(!sp||!sp.isSprite)return;
+function c3Place(o){const sp=o.sp;if(!sp||!sp.isSprite)return;if(C3.frame!==C3.pbF){C3.pbF=C3.frame;try{c3PbSync()}catch(e){}} /* v1 r22 */
  if(!C3_ON()){if(sp.userData.c3){sp.userData.c3.mesh.visible=false;sp.material.visible=true}return}
  if(sp.userData.demo3d||sp.userData.petTex)return;
  const pal=o===PL?PLAYER_PAL:o.pal;if(!pal)return;

@@ -33,7 +33,7 @@ function pbrPackHeight(H,w,h,o){const out=new Uint8Array(w*h*4),D=o.depth,mx=o.m
         gy=((at(x-1,y+1)+2*at(x,y+1)+at(x+1,y+1))-(at(x-1,y-1)+2*at(x,y-1)+at(x+1,y-1)))/(8*my)*D; /* linha cresce = v cresce (para cima) */
   const l=Math.hypot(gx,gy,1);out[i*4]=Math.round((-gx/l*.5+.5)*255);out[i*4+1]=Math.round((-gy/l*.5+.5)*255);
   out[i*4+2]=Math.round(Math.max(0,1-Math.min(1,tmp[i]*ok*1.6))*255);
-  out[i*4+3]=Math.round(Math.max(.1,Math.min(.9,.5+(o.rough?o.rough(i):0)+Math.min(1,tmp[i]*ok)*.25))*255)} /* fresta = mais áspera */
+  out[i*4+3]=Math.round(Math.max(.02,Math.min(.98,.5+(o.rough?o.rough(i):0)+Math.min(1,tmp[i]*ok)*.25))*255)} /* fresta = mais áspera */
  return out}
 /* canvas do atlas → DataTexture PBR. height(r,g,b) 0..255 → altura 0..1; roughOf(r,g,b) → desvio de aspereza */
 function pbrFromCanvas(cv,o){const w=cv.width,h=cv.height,src=cv.getContext('2d').getImageData(0,0,w,h).data,H=new Float32Array(w*h),RO=o.roughOf?new Float32Array(w*h):null;
@@ -45,15 +45,27 @@ function pbrFromCanvas(cv,o){const w=cv.width,h=cv.height,src=cv.getContext('2d'
 /* fachada/janelas: tom → altura (parede lisa .55, moldura/peitoril saltados, caixilho, vidro afundado) */
 function pbrWinHeight(r,g,b){const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(r*.3+g*.59+b*.11)/255;
  if(b>r+4&&l<.6)return .06;             /* vidro (azulado e escuro) */
- if(mx-mn>40)return .12;                  /* vidro aceso à noite (cor forte) */
- if(l>.93)return .55;                     /* parede lisa (branca no map) */
- if(l>.8)return .95;                      /* moldura/peitoril claros */
- if(l>.45)return .78;                     /* caixilho/marco */
+ if(mx-mn>40)return .06;                  /* vidro aceso à noite (cor forte) */
+ if(l>.86)return .55;                     /* parede lisa (branca no map; a sujeirinha de 2×2 px não conta) */
+ if(l>.7)return r-b>=14?.08:.92;          /* cortina (bege, atrás do vidro) × moldura/peitoril claros */
+ if(l>.45)return .8;                      /* caixilho/marco */
  if(l>.2)return .62;                      /* faixa escura (pele de vidro) */
  return .2}
-function pbrWinRough(r,g,b){const l=(r*.3+g*.59+b*.11)/255;return (b>r+4&&l<.6)?-.38:l>.8&&l<=.93?-.06:0}
+function pbrWinRough(r,g,b){const h=pbrWinHeight(r,g,b);return h<.1?-.47:h>.9?-.06:0} /* vidro: aspereza ~.04 (lustroso) */
 /* tom → altura (escuro = fundo): calçada com juntas, telhado, grama, janelas abandonadas */
 function pbrLumHeight(r,g,b){return (r*.3+g*.59+b*.11)/255}
+
+/* ---------- materiais SEM luz (MeshBasic: placas, letreiros, outdoors) ---------- */
+/* Sem luz não existe normal map. O que dá para fazer é o que o gerador faria "assado": relevo da altura (tom × alfa) iluminado
+   por uma luz fixa de cima/esquerda + oclusão nas frestas, gravado no próprio canvas no loading (nenhum shader). k = força. */
+function pbrBakeCanvas(cv,k=1){const w=cv.width,h=cv.height,g=cv.getContext('2d'),id=g.getImageData(0,0,w,h),d=id.data,H=new Float32Array(w*h);
+ for(let i=0;i<w*h;i++){const j=i*4;H[i]=(d[j]*.3+d[j+1]*.59+d[j+2]*.11)/255*(d[j+3]/255)}
+ const S=pbrBox(H,w,h,1,false),B=pbrBox(H,w,h,4,false),at=(x,y)=>S[(y<0?0:y>=h?h-1:y)*w+(x<0?0:x>=w?w-1:x)];
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x,j=i*4;if(d[j+3]<8)continue;
+  const gx=at(x+1,y)-at(x-1,y),gy=at(x,y+1)-at(x,y-1);           /* gy: cresce para baixo = borda de cima de algo saltado */
+  const lit=Math.max(-.35,Math.min(.35,(gy*1.+gx*.6)*2.2*k)),cav=Math.max(0,B[i]-S[i])*1.4*k,f=Math.max(.55,1+lit-cav);
+  d[j]=Math.min(255,d[j]*f);d[j+1]=Math.min(255,d[j+1]*f);d[j+2]=Math.min(255,d[j+2]*f)}
+ g.putImageData(id,0,0);return cv}
 
 /* ---------- shader: lê o atlas PBR na UV do material e perturba a normal (base pelas derivadas) ---------- */
 const MAPPB_GLSL=`float pmAO=1.;vec3 pmN0=vec3(0.,0.,1.);
@@ -70,8 +82,10 @@ function mapPbrPatch(mat,texU,uvS='vUv',uvD='vUv',kExpr='1.'){if(!mat||mat.userD
   F=F.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
    #ifdef USE_UV
    {pmN0=normal;float pmK=(${kExpr})*sfOn*sfPb.x;if(pmK>.001){vec4 pq=texture2D(sfPbM,${uvS});vec2 pd=pq.rg*2.-1.;
-    normal=pmPerturb(normal,-vViewPosition,${uvD},pd*min(pmK,1.));
-    pmAO=mix(1.,pq.b,min(1.,(${kExpr})*sfOn*sfPb.y));diffuseColor.rgb*=mix(1.,pmAO,.4);roughnessFactor=clamp(roughnessFactor+(pq.a-.5)*sfOn*sfPb.z,.04,1.);}}
+    /* zona morta: texel plano (vidro, parede lisa) não mexe na normal — a base por derivada (blocos de 2×2 px) chiava no reflexo */
+    if(dot(pd,pd)>.0009)normal=pmPerturb(normal,-vViewPosition,${uvD},pd*min(pmK,1.));
+    float pmGl=1.-smoothstep(.1,.2,pq.a); /* vidro (aspereza baixa no atlas): sem oclusão, senão fica fosco */
+    pmAO=mix(mix(1.,pq.b,min(1.,(${kExpr})*sfOn*sfPb.y)),1.,pmGl);diffuseColor.rgb*=mix(1.,pmAO,.4);roughnessFactor=clamp(roughnessFactor+(pq.a-.5)*2.*sfOn*sfPb.z,.04,1.);}}
    #endif`);
   F=F.replace('#include <aomap_fragment>','#include <aomap_fragment>\n reflectedLight.indirectDiffuse*=pmAO;');
   /* reflexo/cômodo do vidro (winReflPatch) usa a normal de antes do relevo: vidro é plano, e a borda da moldura chiava no reflexo */
@@ -85,7 +99,7 @@ const PBA={win:{value:null},sur:{value:null},ab:{value:null}};
 const PBA_FLAT=(()=>{const t=new THREE.DataTexture(new Uint8Array([128,128,255,128]),1,1,THREE.RGBAFormat);t.needsUpdate=true;return t})();
 for(const k in PBA)PBA[k].value=PBA_FLAT;
 function pbrCityAtlases(wtMap,surTex,abTex){const t0=performance.now();for(const k in PBA)PBA[k].value=PBA_FLAT;
- try{PBA.win.value=pbrFromCanvas(wtMap.image,{height:pbrWinHeight,roughOf:pbrWinRough,mx:3.5/32,my:3.2/32,depth:.07,soft:2,wrap:true,occ:.55,aniso:4})}catch(e){console.warn('PBR janelas',e)}
+ try{PBA.win.value=pbrFromCanvas(wtMap.image,{height:pbrWinHeight,roughOf:pbrWinRough,mx:3.5/32,my:3.2/32,depth:.07,soft:1,wrap:true,occ:.55,aniso:4})}catch(e){console.warn('PBR janelas',e)}
  try{PBA.sur.value=pbrFromCanvas(surTex.image,{height:pbrLumHeight,mx:2/128,my:2/128,depth:.07,soft:1,wrap:false,occ:.9})}catch(e){console.warn('PBR superfícies',e)}
  try{PBA.ab.value=pbrFromCanvas(abTex.image,{height:pbrLumHeight,mx:.11,my:.1,depth:.08,soft:1,wrap:true,occ:.8,aniso:4})}catch(e){console.warn('PBR abandonadas',e)}
  const ms=performance.now()-t0;if(typeof city!=='undefined'&&city&&city.mats)for(const k of ['win','sur','ab'])if(PBA[k].value&&PBA[k].value!==PBA_FLAT)city.mats.push(PBA[k].value);

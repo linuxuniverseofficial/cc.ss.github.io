@@ -72,9 +72,10 @@ function worldSignAtlas(){if(WLD.signAtlas)return WLD.signAtlas;const T=1024,c=c
   WS_VT.forEach((p,i)=>cell(i*64,640,64,256,p,WS_COL[(i*5+1)%WS_COL.length],true));
   WS_SC.forEach((p,i)=>script(T+(i%2)*512,(i>>1)*96,512,96,p[0],p[1],p[2]));
   WS_IC.forEach((k,i)=>icon(T+(i%8)*128,768+(i>>3)*128,128,128,k,WS_ICCOL[i]))};
- paint();const t=new THREE.CanvasTexture(c);t.anisotropy=4;
+ const bake=()=>{try{if(typeof pbrBakeCanvas==='function')pbrBakeCanvas(c,.8)}catch(e){}}; /* v1 r22: relevo assado nas letras/ícones das placas (js/64) */
+ paint();bake();const t=new THREE.CanvasTexture(c);t.anisotropy=4;
  /* a fonte cursiva só carrega quando alguém pede: redesenha quando chegar (sem isso a 1ª cidade sairia em fonte genérica) */
- try{if(document.fonts&&!document.fonts.check('40px Pacifico'))document.fonts.load('40px Pacifico').then(()=>{paint();t.needsUpdate=true}).catch(()=>{})}catch(e){}
+ try{if(document.fonts&&!document.fonts.check('40px Pacifico'))document.fonts.load('40px Pacifico').then(()=>{paint();bake();t.needsUpdate=true}).catch(()=>{})}catch(e){}
  return WLD.signAtlas=t}
 /* UV de uma célula: idx 0..35 = faixas de texto (256×64), vert = colunas (64×256); kind 'sc' = cursivo 0..15 (512×96), 'ic' = ícone 0..15 (128×128) */
 function worldSignUV(idx,vert,kind){const W=2048,H=1024,e=1.5;let cx,cy,w,h;
