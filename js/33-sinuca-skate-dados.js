@@ -210,6 +210,7 @@ function skDismount(crash){const R=SKATE.ride;if(!R)return;skDisposeG(SKATE.g);S
  if(crash){const sd=Math.random()<.5?1:-1,a=R.a+sd*(1.1+Math.random()*.6),k=1.0+Math.min(1.5,R.v*.12);skDrop(R,PL.x+Math.cos(a)*k,PL.z+Math.sin(a)*k,R.a+sd*.9+(Math.random()-.5))}
  else{skDrop(R,PL.x+Math.cos(R.a+Math.PI/2)*.45,PL.z+Math.sin(R.a+Math.PI/2)*.45,R.a);PL.vx=PL.vz=0}}
 function skCrash(){const R=SKATE.ride;if(!R)return;const v=R.v,ca=Math.cos(R.a),sa=Math.sin(R.a);skDismount(true);PL.jy=Math.max(0,PL.jy);PL.jv=0;PL.down=1.6;PL.rot=Math.PI/2;PL.vx=ca*v*.5;PL.vz=sa*v*.5;
+ if(!inWater(PL.x,PL.z))try{plSkateThrow(R.a,v)}catch(e){} /* v1 r15: no 3D sai voando em ragdoll (js/49) */
  if(v>5.5){PL.hp-=armorHit(Math.round((v-5.5)*3));try{rumble(.6,.6,240)}catch(e){}}try{thud(Math.max(3,v))}catch(e){}
  if(PL.hp<=0&&!PL.dead){NEWS.cause='SKATE';if(!storyMissionFail('VOCÊ MORREU')){PL.hp=0;PL.dead=true;PL.deadT=5;$('#ko').hidden=false}}}
 function skBlocked(){const R=SKATE.ride,ca=Math.cos(R.a),sa=Math.sin(R.a);

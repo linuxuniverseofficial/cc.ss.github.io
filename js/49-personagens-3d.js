@@ -413,6 +413,10 @@ function plMotoThrow(vx,vz,v){if(PL.car||!C3_ON())return;PL.down=Math.max(PL.dow
    No 3D: corpo solto voando para longe do centro e para cima; vivo, fica mais tempo no chão quanto mais perto. 2D/2,5D: o empurrão e a queda de antes. */
 function plBlastThrow(x,z,f){if(PL.car||!C3_ON()||!(f>0))return;let dx=PL.x-x,dz=PL.z-z,d=Math.hypot(dx,dz);if(d<.05){const a=Math.random()*6.283;dx=Math.cos(a);dz=Math.sin(a);d=1}
  const v=4+f*14;if(!PL.dead)PL.down=Math.max(PL.down,1.4+f*2.6);PLRAG.pend={vx:dx/d*v,vz:dz/d*v,up:2+f*7};shake=Math.max(shake,.4+f*.8)}
+/* v1 r15 (José): TOMBO DE SKATE (parede, carro, pedestre, prancha torta no pouso) também joga o jogador em ragdoll no 3D,
+   no rumo e na velocidade do skate (mesmo PLRAG.pend da moto). Caiu na água: não (vai nadar). 2D/2,5D: a queda de antes (skCrash no js/33). */
+function plSkateThrow(a,v){if(PL.car||!C3_ON()||!(v>0))return;const h=Math.min(18,2+v*.62);PL.down=Math.max(PL.down,Math.min(3,1.9+v*.04));
+ PLRAG.pend={vx:Math.cos(a)*h,vz:Math.sin(a)*h,up:Math.min(6.5,1.6+v*.17)};shake=Math.max(shake,Math.min(.5,.15+v*.012))}
 function plCrashTick(dt){
  if(PLRAG.pend){const pd=PLRAG.pend;PLRAG.pend=null;if(C3_ON()&&PL.sp&&!PL.car){try{c3Place(PL)}catch(e){}const st=PL.sp.userData.c3;
    if(st&&ragOK(PL,st)){PL.ragOn=true;if(!ragStart(PL,st,pd.vx,pd.vz,pd.up,true))PL.ragOn=false;else{PL.vx=PL.vz=0}}}}
