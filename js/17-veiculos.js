@@ -662,7 +662,7 @@ function carDmgPrecalc(gk,t,G){for(const z of ['f','r','l','d'])for(const lv of 
 function carDent(c,v,px,pz){if(!c||!c.t||c.t.boat||c.t.hover||c.type==='moto'||c.type==='jetski'||v<7)return;
  const t=c.t,hl=t.L/2,hw=t.W/2,ca=Math.cos(c.a),sa=Math.sin(c.a),dx=px-c.x,dz=pz-c.z,lx=dx*ca+dz*sa,lz=-dx*sa+dz*ca;
  const z=Math.abs(lx)/hl>Math.abs(lz)/hw?(lx>0?'f':'r'):(lz>0?'d':'l');c.dmg=c.dmg||{};const was=c.dmg[z]|0,now=Math.min(2,v>=15?2:was+1);
- if(now!==was){c.dmg[z]=now;c.dmgDirty=true;if(now===2&&(z==='f'||z==='r')&&(c===PL.car||Math.hypot(c.x-PL.x,c.z-PL.z)<40))try{clang(.25)}catch(e){}}}
+ if(now!==was){c.dmg[z]=now;c.dmgDirty=true;if(now===2&&(z==='f'||z==='r')&&(c===PL.car||Math.hypot(c.x-PL.x,c.z-PL.z)<40))try{crashSound(8,'crunch')}catch(e){}}}
 const BUMPER_GEO=new THREE.BoxGeometry(1,1,1);BUMPER_GEO.userData.cached=true;const BUMPER_MAT=new THREE.MeshStandardMaterial({color:0x2a2a2e,roughness:.7});BUMPER_MAT.userData.cached=true;
 function carDmgApply(c){c.dmgDirty=false;const P=c.dentParts;if(!P)return;const d=c.dmg||{},any=(d.f|0)+(d.r|0)+(d.l|0)+(d.d|0)>0;
  const V=any?carDmgVariant(c.dmgGk,c.t,c.dmgG,d):null;P.shell.geometry=V&&V.b?V.b:c.dmgG.b;if(P.lamp)P.lamp.geometry=V&&V.l?V.l:c.dmgG.l;if(P.glass&&c.dmgG.g)P.glass.geometry=V&&V.g?V.g:c.dmgG.g;
@@ -704,7 +704,7 @@ function vehPartsHit(c,v,px,pz){if(!c||!c.t||!c.g||!c.ch||c.t.boat||c.t.hover||c
   if(cand.length){const w=cand[Math.random()*cand.length|0],hub=w.w.children[0];if(hub&&hub.geometry===hubGeo){const ns=odd?1:-1;vehDebDetach(c,hub,hubGeo,hubMat,null,-sa*ns*3.5,3,ca*ns*3.5,.04,'wheel');w.w.remove(hub);(c.hubGone=c.hubGone||[]).push(c.wheels.indexOf(w))}}}
  /* quina forte entorta a roda */
  if(v>=12&&Math.abs(lx)>hl*.45&&Math.abs(lz)>hw*.3&&c.wheels&&c.wheels.length===4){const k=(lx>0?0:2)+(lz>0?1:0),s=lz>0?1:-1;
-  if(!c.bent||c.bent.k!==k){c.bent={k,a:-s*(.1+Math.random()*.06),cam:s*(.1+Math.random()*.06)};c.pull=s*(k<2?.04:.022)*(.85+Math.random()*.3);if(c===PL.car)try{clang(.3)}catch(e){}}}}
+  if(!c.bent||c.bent.k!==k){c.bent={k,a:-s*(.1+Math.random()*.06),cam:s*(.1+Math.random()*.06)};c.pull=s*(k<2?.04:.022)*(.85+Math.random()*.3);if(c===PL.car)try{crashSound(7,'crunch')}catch(e){}}}}
 /* v5 r15 (José) · LIMPADOR DE PARA-BRISA: liga sozinho em todo carro andando na chuva (jogador incluso) e para quando sai dela
    (termina a varrida e deita). 2 braços finos pretos na base do para-brisa (t.ws, gravado no carParts/cab), no plano do vidro.
    Malhas com BUMPER_GEO/BUMPER_MAT (já usados no jogo → nenhum programa novo), criadas na 1ª vez que o carro precisa, só perto

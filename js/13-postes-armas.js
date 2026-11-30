@@ -333,7 +333,7 @@ function dropCables(l){
  }
  ch.cableGeo.attributes.position.needsUpdate=true;
 }
-function breakPole(b,c){b.dead=true;const l=b.lamp;if(!l||l.broken)return;l.broken=true;invalidateStaticShadows();const IM=l.ch&&l.ch.lampIM,M=city.M;
+function breakPole(b,c){b.dead=true;const l=b.lamp;if(!l||l.broken)return;l.broken=true;try{crashSound(Math.max(9,Math.hypot(c.vx,c.vz)),'pole')}catch(e){}invalidateStaticShadows();const IM=l.ch&&l.ch.lampIM,M=city.M;
  if(IM){for(const m of [IM.pole,IM.head,IM.glow]){m.setMatrixAt(l.i,ZM);m.instanceMatrix.needsUpdate=true}}
  const g=new THREE.Group();g.position.set(l.x,.2,l.z);const inner=new THREE.Group();inner.rotation.y=Math.atan2(-l.dz,l.dx);
  const pm=new THREE.Mesh(M.poleGeo,M.pole);pm.castShadow=true;inner.add(pm);inner.add(new THREE.Mesh(M.headGeo,deadHeadMat));g.add(inner);city.group.add(g);
@@ -356,7 +356,7 @@ function breakTree(b,c){try{const _t=b&&b.tree;if(_t&&_t.toy)_t.toy.visible=fals
  fallers.push({g:grp,ax:new THREE.Vector3(dz,0,-dx),th:0,om:Math.min(2,sp*.1)+.3,done:false,tip:[tr.x+dx*h,tr.z+dz*h],tree:true});
  if(fallers.length>40){const o=fallers.shift();if(o.kind!=null)debrisGone(o);else city.group.remove(o.g)}
  for(let i=0;i<16;i++)emit(tr.x+(Math.random()-.5)*2,2+Math.random()*3*tr.s,tr.z+(Math.random()-.5)*2,(Math.random()-.5)*5+dx*3,Math.random()*3,(Math.random()-.5)*5+dz*3,.9,.6,.2,tr.night?0x1f6a5a:0x4d8a34,false,.9);
- c.vx*=.72;c.vz*=.72;crashSound(9)}
+ c.vx*=.72;c.vz*=.72;crashSound(9,'wood')}
 // v78: destroços (poste, árvore, semáforo derrubados) duram 1 min real: 50 s parados, 10 s de esmaecimento em dither
 // (mesmo clone do LOD: preserva o onBeforeCompile do shader de luz). Depois o fio caído some, e o objeto em pé volta
 // quando o jogador estiver longe (>70 m), pra não "brotar" na frente dele.
@@ -402,7 +402,7 @@ f.g.quaternion.setFromAxisAngle(f.ax,f.th)}
   if(k.g.position.y<.32){k.g.position.y=.32;k.vy*=-.3;k.vx*=.6;k.vz*=.6;k.wx*=.6;k.wz*=.6;if(Math.abs(k.vy)<1&&Math.hypot(k.vx,k.vz)<.5){k.rest=true;k.g.rotation.x=Math.PI/2*(Math.sign(k.g.rotation.x)||1);k.g.rotation.z=0}}}
  if(act||SHADOW_CACHE._fallActive){invalidateStaticShadows();SHADOW_CACHE._fallActive=act}}
 const tumblers=[];
-function breakTL(b,c){b.dead=true;const t=b.tl,ch=t.ch;if(t.broken||!ch||!ch.tlpMesh)return;t.broken=true;invalidateStaticShadows();city.brokenTL.add(t.tk);
+function breakTL(b,c){b.dead=true;const t=b.tl,ch=t.ch;if(t.broken||!ch||!ch.tlpMesh)return;t.broken=true;try{crashSound(Math.max(9,Math.hypot(c.vx,c.vz)),'pole')}catch(e){}invalidateStaticShadows();city.brokenTL.add(t.tk);
  const g=ch.tlpMesh.geometry,pa=g.attributes.position,na=g.attributes.normal,co=g.attributes.color,n=t.v1-t.v0;const pos=new Float32Array(n*3),nor=new Float32Array(n*3),col=new Float32Array(n*3);
  for(let k=0;k<n;k++){const i=t.v0+k;pos[k*3]=pa.getX(i)-t.px;pos[k*3+1]=pa.getY(i)-.2;pos[k*3+2]=pa.getZ(i)-t.pz;nor[k*3]=na.getX(i);nor[k*3+1]=na.getY(i);nor[k*3+2]=na.getZ(i);col[k*3]=co.getX(i);col[k*3+1]=co.getY(i);col[k*3+2]=co.getZ(i);pa.setXYZ(i,0,-200,0)}
  pa.needsUpdate=true;const fg=new THREE.BufferGeometry();fg.setAttribute('position',new THREE.BufferAttribute(pos,3));fg.setAttribute('normal',new THREE.BufferAttribute(nor,3));fg.setAttribute('color',new THREE.BufferAttribute(col,3));

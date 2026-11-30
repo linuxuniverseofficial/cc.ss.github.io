@@ -1,6 +1,7 @@
 /* Coastal Chaos · tools/motor-demo.js — grava amostras do som do motor (v1 r8).
    Roda o MESMO js/63-motor-som.js num OfflineAudioContext do Chromium (Playwright) com uma volta roteirizada:
    lenta → acelerada em ponto morto → arrancada trocando 4 marchas → alívio (estalos) → freia → lenta.
+   Batidas: BATIDAS=1 node tools/motor-demo.js pasta x  (só as batidas, novo × antigo).
    Uso: node tools/motor-demo.js [pasta-saida] [tipo1,tipo2,...]   (padrão: /tmp/motor, todos os tipos)
    Com MOTOR_OLD=arquivo-js-antigo grava também o motor antigo (osciladores) no mesmo roteiro, para comparar.
    Saída: <tipo>.wav (44,1 kHz mono). Converter: ffmpeg -i x.wav -b:a 128k x.mp3 */
@@ -18,6 +19,15 @@ function wav(f32,sr){const n=f32.length,b=Buffer.alloc(44+n*2);b.write('RIFF',0)
  b.writeUInt32LE(sr,24);b.writeUInt32LE(sr*2,28);b.writeUInt16LE(2,32);b.writeUInt16LE(16,34);b.write('data',36);b.writeUInt32LE(n*2,40);for(let i=0;i<n;i++)b.writeInt16LE(Math.max(-32767,Math.min(32767,Math.round(f32[i]*32767))),44+i*2);return b}
 (async()=>{const br=await chromium.launch();const pg=await br.newPage();await pg.setContent('<html><body></body></html>');
  await pg.addScriptTag({content:SRC+'\n'+OLD+'\nwindow.__M={MOTOR_K};'});
+ /* BATIDAS=1: grava as batidas (metalCrash) — carro fraco/médio/forte, poste, lataria cedendo, árvore — e o som antigo (ruído abafado + "blipe") */
+ if(process.env.BATIDAS){for(const mode of ['novo','antigo']){const res=await pg.evaluate(async mode=>{const SR=44100,seq=[[5,null],[10,null],[18,null],[12,'pole'],[8,'crunch'],[9,'wood']],ctx=new OfflineAudioContext(1,SR*seq.length*1.6,SR);
+   const lim=ctx.createDynamicsCompressor();lim.threshold.value=-12;lim.knee.value=10;lim.ratio.value=4;lim.attack.value=.003;lim.release.value=.16;lim.connect(ctx.destination);
+   const nb=ctx.createBuffer(1,SR,SR),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
+   seq.forEach(([v,kind],i)=>{const t=.2+i*1.6;if(mode==='novo')metalCrash(ctx,lim,nb,v,kind,t);else if(kind==='crunch'||kind==='pole'){if(kind==='crunch'){const g=ctx.createGain();g.gain.setValueAtTime(.12*.25,t);g.gain.exponentialRampToValueAtTime(.001,t+.5);g.connect(lim);for(const f of [820,1210,1630]){const o=ctx.createOscillator();o.type='square';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*.8,t+.4);o.connect(g);o.start(t);o.stop(t+.5)}}}
+    else{const s=ctx.createBufferSource();s.buffer=nb;const f=ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=900;const g=ctx.createGain();g.gain.setValueAtTime(Math.min(.6,v*.03),t);g.gain.exponentialRampToValueAtTime(.001,t+.35);s.connect(f);f.connect(g);g.connect(lim);s.start(t);s.stop(t+.4)}});
+   const b=await ctx.startRendering();return Array.from(b.getChannelData(0))},mode);
+  const f=path.join(OUT,'batidas'+(mode==='antigo'?'-antigo':'')+'.wav');fs.writeFileSync(f,wav(Float32Array.from(res),44100));console.log(f)}
+  if(!ONLY.length){await br.close();return}}
  const kinds=ONLY.length?ONLY:await pg.evaluate(()=>Object.keys(MOTOR_K));
  for(const kind of kinds)for(const mode of OLD?['new','old']:['new']){
   const res=await pg.evaluate(async([kind,mode])=>{const SR=44100,DUR=12.5,ctx=new OfflineAudioContext(1,SR*DUR,SR);
