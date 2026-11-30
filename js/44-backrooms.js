@@ -71,8 +71,8 @@ function brGen(){const N=clamp(city.N||7,4,16),W=N*6,H=N*6,rnd=mulberry32((S.see
     if(ax){const j=j0+q;for(let i=i0;i<=i0+6&&i<=W;i++)if(i>0&&i<W)vw[j*(W+1)+i]=0;for(let i=i0;i<i0+6;i++){const d=rz()<.22;hw[j*W+i]=d?0:1;if(j+1<H)hw[(j+1)*W+i]=rz()<.22?0:1}}
     else{const i=i0+q;for(let j=j0;j<j0+6;j++)if(j>0&&j<H)hw[j*W+i]=0;for(let j=j0;j<j0+6;j++){vw[j*(W+1)+i]=rz()<.22?0:1;if(i+1<W)vw[j*(W+1)+i+1]=rz()<.22?0:1}}}}
   else if(z===2){ /* escritório: parte das paredes vira divisória baixa */
-   for(let j=j0+1;j<j0+6;j++)for(let i=i0;i<i0+6;i++)if(hw[j*W+i]&&rz()<.45)low[j*W+i]=1;
-   for(let j=j0;j<j0+6;j++)for(let i=i0+1;i<i0+6;i++)if(vw[j*(W+1)+i]&&rz()<.45)low[W*(H+1)+j*(W+1)+i]=1}}
+   for(let j=j0+1;j<j0+6;j++)for(let i=i0;i<i0+6;i++)if(hw[j*W+i])rz(); /* v1 r39 (José): sem meia-parede; rz() mantido para não mudar o resto */
+   for(let j=j0;j<j0+6;j++)for(let i=i0+1;i<i0+6;i++)if(vw[j*(W+1)+i])rz()}}
  /* borda do mapa sempre fechada; depois garante que tudo continua ligado (paredes novas dos corredores podem isolar células) */
  for(let i=0;i<W;i++){hw[i]=1;hw[H*W+i]=1}for(let j=0;j<H;j++){vw[j*(W+1)]=1;vw[j*(W+1)+W]=1}
  {const R=new Uint8Array(W*H),Q=new Int32Array(W*H);let qh=0,qt=0;R[0]=1;Q[qt++]=0;let left=W*H-1;
