@@ -75,7 +75,7 @@ function jpTop(b){if(PL.inside)return 2.4;if(b.kind==='bld')return b.top??roofTo
   if(ch)for(const[u,v] of [[.5,.5],[.25,.25],[.75,.75]]){_jpO.set(b.x0+(b.x1-b.x0)*u,400,b.z0+(b.z1-b.z0)*v);_jpR.set(_jpO,_jpD);_jpR.far=420;const h=_jpR.intersectObject(ch.group,true).find(q=>q.object.isMesh&&q.object.visible);if(h)best=best===null?h.point.y:Math.max(best,h.point.y)}}catch(e){}
  b.jpTop=best===null?(b.low??2.4):Math.max(b.low||0,Math.min(best,120));return b.jpTop}
 /* chão sem telhados: terreno; na água o jetpack não deixa afundar (paira a 0,9 m) */
-function jpGround(x,z){if(PL.inside)return groundY(x,z);if(inWater(x,z)&&!shipAt(x,z))return Math.max(groundY(x,z),waterLevel(x,z)+.9);return groundY(x,z)}
+function jpGround(x,z){if(PL.inside)return groundY(x,z);if(inWater(x,z)&&!shipAt(x,z))return Math.max(groundY(x,z),waterLevel(x,z)-.05); /* v1 r43: a água é o chão do jetpack, mas pousar nela = tocar = afoga */return groundY(x,z)}
 function jpFloor(x,z,y){let f=jpGround(x,z);if(PL.inside)return f;for(const b of query(x,z,.5)){if(b.dead||x<=b.x0||x>=b.x1||z<=b.z0||z>=b.z1)continue;const t=jpTop(b);if(t<=y+.35&&t>f)f=t}return f}
 function jpCol(o,r,y){for(const b of query(o.x,o.z,r+1)){if(b.dead)continue;if(y>=jpTop(b)-.05)continue;if(b.lhBase&&typeof LH!=='undefined'&&LH.up)continue;
   const cx=clamp(o.x,b.x0,b.x1),cz=clamp(o.z,b.z0,b.z1),dx=o.x-cx,dz=o.z-cz,d=Math.hypot(dx,dz);if(d>=r)continue;
@@ -85,7 +85,7 @@ function jpHold(){return skHold()}
 function jpBoost(){return !!(keys.ShiftLeft||keys.ShiftRight||(PAD.on&&PAD.run)||(TOUCH.on&&TOUCH.run))}
 /* chamado pelo updatePlayer no lugar da caminhada */
 function jpMove(dt){
- if(Math.abs(PL.x-JP.lx)>20||Math.abs(PL.z-JP.lz)>20){JP.y=jpGround(PL.x,PL.z);JP.vy=0} /* teleporte, porta de interior, troca de mundo: pousa no chão do lugar novo */
+ if(Math.abs(PL.x-JP.lx)>20||Math.abs(PL.z-JP.lz)>20){JP.y=jpGround(PL.x,PL.z)+(inWater(PL.x,PL.z)&&!PL.inside?1.5:0);JP.vy=0} /* teleporte, porta de interior, troca de mundo: pousa no chão do lugar novo */
  let mx=0,mz=0;
  if(camMode==='top'){const sx=clamp(((keys.KeyD||keys.ArrowRight)?1:0)-((keys.KeyA||keys.ArrowLeft)?1:0)+PAD.lx,-1,1),sy=clamp(((keys.KeyW||keys.ArrowUp)?1:0)-((keys.KeyS||keys.ArrowDown)?1:0)-PAD.ly,-1,1),y=VIEW.orbit?ORB.yaw:0;mx=Math.cos(y)*sx-Math.sin(y)*sy;mz=-Math.sin(y)*sx-Math.cos(y)*sy}
  else{const f=clamp(((keys.KeyW||keys.ArrowUp)?1:0)-((keys.KeyS||keys.ArrowDown)?1:0)-PAD.ly,-1,1),s=clamp((keys.KeyD?1:0)-(keys.KeyA?1:0)+PAD.lx,-1,1);
