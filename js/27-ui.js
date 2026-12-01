@@ -87,7 +87,7 @@ const GRAPHICS_PRESETS={
  MEDIUM:{traffic:50,peds:50,drawDistance:150,objectDistance:25,shadowDistance:0,renderScale:90,
        shadows:true,shadowQuality:1,detailedShadows:true,poleShadows:false,bloom:true,refl:true,lampLighting:!MOB_LITE,lampCount:4,sprite8:true,char3d:false,cloudQ:1,waterQ:1,fxWet:true,fxGlow:true,fxPaint:true,fxWin:true,fxSurf:true,portalView:'snap'},
  HIGH:{traffic:50,peds:50,drawDistance:200,objectDistance:100,shadowDistance:100,renderScale:100,
-      shadows:true,shadowQuality:4,detailedShadows:true,poleShadows:true,bloom:true,refl:true,lampLighting:true,lampCount:4,sprite8:false,char3d:true,cloudQ:2,waterQ:2,fxWet:true,fxGlow:true,fxPaint:true,fxWin:true,fxSurf:true,portalView:'live'}
+      shadows:true,shadowQuality:4,detailedShadows:true,poleShadows:true,bloom:true,refl:true,lampLighting:true,lampCount:4,sprite8:false,char3d:true,cloudQ:2,waterQ:2,fxWet:true,fxGlow:true,fxPaint:true,fxWin:true,fxSurf:true,portalView:'snap'}
 };
 function graphicsPresetSelected(){
  for(const [name,values] of Object.entries(GRAPHICS_PRESETS))

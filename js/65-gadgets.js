@@ -159,7 +159,9 @@ function jpCheat(){if(JP.ride){toast(translatePlain('VOCÊ JÁ ESTÁ DE JETPACK'
 
 /* ---------------- ARMA DE PORTAIS ---------------- */
 const PGUN={p:[null,null],next:0,g:[null,null],col:[0xff3ad8,0x2ee8ff],v:new THREE.Vector3(),depth:0,fall:new Set(),rt:[null,null],vf:0,vOk:[0,0],cube:[null,null],cPos:[null,null],cOk:[0,0],cTod:[0,0],cDirty:[1,1],cMs:0};
-const PG_W=1.2,PG_H=2.8,PG_CUBE=256;
+const PG_W=1.2,PG_H=2.8;
+/* v1 r42: foto na resolução do jogo (face de 90° ≈ altura da tela em 720p): 1024 no PC, 512 no celular/modo leve; com mipmaps */
+function pgCubeSize(){const mob=(typeof MOB_LITE!=='undefined'&&MOB_LITE)||(typeof pixelIsMobile==='function'&&pixelIsMobile());let n=mob?512:1024;try{n=Math.min(n,renderer.capabilities.maxCubemapSize||n)}catch(e){}return n}
 /* visual (pré-montado no loading, nunca descartado): anel oval, dois discos de brilho girando (aditivos) e brilho no chão (visível de cima) */
 function riftVisual(i){if(PGUN.g[i])return PGUN.g[i];const g=new THREE.Group(),c=PGUN.col[i];
  const ring=new THREE.Mesh(new THREE.TorusGeometry(1,.07,8,40),new THREE.MeshBasicMaterial({color:c}));ring.scale.set(PG_W,PG_H/2,1);ring.position.y=PG_H/2;g.add(ring);
@@ -169,7 +171,7 @@ function riftVisual(i){if(PGUN.g[i])return PGUN.g[i];const g=new THREE.Group(),c
  const fl=new THREE.Mesh(new THREE.PlaneGeometry(2,2),dm());fl.rotation.x=-Math.PI/2;fl.scale.set(1.6,1.1,1);fl.position.set(0,.06,.7);g.add(fl);
  /* v1 r31: vista do outro lado (render target do outro portal, amostrado em coordenada de tela; sem recursão) */
  const rt=PGUN.rt[i]||(PGUN.rt[i]=new THREE.WebGLRenderTarget(16,16,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter}));rt.texture.generateMipmaps=false;
- for(let j=0;j<2;j++)if(!PGUN.cube[j]){PGUN.cube[j]=new THREE.WebGLCubeRenderTarget(PG_CUBE,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,generateMipmaps:false});PGUN.cube[j].texture.generateMipmaps=false}
+ for(let j=0;j<2;j++)if(!PGUN.cube[j]){PGUN.cube[j]=new THREE.WebGLCubeRenderTarget(pgCubeSize(),{minFilter:THREE.LinearMipmapLinearFilter,magFilter:THREE.LinearFilter,generateMipmaps:true})}
  /* v1 r35: md 0 = ao vivo (RT em coordenada de tela); md 1 = foto (cubemap tirado no outro portal ao criar; raio levado de A para B por uT e corrigido por uma esfera de raio uR em volta do ponto da foto = paralaxe) */
  const vw=new THREE.Mesh(new THREE.CircleGeometry(1,40),new THREE.ShaderMaterial({uniforms:{map:{value:rt.texture},cube:{value:PGUN.cube[1-i].texture},md:{value:0},uT:{value:new THREE.Matrix4()},uC:{value:new THREE.Vector3()},uR:{value:16},tint:{value:new THREE.Color(c)},op:{value:0}},transparent:true,depthWrite:false,
   vertexShader:'varying vec4 vC;varying vec2 vU;varying vec3 vW;void main(){vU=uv;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vC=projectionMatrix*viewMatrix*w;gl_Position=vC;}',
@@ -279,17 +281,32 @@ function riftViewDraw(i){const A=PGUN.p[i],B=PGUN.p[1-i],rt=PGUN.rt[i],c=PGV.cam
  const prev=renderer.getRenderTarget(),cc0=renderer.getClearColor(PGV.cc).clone(),ca0=renderer.getClearAlpha();
  try{renderer.setRenderTarget(rt);renderer.setClearColor(scene.fog?scene.fog.color:skyMat.uniforms.hor.value,1);renderer.autoClear=false;renderer.clear();renderer.render(scene,c)}
  finally{renderer.setRenderTarget(prev);renderer.setClearColor(cc0,ca0);renderer.autoClear=ar;sky.position.copy(sp);renderer.shadowMap.autoUpdate=sm;if(typeof rain!=='undefined')rain.visible=rv;PGUN.g[0].userData.parts.vw.visible=v0;PGUN.g[1].userData.parts.vw.visible=v1;for(const o of hid)o.visible=true;hid.length=0;if(city.chunks)cullChunks()}}
-/* v1 r35: foto do outro lado (cubemap PG_CUBE² × 6 faces) no ponto em frente ao portal j, à altura dos olhos; pico único ao criar/reposicionar */
+/* v1 r35: foto do outro lado (cubemap pgCubeSize()² × 6 faces) no ponto em frente ao portal j, à altura dos olhos; pico único ao criar/reposicionar */
+/* v1 r42: a foto só leva o cenário fixo: some com veículos, pedestres, jogador, bichos, aves, destroços e o que está na mão/costas */
+function riftHideDyn(){const L=[],h=o=>{if(o&&o.visible){o.visible=false;L.push(o)}};
+ for(const o of scene.children)if(o.isSprite)h(o);
+ try{for(const c of vehicles)if(c)h(c.g)}catch(e){}
+ try{for(const p of peds)if(p){h(p.sp);h(p.sh);h(p.skb);h(p.umb)}}catch(e){}
+ try{for(const a of ANIM.list)if(a){h(a.sp);h(a.sh);h(a.g)}}catch(e){}
+ try{h(PL.sp);h(PL.sh)}catch(e){}
+ try{h(CAR_WHEEL_IM);h(CAR_HUB_IM)}catch(e){}try{h(WIPER_IM)}catch(e){}
+ try{h(BIRDS.body);h(BIRDS.left);h(BIRDS.right)}catch(e){}
+ try{for(const d of VEH_DEB.list)h(d.m)}catch(e){}
+ try{h(HELD.g)}catch(e){}try{h(JP.g);if(JP.item)h(JP.item.g)}catch(e){}try{h(C3PACK.g)}catch(e){}
+ return L}
+/* sem sombra na foto: mapas de sombra limpos (branco = sem sombra) só durante a foto; o quadro seguinte refaz (needsUpdate) */
+function riftShadowClear(){const L=[];scene.traverse(o=>{if(o.isLight&&o.castShadow&&o.shadow&&o.shadow.map)L.push(o.shadow.map)});const pc=renderer.getClearColor(PGV.cc2||(PGV.cc2=new THREE.Color())).clone(),pa=renderer.getClearAlpha(),prev=renderer.getRenderTarget();
+ try{renderer.setClearColor(0xffffff,1);for(const rt of L){renderer.setRenderTarget(rt);renderer.clear()}}finally{renderer.setRenderTarget(prev);renderer.setClearColor(pc,pa)}return L.length}
 function riftSnap(j){const P=PGUN.p[j];PGUN.cDirty[j]=0;if(!riftSame(P))return;const t0=performance.now();
  const pos=(PGUN.cPos[j]||(PGUN.cPos[j]=new THREE.Vector3())).set(P.x+P.nx*.6,P.y+1.5,P.z+P.nz*.6);
  const cc=PGV.cube||(PGV.cube=new THREE.CubeCamera(.1,160,PGUN.cube[j]));cc.renderTarget=PGUN.cube[j];cc.position.copy(pos);cc.updateMatrixWorld(true);
  const sp=sky.position.clone(),sm=renderer.shadowMap.autoUpdate,rv=typeof rain!=='undefined'&&rain.visible,g0=PGUN.g[0].visible,g1=PGUN.g[1].visible,ar=renderer.autoClear;
  sky.position.copy(pos);renderer.shadowMap.autoUpdate=false;if(typeof rain!=='undefined')rain.visible=false;PGUN.g[0].visible=PGUN.g[1].visible=false;
  if(city.chunks)for(const ch of city.chunks.values()){if(ch.group.visible)continue;const dd=Math.hypot(Math.max(ch.x0-pos.x,0,pos.x-ch.x1),Math.max(ch.z0-pos.z,0,pos.z-ch.z1));if(dd<=90)ch.group.visible=true}
- const hid=riftHideFar(pos),cc0=renderer.getClearColor(PGV.cc).clone(),ca0=renderer.getClearAlpha();
+ const hid=riftHideFar(pos),dyn=riftHideDyn(),snu=renderer.shadowMap.needsUpdate,cc0=renderer.getClearColor(PGV.cc).clone(),ca0=renderer.getClearAlpha();renderer.shadowMap.needsUpdate=false;riftShadowClear();
  try{renderer.setClearColor(scene.fog?scene.fog.color:skyMat.uniforms.hor.value,1);renderer.autoClear=true;cc.update(renderer,scene);PGUN.cOk[j]=1;PGUN.cTod[j]=DN.tod||0}
  catch(e){console.warn('portal snap',e)}
- finally{renderer.setClearColor(cc0,ca0);renderer.autoClear=ar;sky.position.copy(sp);renderer.shadowMap.autoUpdate=sm;if(typeof rain!=='undefined')rain.visible=rv;PGUN.g[0].visible=g0;PGUN.g[1].visible=g1;for(const o of hid)o.visible=true;hid.length=0;if(city.chunks)cullChunks()}
+ finally{renderer.setClearColor(cc0,ca0);renderer.autoClear=ar;sky.position.copy(sp);renderer.shadowMap.autoUpdate=sm;if(typeof rain!=='undefined')rain.visible=rv;PGUN.g[0].visible=g0;PGUN.g[1].visible=g1;for(const o of hid)o.visible=true;hid.length=0;for(const o of dyn)o.visible=true;renderer.shadowMap.needsUpdate=renderer.shadowMap.enabled||snu;if(city.chunks)cullChunks()}
  PGUN.cMs=Math.round(performance.now()-t0)}
 renderReflection=(f=>function(){const r=f.apply(this,arguments);try{riftViewRender()}catch(e){console.warn('portal view',e)}return r})(renderReflection);
 rayHit=(f=>function(o,d,maxD){const h=f.apply(this,arguments);if(PGUN.depth>0||!PGUN.p[0]||!PGUN.p[1])return h;
