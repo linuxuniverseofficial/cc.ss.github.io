@@ -437,6 +437,7 @@ Estágios (`PROLOGUE`, Ctrl+Shift+F9 pula em debug): `dealer` → `driveFirst` (
 - Ao refazer a malha de um objeto, manter todos os detalhes visuais que existiam (cores, frisos, faixas), a não ser que o José peça para tirar (v5 r2: o friso dourado do transatlântico sumiu na v5 r1).
 
 ## 8. Bugs que já existiram (não reintroduzir)
+- **Cruz vermelha (v1 r47):** emblema protegido; vida/hospital/ambulância/kit usam coração (`heartRuns`/`heartShape` em `js/01-base.js`).
 - **Sumiço com opacidade nunca no material compartilhado (v1 r44)**: fade de carro/objeto clona o material antes de mexer em `opacity`/`transparent` (`carFadeMats`). Usar `carGlassMat`/`carBodyMat`/material `cached` direto apaga aquela peça em todos os veículos até recarregar (vidros sumindo na troca de personagem).
 - **Câmera que aponta pela mira não pode ter a posição atrasada (v1 r40)**: se a direção vem do `PL.yaw`/`PL.pitch` direto (sobre o ombro com arma), a posição tem que sair da mesma mira no mesmo quadro (`TPSC`); lerp só na posição = "engasgo" ao girar. Lerp de posição só serve quando a câmera olha para o boneco (punhos).
 - **`PL.down` nunca negativo (v1 r26)**: testar sempre `PL.down>0` (nunca `!PL.down`); um resto negativo escondia a arma na mão até morrer.
@@ -473,6 +474,12 @@ Estágios (`PROLOGUE`, Ctrl+Shift+F9 pula em debug): `dealer` → `driveFirst` (
 - **Janela nova com botões precisa funcionar no controle (v3 r28).** Ou entra no `padDialog` (navegação espacial `padNavFocus`, ○ fecha, ✕ clica; campo de texto → `padTextKey`/MINIKEY; cor → `padColorStep`), ou ganha um handler próprio no `padPoll` como `skUiPad`. Se o clique redesenha os botões (`innerHTML=''`), devolver o foco ao mesmo lugar. Antes da r28 a tela do online e a skate shop não navegavam no controle.
 
 ## 9. Registro recente (v79 r1–r49 → v1)
+
+- **v1 r47 · Coração no lugar da cruz vermelha.** Pedido do José: a cruz vermelha em fundo branco é emblema protegido por lei; tudo que envolve a vida do personagem e o hospital passa a usar coração.
+  - Helpers novos em `js/01-base.js`: `heartPts()` (contorno), `heartRuns(n)` (n faixas horizontais sem sobreposição, para montar com caixas) e `heartShape(s)` (THREE.Shape).
+  - Kit de vida (`makePickup` kind `hp`, `js/13-postes-armas.js`): caixa branca com cruz → coração extrudado vermelho (MeshStandard, mesmo tipo de material do colete; o brilho no chão continua vermelho). Fachada do hospital (`js/11-buildChunk.js`, `cr`): as 3 cruzes em neon fixo viraram corações em 11 faixas. Ambulância (`js/17-veiculos.js`): cruzes das laterais (fita `rib`) e do teto viraram corações de 9 faixas. Armário da enfermaria do laboratório (`js/43-interiores-lab.js`): coração de 7 faixas. Ícone do hospital no mapa/radar/legenda (`MAP_ICON_DEFS.hosp`, `js/15-mapa.js`): cruz → coração. Canal HOSPITAL da TV: ícone 🚑 → 🩺 e quadros `tvcat/amb.jpg`/`poi_hosp.jpg` refeitos.
+  - Regra: não usar cruz vermelha (nem em fundo branco) como símbolo de vida, saúde, hospital ou kit médico; usar o coração (`heartRuns`/`heartShape`).
+  - Testado: seed 716540, prints do hospital (dia), ambulância (lado e teto), kit de vida e mapa; `node --check` nos arquivos mexidos; sem erro de página. NÃO testado: print do armário da enfermaria (laboratório), Synthwave/Mundo Invertido (mesmo código do hospital/ambulância) e contagem de programas compilados no meio do jogo (material do coração é MeshStandard sem mapa, como o do colete).
 
 - **v1 r46 · Celular: menu ⋯ sem PERSONAGEM e roda de armas fixa no toque.** Pedido do José: no menu dos três pontinhos ficar só CELULAR, ESPECIAL e MISSÃO; no toque não dava para ir à arma secundária da fatia (Magnum, lança-chamas, bomba, taco).
   - Menu: botão `char` saiu do `#tmore` (`index.html`); a troca de personagem no celular continua no retrato do topo (`#tSwitch`). `#tmore` virou flex com quebra (até 4 por linha) para o painel encolher com 3 botões (a pé) e não sobrar coluna vazia.

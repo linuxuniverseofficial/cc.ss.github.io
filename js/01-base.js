@@ -88,10 +88,12 @@ const STYLES={
 };
 
 /* v1 r47 (José): coração no lugar da cruz vermelha (emblema protegido) — kit de vida, fachada do hospital, ambulância, armário da enfermaria e ícone do mapa.
-   heartPts(): contorno (largura 1, centro 0,0, ponta para baixo); heartRuns(n): n faixas horizontais sem sobreposição [x0,x1,y0,y1] para montar com caixas; heartShape(s): THREE.Shape de largura s. */
+   heartPts(): contorno (largura 1, centro 0,0, ponta para baixo); heartRuns(n): n faixas horizontais sem sobreposição [x0,x1,y0,y1] para montar com caixas; heartShape(s,n?): THREE.Shape de largura s (n = pontos do contorno; sem n usa os 96). */
 const HEART={pts:null,runs:{}};
 function heartPts(){if(HEART.pts)return HEART.pts;const P=[];let y0=1e9,y1=-1e9;for(let k=0;k<96;k++){const t=k/96*Math.PI*2,s=Math.sin(t),x=16*s*s*s,y=13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t);P.push([x,y]);y0=Math.min(y0,y);y1=Math.max(y1,y)}const m=(y0+y1)/2;return HEART.pts=P.map(q=>[q[0]/32,(q[1]-m)/32])}
 function heartRuns(n){if(HEART.runs[n])return HEART.runs[n];const P=heartPts();let lo=1e9,hi=-1e9;for(const q of P){lo=Math.min(lo,q[1]);hi=Math.max(hi,q[1])}const dy=(hi-lo)/n,out=[];
  for(let i=0;i<n;i++){const ya=lo+i*dy,yb=ya+dy,yc=(ya+yb)/2,X=[];for(let k=0;k<P.length;k++){const a=P[k],b=P[(k+1)%P.length];if((a[1]<=yc)!==(b[1]<=yc))X.push(a[0]+(yc-a[1])/(b[1]-a[1])*(b[0]-a[0]))}X.sort((p,q)=>p-q);
   for(let k=0;k+1<X.length;k+=2){let x0=X[k],x1=X[k+1];if(x1-x0<dy*.9){const c=(x0+x1)/2;x0=c-dy*.45;x1=c+dy*.45}out.push([x0,x1,ya,yb])}}return HEART.runs[n]=out}
-function heartShape(s){const P=heartPts(),sh=new THREE.Shape();P.forEach((q,i)=>i?sh.lineTo(q[0]*s,q[1]*s):sh.moveTo(q[0]*s,q[1]*s));sh.closePath();return sh}
+function heartShape(s,n){let P=heartPts();if(n){const k=96/n;P=[];for(let i=0;i<n;i++)P.push(heartPts()[Math.round(i*k)%96])}const sh=new THREE.Shape();P.forEach((q,i)=>i?sh.lineTo(q[0]*s,q[1]*s):sh.moveTo(q[0]*s,q[1]*s));sh.closePath();return sh}
+/* v1 r48 (José): malha única do coração do kit de vida, leve (24 pontos, chanfro de 1 passo = 188 triângulos; a r47 tinha 1.148 por kit), compartilhada por todos os kits e nunca descartada */
+function heartPickupGeo(){if(HEART.pick)return HEART.pick;const g=new THREE.ExtrudeGeometry(heartShape(.82,24),{depth:.18,steps:1,bevelEnabled:true,bevelThickness:.07,bevelSize:.05,bevelSegments:1});g.translate(0,0,-.09);g.userData.cached=true;return HEART.pick=g}
