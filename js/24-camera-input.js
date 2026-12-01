@@ -2,7 +2,7 @@
 /* Coastal Chaos · js/24-camera-input.js — Câmera, teclado e mouse.
    Script clássico (não é módulo): todos os js/NN-*.js dividem o mesmo escopo global e entram na ordem do index.html. */
 /* ================= CAMERA ================= */
-const LOOK={yaw:0,pitch:0,t:9};function lookHold(){return GUN.has&&GUN.ammo>0?7:1.8}let camMode='top';const camT={x:0,z:0};let camH=40;const chasePos=new THREE.Vector3();let shadowSize=0;
+const LOOK={yaw:0,pitch:0,t:9};const TPSC={t:-1e9,dd:3.6,off:new THREE.Vector3()};function lookHold(){return GUN.has&&GUN.ammo>0?7:1.8}let camMode='top';const camT={x:0,z:0};let camH=40;const chasePos=new THREE.Vector3();let shadowSize=0;
 function setLens(fov,near){if(camera.fov!==fov||Math.abs(camera.near-near)>.5||(near<1&&camera.near!==near)){camera.fov=fov;camera.near=near;camera.updateProjectionMatrix()}}
 // Ignore complete revolutions when returning the vehicle view to its default angle.
 function cameraAngle(a){return Math.atan2(Math.sin(a),Math.cos(a))}
@@ -57,11 +57,17 @@ if(DEAL.open&&city.deal){dealCam(dt);return}if(TVM.on){tvCam(dt);return}switchCa
   setLens(62,.15);const cp=Math.cos(PL.pitch),ax=-Math.sin(PL.yaw)*cp,ay=Math.sin(PL.pitch),az=-Math.cos(PL.yaw)*cp,rx=Math.cos(PL.yaw),rz=-Math.sin(PL.yaw);
   const inB=(x,z)=>query(x,z,.6).some(b=>!b.dead&&b.kind!=='pole'&&b.kind!=='tree'&&x>b.x0-.25&&x<b.x1+.25&&z>b.z0-.25&&z<b.z1+.25);
   const hx=PL.x+rx*1.05,hz=PL.z+rz*1.05,hy=PL.gy+(PL.jy||0)+2.05;let dd=3.6;for(;dd>.6;dd-=.25){if(!inB(hx-ax*dd,hz-az*dd))break}if(PL.inside==='backrooms'&&BR.m){const hl=Math.max(.05,Math.hypot(ax,az));dd=Math.min(dd,brCamDist(hx,hz,-ax/hl,-az/hl,3.6*hl)/hl)}else if(PL.inside==='lab'){const hl=Math.max(.05,Math.hypot(ax,az));dd=Math.min(dd,colCamDist(hx,hz,-ax/hl,-az/hl,3.6*hl)/hl)}
+  /* v1 r40: a mira (direção) era instantânea e a posição da câmera vinha atrasada (lerp 18/s) — ao girar, o ombro dá a volta no boneco e a câmera chegava depois = "engasgo", duas coisas se alinhando.
+     Agora a posição acompanha a mira no mesmo quadro; só a distância (parede encurtando) e a entrada no modo (vindo da câmera dos punhos) são suavizadas. */
+  const tn=performance.now(),enter=snapCamera||tn-TPSC.t>250;TPSC.t=tn;
+  if(enter||dd<TPSC.dd)TPSC.dd=dd;else TPSC.dd+=(dd-TPSC.dd)*(1-Math.exp(-cameraStep*6));dd=TPSC.dd;
   const want=new THREE.Vector3(hx-ax*dd,Math.max(PL.gy+.5,hy-ay*dd),hz-az*dd);
   if(PL.inside==='mall'&&MALL.G){want.y=Math.min(want.y,MALL.lvl?5.7:9.6)}
   else if((PL.inside===true||PL.inside==='heist')&&houseRooms())houseCamClamp(want)
   else if(PL.inside)want.y=Math.min(want.y,2.7);
-  interiorCameraHeight(want,true);ammoCameraBounds(want);chasePos.lerp(want,1-Math.exp(-cameraStep*18));ammoCameraBounds(chasePos);interiorCameraHeight(chasePos,true);
+  interiorCameraHeight(want,true);ammoCameraBounds(want);
+  if(enter)TPSC.off.copy(snapCamera?want:chasePos).sub(want);else TPSC.off.multiplyScalar(Math.exp(-cameraStep*9));
+  chasePos.copy(want).add(TPSC.off);ammoCameraBounds(chasePos);interiorCameraHeight(chasePos,true);
   if((PL.inside===true||PL.inside==='heist')&&houseRooms())houseCamClamp(chasePos)
   camera.up.set(0,1,0);camera.position.copy(chasePos);camera.lookAt(chasePos.x+ax*30,chasePos.y+ay*30-1.2,chasePos.z+az*30);fx=PL.x;fz=PL.z;
  }else if(VIEW.tp){setLens(70,.2);const fwx=-Math.sin(PL.yaw),fwz=-Math.cos(PL.yaw),el=clamp(.32-PL.pitch*.7,-.15,1.2),dist=[4.6,3.3,2.3][VIEW.tpz||0],hb=[1.5,1.75,1.9][VIEW.tpz||0];
