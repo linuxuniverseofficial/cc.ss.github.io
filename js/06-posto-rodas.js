@@ -159,13 +159,13 @@ function wheelItems(kind){if(kind==='wpn')return weaponWheelItems();
  const N=RADIO.list.length,M=Math.min(N,10),c=Math.max(0,RADIO.idx);let s=N>M?c-Math.floor(M/2):0;
  for(let j=0;j<M;j++){const i=((s+j)%N+N)%N;out.push({k:i,n:RADIO.list[i].name,ic:'radio',ok:true,sub:''})}return out}
 function wheelOpen(kind,src){if(missionUiBlocked('wheel'))return;if(kind==='wpn'&&PL.heli)return;if(RADIO.sceneActive&&kind==='radio')return;if(WHL.open||menuOpen||PL.dead||!played)return;if(kind==='radio'&&!radioVeh())return;
- WHL.open=kind;WHL.src=src;WHL.t0=performance.now();WHL.vx=WHL.vy=0;WHL.moved=false;WHL.items=wheelItems(kind);
+ WHL.open=kind;WHL.src=src;WHL.t0=performance.now();WHL.vx=WHL.vy=0;WHL.moved=false;WHL.sticky=false;$('#wheel').classList.remove('tsticky');WHL.items=wheelItems(kind);
  WHL.sel=kind==='wpn'?Math.max(0,WHL.items.findIndex(i=>i.k===(GUN.has?GUN.w:meleeW())&&i.ok)):WHL.items.findIndex(i=>radioLive()?i.k===(RADIO.userOff?-1:'live'):i.k===(RADIO.userOff||RADIO.idx<0?-1:RADIO.idx));
  GUN.firing=false;const el=$('#wheel'),ring=$('#whlRing');ring.innerHTML='';const n=WHL.items.length,R0=Math.min(150,innerWidth*.34);
  WHL.items.forEach((it,i)=>{const a=-Math.PI/2+i/n*Math.PI*2,d=document.createElement('div');d.style.left=`calc(50% + ${Math.cos(a)*R0}px)`;d.style.top=`calc(50% + ${Math.sin(a)*R0}px)`;wheelSlotHTML(d,it,i);ring.appendChild(d)});
  $('#whlT').textContent=kind==='wpn'?'ARMAS':'RÁDIO';el.hidden=false;wheelPaint();wheelTip(kind,src)}
-function wheelTip(kind,src){const k='ps_whltip_'+src+'_'+kind;try{if(localStorage.getItem(k))return;localStorage.setItem(k,'1')}catch(e){return}
- toast(src==='touch'?translatePlain('ARRASTE E SOLTE PARA ESCOLHER'):src==='pad'?translatePlain('ANALÓGICO ESCOLHE · SOLTE PARA CONFIRMAR'):translatePlain('MOUSE ESCOLHE · SOLTE PARA CONFIRMAR'))}
+function wheelTip(kind,src){const k=(src==='touch'&&kind==='wpn'?'ps_whltip2_':'ps_whltip_')+src+'_'+kind;try{if(localStorage.getItem(k))return;localStorage.setItem(k,'1')}catch(e){return}
+ toast(src==='touch'?translatePlain(kind==='wpn'?'TOQUE NA ARMA PARA TROCAR':'ARRASTE E SOLTE PARA ESCOLHER'):src==='pad'?translatePlain('ANALÓGICO ESCOLHE · SOLTE PARA CONFIRMAR'):translatePlain('MOUSE ESCOLHE · SOLTE PARA CONFIRMAR'))}
 function wheelSlotHTML(d,it,i){d.className='ws'+(it.ok?'':' no')+(it.pages?' pg':'');
  d.innerHTML=`<svg viewBox="0 0 24 24" width="30" height="30" fill="currentColor">${WICON[it.ic]||''}</svg><span>${it.n.length>14?it.n.slice(0,13)+'…':it.n}</span>${it.sub?'<b>'+it.sub+'</b>':''}${it.pages?`<em class="wpg"><a data-p="-1">‹</a>${it.page+1}/${it.pages.length}<a data-p="1">›</a></em>`:''}`;
  if(it.pages)for(const el of d.querySelectorAll('.wpg a'))el.onpointerdown=e=>{e.preventDefault();e.stopPropagation();WHL.sel=i;wheelPage(+el.dataset.p)}}
@@ -178,12 +178,25 @@ function wheelPaint(){const els=$('#whlRing').children;for(let i=0;i<els.length;
  const p=$('#whlPtr');if(p){const L=Math.hypot(WHL.vx,WHL.vy);p.style.opacity=L>10?1:0;p.style.transform=`translate(-50%,-50%) rotate(${Math.atan2(WHL.vy,WHL.vx)}rad) translateX(46px)`}}
 function wheelPick(){const L=Math.hypot(WHL.vx,WHL.vy);if(L<26)return;WHL.moved=true;const n=WHL.items.length;let a=Math.atan2(WHL.vy,WHL.vx)+Math.PI/2;a=((a%(Math.PI*2))+Math.PI*2)%(Math.PI*2);const i=Math.round(a/(Math.PI*2)*n)%n;if(i!==WHL.sel){WHL.sel=i;clang(.06)}wheelPaint()}
 function wheelMove(dx,dy){WHL.vx+=dx;WHL.vy+=dy;const L=Math.hypot(WHL.vx,WHL.vy);if(L>110){WHL.vx*=110/L;WHL.vy*=110/L}wheelPick();wheelPaint()}
-function wheelClose(apply){if(!WHL.open)return;const kind=WHL.open,it=WHL.items[WHL.sel],tap=performance.now()-WHL.t0<220&&!WHL.moved;WHL.open=null;$('#wheel').hidden=true;if(!apply)return;
- if(kind==='wpn'){if(tap){gunCycle(1);return}if(!it||!it.ok)return;if(it.k==='mask'){maskWear(!(MASK.original&&!MASK.off));return}if(it.k==='fist'||it.k==='knife'||it.k==='bat'){const ch=GUN.has||meleeW()!==it.k;if(it.k==='fist'&&GUN.has)gunHolster();meleeSelect(it.k);if(ch)gunHudFlash()}else if(!GUN.has||GUN.w!==it.k)gunSelect(it.k);return}
+function wheelClose(apply){if(!WHL.open)return;const kind=WHL.open,it=WHL.items[WHL.sel],tap=performance.now()-WHL.t0<220&&!WHL.moved;WHL.open=null;WHL.sticky=false;$('#wheel').hidden=true;$('#wheel').classList.remove('tsticky');if(!apply)return;
+ if(kind==='wpn'){if(tap){gunCycle(1);return}wheelWpnApply(it);return}
  if(tap){radioStep(1);return}if(!it)return;
  if(it.k===-1){if(!RADIO.userOff){RADIO.userOff=true;RADIO.el.pause();toast('RÁDIO DESLIGADO')}return}
  RADIO.userOff=false;if(radioLive()){RADIO.blocked=false;RADIO.liveErrT=-1e9;toast('RÁDIO · KRFM AO VIVO');return}
  if(it.k!==RADIO.idx){RADIO.idx=it.k;RADIO.err='';loadStation();radioPlay();toast('RÁDIO · '+RADIO.list[RADIO.idx].name);clang(.15)}else radioPlay()}
+function wheelWpnApply(it){if(!it||!it.ok)return;if(it.k==='mask'){maskWear(!(MASK.original&&!MASK.off));return}if(it.k==='fist'||it.k==='knife'||it.k==='bat'){const ch=GUN.has||meleeW()!==it.k;if(it.k==='fist'&&GUN.has)gunHolster();meleeSelect(it.k);if(ch)gunHudFlash()}else if(!GUN.has||GUN.w!==it.k)gunSelect(it.k)}
+/* v1 r46 (José): roda de armas fixa no toque. Tocar ARMA abre e ela fica; tocar numa fatia equipa a arma dela e, se a fatia já era a escolhida, passa para a próxima arma da fatia (pula as que não tem); tocar fora fecha. Arrastar a partir do botão continua valendo (solta = escolhe e fecha). */
+function wheelStick(){if(WHL.open!=='wpn')return;WHL.sticky=true;$('#wheel').classList.add('tsticky')}
+function wheelTapSlot(i){if(WHL.open!=='wpn')return;const it=WHL.items[i];if(!it)return;
+ if(WHL.sel===i&&it.pages){const N=it.pages.length;for(let j=0;j<N;j++){wheelPage(1);if(it.ok)break}}else{if(WHL.sel!==i)clang(.06);WHL.sel=i}
+ wheelWpnApply(it);WHL.vx=WHL.vy=0;
+ if(it.ok&&it.k!=='mask'&&it.k!=='fist'&&it.k!=='knife'&&it.k!=='bat'&&GUN.inv[it.k]&&it.k!=='portal'){it.sub=String(GUN.ammo);const el=$('#whlRing').children[i];if(el)wheelSlotHTML(el,it,i)}
+ wheelPaint()}
+{const w=document.getElementById('wheel');if(w)w.addEventListener('touchstart',e=>{if(!WHL.sticky||WHL.open!=='wpn')return;e.preventDefault();e.stopPropagation();
+ if(e.target.closest&&e.target.closest('.wpg a'))return;
+ const d=e.target.closest&&e.target.closest('#whlRing>.ws');if(d){wheelTapSlot([].indexOf.call(d.parentNode.children,d));return}
+ if(e.target.closest&&e.target.closest('#whlC'))return;
+ wheelClose(false)},{passive:false})}
 function radioStep(dir){if(RADIO.sceneActive||!PL.car)return;if(RADIO.blocked){radioKick()}if(RADIO.userOff){RADIO.userOff=false;if(RADIO.idx<0&&RADIO.list.length){RADIO.idx=0;loadStation()}radioPlay();toast('RÁDIO LIGADO');return}tuneRadio(dir)}
 /* ---------- zerinho ---------- */
 function donutTick(dt){const c=PL.car;if(!c||!c.alive)return;c.donut=0;if(c.airY>0)return;

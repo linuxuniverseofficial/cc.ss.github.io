@@ -123,11 +123,11 @@ body.touch #wanted b{font-size:20px}body.touch #wanted span{font-size:10px}
 #tbtns{direction:ltr;grid-template-columns:repeat(3,calc(var(--touch-size) + 10px));gap:12px;align-items:center;justify-items:center}
 #ttop{right:calc(16px + env(safe-area-inset-right,0px));top:calc(12px + env(safe-area-inset-top,0px));gap:10px}
 #ttop .tb{width:auto;min-width:52px;height:48px;padding:0 10px;border-radius:12px}
-#tmore{position:absolute;right:calc(16px + env(safe-area-inset-right,0px));top:calc(70px + env(safe-area-inset-top,0px));display:grid;grid-template-columns:repeat(4,70px);gap:8px;padding:12px;background:#151722ee;border:1px solid #777586;border-radius:14px;pointer-events:auto}
+#tmore{position:absolute;right:calc(16px + env(safe-area-inset-right,0px));top:calc(70px + env(safe-area-inset-top,0px));display:flex;flex-wrap:wrap;justify-content:flex-end;max-width:320px;gap:8px;padding:12px;background:#151722ee;border:1px solid #777586;border-radius:14px;pointer-events:auto}
 #tbtns [data-t="interact"]{grid-column:3;grid-row:2;border-color:#e6bf61;color:#ffe39b}
 #tmore[hidden],#touch button[hidden]{display:none!important}
 #tmore .tb{width:70px;height:50px;font-size:9px;border-radius:10px}
-@media(max-height:420px){#touch{--touch-size:48px}#tbtns{gap:8px}#tjoy{width:120px;height:120px;bottom:12px}#tmore{grid-template-columns:repeat(4,64px)}#tmore .tb{width:64px}}
+@media(max-height:420px){#touch{--touch-size:48px}#tbtns{gap:8px}#tjoy{width:120px;height:120px;bottom:12px}#tmore{max-width:304px}#tmore .tb{width:64px}}
 
 /* v77 · TOQUE: botões de ação em arco ao redor do polegar direito (ação principal maior no canto, as outras a um
    arco de distância), contexto decide o que aparece (INTERAGIR só quando há algo para interagir, BUZINA só no

@@ -482,3 +482,4 @@ Object.assign(LANG_EN,{"ARMA DE PORTAIS": "PORTAL GUN","VESTIR O JETPACK": "PUT 
 Object.assign(LANG_EN,{"IMPÉRIO · PORTA DO LUCRO": "EMPIRE · PROFIT DOOR"});
 Object.assign(LANG_EN,{"Vista pelos portais da arma de portais": "View through the portal gun portals"}); /* v1 r32 */
 Object.assign(LANG_EN,{"Desligada (só o brilho)": "Off (glow only)", "Foto com paralaxe (leve)": "Snapshot with parallax (light)", "Ao vivo (mais pesado)": "Live (heavier)"}); /* v1 r35 */
+Object.assign(LANG_EN,{"TOQUE NA ARMA PARA TROCAR": "TAP A WEAPON TO SWITCH"}); /* v1 r46: roda de armas fixa no toque */
