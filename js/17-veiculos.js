@@ -812,8 +812,15 @@ const CARB={n:0,max:2};
 function ensureDetailB(c){if(!c.g&&CARB.n>=CARB.max&&!(c===PL.car||c===PL.lastCar||c.bench||c.display||c.net||c.parkFade||c.tempPark||c.police||c.chase||c.crim||c.clubVisit))return;
  const had=!!c.g;ensureDetail(c);if(!had&&c.g)CARB.n++}
 const PARKVIS={t:8};
-function parkFadeStep(c,dt){if(!c.g)buildCarMesh(c);if(!c.g)return;if(!c.parkFade){attachCarWheelMeshes(c);c.parkFade={t:0,mats:[]};const clones=new Map();c.g.traverse(o=>{if(!o.material)return;const clone=m=>{if(!clones.has(m)){const shared=[carBodyMat,carLightMat,wheelMat,hubMat,burntMat].includes(m)||!!m.userData.carBody,n=shared?m.clone():m;if(shared)n.userData.parkFadeTemp=true;n.onBeforeCompile=m.onBeforeCompile;n.transparent=true;n.depthWrite=false;clones.set(m,n);c.parkFade.mats.push(n)}return clones.get(m)};o.material=Array.isArray(o.material)?o.material.map(clone):clone(o.material)})}
- c.parkFade.t+=dt;const alpha=Math.max(0,1-c.parkFade.t/1.1);for(const m of c.parkFade.mats)m.opacity=alpha;if(!alpha){removeVehicle(c);for(const m of c.parkFade.mats)if(m.userData.parkFadeTemp)m.dispose()}
+/* v1 r44 (José): materiais do sumiço do carro (estacionando = parkFade, carcaça = wreckFade). Material compartilhado é CLONADO antes de
+   mexer na opacidade. Antes só lataria/luz/roda/queimado eram clonados: o vidro (carGlassMat, userData.cached) e outros compartilhados
+   (trincas, para-choque solto) eram usados direto, a opacidade ia a 0 e TODOS os carros ficavam sem vidro até recarregar
+   (aparecia na troca de personagem, quando o carro do outro estaciona e some). Opacidade final = base do material × alpha. */
+function carFadeMats(c,F){attachCarWheelMeshes(c);const clones=new Map();c.g.traverse(o=>{if(!o.material)return;const clone=m=>{if(!clones.has(m)){const shared=[carBodyMat,carLightMat,wheelMat,hubMat,burntMat,carGlassMat].includes(m)||!!m.userData.carBody||!!m.userData.cached,n=shared?m.clone():m;if(shared){n.userData.fadeTemp=true;n.userData.cached=false}n.onBeforeCompile=m.onBeforeCompile;if(m.customProgramCacheKey!==THREE.Material.prototype.customProgramCacheKey)n.customProgramCacheKey=m.customProgramCacheKey;n.userData.fadeOp=m.transparent?m.opacity:1;n.transparent=true;n.depthWrite=false;clones.set(m,n);F.mats.push(n)}return clones.get(m)};o.material=Array.isArray(o.material)?o.material.map(clone):clone(o.material)})}
+function carFadeSet(F,alpha){for(const m of F.mats)m.opacity=alpha*(m.userData.fadeOp??1)}
+function carFadeDispose(F){for(const m of F.mats)if(m.userData.fadeTemp)m.dispose()}
+function parkFadeStep(c,dt){if(!c.g)buildCarMesh(c);if(!c.g)return;if(!c.parkFade){c.parkFade={t:0,mats:[]};carFadeMats(c,c.parkFade)}
+ c.parkFade.t+=dt;const alpha=Math.max(0,1-c.parkFade.t/1.1);carFadeSet(c.parkFade,alpha);if(!alpha){removeVehicle(c);carFadeDispose(c.parkFade)}
 }
 function clubDriveTick(dt){
  const drive=city.casino?.clubDrive;if(!drive||!running||PL.inside||S.style==='inverted')return;

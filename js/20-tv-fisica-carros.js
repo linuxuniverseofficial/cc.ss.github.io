@@ -260,8 +260,8 @@ function updateVehicleWrecks(dt){const pc=PL.car||PL,wrecks=vehicles.filter(c=>!
   // Clear old wrecks promptly away from the player; fade retained nearby ones after a minute.
   const due=age>75||age>18&&d>105||age>25&&wrecks.length-i>(MOB_LITE?18:32);if(!due&&!c.wreckFade)continue;
   if(d>105||!c.g){removeVehicle(c);removed=true;continue}
-  if(!c.wreckFade){attachCarWheelMeshes(c);c.wreckFade={t:0,mats:[]};const clones=new Map();c.g.traverse(o=>{if(!o.material)return;const clone=m=>{if(!clones.has(m)){const shared=[carBodyMat,carLightMat,wheelMat,hubMat,burntMat].includes(m)||!!m.userData.carBody,n=shared?m.clone():m;n.onBeforeCompile=m.onBeforeCompile;n.transparent=true;n.depthWrite=false;clones.set(m,n);c.wreckFade.mats.push(n)}return clones.get(m)};o.material=Array.isArray(o.material)?o.material.map(clone):clone(o.material)})}
-  c.wreckFade.t+=dt;const alpha=Math.max(0,1-c.wreckFade.t/1.2);for(const m of c.wreckFade.mats)m.opacity=alpha;if(!alpha){removeVehicle(c);removed=true}
+  if(!c.wreckFade){c.wreckFade={t:0,mats:[]};carFadeMats(c,c.wreckFade)} /* v1 r44: clona também o vidro e os outros compartilhados (js/17) */
+  c.wreckFade.t+=dt;const alpha=Math.max(0,1-c.wreckFade.t/1.2);carFadeSet(c.wreckFade,alpha);if(!alpha){const F=c.wreckFade;removeVehicle(c);carFadeDispose(F);removed=true}
  }if(removed)buildCarHash();return removed}
 function clearVehicles(){while(vehicles.length)removeVehicle(vehicles[0])}
 
