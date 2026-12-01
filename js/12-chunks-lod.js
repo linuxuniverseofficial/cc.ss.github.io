@@ -163,9 +163,12 @@ function ensureChunkShadowCasters(ch,mainCast){
 }
 function cullChunks(){camera.updateMatrixWorld();_pm.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);_fr.setFromProjectionMatrix(_pm);
  /* v1 r49: HLOD (js/66) decide antes quais grupos de 2×2 chunks distantes viram malha única; chunk em HLOD pula o chunkLod */
- try{hlodTick(_fr,_bx,scene.fog?.far??drawDistanceMeters())}catch(e){console.error(e);HLOD.on=false}
+ let occOK=false;try{occBegin();occOK=OCC.ok&&OCC.on}catch(e){console.error(e);OCC.on=false}
+ try{hlodTick(_fr,_bx,scene.fog?.far??drawDistanceMeters(),occOK)}catch(e){console.error(e);HLOD.on=false}
  for(const ch of city.chunks.values()){_bx.min.set(ch.x0-12,-5,ch.z0-12);_bx.max.set(ch.x1+12,(ch.y1||60)+8,ch.z1+12);const d=Math.hypot(Math.max(ch.x0-camera.position.x,0,camera.position.x-ch.x1),Math.max(ch.z0-camera.position.z,0,camera.position.z-ch.z1));
-  const visible=d<=(scene.fog?.far??drawDistanceMeters())+12&&_fr.intersectsBox(_bx);
+  let visible=d<=(scene.fog?.far??drawDistanceMeters())+12&&_fr.intersectsBox(_bx);
+  /* v1 r50: occlusion culling (js/67) — chunk atrás de prédio some; chunk em HLOD segue o grupo dele */
+  if(occOK){if(!visible||ch._hlodOn)occOut(ch);if(visible)visible=ch._hlodOn?!(ch._hlodCl&&ch._hlodCl._occ&&ch._hlodCl._occ.hid):occVisible(ch,d)}
   if(ch.group.visible!==visible)ch.group.visible=visible;
   if(visible&&!ch._hlodOn)chunkLod(ch,d)
  }

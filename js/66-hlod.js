@@ -153,12 +153,13 @@ function hlodHide(ch,on){if(ch._hlodOn===on)return;ch._hlodOn=on;
  if(on){for(const o of ch._hlodHide){o.userData.hlodV=o.visible;o.visible=false}}
  else{for(const o of ch._hlodHide){if(o.userData.hlodV!==undefined){o.visible=o.userData.hlodV;delete o.userData.hlodV}}}}
 /* chamado pelo cullChunks antes do laço dos chunks: decide grupo a grupo; devolve false se o HLOD está desligado */
-function hlodTick(fr,bx,fogFar){
+function hlodTick(fr,bx,fogFar,occOK){
  if(!HLOD.clusters.length)return false;const on=HLOD.on&&!(typeof ITS!=='undefined'&&ITS.on),D=hlodDist(),cx=camera.position.x,cz=camera.position.z;
  for(const cl of HLOD.clusters){const d=Math.hypot(Math.max(cl.x0-cx,0,cx-cl.x1),Math.max(cl.z0-cz,0,cz-cl.z1));
   const want=on&&d>(cl.on?D-8:D+8);
   if(want!==cl.on){cl.on=want;for(const ch of cl.chunks)hlodHide(ch,want)}
   let vis=false;if(cl.on&&d<=fogFar+12){bx.min.set(cl.x0-12,-5,cl.z0-12);bx.max.set(cl.x1+12,cl.y1+8,cl.z1+12);vis=fr.intersectsBox(bx)}
+  if(occOK){if(vis)vis=occVisible(cl,d);else occOut(cl)} /* v1 r50: occlusion culling (js/67) */
   if(cl.group.visible!==vis)cl.group.visible=vis}
  return true}
 /* sombra: chunk em HLOD perto do alvo da sombra volta a mostrar as malhas de origem só durante o passe de sombra */
