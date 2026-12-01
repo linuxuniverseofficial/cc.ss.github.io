@@ -827,6 +827,7 @@ async function generateCity(){
  for(let i=0;i<pedTarget();i++)spawnPed({x:PL.x,z:PL.z,min:0,max:200});
  buildSafehouse();buildJail();invertInitCity();
  try{beachInit()}catch(e){console.error(e)}try{skyInit()}catch(e){}try{birdsInit()}catch(e){console.error(e)}try{evtInit()}catch(e){}
+ try{hlodBuild()}catch(e){console.error(e)} /* v1 r49: HLOD dos chunks distantes (js/66), depois de tudo que mexe na geometria */
  $('#stylename').textContent=st.label;$('#seedname').textContent=S.seed;syncVehicleHUD();CITY_CACHE.ready=true;
  }finally{CITY_CACHE.building=false}
 }

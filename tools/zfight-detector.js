@@ -133,11 +133,13 @@ function scanInPage(cfg){
   return scan({roots,zones:null,maxEscape:1,obl:o.obl,oblQ:o.oblQ,minArea:o.minArea})},[names,scanInPage.toString(),opt]);
  if(opt.ext)report.exteriors=await pg.evaluate(([scanSrc,o])=>{const scan=eval('('+scanSrc+')');const Z=[];const add=(n,r,m=6)=>{if(r)Z.push({n,x0:r[0]-m,z0:r[1]-m,x1:r[2]+m,z1:r[3]+m})};
   for(const l of city.lms||[])add(l.name,city.rects[l.ri]);add('motel',city.rects[city.motelRi]);add('tire',city.rects[city.tireRi]);const A=city.air;if(A)add('air',[A.ix0,A.iz0,A.ix1,A.iz1],2);
+  if(typeof HLOD!=='undefined'){HLOD.on=false;cullChunks()} /* v1 r49: HLOD (js/66) esconde as malhas de origem dos chunks distantes */
   const roots=[];for(const ch of city.chunks.values())roots.push(['chunk '+ch.key,ch.group]);const r=scan({roots,zones:Z,maxEscape:6,obl:o.obl,oblQ:o.oblQ,minArea:o.minArea});
   const byZone={};for(const k in r)for(const h of r[k].list){(byZone[h.zone]=byZone[h.zone]||{hits:0,area:0,list:[]});const z=byZone[h.zone];z.hits++;z.area=+(z.area+h.area).toFixed(3);z.list.push(h)}
   for(const z of Object.values(byZone))z.list.sort((a,b)=>b.area-a.area);return byZone},[scanInPage.toString(),opt]);
  /* --city: a cidade inteira (todos os chunks, prédios comuns, calçadas, mobiliário), agrupada por tipo de face e por linha de código */
  if(opt.city)report.city=await pg.evaluate(([scanSrc,o])=>{const scan=eval('('+scanSrc+')');const res={kinds:{},lines:{},list:[]};
+  if(typeof HLOD!=='undefined'){HLOD.on=false;cullChunks()} /* v1 r49: HLOD (js/66) */
   for(const ch of city.chunks.values()){/* carros estacionados ficam de fora: aqui é só o cenário */const skip=new Set();for(const v of [...(ch.cars||[]),...(typeof vehicles!=='undefined'?vehicles:[])])for(const k in v)if(v[k]&&v[k].isObject3D&&v[k]!==ch.group)skip.add(v[k]);const r=scan({skip,roots:[['c',ch.group]],zones:null,maxEscape:6,obl:o.obl,oblQ:o.oblQ,minArea:o.minArea,skipInst:true});
    for(const h of (r.c?r.c.list:[])){h.zone='chunk '+ch.key;res.list.push(h);const K=res.kinds[h.kind]||(res.kinds[h.kind]={hits:0,area:0});K.hits++;K.area+=h.area;
     const ln=(h.lines&&h.lines[0])||'(fora do MB)',Lr=res.lines[ln]||(res.lines[ln]={hits:0,area:0,ex:h});Lr.hits++;Lr.area+=h.area}}

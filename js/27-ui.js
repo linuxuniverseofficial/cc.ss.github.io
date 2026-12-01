@@ -498,6 +498,8 @@ async function warmCityGPU(){
   for(const ch of chunks)if(ch._lodFade)for(const group of Object.values(ch._lodFade))for(const e of group)e.mesh.visible=true;
   for(const root of scene.children)if(root!==city.group&&!root.isLight)root.visible=false;city.group.visible=true;for(const ch of chunks)ch.group.visible=false;renderer.setRenderTarget(target);
   for(let i=0;i<chunks.length;i++){const ch=chunks[i];ch.group.visible=true;renderer.render(scene,camera);ch.group.visible=false;setLoadProgress(70+Math.round(25*(i+1)/chunks.length),ldT('ENVIANDO REGIÕES À GPU','UPLOADING REGIONS TO GPU',i+1,chunks.length));await nextTimeFrame()}
+  /* v1 r49: malhas do HLOD (js/66) também sobem para a GPU no loading */
+  if(HLOD.group){for(const cl of HLOD.clusters)cl.group.visible=true;renderer.render(scene,camera);for(const cl of HLOD.clusters)cl.group.visible=false;await nextTimeFrame()}
  }catch(err){console.warn('Geometry warmup:',err)}finally{for(const [g,r] of ranges)g.setDrawRange(r.start,r.count);for(const [o,v] of visible)o.visible=v;for(const [o,f] of frustum)o.frustumCulled=f;camera.layers.mask=layers;renderer.shadowMap.autoUpdate=autoShadow;renderer.shadowMap.needsUpdate=shadowDirty;renderer.setRenderTarget(previous);target.dispose()}
  // Garante o drawRange compartilhado dos sprites e a camada de renderização após warmup.
  // Nenhum material, atlas, programa GLSL ou textura é refeito aqui.

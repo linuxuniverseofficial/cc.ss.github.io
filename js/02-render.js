@@ -89,8 +89,9 @@ function invalidateStaticShadows(){SHADOW_CACHE.gen=(SHADOW_CACHE.gen+1)|0}
   for(const ch of city.chunks.values()){
    if(ch.x1<tx-pad||ch.x0>tx+pad||ch.z1<tz-pad||ch.z0>tz+pad)continue;
    const wasVis=ch.group.visible,wasMain=ch._shadowStateMain;
+   if(ch._hlodOn)hlodShadowShow(ch,SHADOW_CACHE._hlodSh||(SHADOW_CACHE._hlodSh=[])); /* v1 r49: chunk em HLOD (js/66) faz sombra com as malhas de origem */
    if(!wasVis||wasMain!==true){sv.push(ch,wasVis,wasMain);ch.group.visible=true;ch.group.updateMatrixWorld(false);ensureChunkShadowCasters(ch,true)}}}
- function shadowChunksRestore(){const sv=SHADOW_CACHE._chVis;for(let i=0;i<sv.length;i+=3){const ch=sv[i],wv=sv[i+1],wm=sv[i+2];ch.group.visible=wv;if(wm!==undefined)ensureChunkShadowCasters(ch,wm)}sv.length=0}
+ function shadowChunksRestore(){if(SHADOW_CACHE._hlodSh&&SHADOW_CACHE._hlodSh.length)hlodShadowRestore(SHADOW_CACHE._hlodSh);const sv=SHADOW_CACHE._chVis;for(let i=0;i<sv.length;i+=3){const ch=sv[i],wv=sv[i+1],wm=sv[i+2];ch.group.visible=wv;if(wm!==undefined)ensureChunkShadowCasters(ch,wm)}sv.length=0}
  function plainShadowRender(sm,lights,scn,cam){
   if(scn===scene&&city.group&&city.group.visible&&city.chunks&&!ROOM_STAGE.mode&&S.shadows&&sun.castShadow&&lights.indexOf(sun)>=0&&(sm.autoUpdate||sm.needsUpdate)){
    shadowChunksForce(sun.target.position.x,sun.target.position.z);try{return origShadowRender(lights,scn,cam)}finally{shadowChunksRestore()}}

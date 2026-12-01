@@ -475,6 +475,10 @@ Estágios (`PROLOGUE`, Ctrl+Shift+F9 pula em debug): `dealer` → `driveFirst` (
 
 ## 9. Registro recente (v79 r1–r49 → v1)
 
+- **v1 r48 · Coração do kit de vida mais leve.** Pergunta do José: o coração da r47 tinha 1.148 triângulos por kit (contorno de 96 pontos + chanfro de 2 passos), contra 36 da caixa com cruz, e cada kit criava a sua malha.
+  - `heartPickupGeo()` (`js/01-base.js`): contorno de 24 pontos (`heartShape(s,24)`) e chanfro de 1 passo = 188 triângulos, UMA malha para todos os kits (`userData.cached`). `removePickup` (`js/13-postes-armas.js`) não descarta geometria com `userData.cached`.
+  - Testado: seed 716540, 19 kits com a mesma malha, 188 triângulos; tirar um kit não descarta a malha dos outros; print do kit; sem erro de página. NÃO testado: Synthwave/Mundo Invertido (mesmo código).
+
 - **v1 r47 · Coração no lugar da cruz vermelha.** Pedido do José: a cruz vermelha em fundo branco é emblema protegido por lei; tudo que envolve a vida do personagem e o hospital passa a usar coração.
   - Helpers novos em `js/01-base.js`: `heartPts()` (contorno), `heartRuns(n)` (n faixas horizontais sem sobreposição, para montar com caixas) e `heartShape(s)` (THREE.Shape).
   - Kit de vida (`makePickup` kind `hp`, `js/13-postes-armas.js`): caixa branca com cruz → coração extrudado vermelho (MeshStandard, mesmo tipo de material do colete; o brilho no chão continua vermelho). Fachada do hospital (`js/11-buildChunk.js`, `cr`): as 3 cruzes em neon fixo viraram corações em 11 faixas. Ambulância (`js/17-veiculos.js`): cruzes das laterais (fita `rib`) e do teto viraram corações de 9 faixas. Armário da enfermaria do laboratório (`js/43-interiores-lab.js`): coração de 7 faixas. Ícone do hospital no mapa/radar/legenda (`MAP_ICON_DEFS.hosp`, `js/15-mapa.js`): cruz → coração. Canal HOSPITAL da TV: ícone 🚑 → 🩺 e quadros `tvcat/amb.jpg`/`poi_hosp.jpg` refeitos.
