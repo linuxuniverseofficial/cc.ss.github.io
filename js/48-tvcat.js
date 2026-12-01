@@ -31,7 +31,7 @@ const TVCAT=[
  {k:'jail',ic:'🥄',c:'#f07818',l:'2',n:['PRISÃO E FUGA','JAIL AND ESCAPE'],
   g:['Pena de 5 minutos ou fiança na grade. Depois de 1 minuto o colega passa uma colher: cave 30 s no canto quando o guarda sumir e saia num beco perto da delegacia.','A 5-minute sentence or bail at the bars. After 1 minute your cellmate slips you a spoon: dig 30 s in the corner while the guard is away and come out in an alley near the station.'],
   p:[tvcP('int_jail',['CELA 01','CELL 01'],'dig'),tvcP('poi_police',['DELEGACIA','POLICE STATION'])]},
- {k:'hosp',ic:'🚑',c:'#ff5a6a',l:'2',n:['HOSPITAL E PARAMÉDICO','HOSPITAL AND PARAMEDIC'],
+ {k:'hosp',ic:'🩺',c:'#ff5a6a',l:'2',n:['HOSPITAL E PARAMÉDICO','HOSPITAL AND PARAMEDIC'],
   g:['Morreu, acorda no hospital pagando 10% do dinheiro. Ligue 192 e o paramédico enche sua vida; numa ambulância, T começa a missão de paramédico.','Die and you wake up at the hospital paying 10% of your cash. Dial 192 and the paramedic fills your health; in an ambulance, T starts the paramedic mission.'],
   p:[tvcP('poi_hosp',['HOSPITAL','HOSPITAL']),tvcP('amb',['AMBULÂNCIA','AMBULANCE'])]},
  {k:'weapons',ic:'🔫',c:'#ff6a3a',l:'4',n:['ARMAS','WEAPONS'],

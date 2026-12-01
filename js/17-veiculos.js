@@ -745,11 +745,11 @@ function buildCarMesh(c){
  const nCh0=ch.children.length;addCarPlates(c,ch);
  if(c.dentParts&&ch.children.length>nCh0){const pm=ch.children[ch.children.length-1];if(pm&&pm.isMesh&&pm.geometry&&!pm.geometry.userData.cached){c.dentParts.plate=pm;c.dentParts.plateBase=pm.geometry.clone()}}
  if(c.polBoat){const r=new THREE.Mesh(new THREE.BoxGeometry(.3,.2,.5),S.style==='inverted'?new THREE.MeshStandardMaterial({color:0x4a1418,roughness:.6}):new THREE.MeshBasicMaterial({color:0xff2020})),b=new THREE.Mesh(new THREE.BoxGeometry(.3,.2,.5),S.style==='inverted'?new THREE.MeshStandardMaterial({color:0x14224a,roughness:.6}):new THREE.MeshBasicMaterial({color:0x2060ff}));r.position.set(-.2,(t.H||1.2)+.55,-.3);b.position.set(-.2,(t.H||1.2)+.55,.3);ch.add(r,b);c.ambL=[r,b]}
- if(c.ambulance){// ambulância: faixa e cruzes vermelhas coladas na lataria (fita que segue a curva) e giroflex sobre o teto reto
+ if(c.ambulance){// ambulância: faixa e corações vermelhos (v1 r47; antes cruzes) colados na lataria (fita que segue a curva) e giroflex sobre o teto reto
   const m=new MB(),red=COL('#d81e2a'),H=t.H,S=t.sideZ||(()=>W/2),RY=t.roofY||(()=>H);
   const rib=(x0,x1,y0,y1,o)=>{const n=Math.max(2,Math.ceil((x1-x0)/.1));for(const zs of [-1,1]){const P=(x,y)=>[x,y,zs*(S(x,y)+o)];for(let k=0;k<n;k++){const xa=x0+(x1-x0)*k/n,xb=x0+(x1-x0)*(k+1)/n;m.qa(P(xa,y0),P(xb,y0),P(xb,y1),P(xa,y1),red,[(xa+xb)/2,(y0+y1)/2,0])}}};
-  const cx=-L/2+.85;rib(-L/2+.15,L/2-.35,H*.445,H*.475,.008);rib(cx-.12,cx+.12,H*.58,H*.88,.01);rib(cx-.4,cx+.4,H*.68,H*.78,.012);
-  const rx=-L*.15,ry=RY(rx)+.005;m.box(rx-.5,ry,-.12,rx+.5,ry+.02,.12,red);m.box(rx-.12,ry,-.5,rx+.12,ry+.02,.5,red);ch.add(m.mesh(carBodyMat,false,false));
+  const cx=-L/2+.85,cy=H*.73,hw=H*.34;rib(-L/2+.15,L/2-.35,H*.445,H*.475,.008);for(const q of heartRuns(9))rib(cx+q[0]*hw,cx+q[1]*hw,cy+q[2]*hw,cy+q[3]*hw,.01); /* v1 r47 (José): coração no lugar da cruz vermelha */
+  const rx=-L*.15,ry=RY(rx)+.005;for(const q of heartRuns(9))m.box(rx+q[2]*1.05,ry,q[0]*1.05,rx+q[3]*1.05,ry+.02,q[1]*1.05,red);ch.add(m.mesh(carBodyMat,false,false));
   const lx=L/2-1.55,ly=RY(lx)+.1,base=new MB();base.cbox(lx-.2,ly-.1,-W*.36,lx+.2,ly-.06,W*.36,COL('#222'),.02);ch.add(base.mesh(carBodyMat,false,false));
   const lr=new THREE.Mesh(new THREE.BoxGeometry(.3,.14,W*.3),S.style==='inverted'?new THREE.MeshStandardMaterial({color:0x4a1418,roughness:.6}):new THREE.MeshBasicMaterial({color:0xff2020})),lb=new THREE.Mesh(new THREE.BoxGeometry(.3,.14,W*.3),S.style==='inverted'?new THREE.MeshStandardMaterial({color:0x14224a,roughness:.6}):new THREE.MeshBasicMaterial({color:0x2060ff}));lr.position.set(lx,ly,-W*.19);lb.position.set(lx,ly,W*.19);ch.add(lr,lb);c.ambL=[lr,lb]}
  if(c.type==='bus'){
