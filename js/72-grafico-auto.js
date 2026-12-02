@@ -31,12 +31,12 @@ const AUTO_K={traffic:['traffic','v'],peds:['peds','v'],drawDistance:['drawDista
 const AUTO_ID2K={};for(const k in AUTO_K)AUTO_ID2K[AUTO_K[k][0]]=k;
 const AUTO={on:true,step:0,res:100,cpu:false,cpuUntil:0,m30:false,cap:0,applying:false,locks:new Set(),
  win:[],busy:[],wT0:0,slowN:0,botSlow:0,goodT:0,backoff:15,grace:0,lastPlay:false,trial:null,ban:{},lastChange:0,savedAt:0,dirty:false,
- pendShadow:false,sig:'',minN:12,log:[],LS:'ccss_auto',last:0,lastMed:0,verdict:'-',fast30:0,ban30:0};
+ pendShadow:false,sig:'',minN:12,resQ:null,log:[],LS:'ccss_auto',last:0,lastMed:0,verdict:'-',fast30:0,ban30:0};
 function autoT(pt,en){return S.lang==='en'?en:pt}
 function autoSig(){try{const g=typeof glInfo==='function'?glInfo().gpu:'';return screen.width+'x'+screen.height+'@'+(devicePixelRatio||1)+'|'+g}catch(e){return 'x'}}
 function autoLoad(){try{return JSON.parse(localStorage.getItem(AUTO.LS)||'null')}catch(e){return null}}
 function autoSave(){try{const o=autoLoad()||{dev:{}};o.on=AUTO.on;o.locks=[...AUTO.locks];o.dev=o.dev||{};
- if(AUTO.on)o.dev[AUTO.sig]={step:AUTO.step,res:AUTO.res,m30:AUTO.m30,t:Date.now()};localStorage.setItem(AUTO.LS,JSON.stringify(o))}catch(e){}}
+ if(AUTO.on)o.dev[AUTO.sig]={step:AUTO.step,res:AUTO.res,m30:AUTO.m30,cpu:AUTO.cpu,t:Date.now()};localStorage.setItem(AUTO.LS,JSON.stringify(o))}catch(e){}}
 /* valores que o AUTO quer agora (base ALTO + degraus acumulados + resolução) */
 function autoWanted(){const H=GRAPHICS_PRESETS.HIGH,w={};for(const k in AUTO_K)if(k in H)w[k]=H[k];
  for(let i=1;i<=AUTO.step;i++)Object.assign(w,AUTO_RUNGS[i]);w.renderScale=Math.min(H.renderScale,AUTO.res);
@@ -48,11 +48,12 @@ function autoCtlSet(k,v){const [id,kind]=AUTO_K[k],el=document.getElementById(id
 function autoApply(transition){if(!AUTO.on)return;const w=autoWanted();AUTO.applying=true;try{
  for(const k in w){if(AUTO.locks.has(AUTO_K[k][0]))continue;
   if(k==='shadows'){const want=AUTO.step>=AUTO_MAX?false:!!w.shadows;if(want!==!!S.shadows){if(transition)autoCtlSet(k,want);else AUTO.pendShadow=true}continue}
+  if(k==='renderScale'&&played&&String(w[k])!==String(S.renderScale)){AUTO.resQ=w[k];continue} /* v1 r73: troca de resolução só logo antes de desenhar (redimensionar o canvas depois do desenho deixava 1 quadro preto) */
   autoCtlSet(k,w[k])}}finally{AUTO.applying=false}
  try{graphicsPresetUI()}catch(e){}}
 /* liga o AUTO (base ALTO sem trocar personagens/portal) */
 function autoEnable(fromUser){AUTO.on=true;AUTO.sig=autoSig();const o=autoLoad(),d=o&&o.dev&&o.dev[AUTO.sig];
- if(d){AUTO.step=Math.min(AUTO_MAX,d.step|0);AUTO.res=Math.max(60,Math.min(100,d.res||100));AUTO.m30=!!d.m30}else{AUTO.step=0;AUTO.res=100;AUTO.m30=false}
+ if(d){AUTO.step=Math.min(AUTO_MAX,d.step|0);AUTO.res=Math.max(60,Math.min(100,d.res||100));AUTO.m30=!!d.m30;if(d.cpu){AUTO.cpu=true;AUTO.cpuUntil=performance.now()+15*60000;AUTO.verdict='CPU'}}else{AUTO.step=0;AUTO.res=100;AUTO.m30=false}
  AUTO.cap=AUTO.m30?30:0;
  const H=GRAPHICS_PRESETS.HIGH,keep={sprite8:S.sprite8,char3d:S.char3d,portalView:S.portalView};
  if(fromUser||!o){AUTO.applying=true;try{const v={...H,...keep};
@@ -83,7 +84,7 @@ function autoWindow(med,busy){const T=1000/autoTarget(),now=performance.now();AU
  const slow=med>1.15*T,very=med>1.7*T,fast=med<1.05*T;
  /* resultado da última mudança */
  const tr=AUTO.trial;if(tr){AUTO.trial=null;
-  if(tr.kind==='res'&&!(med<tr.med*.93)&&slow){AUTO.cpu=true;AUTO.cpuUntil=now+120000;AUTO.verdict='CPU';AUTO.res=tr.res;autoLower(true);return}
+  if(tr.kind==='res'&&!(med<tr.med*.93)&&slow){AUTO.cpu=true;AUTO.cpuUntil=now+15*60000;/* v1 r73: veredito CPU vale 15 min e fica guardado (cada teste de resolução redimensiona o canvas) */AUTO.verdict='CPU';AUTO.res=tr.res;autoLower(true);return}
   if(tr.kind==='res'&&med<tr.med*.93)AUTO.verdict='GPU';
   if(tr.kind==='up'&&med>1.12*T){AUTO.ban[tr.key]=now+20*60000;AUTO.backoff=Math.min(600,AUTO.backoff*2);AUTO.step=tr.step;AUTO.res=tr.res;AUTO.m30=tr.m30;AUTO.cap=AUTO.m30?30:0;autoChange();return}
   if(tr.kind==='up30'&&med>1.12*(1000/60)){AUTO.m30=true;AUTO.cap=30;AUTO.ban30=now+10*60000;autoChange();return}}
@@ -107,7 +108,7 @@ function autoRaise(){if(autoBanned())return;const tr={kind:'up',step:AUTO.step,r
 function autoTransition(){if(!AUTO.on)return;AUTO.pendShadow=false;autoApply(true)}
 /* ---------- ganchos ---------- */
 {let bT=0;const fu=update;update=function(){const t=performance.now();try{return fu.apply(this,arguments)}finally{bT=performance.now()-t}};
- const fr=render;render=function(){const t=performance.now();try{return fr.apply(this,arguments)}finally{const n=performance.now();try{autoFrame(n,bT+(n-t))}catch(e){console.warn('[auto]',e)}bT=0}}}
+ const fr=render;render=function(){if(AUTO.resQ!=null){const v=AUTO.resQ;AUTO.resQ=null;AUTO.applying=true;try{autoCtlSet('renderScale',v)}catch(e){}finally{AUTO.applying=false}}const t=performance.now();try{return fr.apply(this,arguments)}finally{const n=performance.now();try{autoFrame(n,bT+(n-t))}catch(e){console.warn('[auto]',e)}bT=0}}}
 {const f0=warmInitialViews;warmInitialViews=async function(){try{autoTransition()}catch(e){}return f0.apply(this,arguments)}}
 {const f0=doorEnter;doorEnter=function(){try{autoTransition()}catch(e){}return f0.apply(this,arguments)}}
 {const f0=doorExit;doorExit=function(){try{autoTransition()}catch(e){}return f0.apply(this,arguments)}}
