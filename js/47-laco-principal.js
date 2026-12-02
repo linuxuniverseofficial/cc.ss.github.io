@@ -11,7 +11,7 @@ function loop(now){requestAnimationFrame(loop);
  try{if(played)missionModeSync()}catch(e){console.error(e)}
  // RAF continua sincronizado ao monitor; so executar simulacao/render nos frames permitidos.
  // Acumulador evita cair para 37,5 FPS em telas de 75 Hz ao selecionar 60.
- const cap=S.fpsLimit;
+ const cap=(typeof AUTO!=='undefined'&&AUTO.on&&AUTO.cap&&!BENCH.active&&!(S.fpsLimit&&S.fpsLimit<AUTO.cap))?AUTO.cap:S.fpsLimit; /* v1 r67: gráfico AUTO travado em 30 (js/72) */
  if(cap){const interval=1000/cap;
   if(!fpsFrameLast){fpsFrameLast=now;fpsAccumulator=interval}
   else{fpsAccumulator+=Math.min(250,now-fpsFrameLast);fpsFrameLast=now}

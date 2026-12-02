@@ -316,7 +316,7 @@ body.benchmark-broadcast #tvbar .tvlogo b{color:#ffcf26}
 #benchMenu p,#benchResults p{font-size:16px;line-height:1.35;color:var(--mute);margin:0}
 .graphics-presets{border:1px solid var(--line);border-radius:9px;padding:12px 14px;margin:0 0 17px;background:rgba(80,70,104,.12)}
 .graphics-presets-title{font-family:var(--f-disp);font-size:15px;letter-spacing:.09em;font-weight:800;margin-bottom:10px;color:var(--ink)}
-.graphics-preset-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.graphics-preset-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px} /* v1 r67: + AUTO */
 .graphics-preset{min-width:0;padding:10px 4px;font-size:16px}
 .graphics-preset[aria-pressed="true"]{color:#111;background:var(--acc);border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
 .graphics-preset-status{margin:9px 0 0;font-size:14px;color:var(--ink)}
