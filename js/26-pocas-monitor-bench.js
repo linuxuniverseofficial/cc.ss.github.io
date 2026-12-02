@@ -476,7 +476,9 @@ function dbgWfBuild(){DBGWF.n=0;const st=DBGWF.stat;st.c=0;st.p=0;st.v=0;const f
  for(const c of vehicles){if(!c||!c.t||!Number.isFinite(c.x)||(c.g&&!c.g.visible))continue;if((c.x-fx)**2+(c.z-fz)**2>R2)continue;const ca=Math.cos(c.a),sa=Math.sin(c.a),hl=c.t.L/2,hw=c.t.W/2;
   const y0=(c.g?c.g.position.y:Number.isFinite(c.gy)?c.gy:dbgWfGY(c.x,c.z))+.05,q=[[1,1],[1,-1],[-1,-1],[-1,1]].map(([f,s])=>[c.x+ca*hl*f-sa*hw*s,c.z+sa*hl*f+ca*hw*s]);
   dbgWfBox4(q,y0,y0+(c.t.H||1.5),c===PL.car?DBGWF_COL.mycar:DBGWF_COL.car);st.v++}
- const g=DBGWF.obj.geometry;g.setDrawRange(0,DBGWF.n);g.attributes.position.needsUpdate=true;g.attributes.color.needsUpdate=true}
+ const g=DBGWF.obj.geometry,P=g.attributes.position,C=g.attributes.color;g.setDrawRange(0,DBGWF.n);
+ /* v1 r56: só o trecho usado vai para a GPU (antes o buffer inteiro de 240 mil vértices, ~5,8 MB, subia a cada quadro e derrubava o FPS) */
+ P.updateRange.offset=0;P.updateRange.count=DBGWF.n*3;C.updateRange.offset=0;C.updateRange.count=DBGWF.n*3;if(DBGWF.n){P.needsUpdate=true;C.needsUpdate=true}}
 function dbgWfIsMat(m){return m&&!m.isSpriteMaterial&&!m.isPointsMaterial&&!m.isLineBasicMaterial&&!m.isShadowMaterial}
 function dbgWfSweep(){scene.traverse(o=>{if(!(o.isMesh||o.isInstancedMesh)||o.userData?.dbgWf)return;const ms=Array.isArray(o.material)?o.material:[o.material];for(const m of ms){if(!dbgWfIsMat(m)||m.wireframe||DBGWF.mats.has(m))continue;m.wireframe=true;DBGWF.mats.add(m)}})}
 function dbgWfUnwire(){for(const m of DBGWF.mats)m.wireframe=false;DBGWF.mats.clear()}
@@ -488,7 +490,7 @@ function dbgWfCycle(){const s=!DBGWF.col&&!DBGWF.wire?1:DBGWF.col&&!DBGWF.wire?2
 let dbgWfLast=0;
 function dbgWfTick(){if(!DBGWF.obj||(!DBGWF.col&&!DBGWF.wire))return;const now=performance.now(),dt=Math.min(.25,(now-(dbgWfLast||now))/1000);dbgWfLast=now;
  if(DBGWF.wire&&(DBGWF.sweepT-=dt)<=0){DBGWF.sweepT=.5;dbgWfSweep()}
- if(DBGWF.col){if(DBGWF.obj.parent!==scene)scene.add(DBGWF.obj);DBGWF.obj.visible=true;{const hl=ROOM_STAGE.hidden,i=hl?hl.indexOf(DBGWF.obj):-1;if(i>=0)hl.splice(i,1)} /* o palco do interior esconde tudo que é filho da cena */try{dbgWfBuild()}catch(e){if(!DBGWF.err){DBGWF.err=1;console.error('dbgWf',e)}}}}
+ if(DBGWF.col){if(DBGWF.obj.parent!==scene)scene.add(DBGWF.obj);DBGWF.obj.visible=true;if((DBGWF.colT=(DBGWF.colT||0)-dt)>0)return;DBGWF.colT=.1; /* v1 r56: caixas refeitas a 10 Hz (era todo quadro) */{const hl=ROOM_STAGE.hidden,i=hl?hl.indexOf(DBGWF.obj):-1;if(i>=0)hl.splice(i,1)} /* o palco do interior esconde tudo que é filho da cena */try{dbgWfBuild()}catch(e){if(!DBGWF.err){DBGWF.err=1;console.error('dbgWf',e)}}}}
 $('#mDbgCol')?.addEventListener('click',e=>{e.stopPropagation();dbgWfSet(!DBGWF.col,DBGWF.wire)});
 $('#mDbgWire')?.addEventListener('click',e=>{e.stopPropagation();dbgWfSet(DBGWF.col,!DBGWF.wire)});
 $('#mSeedCopy').addEventListener('click',e=>{e.stopPropagation();if(!Number.isFinite(S.seed))return;void monCopyText(String(S.seed>>>0),$('#mSeedCopy'),'Copiar seed')});
