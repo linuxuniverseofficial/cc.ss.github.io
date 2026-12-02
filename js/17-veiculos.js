@@ -106,8 +106,8 @@ function carLampOn(c){
 const HOLE_MATS=new Map();
 function carHoleMat(c,burnt){const t=c.t,k=c.type+(burnt?'#b':'');let m=HOLE_MATS.get(k);if(m)return m;
  m=(burnt?burntMat:carBodyMat).clone();const A=t.arch||{r0:t.wr+.042,zi:t.tw-.18,capF:9,capR:9},U={hWb:{value:t.wb},hWr:{value:t.wr},hR0:{value:A.r0},hZi:{value:A.zi},hRear:{value:c.type==='truck'?0:1},hCapF:{value:A.capF},hCapR:{value:A.capR},cBurnt:{value:burnt?1:0},hCab:{value:t.cabCut?new THREE.Vector4(t.cabCut[0],t.cabCut[1],t.cabCut[2],1):new THREE.Vector4(1,0,0,0)}};
- m.onBeforeCompile=sh=>{carLampInject(sh);Object.assign(sh.uniforms,U);sh.vertexShader='varying vec3 vLp;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vLp=position;');
-  sh.fragmentShader='uniform float hWb,hWr,hR0,hZi,hRear,hCapF,hCapR;uniform vec4 hCab;varying vec3 vLp;\n'+sh.fragmentShader.replace('void main() {','void main() {\n if(hCab.w>.5&&vLp.x>hCab.x&&vLp.x<hCab.y&&abs(vLp.z)<hCab.z&&vLp.y>.6&&vLp.y<.92)discard;\n if(abs(vLp.z)>hZi){float dy=vLp.y-hWr,r2=hR0*hR0*.998,df=vLp.x-hWb,dr=vLp.x+hWb;if((df*df+dy*dy<r2&&vLp.y<hCapF-.001)||(hRear>.5&&dr*dr+dy*dy<r2&&vLp.y<hCapR-.001))discard;}').replace('vec3 totalEmissiveRadiance = emissive;','vec3 totalEmissiveRadiance = emissive;\n if(!gl_FrontFacing)diffuseColor.rgb*=.28;')};m.side=THREE.DoubleSide; /* v5 r26b (José): lado de dentro da lataria desenhado escuro (forro): pelo vidro não se vê o mundo através da carcaça nem das colunas */
+ m.onBeforeCompile=sh=>{carLampInject(sh);Object.assign(sh.uniforms,U);sh.vertexShader='varying vec3 vLp;varying float vArch;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vLp=position;vArch=float(uv.x==-9.);');
+  sh.fragmentShader='uniform float hWb,hWr,hR0,hZi,hRear,hCapF,hCapR;uniform vec4 hCab;varying vec3 vLp;varying float vArch;\n'+sh.fragmentShader.replace('void main() {','void main() {\n if(vArch>.5){if(!gl_FrontFacing)discard;}else{\n if(hCab.w>.5&&vLp.x>hCab.x&&vLp.x<hCab.y&&abs(vLp.z)<hCab.z&&vLp.y>.6&&vLp.y<.92)discard;\n if(abs(vLp.z)>hZi){float dy=vLp.y-hWr,r2=hR0*hR0*.998,df=vLp.x-hWb,dr=vLp.x+hWb;if((df*df+dy*dy<r2&&vLp.y<hCapF-.001)||(hRear>.5&&dr*dr+dy*dy<r2&&vLp.y<hCapR-.001))discard;}}').replace('vec3 totalEmissiveRadiance = emissive;','vec3 totalEmissiveRadiance = emissive;\n if(!gl_FrontFacing&&vArch<.5)diffuseColor.rgb*=.28;')};m.side=THREE.DoubleSide; /* v5 r26b (José): lado de dentro da lataria desenhado escuro (forro): pelo vidro não se vê o mundo através da carcaça nem das colunas */
  m.customProgramCacheKey=()=>'carHoleL';m.userData.carBody=true;HOLE_MATS.set(k,m);return m}
 const wheelMat=new THREE.MeshStandardMaterial({color:0x151515,roughness:.8});
 const hubMat=new THREE.MeshStandardMaterial({color:0x9a9a9a,roughness:.4,metalness:.5});
@@ -616,9 +616,19 @@ const CAR_GEO=new Map();
 let CAR_KIT_CUR=null; /* v4 r76: peças da oficina do carro em montagem (carGeoBuild → carParts → carKitParts, js/57) */
 function carGeoKey(c){const tk=c.tkSig||'';if(c._gkC!==c.color||c._gkT!==c.type||c._gkG!==c.cargo||c._gkS!==S.style||c._gkK!==tk){c._gkC=c.color;c._gkT=c.type;c._gkG=c.cargo;c._gkS=S.style;c._gkK=tk;c._gk=c.type+'|'+c.color+'|'+(c.cargo||'')+'|'+S.style+(tk?'|'+tk:'')}return c._gk}
 function carGeoBuild(c,gk){const st=STYLES[S.style];const body=new MB(),li=new MB(),rid=new MB();CAR_KIT_CUR=c.tk||null;try{carParts(c.type,c.color,st,body,li,c.cargo,rid,true)}finally{CAR_KIT_CUR=null}const keep=CAR_GEO.size<400,geo=mb=>{if(!mb||!mb.p.length)return null;const gg=mb.mesh(carBodyMat).geometry;gg.userData.cached=keep;return gg};
- const G={b:geo(body),a:geo(body.arch),l:geo(li)};if(G.b){const sp=carGlassSplit(G.b);if(sp){G.b=sp[0];G.g=sp[1];G.b.userData.cached=G.g.userData.cached=keep}}if(keep)CAR_GEO.set(gk,G);return G}
+ const G={b:geo(body),a:geo(body.arch),l:geo(li)};if(G.b&&G.a){G.b=carArchMerge(G.b,G.a);G.b.userData.cached=keep;G.a=null} /* v1 r68: arco das rodas + interior da cabine na MESMA malha da lataria (1 draw a menos por carro) */
+ if(G.b){const sp=carGlassSplit(G.b);if(sp){G.b=sp[0];G.g=sp[1];G.b.userData.cached=G.g.userData.cached=keep}}if(keep)CAR_GEO.set(gk,G);return G}
 /* v5 r26 (José): VIDRO 50% TRANSPARENTE em todos os veículos. Os triângulos de vidro (u=-8) saem da lataria para uma malha própria com
    carGlassMat (mesmo shader da lataria = mesmo reflexo; transparente, 2 faces, sem escrever profundidade) → dá para ver quem está dentro. */
+/* v1 r68 (José, "carro com um material só"): o arco das rodas e o interior da cabine (body.arch) eram uma malha à parte com
+   carBodyMat (só a face da frente). Agora vão para dentro da geometria da lataria, com u=-9 no UV como marca: o carHoleMat
+   não recorta (nem o arco nem o vão da cabine) e não desenha a face de trás nesses vértices, e o carBodyMat ignora a marca.
+   Mesmo desenho, 1 draw a menos por veículo (lataria + arco viram 1). */
+function carArchMerge(b,a){const ua=a.attributes.uv;if(ua)for(let i=0;i<ua.count;i++)ua.setX(i,-9);
+ const nb=b.attributes.position.count,na=a.attributes.position.count,o=new THREE.BufferGeometry();
+ for(const k in b.attributes){const A=b.attributes[k],B=a.attributes[k];if(!B)return b;const arr=new A.array.constructor(A.array.length+B.array.length);arr.set(A.array,0);arr.set(B.array,A.array.length);o.setAttribute(k,new THREE.BufferAttribute(arr,A.itemSize,A.normalized))}
+ const ib=b.index?b.index.array:null,ia=a.index?a.index.array:null,lb=ib?ib.length:nb,la=ia?ia.length:na,n=nb+na,ix=new (n>65535?Uint32Array:Uint16Array)(lb+la);
+ for(let i=0;i<lb;i++)ix[i]=ib?ib[i]:i;for(let i=0;i<la;i++)ix[lb+i]=(ia?ia[i]:i)+nb;o.setIndex(new THREE.BufferAttribute(ix,1));o.computeBoundingSphere();return o}
 function carGlassSplit(g){const U=g.attributes.uv.array,I=g.index?g.index.array:null,nv=g.attributes.position.count,nt=I?I.length/3|0:nv/3|0,isG=new Uint8Array(nt);let ng=0;
  const vi=(t,k)=>I?I[t*3+k]:t*3+k;for(let t=0;t<nt;t++){if(U[vi(t,0)*2]===-8&&U[vi(t,1)*2]===-8&&U[vi(t,2)*2]===-8){isG[t]=1;ng++}}if(!ng||ng===nt)return null;
  /* os dois pedaços dividem os mesmos atributos (só o índice muda) */
