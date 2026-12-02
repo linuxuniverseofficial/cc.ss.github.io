@@ -266,7 +266,13 @@ function buildRiverArches(group){
  }
 }
 function skipHiddenMatrixWorld(g){if(g)g.updateMatrixWorld=function(force){if(!this.visible&&!force)return;THREE.Object3D.prototype.updateMatrixWorld.call(this,force)};return g}
-async function generateCity(){
+/* v1 r60: pausas na geração (a tela não congela) + medição dos passos (GENP, mostrado no DEBUG → CARREGAMENTO).
+   genYield(nome) fecha o passo anterior com o tempo gasto e solta 1 quadro. Durante a pausa o R da seed é trocado por um
+   sorteio à parte: se algum timer chamar R() ali, a sequência da cidade não muda (mesma cidade para a mesma seed). */
+const GENP={steps:[],t:0,on:false};
+function genStep(name){const t=performance.now();if(GENP.on&&GENP.cur)GENP.steps.push([GENP.cur,t-GENP.t]);GENP.cur=name;GENP.t=t}
+async function genYield(name){genStep(name);const Rg=R;R=Math.random;try{await new Promise(r=>requestAnimationFrame(r))}finally{R=Rg}GENP.t=performance.now()} /* a pausa não conta no passo */
+async function generateCity(){GENP.steps=[];GENP.on=true;GENP.cur='início (limpeza e rios)';GENP.t=performance.now();
  invalidateStaticShadows();
  if(COPH.h?.o){heliSnd(COPH.h,false);heliDropModel(COPH.h)}
  COPH.h=null;COPH.respawnAt=0;
@@ -349,6 +355,7 @@ async function generateCity(){
   }
   possible.sort((a,b)=>b.sc-a.sc);if(possible.length)city.bankCell={i:possible[0].i,j:possible[0].j};
  }
+ await genYield('quadras fundidas e faixas');
  /* --- merged blocks: long ones and L shapes --- */
  const reg=[];for(let i=0;i<N;i++){reg[i]=[];for(let j=0;j<N;j++)reg[i][j]=[[i,j]]}
  const lRnd=mulberry32((S.seed^0x5a17c3e9)>>>0);
@@ -395,6 +402,7 @@ async function generateCity(){
  hemi.color.setHex(st.hemi[0]);hemi.groundColor.setHex(st.hemi[1]);hemi.intensity=st.hemi[2];
  sun.color.setHex(st.sun[0]);sun.intensity=st.sun[1];
  skyMat.uniforms.top.value.setHex(st.sky[0]);skyMat.uniforms.hor.value.setHex(st.sky[1]);skyMat.uniforms.synth.value=st.synth?1:0;
+ await genYield('materiais e texturas da cidade');
  /* --- shared materials --- */
  const wt=windowTextures(night);const asph=asphaltTexture(S.style==='inverted'?'#'+COL(st.asphalt).multiplyScalar(.8).getHexString():st.asphalt); /* v2 r1: asfalto do Upside Down 20% mais escuro */city.mats.push(wt.map,wt.emissive,asph);
  const M={};city.M=M;
@@ -448,6 +456,7 @@ async function generateCity(){
    const cap=new THREE.SphereGeometry(1,8,3,0,Math.PI*2,0,Math.PI/2).toNonIndexed(),bulb=new THREE.SphereGeometry(1,8,2,0,Math.PI*2,Math.PI/2,Math.PI/2).toNonIndexed();pm.geo(cap,mtx(1.6,5.4,0,.36,.17,.22),cP);hm.geo(bulb,mtx(1.6,5.4,0,.36,.17,.22),COL('#ffffff'));cap.dispose();bulb.dispose();
   M.poleGeo=pm.mesh(null).geometry;M.headGeo=hm.mesh(null).geometry;M.glowGeo=lampGlowGeometry();M.tlGeo=(()=>{const m=new MB(),d=new THREE.CircleGeometry(.13,8).toNonIndexed();for(let k=0;k<1;k++){ /* v78: só a lente da frente (+z, girada por instância para o trânsito que o semáforo controla). Com 4 lentes, quem vinha pela outra rua via a cor do cruzamento perpendicular = 'semáforo invertido' */const ang=k*Math.PI/2;m.geo(d,mtx(Math.sin(ang)*.185,0,Math.cos(ang)*.185,1,1,1,0,ang,0),COL('#ffffff'))}d.dispose();const g=m.mesh(null).geometry;g.deleteAttribute('color');return g})(); // v77: 4 lentes planas de 8 triângulos, uma em cada face da caixa (antes esfera de 288)
   M.shared=new Set([M.poleGeo,M.headGeo,M.glowGeo,M.tlGeo])}
+ await genYield('chão e mar');
  /* --- ground + sea --- */
  const gsize=E+1600;asph.wrapS=asph.wrapT=THREE.RepeatWrapping;let gnd;
  // O plano de asfalto termina na linha d'água e não passa sob a areia da praia (que agora desce até o mar).
@@ -470,6 +479,7 @@ async function generateCity(){
  {const W=5000,c=city.coast,s=SHORE;const pos=c===0?[E/2,-s-W/2]:c===1?[E/2,E+s+W/2]:c===2?[-s-W/2,E/2]:[E+s+W/2,E/2];
   const wm=new THREE.MeshStandardMaterial({color:S.style==='inverted'?0x161a24:night?0x141a40:city.haze?0x3a6270:0x2a78a4,roughness:.16,metalness:.3,emissive:S.style==='inverted'?0x000000:night?0x08061a:0x061a26});
   const water=new THREE.Mesh(seaSurfaceGeo(0),wm);wm.onBeforeCompile=sh=>{sh.uniforms.moonReflect={value:1};wm.userData.moonShader=sh;sh.fragmentShader='uniform float moonReflect;\n'+sh.fragmentShader.replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n reflectedLight.directSpecular *= moonReflect; reflectedLight.indirectSpecular *= moonReflect;')};wm.transparent=true;wm.opacity=(night||S.style==='inverted')?.8:.7;wm.depthWrite=false;water.renderOrder=1;grp.add(water);city.waterMat=wm;waterPatch(wm,'sea');M.water.roughness=wm.roughness;M.water.metalness=wm.metalness;M.water.emissive.copy(wm.emissive);M.water.opacity=wm.opacity;M.water.transparent=true;M.water.depthWrite=false;try{aqSea(grp,night)}catch(e){console.error(e)}if(st.synth&&!city.haze)try{synthGrid(grp)}catch(e){console.error(e)}}
+ await genYield('plano dos quarteirões e especiais');
  /* --- per-block plan: independent of texture/cache initialization --- */
  R=mulberry32((S.seed^0x14d7a63b)>>>0);
  city.rects.forEach(r=>{const mx=(r[0]+r[2])/2,mz=(r[1]+r[3])/2,d=zoneD(mx,mz),roll=R();let kind,low=false;
@@ -816,9 +826,9 @@ async function generateCity(){
    city.signZones.push({x:xx,z:zz,horiz:H,lines});
   }
  }
- worldGen2(grp,st);buildRiverArches(grp);buildMinimap(st);WX.chance=undefined;WX.stormChance=undefined;WX.lastOpt=undefined;try{buildWet(st)}catch(e){console.error(e)}
+ await genYield('mundo (orla, pontes, ilhas)');worldGen2(grp,st);buildRiverArches(grp);await genYield('minimapa e poças');buildMinimap(st);WX.chance=undefined;WX.stormChance=undefined;WX.lastOpt=undefined;try{buildWet(st)}catch(e){console.error(e)}
  DN.tod=S.hour*60;DN.day=0;DN.t=0;updateDayNight(0,true);updateCityClock(true);
- PL.car=null;PL.x=E/2;PL.z=E/2;await preloadCityRegions();try{pylonsBuild()}catch(e){console.error(e)}city.parkingFloorReady=true;finishParkingRoads();for(const v of vehicles)if(v.sleep&&!v.t.boat){v.gy=groundY(v.x,v.z);if(v.g)v.g.position.y=v.gy;}
+ PL.car=null;PL.x=E/2;PL.z=E/2;genStep('quarteirões (montagem)');await preloadCityRegions();genStep('torres, estacionamentos e final');try{pylonsBuild()}catch(e){console.error(e)}city.parkingFloorReady=true;finishParkingRoads();for(const v of vehicles)if(v.sleep&&!v.t.boat){v.gy=groundY(v.x,v.z);if(v.g)v.g.position.y=v.gy;}
  if(city.haze&&(!city.safe||![...city.chunks.values()].some(ch=>ch.hazeCastleMesh)))throw Error('Point Haze: castelo da casa segura não foi montado');if(city.haze&&!city.hazeTerrainMesh){hazeTerrain();hazeHatchBuild()}
  if(city.isle&&!city.delSlot)console.error('DeLorean: garagem da micro-ilha não foi criada para a seed',S.seed);
  if(!city.haze&&city.beachRi>=0&&(!city.info[city.beachRi]?.para||city.info[city.beachRi]?.kind!=='bld'))throw Error('Quadra de praia obrigatoria nao gerada: '+S.seed);
@@ -827,7 +837,7 @@ async function generateCity(){
  for(let i=0;i<pedTarget();i++)spawnPed({x:PL.x,z:PL.z,min:0,max:200});
  buildSafehouse();buildJail();invertInitCity();
  try{beachInit()}catch(e){console.error(e)}try{skyInit()}catch(e){}try{birdsInit()}catch(e){console.error(e)}try{evtInit()}catch(e){}
- try{hlodBuild()}catch(e){console.error(e)} /* v1 r49: HLOD dos chunks distantes (js/66), depois de tudo que mexe na geometria */
+ genStep('HLOD (cidade distante)');try{hlodBuild()}catch(e){console.error(e)}genStep(null);GENP.on=false; /* v1 r60: fecha a medição */ /* v1 r49: HLOD dos chunks distantes (js/66), depois de tudo que mexe na geometria */
  $('#stylename').textContent=st.label;$('#seedname').textContent=S.seed;syncVehicleHUD();CITY_CACHE.ready=true;
  }finally{CITY_CACHE.building=false}
 }

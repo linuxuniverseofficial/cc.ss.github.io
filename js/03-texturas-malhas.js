@@ -175,28 +175,38 @@ function mbDropY(x,z,y0,y1){if(!mbDropIn(x,z)||!(y0>=.15&&y0<=3.2))return null;c
 /* v78: anti z-fight na montagem. Com ZF.on (interiores e chunks), cada face alinhada a um eixo é registrada por plano (eixo, sentido,
    coordenada em passos de 5 mm) numa grade de 4 m. Se uma face nova cai no MESMO plano e sobrepõe uma já registrada,
    (mesmo de cor igual: materiais diferentes também piscam; e também se a outra face aponta para o lado oposto — material DoubleSide) ela é empurrada 4 mm no sentido da própria normal (no sentido da normal) — a peça de detalhe (adicionada depois) ganha sempre, sem piscar. */
-const ZF={on:false,map:new Map(),big:new Map(),moved:0,box:0};
-function zfBegin(){ZF.on=true;ZF.map.clear();ZF.big.clear()}
-function zfEnd(){ZF.on=false;ZF.map.clear();ZF.big.clear()}
+const ZF={on:false,map:new Map(),big:new Map(),star:new Map(),moved:0,box:0};
+function zfBegin(){ZF.on=true;ZF.map.clear();ZF.big.clear();ZF.star.clear()}
+function zfEnd(){ZF.on=false;ZF.map.clear();ZF.big.clear();ZF.star.clear()}
 function zfWrap(f){return function(){const was=ZF.on;if(!was)zfBegin();try{return f.apply(this,arguments)}finally{if(!was)zfEnd()}}}
-function zfFix(ax,sg,c,u0,u1,w0,w1,col,solid){let dir=solid?-sg:sg;const ar=(u1-u0)*(w1-w0); /* face de sólido fechado (caixa, cilindro) RECUA 4 mm para dentro — empurrar para fora abriria uma fresta no contorno; quad solto (decalque, piso, parede fina) avança 4 mm; superfície grande que chega depois de um detalhe no mesmo plano também recua */ // devolve o deslocamento (m) a aplicar na face
+/* v1 r60: chaves numéricas e laços sem closures (antes: texto "1+123|4|5" montado a cada consulta; o anti z-fight era ~40% do tempo
+   de gerar a cidade). Mesma lógica e mesmo resultado: plano = (eixo, sentido, coordenada em passos de 5 mm); célula 4×4 m dentro do plano.
+   ZF.map = célula → faces; ZF.star = plano → todas as faces dele (era a chave "plano*"); ZF.big = plano → faces grandes. */
+const ZF_PO=2097152,ZF_CO=4096,ZF_CS=67108864; /* desvio do passo k, desvio da célula, tamanho do espaço de células (8192²) */
+function zfPlane(ax,pos,k){return (k+ZF_PO)*6+ax*2+(pos?1:0)}
+function zfCell(pl,i,j){return pl*ZF_CS+(i+ZF_CO)*8192+(j+ZF_CO)}
+function zfOv(e,u0,u1,w0,w1){return e.u1-u0>.004&&u1-e.u0>.004&&e.w1-w0>.004&&w1-e.w0>.004}
+function zfFix(ax,sg,c,u0,u1,w0,w1,col,solid){let dir=solid?-sg:sg;const ar=(u1-u0)*(w1-w0); /* face de sólido fechado (caixa, cilindro) RECUA 4 mm para dentro — empurrar para fora abriria uma fresta no contorno; quad solto (decalque, piso, parede fina) avança 4 mm; superfície grande que chega depois de um detalhe no mesmo plano também recua */ /* devolve o deslocamento (m) a aplicar na face */
  if(u1-u0<.004||w1-w0<.004)return 0;const ci0=Math.floor(u0/4),ci1=Math.floor(u1/4),cj0=Math.floor(w0/4),cj1=Math.floor(w1/4),big=(ci1-ci0+1)*(cj1-cj0+1)>36;
- let off=0;for(let it=0;it<4;it++){const cc=c+off,k=Math.round(cc/.005);let hit=false;
-  for(let dd=0;dd<6;dd++){const dk=dd%3-1,pk=ax+((dd<3)===(sg>0)?'+':'-')+(k+dk); /* os dois sentidos: material DoubleSide também pisca com faces opostas */const test=e=>Math.abs(e.c-cc)<.003&&e.u1-u0>.004&&u1-e.u0>.004&&e.w1-w0>.004&&w1-e.w0>.004;
-   const chk=e=>{if(test(e))hit=true;if(it===0&&e.sg===sg&&Math.abs(e.c-cc)<.0085&&e.u1-u0>.004&&u1-e.u0>.004&&e.w1-w0>.004&&w1-e.w0>.004&&ar>4*(e.u1-e.u0)*(e.w1-e.w0)){dir=-sg;hit=true}};const B=ZF.big.get(pk);if(B)for(const e of B)chk(e);
-   if(big){const A=ZF.map.get(pk+'*');if(A)for(const e of A)chk(e)}
-   else for(let i=ci0;i<=ci1;i++)for(let j=cj0;j<=cj1;j++){const A=ZF.map.get(pk+'|'+i+'|'+j);if(A)for(const e of A)chk(e)}
-  }
+ const M=ZF.map,BG=ZF.big,ST=ZF.star;let off=0;
+ for(let it=0;it<4;it++){const cc=c+off,k=Math.round(cc/.005);let hit=false;
+  for(let dd=0;dd<6;dd++){const pl=zfPlane(ax,(dd<3)===(sg>0),k+dd%3-1); /* os dois sentidos: material DoubleSide também pisca com faces opostas */
+   for(let s=0;s<3;s++){let A;if(s===0)A=BG.get(pl);else if(s===1){if(!big)continue;A=ST.get(pl)}else{if(big)break;
+     for(let i=ci0;i<=ci1;i++)for(let j=cj0;j<=cj1;j++){const L=M.get(zfCell(pl,i,j));if(L)for(let q=0;q<L.length;q++){const e=L[q];if(!zfOv(e,u0,u1,w0,w1))continue;if(Math.abs(e.c-cc)<.003)hit=true;if(it===0&&e.sg===sg&&Math.abs(e.c-cc)<.0085&&ar>4*(e.u1-e.u0)*(e.w1-e.w0)){dir=-sg;hit=true}}}
+     break}
+    if(A)for(let q=0;q<A.length;q++){const e=A[q];if(!zfOv(e,u0,u1,w0,w1))continue;if(Math.abs(e.c-cc)<.003)hit=true;if(it===0&&e.sg===sg&&Math.abs(e.c-cc)<.0085&&ar>4*(e.u1-e.u0)*(e.w1-e.w0)){dir=-sg;hit=true}}}}
   if(!hit)break;off+=dir*.004}
- const cc=c+off,pk=ax+(sg>0?'+':'-')+Math.round(cc/.005),e={c:cc,u0,u1,w0,w1,sg};
- if(big){let B=ZF.big.get(pk);if(!B)ZF.big.set(pk,B=[]);B.push(e)}else{for(let i=ci0;i<=ci1;i++)for(let j=cj0;j<=cj1;j++){const kk=pk+'|'+i+'|'+j;let A=ZF.map.get(kk);if(!A)ZF.map.set(kk,A=[]);A.push(e)}}
- let A=ZF.map.get(pk+'*');if(!A)ZF.map.set(pk+'*',A=[]);A.push(e);if(off)ZF.moved++;return off}
-function zfQuery(ax,sg,cc,u0,u1,w0,w1,tol){tol=tol||.003; // conflitos no plano: {hit, mx (maior área no mesmo sentido), opp}
+ const cc=c+off,pl=zfPlane(ax,sg>0,Math.round(cc/.005)),e={c:cc,u0,u1,w0,w1,sg};
+ if(big){let B=BG.get(pl);if(!B)BG.set(pl,B=[]);B.push(e)}else{for(let i=ci0;i<=ci1;i++)for(let j=cj0;j<=cj1;j++){const kk=zfCell(pl,i,j);let A=M.get(kk);if(!A)M.set(kk,A=[]);A.push(e)}}
+ let A=ST.get(pl);if(!A)ST.set(pl,A=[]);A.push(e);if(off)ZF.moved++;return off}
+function zfQuery(ax,sg,cc,u0,u1,w0,w1,tol){tol=tol||.003; /* conflitos no plano: {hit, mx (maior área no mesmo sentido), opp} */
  const r={hit:false,mx:0,opp:false};if(u1-u0<.004||w1-w0<.004)return r;const ci0=Math.floor(u0/4),ci1=Math.floor(u1/4),cj0=Math.floor(w0/4),cj1=Math.floor(w1/4),big=(ci1-ci0+1)*(cj1-cj0+1)>36,k=Math.round(cc/.005),K=tol>.004?2:1;
- for(let dd=0;dd<2*(2*K+1);dd++){const dk=dd%(2*K+1)-K,ps=(dd<2*K+1)===(sg>0),pk=ax+(ps?'+':'-')+(k+dk);
-  const chk=e=>{if(Math.abs(e.c-cc)<tol&&e.u1-u0>.004&&u1-e.u0>.004&&e.w1-w0>.004&&w1-e.w0>.004){r.hit=true;if(e.sg===sg)r.mx=Math.max(r.mx,(e.u1-e.u0)*(e.w1-e.w0));else r.opp=true}};
-  const B=ZF.big.get(pk);if(B)for(const e of B)chk(e);
-  if(big){const A=ZF.map.get(pk+'*');if(A)for(const e of A)chk(e)}else for(let i=ci0;i<=ci1;i++)for(let j=cj0;j<=cj1;j++){const A=ZF.map.get(pk+'|'+i+'|'+j);if(A)for(const e of A)chk(e)}}
+ const M=ZF.map,BG=ZF.big,ST=ZF.star,n2=2*K+1;
+ for(let dd=0;dd<2*n2;dd++){const pl=zfPlane(ax,(dd<n2)===(sg>0),k+dd%n2-K);
+  for(let s=0;s<3;s++){let A;if(s===0)A=BG.get(pl);else if(s===1){if(!big)continue;A=ST.get(pl)}else{if(big)break;
+    for(let i=ci0;i<=ci1;i++)for(let j=cj0;j<=cj1;j++){const L=M.get(zfCell(pl,i,j));if(L)for(let q=0;q<L.length;q++){const e=L[q];if(Math.abs(e.c-cc)<tol&&zfOv(e,u0,u1,w0,w1)){r.hit=true;if(e.sg===sg){const a=(e.u1-e.u0)*(e.w1-e.w0);if(a>r.mx)r.mx=a}else r.opp=true}}}
+    break}
+   if(A)for(let q=0;q<A.length;q++){const e=A[q];if(Math.abs(e.c-cc)<tol&&zfOv(e,u0,u1,w0,w1)){r.hit=true;if(e.sg===sg){const a=(e.u1-e.u0)*(e.w1-e.w0);if(a>r.mx)r.mx=a}else r.opp=true}}}}
  return r}
 /* caixa inteira: antes de gerar as faces, cada face que cair num plano ocupado faz a caixa CRESCER 4 mm daquele lado (o detalhe aparece)
    ou ENCOLHER 4 mm (face bem maior que a já existente no mesmo sentido — parede que chega depois do detalhe). As laterais

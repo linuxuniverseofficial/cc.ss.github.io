@@ -74,4 +74,4 @@ function pkiPreload(){const L=[];if(!PKI.on||!city||!city.ext)return L;const fak
 function pkiPreloadDone(L){for(const p of L)try{removePickup(p)}catch(e){}try{pkiTick()}catch(e){}}
 {const f0=warmInitialViews;warmInitialViews=async function(){const L=pkiPreload();try{return await f0.apply(this,arguments)}finally{pkiPreloadDone(L)}}}
 /* DEBUG (regra v1 r58): medidor de CPU na chave de coletáveis; os InstancedMesh seguem a camada dos originais (colet esconde o original → some daqui) */
-try{if(typeof dkWrap==='function')dkWrap('pkiTick','Coletáveis (instâncias)','Pickups (instances)','colet')}catch(e){}
+try{if(typeof dkWrap==='function')dkWrap('pkiTick',['Coletáveis (instâncias)','Pickups (instances)'],'colet') /* v1 r60: rótulo é [pt,en] (era texto solto: aparecia só uma letra) */}catch(e){}

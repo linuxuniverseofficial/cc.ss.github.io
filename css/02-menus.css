@@ -435,3 +435,7 @@ body.touch #storyGuide{top:calc(13px + env(safe-area-inset-top,0px));left:calc(1
 /* Opcoes independentes: ocultar indicadores sem esconder controles ou avisos. */
 body.ko-grayscale{filter:grayscale(1)}
 body.hide-minimap #mini{display:none!important}
+/* v1 r60: teste seletivo do benchmark */
+.bench-sel{display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.35;cursor:pointer}.bench-sel input{margin-top:2px;width:18px;height:18px;flex:none}
+.bench-table.bsel{font-size:12.5px}.bench-table.bsel td,.bench-table.bsel th{padding:6px 4px}
+#dbgk .ms.hot{color:#ff8a8a;font-weight:700}
