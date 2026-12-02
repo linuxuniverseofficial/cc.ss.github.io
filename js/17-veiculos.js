@@ -86,7 +86,10 @@ const CAR_GLASS_GLSL=`if(vCarGlass>.5 && fxK.z>.5 && cBurnt<.5){
  if(dot(wrN,wrV)>0.)wrN=-wrN;
  vec3 vWrW=wrW;float wrDist=length(wrW-cameraPosition),wrG=1.;
  ${WINDOW_REFLECTION_GLSL}
-}`;
+}
+/* v1 r61 (José): vidro nunca clareia a ponto de sumir na lataria (de manhã/tarde o reflexo do céu deixava o vidro quase branco
+   e a viatura branca parecia sem janela). Teto de luminância no vidro; o brilho pontual do sol (> 1,2) passa. */
+if(vCarGlass>.5&&cBurnt<.5){float gL=dot(gl_FragColor.rgb,vec3(.299,.587,.114));if(gL<1.2)gl_FragColor.rgb*=min(1.,mix(.34,.22,night)/max(gL,1e-3));}`;
 const carBodyMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.42,metalness:.18});
 carBodyMat.onBeforeCompile=carLampInject;carBodyMat.customProgramCacheKey=()=>'carLamp';
 const carLightMat=new THREE.MeshBasicMaterial({vertexColors:true});

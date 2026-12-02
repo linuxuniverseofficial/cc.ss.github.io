@@ -483,3 +483,4 @@ Object.assign(LANG_EN,{"IMPÉRIO · PORTA DO LUCRO": "EMPIRE · PROFIT DOOR"});
 Object.assign(LANG_EN,{"Vista pelos portais da arma de portais": "View through the portal gun portals"}); /* v1 r32 */
 Object.assign(LANG_EN,{"Desligada (só o brilho)": "Off (glow only)", "Foto com paralaxe (leve)": "Snapshot with parallax (light)", "Ao vivo (mais pesado)": "Live (heavier)"}); /* v1 r35 */
 Object.assign(LANG_EN,{"TOQUE NA ARMA PARA TROCAR": "TAP A WEAPON TO SWITCH"}); /* v1 r46: roda de armas fixa no toque */
+Object.assign(LANG_EN,{"Teste seletivo no final: desliga cada sistema e cada opção gráfica, um de cada vez, e mostra o que mais pesa neste aparelho (+~8 min)": "Selective test at the end: turns off each system and each graphics option, one at a time, and shows what weighs the most on this device (+~8 min)"}); /* v1 r60 */

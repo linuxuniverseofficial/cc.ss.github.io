@@ -33,7 +33,7 @@ function lpPaint(){const box=document.getElementById('dkLoad');if(!box)return;co
 
 /* ================= TESTE SELETIVO DO BENCHMARK ================= */
 const BSEL={want:true,active:false,done:false,list:[],i:0,st:'',t:0,win:null,B:[],R:[],dkWas:null,cam:null,tod:1230,
- T:{base0:4,base0m:5,offS:3,offM:5,onS:2,baseM:4}};
+ T:{base0:4,base0m:5,vw:2.5,offS:3,offM:5,onS:2,baseM:4}};
 const BSEL_GFX=[['renderScale','min'],['drawDistance','min'],['objectDistance','min'],['shadowDistance','min'],['shadowQuality','min'],['cloudQ','min'],['waterQ','min'],
  ['optShadows',false],['optDetailedShadows',false],['optPoleShadows',false],['optBloom',false],['optRefl',false],['fxWet',false],['fxGlow',false],['fxPaint',false],['fxWin',false],['fxSurf',false],['optLampLighting',false],['optMobLite',true]];
 function bselCtlSet(el,v){if(el.type==='checkbox')el.checked=!!v;else el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))}
@@ -50,13 +50,33 @@ function bselStart(){BSEL.active=true;BSEL.done=false;BSEL.list=bselBuild();BSEL
  if(BENCH.wave){try{benchClearWave(BENCH.wave)}catch(e){}BENCH.wave=null}BENCH.camPolice=null;
  /* câmera fixa na rua do benchmark olhando para o centro da cidade */
  const E=city.ext,f=BENCH.focus,dx=E/2-f.x,dz=E/2-f.z,l=Math.hypot(dx,dz)||1,ux=dx/l,uz=dz/l,gy=groundY(f.x,f.z);
- BSEL.cam={p:new THREE.Vector3(f.x-ux*6,gy+5.5,f.z-uz*6),t:new THREE.Vector3(f.x+ux*80,gy+3,f.z+uz*80)};
- const tot=BSEL.T.base0+BSEL.T.base0m+BSEL.list.length*(BSEL.T.offS+BSEL.T.offM+BSEL.T.onS+BSEL.T.baseM);BSEL.total=tot;BSEL.el=0;
+ BSEL.cam0=BSEL.cam={p:new THREE.Vector3(f.x-ux*6,gy+5.5,f.z-uz*6),t:new THREE.Vector3(f.x+ux*80,gy+3,f.z+uz*80)};BSEL.base0=null;
+ const tot=BSEL.T.base0+BSEL.T.base0m+BSEL.list.length*(BSEL.T.vw+BSEL.T.offS+BSEL.T.offM+BSEL.T.onS+2*BSEL.T.baseM);BSEL.total=tot;BSEL.el=0;
  $('#benchStage').textContent=dkT('TESTE SELETIVO · preparando','SELECTIVE TEST · preparing')}
 function bselApply(test,off){try{if(test.kind==='sys')dkSet(test.k,off);else bselCtlSet(test.el,off?test.cheap:test.was)}catch(e){console.warn('[bsel]',e)}}
 function bselStat(w){if(!w||!w.length)return null;const med=a=>{a=a.filter(Number.isFinite).sort((x,y)=>x-y);return a.length?a[a.length>>1]:null};
  return{ft:med(w.map(s=>s.ft)),cpu:med(w.map(s=>s.cpu)),gpu:med(w.map(s=>s.gpu)),draw:med(w.map(s=>s.draw)),n:w.length}}
 function bselSample(s){if(!BSEL.win||!(s.fps>0))return;const ft=1000/s.fps;BSEL.win.push({ft,cpu:Number.isFinite(s.cpu)?s.cpu/100*ft:NaN,gpu:Number.isFinite(s.gpu)?s.gpu/100*ft:NaN,draw:s.draw})}
+/* v1 r61 (José): a câmera mira no que está sendo testado (céu, água, pedestres, carros, chão, horizonte...). Como a vista muda,
+   cada item tem a PRÓPRIA base antes e depois (mesma câmera): custo = média das 2 bases − medição sem o item. */
+const BSEL_VIEW={ceu:'sky',nuvens:'sky',cloudQ:'sky',clima:'ground',agua:'water',waterQ:'water',peds:'ped',carros:'car',bichos:'pet',colet:'pick',
+ chao:'ground',optShadows:'ground',optDetailedShadows:'ground',shadowDistance:'ground',shadowQuality:'ground',optRefl:'ground',fxWet:'ground',fxSurf:'ground',
+ longe:'high',drawDistance:'high',objectDistance:'high',optPoleShadows:'ground',veg:'street',predios:'street',detalhes:'street'};
+function bselView(test){const kind=BSEL_VIEW[test.kind==='sys'?test.k:test.id]||'street',f=BENCH.focus,E=city.ext,V=THREE.Vector3;
+ const base=BSEL.cam0,fw=new V().subVectors(base.t,base.p).setY(0).normalize();
+ const near=(L,get)=>{let best=null,bd=1e9;for(const o of L){const q=get(o);if(!q)continue;const d=Math.hypot(q[0]-f.x,q[1]-f.z);if(d<bd&&d<220){bd=d;best=q}}return best};
+ const orbit=(q,dist,h,th)=>{const dx=q[0]-f.x,dz=q[1]-f.z,l=Math.hypot(dx,dz)||1,gy=groundY(q[0],q[1]);return{p:new V(q[0]-dx/l*dist,gy+h,q[1]-dz/l*dist),t:new V(q[0],gy+(th||1),q[1])}};
+ let q;
+ if(kind==='sky')return{p:base.p.clone(),t:base.p.clone().addScaledVector(fw,40).add(new V(0,38,0))};
+ if(kind==='ground')return{p:base.p.clone(),t:new V(base.p.x+fw.x*14,groundY(base.p.x+fw.x*14,base.p.z+fw.z*14),base.p.z+fw.z*14)};
+ if(kind==='high'){const p=base.p.clone();p.y+=38;return{p,t:p.clone().addScaledVector(fw,400).setY(p.y-30)}}
+ if(kind==='water'){q=null;let bd=1e9;for(let r=20;r<=600&&!q;r+=20)for(let a=0;a<6.283;a+=.35){const x=f.x+Math.cos(a)*r,z=f.z+Math.sin(a)*r;if(x>-200&&x<E+200&&z>-200&&z<E+200&&inWater(x,z)){q=[x,z];break}}
+  if(q)return orbit(q,28,9,0)}
+ if(kind==='ped'){q=near(peds,o=>o.sp&&o.sp.parent&&!o.dead?[o.x,o.z]:null);if(q)return orbit(q,9,3,1.2)}
+ if(kind==='car'){q=near(vehicles,o=>o.alive&&o!==PL.car?[o.x,o.z]:null);if(q)return orbit(q,13,4.5,1)}
+ if(kind==='pet'){q=near(ANIM.list,o=>o.sp&&!o.dead?[o.x,o.z]:null);if(q)return orbit(q,7,2.5,.5)}
+ if(kind==='pick'){q=near(pickups,o=>o.g&&o.g.parent?[o.x,o.z]:null);if(q)return orbit(q,6,3,0)}
+ return{p:base.p.clone(),t:base.t.clone()}}
 function bselTick(dt){
  DN.tod=(BSEL.tod-dt+1440)%1440;const storm=WX.stormCell;if(storm){storm.fading=false;storm.s=.55;storm.max=1;storm.life=10000;storm.age=1}
  for(const k in keys)keys[k]=false;GUN.firing=false;
@@ -66,19 +86,22 @@ function bselTick(dt){
     ficou 1 s sem programa novo (limite: +8 s). */
  const pc=renderer.info.programs?renderer.info.programs.length:0;if(pc!==BSEL.pc){BSEL.pc=pc;BSEL.pcT=0}else BSEL.pcT=(BSEL.pcT||0)+dt;
  const calm=x=>BSEL.t>=x&&(BSEL.pcT>=1||BSEL.t>=x+8);
+ const next=()=>{const nx=BSEL.list[BSEL.i];if(!nx)return false;BSEL.cam=bselView(nx);go('vw');return true};
  if(BSEL.st==='base0'&&calm(T.base0)){BSEL.win=[];go('base0m')}
- else if(BSEL.st==='base0m'&&BSEL.t>=T.base0m){BSEL.B.push(bselStat(BSEL.win));BSEL.win=null;if(test){bselApply(test,true);go('offS')}else return bselEnd()}
+ else if(BSEL.st==='base0m'&&BSEL.t>=T.base0m){BSEL.base0=bselStat(BSEL.win);BSEL.win=null;if(!next())return bselEnd()}
+ else if(BSEL.st==='vw'&&calm(T.vw)){BSEL.win=[];go('bA')}
+ else if(BSEL.st==='bA'&&BSEL.t>=T.baseM){test.bA=bselStat(BSEL.win);BSEL.win=null;bselApply(test,true);go('offS')}
  else if(BSEL.st==='offS'&&calm(T.offS)){BSEL.win=[];go('offM')}
  else if(BSEL.st==='offM'&&BSEL.t>=T.offM){test.off=bselStat(BSEL.win);BSEL.win=null;bselApply(test,false);go('onS')}
- else if(BSEL.st==='onS'&&calm(T.onS)){BSEL.win=[];go('baseM')}
- else if(BSEL.st==='baseM'&&BSEL.t>=T.baseM){BSEL.B.push(bselStat(BSEL.win));BSEL.win=null;bselResult(BSEL.i);BSEL.i++;const nx=BSEL.list[BSEL.i];if(nx){bselApply(nx,true);go('offS')}else return bselEnd()}
+ else if(BSEL.st==='onS'&&calm(T.onS)){BSEL.win=[];go('bB')}
+ else if(BSEL.st==='bB'&&BSEL.t>=T.baseM){test.bB=bselStat(BSEL.win);BSEL.win=null;bselResult(BSEL.i);BSEL.i++;if(!next())return bselEnd()}
  const cur=BSEL.list[BSEL.i];
  if(Math.floor(BSEL.el*4)!==Math.floor((BSEL.el-dt)*4)){
   $('#benchProgress').style.width=Math.min(100,BSEL.el/BSEL.total*100).toFixed(1)+'%';
   $('#benchStage').textContent=(BSEL.st.startsWith('base0')?dkT('TESTE SELETIVO · BASE (tudo ligado)','SELECTIVE TEST · BASELINE (all on)'):dkT('TESTE SELETIVO','SELECTIVE TEST')+' '+(BSEL.i+1)+'/'+BSEL.list.length+' · '+(cur?cur.name:''));
-  const b=BSEL.B[BSEL.B.length-1],left=Math.max(0,BSEL.total-BSEL.el);
+  const b=BSEL.base0,left=Math.max(0,BSEL.total-BSEL.el);
   $('#benchLive').textContent=dkT('base','baseline')+' '+(b&&b.ft?(1000/b.ft).toFixed(1):'--')+' FPS · '+(BSEL.st.startsWith('off')?dkT('item desligado','item off'):dkT('tudo ligado','all on'))+' · '+dkT('faltam','left')+' '+Math.floor(left/60)+':'+String(Math.floor(left%60)).padStart(2,'0')}}
-function bselResult(i){const t=BSEL.list[i],a=BSEL.B[i],b=BSEL.B[i+1],o=t.off;if(!a||!b||!o||!a.ft||!b.ft||!o.ft){t.res=null;return}
+function bselResult(i){const t=BSEL.list[i],a=t.bA,b=t.bB,o=t.off;if(!a||!b||!o||!a.ft||!b.ft||!o.ft){t.res=null;return}
  const avg=(x,y)=>Number.isFinite(x)&&Number.isFinite(y)?(x+y)/2:NaN,base={ft:avg(a.ft,b.ft),cpu:avg(a.cpu,b.cpu),gpu:avg(a.gpu,b.gpu),draw:avg(a.draw,b.draw)};
  const noise=Math.abs(a.ft-b.ft),gain=base.ft-o.ft;
  t.res={base,gain,cpu:base.cpu-o.cpu,gpu:base.gpu-o.gpu,draw:base.draw-o.draw,noise,fpsOn:1000/base.ft,fpsOff:1000/o.ft,conf:gain>Math.max(.25,2*noise)?2:gain>noise?1:0};BSEL.R.push(t)}
@@ -91,12 +114,12 @@ const bselMs=v=>Number.isFinite(v)?(v>=0?'+':'')+v.toFixed(2):'n/d';
 function bselPaint(){let box=document.getElementById('benchSel');const card=$('#benchResults .card');if(!card)return;
  if(!box){box=document.createElement('div');box.id='benchSel';const tb=card.querySelector('.bench-table');tb.after(box)}
  if(!BSEL.R.length){box.innerHTML='';return}
- const R=bselRows();const b0=BSEL.B[0];
+ const R=bselRows();const b0=BSEL.base0;
  box.innerHTML=`<h3 style="margin:6px 0">${dkT('O QUE MAIS PESA NESTE APARELHO','WHAT WEIGHS THE MOST ON THIS DEVICE')}</h3>
  <p style="margin:0 0 6px;font-size:12px;opacity:.85">${dkT('Câmera fixa, hora e chuva congeladas. Cada item foi desligado sozinho; ganho = quanto o quadro ficou mais rápido sem ele (ms por quadro). Base com tudo ligado:','Fixed camera, frozen time and rain. Each item was turned off alone; gain = how much faster the frame got without it (ms per frame). Baseline with everything on:')} <b>${b0&&b0.ft?(1000/b0.ft).toFixed(1):'--'} FPS</b>${BSEL.done?'':' · '+dkT('PARCIAL','PARTIAL')}</p>
  <table class="bench-table bsel"><thead><tr><th style="text-align:left">${dkT('Item','Item')}</th><th>FPS</th><th>${dkT('ganho','gain')}</th><th>CPU</th><th>GPU</th><th>${dkT('confiança','confidence')}</th></tr></thead><tbody>`+
  R.map(t=>{const r=t.res;return `<tr style="${r.conf===0?'opacity:.55':''}"><td style="text-align:left">${t.name} <small style="opacity:.6">${t.grp}</small></td><td>${r.fpsOn.toFixed(1)} → ${r.fpsOff.toFixed(1)}</td><td><b>${bselMs(r.gain)}</b></td><td>${bselMs(r.cpu)}</td><td>${bselMs(r.gpu)}</td><td>${bselConf(r.conf)}</td></tr>`}).join('')+`</tbody></table>`}
-function bselText(){if(!BSEL.R.length)return'';const b0=BSEL.B[0],L=['',dkT('TESTE SELETIVO · O QUE MAIS PESA (ms por quadro ganhos ao desligar o item sozinho)','SELECTIVE TEST · WHAT WEIGHS THE MOST (ms per frame gained by turning the item off alone)'),
+function bselText(){if(!BSEL.R.length)return'';const b0=BSEL.base0,L=['',dkT('TESTE SELETIVO · O QUE MAIS PESA (ms por quadro ganhos ao desligar o item sozinho)','SELECTIVE TEST · WHAT WEIGHS THE MOST (ms per frame gained by turning the item off alone)'),
  dkT('Câmera fixa, hora 20:30 e chuva congeladas. Base (tudo ligado): ','Fixed camera, 20:30 and rain frozen. Baseline (all on): ')+(b0&&b0.ft?(1000/b0.ft).toFixed(1):'--')+' FPS'+(BSEL.done?'':' · '+dkT('PARCIAL','PARTIAL')),
  dkT('Item','Item').padEnd(58)+'FPS'.padStart(16)+dkT('ganho','gain').padStart(9)+'CPU'.padStart(8)+'GPU'.padStart(8)+'  '+dkT('confiança','confidence')];
  for(const t of bselRows()){const r=t.res;L.push((t.name+' ('+t.grp+')').slice(0,57).padEnd(58)+(r.fpsOn.toFixed(1)+' → '+r.fpsOff.toFixed(1)).padStart(16)+bselMs(r.gain).padStart(9)+bselMs(r.cpu).padStart(8)+bselMs(r.gpu).padStart(8)+'  '+bselConf(r.conf))}

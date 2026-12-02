@@ -559,17 +559,18 @@ function benchRecord(sample){if(!BENCH.samples)return;for(const [k]of BENCH_METR
  const a=BENCH.samples[k];a.n++;a.sum+=v;a.min=Math.min(a.min,v);a.max=Math.max(a.max,v)}}
 function benchStats(k){const a=BENCH.samples?.[k];return a&&a.n?{min:a.min,mean:a.sum/a.n,max:a.max,n:a.n}:null}
 function benchNum(n,unit){return n===null||!Number.isFinite(n)?'N/D':(unit==='FPS'?n.toFixed(1):n.toFixed(1))+' '+unit}
+/* v1 r61 (José): LOW/MEDIUM/HIGH do benchmark = os mesmos perfis BAIXO/MÉDIO/ALTO da aba Gráficos (GRAPHICS_PRESETS, js/27):
+   ALTO desenha personagens 3D, MÉDIO 2.5D, BAIXO 2D; densidades, sombras, nuvens, água e efeitos iguais. Só muda: FPS sem limite e sem HUD. */
 function benchPreset(name){
- const pc={...CFG_DEF,mv2:1,iv2:1,vol:{...VOL}};
- if(name==='LOW')Object.assign(pc,{shadows:false,shadowQuality:1,bloom:false,refl:false,renderScale:0,drawDistance:0,objectDistance:0,shadowDistance:0,detailedShadows:false,lampLighting:false,lampCount:1});
- if(name==='HIGH')Object.assign(pc,{shadows:true,shadowQuality:4,bloom:true,refl:true,renderScale:100,drawDistance:100,objectDistance:100,shadowDistance:100,detailedShadows:true,lampLighting:true,lampCount:4});
- if(name==='MEDIUM')Object.assign(pc,{shadows:true,shadowQuality:1,bloom:true,refl:true,renderScale:100,drawDistance:50,objectDistance:50,shadowDistance:50,detailedShadows:false,lampLighting:true,lampCount:4});
- const density=GRAPHICS_PRESETS[name];
- if(density){pc.traffic=density.traffic;pc.peds=density.peds}
- // FPS ilimitado em todos os perfis, para a comparação medir capacidade real.
+ const pc={...CFG_DEF,mv2:1,iv2:1,vol:{...VOL},...(GRAPHICS_PRESETS[name]||GRAPHICS_PRESETS.MEDIUM)};
  pc.fpsLimit=0;pc.showHud=false;pc.showMinimap=false;
  return pc;
 }
+/* troca de visual dos personagens (2D/2.5D/3D) junto com o perfil — mesmo caminho do graphicsPresetApply */
+function benchCharSync(prev){if(prev===charModeOf())return;try{c3ApplyMode()}catch(e){console.warn(e)}try{atlasCache.clear()}catch(e){}try{applyPlayerLook()}catch(e){}try{spritesRefreshPeds()}catch(e){}try{charFaces()}catch(e){}}
+/* os botões do benchmark mostram os nomes e o perfil ativo da aba Gráficos */
+function benchPresetUI(){const cur=typeof graphicsPresetSelected==='function'?graphicsPresetSelected():null;
+ for(const [id,gid,name] of [['benchLow','graphicsLow','LOW'],['benchMedium','graphicsMedium','MEDIUM'],['benchHigh','graphicsHigh','HIGH']]){const b=$('#'+id),g=$('#'+gid);if(!b)continue;if(g)b.textContent=g.textContent;b.setAttribute('aria-pressed',String(cur===name));b.classList.toggle('primary',cur===name)}}
 function benchStart(profile){
  if(BENCH.active||played||!$('#loading').hidden)return;
  // Preserva as preferências persistidas (e as efetivas) antes de aplicar o perfil.
@@ -580,7 +581,7 @@ function benchStart(profile){
  $('#benchMenu').hidden=true;$('#benchResults').hidden=true;$('#benchHud').hidden=false;$('#tvbar').hidden=true;document.body.classList.remove('benchmark-broadcast');$('#benchStage').textContent='PREPARANDO CIDADE NORMAL · '+profile;
  $('#benchProgress').style.width='0%';$('#benchLive').textContent='Aquecimento de shaders, veículos e chuva…';
  for(const k in keys)keys[k]=false;GUN.firing=false;
- applyCfgObj(benchPreset(profile));S.size=14;S.seed=3031265903;BENCH.seed=S.seed;S.hour=6;S.style='modern';S.rain=true;S.storm=false;modeSel='free';GAMEMODE='free';
+ {const prev=charModeOf();applyCfgObj(benchPreset(profile));benchCharSync(prev)}S.size=14;S.seed=3031265903;BENCH.seed=S.seed;S.hour=6;S.style='modern';S.rain=true;S.storm=false;modeSel='free';GAMEMODE='free';
  applyRenderScale();try{applyShadows();refreshLampLighting()}catch(e){console.warn(e)}cfgUI();
  startGame(null);
 }
@@ -804,7 +805,7 @@ function benchExit(){
  // cidade com startGame() ao sair, mesmo que haja um snapshot anterior.
  running=false;played=false;menuOpen=true;
  $('#menu').hidden=false;$('#hud').hidden=true;$('#resume').hidden=true;$('#menuX').hidden=true;
- try{if(old){camera.fov=old.fov||68;camera.updateProjectionMatrix();applyCfgObj(old.cfg);
+ try{if(old){camera.fov=old.fov||68;camera.updateProjectionMatrix();{const prev=charModeOf();applyCfgObj(old.cfg);benchCharSync(prev)}
   S.seed=old.seed;S.size=old.size;S.style=old.style;S.hour=old.hour;
   S.rain=old.rain;S.storm=old.storm;modeSel=old.mode;GAMEMODE=old.mode;
   applyRenderScale();applyShadows();refreshLampLighting();cfgUI();monSet(old.mon);modePaint();}
@@ -822,7 +823,7 @@ function benchExport(){if(!BENCH.reportReady||!BENCH.report)return;
  a.href=url;a.download=`CoastalChaos_v${GAME_VER}_benchmark_${BENCH.preset}_${BENCH.seed}.txt`;document.body.appendChild(a);a.click();
  setTimeout(()=>{URL.revokeObjectURL(url);a.remove()},1500);
 }
-let benchFromCfg=false;$('#benchBtn').addEventListener('click',()=>{if(played||BENCH.active)return;benchFromCfg=cfgOpen;if(cfgOpen)closeCfg();$('#benchMenu').hidden=false;$('#benchMedium').focus()});
+let benchFromCfg=false;$('#benchBtn').addEventListener('click',()=>{if(played||BENCH.active)return;benchFromCfg=cfgOpen;if(cfgOpen)closeCfg();benchPresetUI();$('#benchMenu').hidden=false;$('#benchMedium').focus()});
 $('#benchClose').addEventListener('click',()=>{$('#benchMenu').hidden=true;if(benchFromCfg){openCfg()}$('#benchBtn').focus();benchFromCfg=false});
 for(const [id,preset] of [['benchLow','LOW'],['benchMedium','MEDIUM'],['benchHigh','HIGH']])$('#'+id).addEventListener('click',()=>benchStart(preset));
 $('#benchCancel').addEventListener('click',()=>benchFinish('cancelled'));
