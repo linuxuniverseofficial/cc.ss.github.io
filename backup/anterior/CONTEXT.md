@@ -488,6 +488,8 @@ Estágios (`PROLOGUE`, Ctrl+Shift+F9 pula em debug): `dealer` → `driveFirst` (
 
 ## 9. Registro recente (v79 r1–r49 → v1)
 
+- **v1 r64 · Rótulo "WebGL Version" no MONITOR.** Pedido do José. `js/70-medicao.js`: linha `WebGL` → `WebGL Version` (EN) / `Versão WebGL` (PT). Arquivos: `js/70-medicao.js`, `index.html` (só `?v=`), `CONTEXT.md`, `version.txt`, `js/inicio-versao.js`.
+
 - **v1 r63 · Linha da GPU do MONITOR quebra linha.** Pedido do José (nome da placa cortado). `js/70-medicao.js`: a última linha do `#mScene` (GPU) ocupa as 2 colunas (`grid-column:1/-1`) e o valor quebra (`white-space:normal`). Testado: print do MONITOR com o nome inteiro em 2 linhas. Arquivos: `js/70-medicao.js`, `index.html` (só `?v=`), `CONTEXT.md`, `version.txt`, `js/inicio-versao.js`.
 
 - **v1 r62 · MONITOR e DEBUG mostram WebGL 1/2, occlusion, timer da GPU e a placa.** Pedido do José. `js/70-medicao.js`: `glInfo()` (versão pelo `renderer.capabilities.isWebGL2`, nome da placa por `WEBGL_debug_renderer_info` quando o navegador libera, timer `EXT_disjoint_timer_query_webgl2`); `monKV('mScene')` ganha as linhas WebGL (vermelho se 1), oclusão ligada/desligada (`OCC.on&&OCC.ok`), timer GPU e GPU (nome cortado, inteiro no hover); o painel DEBUG mostra a mesma linha embaixo dos números. WebGL 1 = sem occlusion culling e sem tempo de GPU. Testado (headless): WebGL 2, oclusão ligada, timer sim, nome da placa; 0 erros. Arquivos: `js/70-medicao.js`, `index.html` (só `?v=`), `CONTEXT.md`, `version.txt`, `js/inicio-versao.js`.

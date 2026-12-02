@@ -819,6 +819,9 @@ function benchExit(){
 }
 
 function benchExport(){if(!BENCH.reportReady||!BENCH.report)return;
+ /* v1 r65: no APK o <a download> não salva nada (WebView) → ponte nativa CoastalAndroid.save (a mesma do .psave). Também copia o texto. */
+ const fname=`CoastalChaos_v${GAME_VER}_benchmark_${BENCH.preset}_${BENCH.seed}.txt`;try{navigator.clipboard&&navigator.clipboard.writeText(BENCH.report).catch(()=>{})}catch(e){}
+ if(window.CoastalAndroid&&typeof CoastalAndroid.save==='function'){try{CoastalAndroid.save(fname,BENCH.report);toast(S.lang==='en'?'REPORT SAVED<br><small style="font-size:11px;color:#fff">also copied to the clipboard</small>':'RELATÓRIO SALVO<br><small style="font-size:11px;color:#fff">também copiado para a área de transferência</small>');return}catch(e){console.warn('[bench] save android',e)}}
  const blob=new Blob([BENCH.report],{type:'text/plain;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');
  a.href=url;a.download=`CoastalChaos_v${GAME_VER}_benchmark_${BENCH.preset}_${BENCH.seed}.txt`;document.body.appendChild(a);a.click();
  setTimeout(()=>{URL.revokeObjectURL(url);a.remove()},1500);

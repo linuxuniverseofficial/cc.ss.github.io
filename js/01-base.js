@@ -12,7 +12,7 @@ const exitHost=desktopLauncher || window.CoastalAndroid;
 if(typeof exitHost?.exitGame === 'function'){
  const exitButton=document.getElementById('exitGame');
  exitButton.hidden=false;
- exitButton.addEventListener('click',()=>exitHost.exitGame());
+ exitButton.addEventListener('click',()=>{try{if(typeof audioHostPause==='function')audioHostPause(true)}catch(e){}exitHost.exitGame()}); /* v1 r65: cala o áudio antes de fechar (sirene presa no APK) */
 }
 function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 let R=Math.random; const R2=Math.random;

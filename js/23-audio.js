@@ -573,4 +573,9 @@ function poolClack(v=1){if(!AC)return;const t=AC.currentTime;if(t-(AC._pcT||0)<.
  for(const [f,a,d] of [[2630,.16,.06],[4170,.08,.04],[6020,.035,.025]]){const o=AC.createOscillator();o.type='sine';o.frequency.setValueAtTime(f*(.98+Math.random()*.04),t);const g=AC.createGain();g.gain.setValueAtTime(a*v,t);g.gain.exponentialRampToValueAtTime(.0005,t+d);o.connect(g);g.connect(master);o.start(t);o.stop(t+d+.01)}
  const b=AC.createOscillator();b.type='triangle';b.frequency.setValueAtTime(1050,t);b.frequency.exponentialRampToValueAtTime(620,t+.03);const gb=AC.createGain();gb.gain.setValueAtTime(.14*v,t);gb.gain.exponentialRampToValueAtTime(.0005,t+.045);b.connect(gb);gb.connect(master);b.start(t);b.stop(t+.06)}
 function thud(v){if(!AC)return;const t=AC.currentTime;const o=AC.createOscillator();o.type='sine';o.frequency.setValueAtTime(140,t);o.frequency.exponentialRampToValueAtTime(40,t+.2);const g=AC.createGain();g.gain.setValueAtTime(Math.min(.5,v*.04),t);g.gain.exponentialRampToValueAtTime(.001,t+.25);o.connect(g);g.connect(master);o.start(t);o.stop(t+.3)}
+/* v1 r65 (José): app em segundo plano / fechado → o laço para, mas os osciladores (sirene, motor) continuavam tocando no último volume
+   (no APK a sirene da ambulância ficou presa até reabrir o jogo). Suspende o áudio ao esconder e volta ao mostrar. */
+function audioHostPause(on){for(const c of [typeof AC!=='undefined'?AC:null,typeof PAD_AUDIO!=='undefined'?PAD_AUDIO.ctx:null]){if(!c||c.state==='closed')continue;try{on?c.suspend():c.resume()}catch(e){}}}
+document.addEventListener('visibilitychange',()=>audioHostPause(document.hidden));
+addEventListener('pagehide',()=>audioHostPause(true));addEventListener('pageshow',()=>{if(!document.hidden)audioHostPause(false)});
 
