@@ -262,11 +262,11 @@ function glbWaterNormal(m,cache){
     vec2 p=sampleUV*96.;
     // Crossfade only the last few metres so opposite edges join when repeated.
     vec2 k=smoothstep(vec2(88.),vec2(96.),p);
-    vec2 d=wvSum(p,20.).xy;
-    if(k.x>0.)d=mix(d,wvSum(p-vec2(96.,0.),20.).xy,k.x);
+    vec2 d=wvDirectional(p,20.).xy;
+    if(k.x>0.)d=mix(d,wvDirectional(p-vec2(96.,0.),20.).xy,k.x);
     if(k.y>0.){
-     vec2 b=wvSum(p-vec2(0.,96.),20.).xy;
-     if(k.x>0.)b=mix(b,wvSum(p-96.,20.).xy,k.x);
+     vec2 b=wvDirectional(p-vec2(0.,96.),20.).xy;
+     if(k.x>0.)b=mix(b,wvDirectional(p-96.,20.).xy,k.x);
      d=mix(d,b,k.y);
     }
     gl_FragColor=vec4(normalize(vec3(-d,1.))*.5+.5,1.);
@@ -308,7 +308,7 @@ function glbPrepare(g,src,cache,inside){
  let groups=many?g.groups:[{start:0,count:p.count,materialIndex:0}];
  if(!g.attributes.uv&&desc.some(d=>d?.scale))g.setAttribute('uv',uv);
  for(const group of groups){
-  const idx=group.materialIndex,m=mats[idx],d=desc[idx];if(!m||m.visible===false)continue;
+  const idx=group.materialIndex,m=mats[idx],d=desc[idx];if(!m||m.visible===false||m.userData.waterBoatOverlay)continue;
   // Render-target overlays (rain, portal views, puddles) cannot be sampled as ordinary color images.
   if(m.isShaderMaterial&&!m.uniforms?.map?.value?.image)continue;
   const end=Math.min(p.count,group.start+group.count,g.drawRange.start+g.drawRange.count);

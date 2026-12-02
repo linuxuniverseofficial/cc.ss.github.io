@@ -483,6 +483,9 @@ Estágios (`PROLOGUE`, Ctrl+Shift+F9 pula em debug): `dealer` → `driveFirst` (
 
 ## 9. Registro recente (v79 r1–r49 → v1)
 
+- **v1 r54 · Ondas direcionais e água cruzada nas lanchas.** Em `js/07-agua.js`, as ondas em água livre avançam no eixo do rio ou em direção à praia, com manchas de calmaria deslocando-se no mesmo sentido a 0,55 m/s. O brilho do sol usa a normal da superfície também nas manchas calmas. O padrão cruzado acompanha até quatro embarcações próximas da câmera, com efeito pleno até 9 m e transição até 22 m. Em `js/26-pocas-monitor-bench.js`, o GLB grava um mapa de normais estático das ondas direcionais. A emissão no GLB segue o horário do jogo. Validado pelos três botões na seed 716540 (7×7) e no Blender 4.3.2. Testes em celular físico e cidade 14×14 ficam pendentes. Versão e cache atualizados em `version.txt`, `js/inicio-versao.js` e `index.html`.
+
+
 - **v1 r53 · Água e exportação GLB.** Em `js/07-agua.js`, manchas móveis em coordenadas de mundo suavizam ondas e cristas e mascaram os traços do preset baixo. O brilho solar usa a normal resultante. Em `js/26-pocas-monitor-bench.js`, os três botões separam faixas de fachada e células de piso, gravam mapas de normais/aspereza/AO, respeitam emissão, materiais por face, cor de instância e excluem duplicatas HLOD. O GLB da água grava um normal map estático do shader. O atributo de fachada `_STREETWINDOW` guarda a máscara das faces de rua. O cômodo por paralaxe, reflexos de câmera, animações de shader e películas de render target não são reproduzidos dinamicamente pelo GLB. Importados Cidade, Área e Interior (shopping) no Blender 4.3.2, seed 716540, cidade 7×7. Captura do canal em qualidade alta. Celular físico e cidade 14×14 pendentes. Versão e cache atualizados em `version.txt`, `js/inicio-versao.js` e `index.html`.
 
 

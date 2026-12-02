@@ -16,30 +16,55 @@ function aqMats(M,night){M.bed=new THREE.MeshStandardMaterial({map:aqBedTex(),ve
  aqWaveMask(M.wave);M.wave.visible=aqWaveOn();
  M.water.transparent=true;M.water.opacity=night?.82:.72;M.water.depthWrite=true;waterPatch(M.water,'river');causticPatch(M.bed,RY)}
 /* v3 r24: ÁGUA NOVA (WTR). Mar e rios ganham, no próprio MeshStandardMaterial (onBeforeCompile, nenhum draw call novo):
-   ondas em camadas (normal por soma de ondas direcionais em coordenadas de mundo + marulho indo para a praia no mar),
+   cristas num único sentido em coordenadas de mundo (no mar, em direção à praia) e ondas cruzadas ao redor de embarcações,
    reflexo do céu com Fresnel usando as MESMAS cores do skyMat (top/hor/sunDir/moonD: objetos de uniform compartilhados,
    então o reflexo acompanha dia, pôr do sol, noite e os outros mundos sem código na CPU), rastro de brilho do sol/lua
    e cáusticas (luz dançando) no fundo do rio e no raso do mar, multiplicando só a luz direta (respeita sombra e noite).
-   Qualidade: S.waterQ 0 BAIXO (2 ondas, sem cáusticas) · 1 MÉDIO (4 ondas, cáusticas 3 passos) · 2 ALTO (7 ondas, cáusticas 5 passos, crista turquesa).
+   Qualidade: perto das lanchas, BAIXO/MÉDIO/ALTO usam 2/4/7 ondas cruzadas. Na água livre, MÉDIO e ALTO detalham a crista no mesmo eixo.
    Ondas pequenas somem com a distância (sem chiado/moiré). Tempestade/chuva deixa o mar mais agitado (wK.x). */
-const WTR={U:{wT:{value:0},wQ:{value:new THREE.Vector4(4,3,0,1)},wK:{value:new THREE.Vector4(1,0,0,0)}},k0:-1,k1:-1};
+const WTR_BOATS=4;
+const WTR={boats:Array.from({length:WTR_BOATS},()=>new THREE.Vector3()),boatCount:{value:0},
+ boatDistances:new Float64Array(WTR_BOATS),U:{wT:{value:0},wQ:{value:new THREE.Vector4(4,3,0,1)},wK:{value:new THREE.Vector4(1,0,0,0)}},k0:-1,k1:-1};
 function waterQApply(){const q=S.waterQ;WTR.U.wQ.value.set(q===0?2:q===2?7:4,q===0?0:q===2?5:3,q===2?1:0,1);aqWaveVis()}
 /* v4 r73 (José): as linhas brancas desenhadas por cima da água (aqWaveTex: M.wave dos rios/piscinas/canais e a camada do mar/Point Haze)
-   só aparecem com a água no BAIXO (S.waterQ 0, preset LOW), para a água não ficar lisa; no MÉDIO/ALTO as ondas do shader já fazem o papel.
+   aparecem perto das embarcações no BAIXO (S.waterQ 0). A água livre usa as cristas do shader em todos os presets.
    Só material.visible: o programa continua compilado no loading (renderer.compile ignora o visible do material), nada recompila na troca. */
 function aqWaveOn(){return (S.waterQ|0)===0}
 function aqWaveVis(){const on=aqWaveOn(),M=typeof city!=='undefined'&&city&&city.M;if(M&&M.wave)M.wave.visible=on;if(AQ.seaWaveMat)AQ.seaWaveMat.visible=on}
 function waterTick(dt){const U=WTR.U;U.wT.value=simT;const st=typeof WX!=='undefined'?Math.max(WX.f||0,WX.stormAmt||0):0,k=1+st*1.2;if(Math.abs(k-WTR.k0)>.005){WTR.k0=k;U.wK.value.x=k}
  const inv=S.style==='inverted'?1:0;if(inv!==WTR.k1){WTR.k1=inv;U.wK.value.y=inv}}
-// Máscara contínua em metros no mundo; a corrente desloca manchas sem acompanhar a câmera.
+// Seleciona as embarcações mais próximas da câmera para limitar o custo por pixel.
+function waterBoatPatches(){
+ const distances=WTR.boatDistances,boats=WTR.boats;
+ distances.fill(80*80);
+ const eye=camera.position;let count=0;
+ function add(x,z){
+  const d=(x-eye.x)**2+(z-eye.z)**2;let i=WTR_BOATS-1;
+  if(d>=distances[i])return;
+  while(i>0&&d<distances[i-1]){distances[i]=distances[i-1];boats[i].copy(boats[i-1]);i--}
+  distances[i]=d;boats[i].set(x,z,1);count=Math.min(count+1,WTR_BOATS);
+ }
+ for(const boat of RIVER_BOATS.list){if(boat.alive&&boat.g.visible)add(boat.g.position.x,boat.g.position.z)}
+ for(const boat of vehicles){if(boat.t.boat&&boat.alive)add(boat.x,boat.z)}
+ WTR.boatCount.value=count;
+}
+const WTR_LOCAL_BOATS=`
+ uniform vec3 wBoats[${WTR_BOATS}];uniform int wBoatCount;
+ float wBoatMask(vec2 p){
+  float nearest=484.;
+  for(int i=0;i<${WTR_BOATS};i++){if(i>=wBoatCount)break;vec2 d=p-wBoats[i].xy;nearest=min(nearest,dot(d,d));}
+  return 1.-smoothstep(81.,484.,nearest);
+ }
+`;
+// A mancha é amostrada em coordenadas do mundo e viaja mais devagar que a crista.
 const WTR_PATCHES=`
 float wHash(vec2 p){
  vec3 q=fract(vec3(p.xyx)*.1031);
  q+=dot(q,q.yzx+33.33);
  return fract((q.x+q.y)*q.z);
 }
-float wWind(vec2 world,float t){
- vec2 p=world*.069+vec2(-.022,.014)*t;
+float wWind(vec2 world,float t,vec2 dir){
+ vec2 p=(world-dir*(t*.55))*.069;
  p+=.56*sin(p.yx*1.37+vec2(.7,2.2));
  vec2 i=floor(p),u=fract(p);u=u*u*(3.-2.*u);
  float v=mix(mix(wHash(i),wHash(i+vec2(1.,0.)),u.x),
@@ -48,20 +73,32 @@ float wWind(vec2 world,float t){
 }`;
 function aqWaveMask(mat){
  mat.onBeforeCompile=sh=>{
-  wtrVert(sh);sh.uniforms.wT=WTR.U.wT;
-  sh.fragmentShader='varying vec3 vWw;uniform float wT;'+WTR_PATCHES+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n diffuseColor.a*=wWind(vWw.xz,wT);');
+  wtrVert(sh);sh.uniforms.wBoats={value:WTR.boats};sh.uniforms.wBoatCount=WTR.boatCount;
+  sh.fragmentShader='varying vec3 vWw;'+WTR_LOCAL_BOATS+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n diffuseColor.a*=wBoatMask(vWw.xz);');
  };
- mat.customProgramCacheKey=()=>'wtr-wave-mask-r53';
+ mat.userData.waterBoatOverlay=true;
+ mat.customProgramCacheKey=()=>'wtr-boat-overlay';
 }
 const WTR_GLSL=`uniform float wT;uniform vec4 wQ,wK;uniform vec3 top,hor,sunDir;uniform float night,sunDim,csSun,synth;uniform vec4 moonD;uniform vec3 wSw;varying vec3 vWw;
  ${WTR_PATCHES}
- vec3 wvSum(vec2 p,float dist){vec3 acc=vec3(0.);float L=11.,A=.085;
+ vec3 wvDirectional(vec2 p,float dist){
+  vec2 dir=wSw.xy,across=vec2(-dir.y,dir.x);
+  float lane=dot(p,across);
+  float lengthWave=mix(11.,21.,wSw.z),k=6.2832/lengthWave;
+  float phase=(dot(p,dir)-wT*2.65)*k+.44*sin(lane*.19)+.24*sin(lane*.077+1.2);
+  float fade=1.-smoothstep(85.,250.,dist);
+  float strength=wWind(p,wT,dir)*wK.x*fade;
+  float ripple=.12*step(3.,wQ.x)*(1.-smoothstep(32.,105.,dist));
+  return vec3(dir*(cos(phase)+ripple*cos(phase*3.+.6))*.14,
+              (sin(phase)+ripple*.33*sin(phase*3.+.6))*.14/k)*strength;
+ }
+ vec3 wvCrossed(vec2 p,float dist){vec3 acc=vec3(0.);float L=11.,A=.085;
   for(int i=0;i<7;i++){if(float(i)>=wQ.x)break;float fi=float(i);float ang=fi*2.39996+.7;vec2 d=vec2(cos(ang),sin(ang));float k=6.2832/L;
    float fade=smoothstep(dist*.01,dist*.035,L);float ph=dot(d,p)*k-sqrt(9.8*k)*wT*.55+fi*1.93;float a=A*fade*wK.x/k;
    acc.xy+=d*k*a*cos(ph);acc.z+=a*sin(ph);L*=.63;A*=.93;}
   if(wSw.z>0.){vec2 d=normalize(wSw.xy);float k=6.2832/23.;float ph=dot(d,p)*k-sqrt(9.8*k)*wT*.5;float s=sin(ph+.35*sin(dot(p,vec2(-d.y,d.x))*.045));float a=.13*wSw.z*wK.x/k*smoothstep(dist*.004,dist*.014,23.);
    acc.xy+=d*k*a*cos(ph);acc.z+=a*s;}
-  return acc*wWind(p,wT);}`;
+  return acc*wWind(p,wT,wSw.xy);}`;
 const WTR_CAUS=`uniform float wT;uniform vec4 wQ;uniform float wCy;varying vec3 vWw;
  float wCaus(vec2 uv){vec2 p=mod(uv*6.2832,6.2832)-250.;vec2 i=p;float c=1.,inten=.005;float n=max(wQ.y,1.);
   for(int k=0;k<5;k++){if(float(k)>=wQ.y)break;float t=wT*.32*(1.-(3.5/float(k+1)));i=p+vec2(cos(t-i.x)+sin(t+i.y),sin(t-i.y)+cos(t+i.x));
@@ -69,11 +106,11 @@ const WTR_CAUS=`uniform float wT;uniform vec4 wQ;uniform float wCy;varying vec3 
   c/=n;c=1.17-pow(c,1.4);return clamp(pow(abs(c),8.),0.,1.6);}`;
 function wtrVert(sh){sh.vertexShader='varying vec3 vWw;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n vWw=(modelMatrix*vec4(transformed,1.)).xyz;')}
 // água (mar e rio): kind 'sea' ganha marulho em direção à praia (AQ.inl); dir = [x,z]
-function waterPatch(mat,kind){const old=mat.onBeforeCompile,key=(mat.customProgramCacheKey&&mat.customProgramCacheKey())||'';const sw={value:new THREE.Vector3(0,1,0)};mat.userData.wSw=sw;
- mat.onBeforeCompile=sh=>{if(old)old.call(mat,sh);gzOffSh(sh);const K=skyMat.uniforms;Object.assign(sh.uniforms,WTR.U,{top:K.top,hor:K.hor,sunDir:K.sunDir,night:K.night,sunDim:K.sunDim,csSun:K.csSun,synth:K.synth,moonD:K.moonD,wSw:sw});
+function waterPatch(mat,kind){const old=mat.onBeforeCompile,key=(mat.customProgramCacheKey&&mat.customProgramCacheKey())||'';const sw={value:new THREE.Vector3(kind==='river'&&city.flowX?1:0,kind==='river'&&city.flowX?0:1,0)};mat.userData.wSw=sw;
+ mat.onBeforeCompile=sh=>{if(old)old.call(mat,sh);gzOffSh(sh);const K=skyMat.uniforms;Object.assign(sh.uniforms,WTR.U,{top:K.top,hor:K.hor,sunDir:K.sunDir,night:K.night,sunDim:K.sunDim,csSun:K.csSun,synth:K.synth,moonD:K.moonD,wSw:sw,wBoats:{value:WTR.boats},wBoatCount:WTR.boatCount});
   wtrVert(sh);const spec=sh.fragmentShader.includes('moonReflect')?'moonReflect':sh.fragmentShader.includes('celestialSpec')?'celestialSpec':'1.';
-  sh.fragmentShader=WTR_GLSL+'\n'+sh.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
-   float wDist=length(vWw-cameraPosition);vec3 wv=wvSum(vWw.xz,wDist);vec3 nW=normalize(vec3(-wv.x,1.,-wv.y));normal=normalize((viewMatrix*vec4(nW,0.)).xyz);`)
+  sh.fragmentShader=WTR_GLSL+'\n'+WTR_LOCAL_BOATS+'\n'+sh.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+   float wDist=length(vWw-cameraPosition);vec3 wv=wvDirectional(vWw.xz,wDist);float boatMix=wBoatMask(vWw.xz);if(boatMix>0.)wv=mix(wv,wvCrossed(vWw.xz,wDist),boatMix);vec3 nW=normalize(vec3(-wv.x,1.,-wv.y));normal=normalize((viewMatrix*vec4(nW,0.)).xyz);`)
   .replace('#include <tonemapping_fragment>',`{vec3 outgoingLight=gl_FragColor.rgb;vec3 V=normalize(vWw-cameraPosition);vec3 Rv=reflect(V,nW);Rv.y=abs(Rv.y);float cT=clamp(dot(-V,nW),0.,1.);float fr=.02+.98*pow(1.-cT,5.);
     vec3 sk=mix(hor,top,pow(clamp(Rv.y,0.,1.),.55));float inv=wK.y;
     float rk=clamp(fr*mix(.45,.4,inv),0.,1.)*mix(1.,.75,night*(1.-synth));outgoingLight=mix(outgoingLight,sk*mix(.92,.75,inv),rk);
@@ -642,7 +679,7 @@ function hazeShore(grp){const K=240,us=[RW/2-.02,RW/2,RW/2+4,RW/2+8,SAND0-.5,SAN
  for(let k=0;k<K;k++){const k2=(k+1)%K;for(let j=0;j<nu-1;j++){const a=k*nu+j,b=k2*nu+j,c=a+1,d=b+1;idx.push(a,c,b,b,c,d)}}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
  const m=surfPatch(causticPatch(new THREE.MeshStandardMaterial({map:worldSandTex(),vertexColors:true,roughness:1,side:THREE.DoubleSide}),SEA_Y),'sand'); /* v3 r35: mesma textura da praia (SURF) */const mesh=new THREE.Mesh(g,m);mesh.receiveShadow=true;grp.add(mesh)}
-function aqTick(dt){waterTick(dt);shfxTick(dt);if(AQ.seaWave){AQ.seaWave.offset.x+=dt*.004;AQ.seaWave.offset.y+=dt*.012}const M=city.M;if(M&&M.wave&&M.wave.map){M.wave.map.offset.x+=dt*.01;M.wave.map.offset.y+=dt*.006}
+function aqTick(dt){waterTick(dt);waterBoatPatches();shfxTick(dt);if(AQ.seaWave){AQ.seaWave.offset.x+=dt*.004;AQ.seaWave.offset.y+=dt*.012}const M=city.M;if(M&&M.wave&&M.wave.map){M.wave.map.offset.x+=dt*.01;M.wave.map.offset.y+=dt*.006}
  // cardumes
  if(!AQ.fish){const geo=new THREE.ConeGeometry(.09,.5,5);geo.rotateZ(-Math.PI/2);AQ.fish=new THREE.InstancedMesh(geo,new THREE.MeshBasicMaterial({color:0x14232e,transparent:true,opacity:.6,depthWrite:false}),96);AQ.fish.frustumCulled=false;AQ.fish.count=0;scene.add(AQ.fish)}
  const fm=AQ.fish;if(!played||PL.inside||!city.ext){fm.count=0;return}const pc=PL.car||PL,cx=camMode==='top'?pc.x:camera.position.x,cz=camMode==='top'?pc.z:camera.position.z;
