@@ -378,7 +378,18 @@ function carStep(c,h){
  const t=c.t,ca=Math.cos(c.a),sa=Math.sin(c.a);
  const mud=carMud(c),dmgK=carDmgK(c),drive=(1-mud*.92)*dmgK;c.mud=mud;
  const vfB=c.vx*ca+c.vz*sa;c.fwd=vfB;
- c.steer+=(c.steerT-c.steer)*Math.min(1,h*7);
+ /* r52: estabiliza correções curtas em alta. A faixa usa a velocidade longitudinal em m/s. */
+ let recovery=0;
+ if(c===PL.car&&c.type!=='moto'&&!t.boat&&!t.hover){
+  if(c.hand||c.donut)c.driftGrace=.65;
+  else if(c.driftGrace>0)c.driftGrace=Math.max(0,c.driftGrace-h);
+  if(vfB>25&&!c.hand&&!c.donut&&!(SPEC.on&&CHAR.cur===1)&&!c.pull){
+   const speedGain=clamp((vfB*3.6-90)/20,0,1);
+   recovery=speedGain*clamp(1-(c.driftGrace||0)/.2,0,1);
+  }
+ }
+ const steerRate=7+(c.steerT===0?5*recovery:0);
+ c.steer+=(c.steerT-c.steer)*Math.min(1,h*steerRate);
  let delta=(c.steer*t.steer+(c.pull||0)*Math.min(1,Math.abs(vfB)/4))/(1+Math.abs(vfB)/24); /* v5 r12: c.pull = roda entortada puxa a direção */
  /* r40: especial da Claire ao volante (câmera lenta) — esterço 2× e um empurrão de giro na direção da curva */
  if(c===PL.car&&SPEC.on&&CHAR.cur===1&&!t.boat){delta*=2;c.w+=c.steer*Math.min(1,Math.abs(vfB)/8)*Math.sign(vfB||1)*2.4*h}
@@ -411,7 +422,9 @@ function carStep(c,h){
  c.vx+=c.ax*h;c.vz+=c.az*h;c.w+=T/c.I*h;c.w*=1-.6*h;
  /* v1 r24: controle de estabilidade do carro do jogador: giro muito acima do que o volante pede (raspão a 130 km/h, batida de lado) é freado.
     Freio de mão, zerinho, especial da Claire e moto ficam de fora; a roda torta (c.pull) entra no esterço, então o carro continua puxando. */
- if(c===PL.car&&!c.hand&&!c.donut&&c.type!=='moto'&&!(SPEC.on&&CHAR.cur===1)&&spB>6){const w0=vfB*Math.tan(delta)/(2*t.wb),e=c.w-w0,ex=Math.abs(e)-.35;if(ex>0)c.w-=Math.sign(e)*ex*Math.min(1,h*4)}if(c.donut){c.w+=(c.donut-c.w)*Math.min(1,h*5);c.vx*=1-1.1*h;c.vz*=1-1.1*h}
+ if(c===PL.car&&!c.hand&&!c.donut&&c.type!=='moto'&&!(SPEC.on&&CHAR.cur===1)&&spB>6){const w0=vfB*Math.tan(delta)/(2*t.wb),e=c.w-w0,ex=Math.abs(e)-.35;if(ex>0)c.w-=Math.sign(e)*ex*Math.min(1,h*4)}
+ if(recovery>0&&c.steerT*c.w<=0)c.w*=1-Math.min(1,h*5*recovery);
+ if(c.donut){c.w+=(c.donut-c.w)*Math.min(1,h*5);c.vx*=1-1.1*h;c.vz*=1-1.1*h}
  c.x+=c.vx*h;c.z+=c.vz*h;c.a+=c.w*h;
 }
 function pointVel(c,px,pz){const rx=px-c.x,rz=pz-c.z;return[c.vx-c.w*rz,c.vz+c.w*rx]}

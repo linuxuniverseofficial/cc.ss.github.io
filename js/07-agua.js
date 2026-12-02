@@ -13,7 +13,7 @@ function aqWaveTex(){if(AQ.waveTex)return AQ.waveTex;const N=256,c=cv(N,N),g=c.g
  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return AQ.waveTex=t}
 function aqMats(M,night){M.bed=new THREE.MeshStandardMaterial({map:aqBedTex(),vertexColors:true,roughness:1,metalness:0});
  const wt=aqWaveTex();M.wave=new THREE.MeshBasicMaterial({map:wt,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:night?.25:.42,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
- M.wave.visible=aqWaveOn();
+ aqWaveMask(M.wave);M.wave.visible=aqWaveOn();
  M.water.transparent=true;M.water.opacity=night?.82:.72;M.water.depthWrite=true;waterPatch(M.water,'river');causticPatch(M.bed,RY)}
 /* v3 r24: ÁGUA NOVA (WTR). Mar e rios ganham, no próprio MeshStandardMaterial (onBeforeCompile, nenhum draw call novo):
    ondas em camadas (normal por soma de ondas direcionais em coordenadas de mundo + marulho indo para a praia no mar),
@@ -31,14 +31,37 @@ function aqWaveOn(){return (S.waterQ|0)===0}
 function aqWaveVis(){const on=aqWaveOn(),M=typeof city!=='undefined'&&city&&city.M;if(M&&M.wave)M.wave.visible=on;if(AQ.seaWaveMat)AQ.seaWaveMat.visible=on}
 function waterTick(dt){const U=WTR.U;U.wT.value=simT;const st=typeof WX!=='undefined'?Math.max(WX.f||0,WX.stormAmt||0):0,k=1+st*1.2;if(Math.abs(k-WTR.k0)>.005){WTR.k0=k;U.wK.value.x=k}
  const inv=S.style==='inverted'?1:0;if(inv!==WTR.k1){WTR.k1=inv;U.wK.value.y=inv}}
+// Máscara contínua em metros no mundo; a corrente desloca manchas sem acompanhar a câmera.
+const WTR_PATCHES=`
+float wHash(vec2 p){
+ vec3 q=fract(vec3(p.xyx)*.1031);
+ q+=dot(q,q.yzx+33.33);
+ return fract((q.x+q.y)*q.z);
+}
+float wWind(vec2 world,float t){
+ vec2 p=world*.069+vec2(-.022,.014)*t;
+ p+=.56*sin(p.yx*1.37+vec2(.7,2.2));
+ vec2 i=floor(p),u=fract(p);u=u*u*(3.-2.*u);
+ float v=mix(mix(wHash(i),wHash(i+vec2(1.,0.)),u.x),
+             mix(wHash(i+vec2(0.,1.)),wHash(i+1.),u.x),u.y);
+ return smoothstep(.26,.64,v);
+}`;
+function aqWaveMask(mat){
+ mat.onBeforeCompile=sh=>{
+  wtrVert(sh);sh.uniforms.wT=WTR.U.wT;
+  sh.fragmentShader='varying vec3 vWw;uniform float wT;'+WTR_PATCHES+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n diffuseColor.a*=wWind(vWw.xz,wT);');
+ };
+ mat.customProgramCacheKey=()=>'wtr-wave-mask-r53';
+}
 const WTR_GLSL=`uniform float wT;uniform vec4 wQ,wK;uniform vec3 top,hor,sunDir;uniform float night,sunDim,csSun,synth;uniform vec4 moonD;uniform vec3 wSw;varying vec3 vWw;
+ ${WTR_PATCHES}
  vec3 wvSum(vec2 p,float dist){vec3 acc=vec3(0.);float L=11.,A=.085;
   for(int i=0;i<7;i++){if(float(i)>=wQ.x)break;float fi=float(i);float ang=fi*2.39996+.7;vec2 d=vec2(cos(ang),sin(ang));float k=6.2832/L;
    float fade=smoothstep(dist*.01,dist*.035,L);float ph=dot(d,p)*k-sqrt(9.8*k)*wT*.55+fi*1.93;float a=A*fade*wK.x/k;
    acc.xy+=d*k*a*cos(ph);acc.z+=a*sin(ph);L*=.63;A*=.93;}
   if(wSw.z>0.){vec2 d=normalize(wSw.xy);float k=6.2832/23.;float ph=dot(d,p)*k-sqrt(9.8*k)*wT*.5;float s=sin(ph+.35*sin(dot(p,vec2(-d.y,d.x))*.045));float a=.13*wSw.z*wK.x/k*smoothstep(dist*.004,dist*.014,23.);
    acc.xy+=d*k*a*cos(ph);acc.z+=a*s;}
-  return acc;}`;
+  return acc*wWind(p,wT);}`;
 const WTR_CAUS=`uniform float wT;uniform vec4 wQ;uniform float wCy;varying vec3 vWw;
  float wCaus(vec2 uv){vec2 p=mod(uv*6.2832,6.2832)-250.;vec2 i=p;float c=1.,inten=.005;float n=max(wQ.y,1.);
   for(int k=0;k<5;k++){if(float(k)>=wQ.y)break;float t=wT*.32*(1.-(3.5/float(k+1)));i=p+vec2(cos(t-i.x)+sin(t+i.y),sin(t-i.y)+cos(t+i.x));
@@ -573,7 +596,7 @@ function aqSea(grp,night){const E=city.ext,c=city.coast;
  if(city.haze){hazeShore(grp);const W=5000,deep=new THREE.Color('#1e3438');
   const deepP=new THREE.Mesh(new THREE.PlaneGeometry(W,W),new THREE.MeshBasicMaterial({color:deep}));deepP.rotation.x=-Math.PI/2;deepP.position.set(E/2,SEABED.floor-.06,E/2);grp.add(deepP);seaWrecks(grp,night);
   const wt=aqWaveTex().clone();wt.needsUpdate=true;wt.repeat.set(1,1);const wm=new THREE.MeshBasicMaterial({map:wt,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:.3});
-  wm.visible=aqWaveOn();AQ.seaWaveMat=wm;const wv=new THREE.Mesh(seaSurfaceGeo(.02),wm);wv.renderOrder=2;grp.add(wv);AQ.seaWave=wt;AQ.inl=[0,1];wtrSwell(.5);return}
+  aqWaveMask(wm);wm.visible=aqWaveOn();AQ.seaWaveMat=wm;const wv=new THREE.Mesh(seaSurfaceGeo(.02),wm);wv.renderOrder=2;grp.add(wv);AQ.seaWave=wt;AQ.inl=[0,1];wtrSwell(.5);return}
  // fundo do mar: faixa de areia com pedras e algas que afunda e escurece até o azul profundo
  /* v3 r31: linhas em u = plataforma a cada 3 m, talude a cada 1,5 m, fundo a cada 12 m; cor escurece com a PROFUNDIDADE (a luz entra pouco) */
  const T0=-1600,T1=E+1600,U0=SHORE+2,Sb=SEABED,uT=U0+Sb.shelf,us=[];for(let u=U0;u<uT-4;u+=3)us.push(u);for(let u=uT-4;u<uT+Sb.slope+4;u+=1.5)us.push(u);for(let u=uT+Sb.slope+4;u<SHORE+170;u+=12)us.push(u);us.push(SHORE+170);
@@ -586,7 +609,7 @@ function aqSea(grp,night){const E=city.ext,c=city.coast;
  const W=5000,ps=c===0?[E/2,-SHORE-W/2]:c===1?[E/2,E+SHORE+W/2]:c===2?[-SHORE-W/2,E/2]:[E+SHORE+W/2,E/2];
  const deepP=new THREE.Mesh(new THREE.PlaneGeometry(W,W),new THREE.MeshBasicMaterial({color:deep}));deepP.rotation.x=-Math.PI/2;deepP.position.set(ps[0],SEABED.floor-.06,ps[1]);grp.add(deepP);seaWrecks(grp,night); /* v3 r31: plano fundo no piso novo + carcaças */
  const wt=aqWaveTex().clone();wt.needsUpdate=true;wt.repeat.set(1,1);const wm=new THREE.MeshBasicMaterial({map:wt,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:night?.22:.38});
- wm.visible=aqWaveOn();AQ.seaWaveMat=wm;const wv=new THREE.Mesh(seaSurfaceGeo(.02),wm);coastWalls(grp,night);wv.renderOrder=2;grp.add(wv);AQ.seaWave=wt;AQ.inl=c===0?[0,1]:c===1?[0,-1]:c===2?[1,0]:[-1,0];wtrSwell(1)}
+ aqWaveMask(wm);wm.visible=aqWaveOn();AQ.seaWaveMat=wm;const wv=new THREE.Mesh(seaSurfaceGeo(.02),wm);coastWalls(grp,night);wv.renderOrder=2;grp.add(wv);AQ.seaWave=wt;AQ.inl=c===0?[0,1]:c===1?[0,-1]:c===2?[1,0]:[-1,0];wtrSwell(1)}
 /* v3 r31 · carcaças de lanchas no fundo: posições sorteadas por gerador próprio da seed (não mexe no R()), deitadas/afundadas no piso,
    escuras e enferrujadas; um único lote (1 draw call), dentro do grupo da cidade (some na troca de mundo). */
 function seaWrecks(grp,night){const E=city.ext,c=city.coast,r=mulberry32((S.seed^0x5eab0a7)>>>0),mb=new MB(),Sb=SEABED,u0=SHORE+2+Sb.shelf+Sb.slope+14,W=new THREE.Matrix4(),L=new THREE.Matrix4(),Mx=new THREE.Matrix4();

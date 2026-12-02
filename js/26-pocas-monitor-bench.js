@@ -186,29 +186,187 @@ for(const ev of ['keyup','pointerdown','click'])$('#mTpIn').addEventListener(ev,
    materiais viram MeshStandardMaterial simples, InstancedMesh vira malha mesclada, sprites/partículas/céu ficam de fora. */
 const GLB={busy:false};
 function glbLoadExporter(){if(THREE.GLTFExporter)return Promise.resolve();return new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='lib/three/exporters/GLTFExporter.js';sc.onload=()=>THREE.GLTFExporter?ok():no(new Error('GLTFExporter ausente'));sc.onerror=()=>no(new Error('sem rede para baixar o exportador'));document.head.appendChild(sc)})}
-function glbMat(m,cache,geo,inside){const hasUV=!!(geo&&geo.attributes.uv),hasC=!!(geo&&geo.attributes.color),glow=m.blending===THREE.AdditiveBlending||m.toneMapped===false,hooked=m.onBeforeCompile!==THREE.Material.prototype.onBeforeCompile,inBasic=!!inside&&!!m.isMeshBasicMaterial&&!glow&&hooked, /* Basic COM shader de luz próprio (mallMat/roomLit) = superfície iluminada pelo jogo → Standard; Basic puro (neon, letreiro) = emissivo de verdade → unlit */ck=m.uuid+(hasUV?'u':'')+(hasC?'c':'')+(inBasic?'i':'');if(cache.has(ck))return cache.get(ck);
+// Textures contain either an entire image or a repeating tile cut from a game atlas.
+// Rectangles are specified from the top of the artist's canvas. Data atlases store row 0 at the bottom.
+function glbTile(t,layout,tile,cache){
+ if(!t||!t.image)return null;
+ if(!layout&&!t.image.data)return t;
+ const key='tile/'+t.uuid+'/'+layout+'/'+tile;
+ if(cache.has(key))return cache.get(key);
+ const im=t.image,cols=layout==='surface'?2:1,rows=layout==='surface'?2:layout==='wall'?8:1;
+ const w=im.width/cols,h=im.height/rows,x=(tile%cols)*w,row=Math.floor(tile/cols);
+ const y=(layout&&!t.flipY?rows-1-row:row)*h;
+ const cv=document.createElement('canvas');cv.width=w;cv.height=h;
+ const ctx=cv.getContext('2d');
+ if(im.data){
+  const px=ctx.createImageData(w,h);
+  for(let i=0;i<h;i++){const start=((i+y)*im.width+x)*4;px.data.set(im.data.subarray(start,start+w*4),i*w*4)}
+  ctx.putImageData(px,0,0);
+ }else ctx.drawImage(im,x,y,w,h,0,0,w,h);
+ const out=new THREE.CanvasTexture(cv);
+ out.flipY=t.flipY;out.encoding=t.encoding;
+ out.wrapS=layout?THREE.RepeatWrapping:t.wrapS;out.wrapT=layout?THREE.RepeatWrapping:t.wrapT;
+ cache.set(key,out);return out;
+}
+function glbPixels(tex,w,h){
+ const cv=document.createElement('canvas');cv.width=w;cv.height=h;
+ const ctx=cv.getContext('2d');ctx.drawImage(tex.image,0,0,w,h);
+ return ctx.getImageData(0,0,w,h).data;
+}
+function glbDataMap(source,w,h,pixels){
+ const cv=document.createElement('canvas');cv.width=w;cv.height=h;
+ const ctx=cv.getContext('2d'),im=ctx.createImageData(w,h);im.data.set(pixels);ctx.putImageData(im,0,0);
+ const out=new THREE.CanvasTexture(cv);out.wrapS=source.wrapS;out.wrapT=source.wrapT;out.flipY=source.flipY;
+ out.repeat.copy(source.repeat);out.offset.copy(source.offset);out.rotation=source.rotation;return out;
+}
+function glbPackedMaps(n,src,atlas,cache){
+ const key='pbr/'+src.uuid+'/'+n.roughness+'/'+atlas;
+ let pair=cache.get(key);
+ if(!pair){
+  const w=src.image.width,h=src.image.height,p=glbPixels(src,w,h),normal=new Uint8Array(p.length),orm=new Uint8Array(p.length);
+  for(let i=0;i<p.length;i+=4){
+   const dx=p[i]/127.5-1,dy=p[i+1]/127.5-1;
+   normal[i]=p[i];normal[i+1]=p[i+1];normal[i+2]=Math.round(127.5*(1+Math.sqrt(Math.max(0,1-dx*dx-dy*dy))));normal[i+3]=255;
+   orm[i]=p[i+2];orm[i+1]=Math.round(255*Math.max(.04,Math.min(1,n.roughness+(p[i+3]/255-.5)*(atlas?2:1))));
+   orm[i+2]=orm[i+3]=255;
+  }
+  pair=[glbDataMap(src,w,h,normal),glbDataMap(src,w,h,orm)];cache.set(key,pair);
+ }
+ n.normalMap=pair[0];n.roughnessMap=n.metalnessMap=n.aoMap=pair[1];n.roughness=1;
+}
+function glbNativeMaps(n,m,cache){
+ n.normalMap=m.normalMap||null;if(m.normalScale)n.normalScale.copy(m.normalScale);
+ n.aoMap=m.aoMap||null;n.aoMapIntensity=m.aoMapIntensity??1;
+ const r=m.roughnessMap,b=m.metalnessMap,src=r||b;if(!src)return;
+ if(r===b){n.roughnessMap=n.metalnessMap=src;return}
+ const key='mr/'+(r?.uuid||'')+'/'+(b?.uuid||'');let out=cache.get(key);
+ if(!out){const w=src.image.width,h=src.image.height;
+  const rp=r&&glbPixels(glbTile(r,'',0,cache),w,h),bp=b&&glbPixels(glbTile(b,'',0,cache),w,h);
+  const p=new Uint8Array(w*h*4).fill(255);
+  for(let i=0;i<p.length;i+=4){if(rp)p[i+1]=rp[i+1];if(bp)p[i+2]=bp[i+2]}
+  out=glbDataMap(src,w,h,p);cache.set(key,out);
+ }
+ n.roughnessMap=n.metalnessMap=out;
+}
+// One static, repeatable patch of the current water per material, baked only when exporting.
+// Both the river and the sea use the same wave function, time and quality as the live shader.
+function glbWaterNormal(m,cache){
+ const key='water/'+m.uuid;if(cache.has(key))return cache.get(key);
+ const size=512,target=new THREE.WebGLRenderTarget(size,size,{depthBuffer:false,stencilBuffer:false});
+ const mesh=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({
+  uniforms:{...WTR.U,wSw:m.userData.wSw},
+  vertexShader:'varying vec2 sampleUV;void main(){sampleUV=uv;gl_Position=vec4(position.xy,0.,1.);}',
+  fragmentShader:WTR_GLSL+`
+   varying vec2 sampleUV;
+   void main(){
+    vec2 p=sampleUV*96.;
+    // Crossfade only the last few metres so opposite edges join when repeated.
+    vec2 k=smoothstep(vec2(88.),vec2(96.),p);
+    vec2 d=wvSum(p,20.).xy;
+    if(k.x>0.)d=mix(d,wvSum(p-vec2(96.,0.),20.).xy,k.x);
+    if(k.y>0.){
+     vec2 b=wvSum(p-vec2(0.,96.),20.).xy;
+     if(k.x>0.)b=mix(b,wvSum(p-96.,20.).xy,k.x);
+     d=mix(d,b,k.y);
+    }
+    gl_FragColor=vec4(normalize(vec3(-d,1.))*.5+.5,1.);
+   }`
+ }));
+ const sc=new THREE.Scene();sc.add(mesh);const prev=renderer.getRenderTarget();
+ try{
+  const bytes=new Uint8Array(size*size*4);renderer.setRenderTarget(target);renderer.render(sc,new THREE.Camera());
+  renderer.readRenderTargetPixels(target,0,0,size,size,bytes);
+  const src=new THREE.Texture();src.wrapS=src.wrapT=THREE.RepeatWrapping;src.flipY=false;
+  const out=glbDataMap(src,size,size,bytes);cache.set(key,out);return out;
+ }finally{renderer.setRenderTarget(prev);mesh.geometry.dispose();mesh.material.dispose();target.dispose()}
+}
+function glbSurface(m){
+ const d=m.userData;
+ if(d.wSw)return {water:true,scale:96,second:!!m.map};
+ if(d.fwAtlas)return {layout:'wall',packed:PBA.win.value};
+ if(d.surfaceAtlas)return {layout:'surface',packed:PBA.sur.value};
+ if(d.mapPb)return {packed:PBA.ab.value};
+ if(m.uniforms?.uPb)return {packed:m.uniforms.uPb.value};
+ if(d.surf==='asph'||d.surf==='sand')return {packed:PBR.T[d.surf].value,scale:2,second:!!m.map};
+ if(!m.map&&!m.normalMap&&!m.roughnessMap&&!m.metalnessMap&&!m.aoMap&&m.isMeshStandardMaterial&&!m.transparent&&!m.defines?.hasOwnProperty('NO_GZ')){
+  const kind=d.surf==='paint'?'asph':d.surf;
+  const slot=typeof PBR!=='undefined'&&(PBR.T[kind]||PBR.T.gen);
+  if(slot)return {packed:slot.value,scale:kind?.length?2:1.5};
+ }
+ return {};
+}
+function glbWorldUV(g,i,size,uv){
+ const p=g.attributes.position,n=g.attributes.normal;
+ const x=Math.abs(n.getX(i)),y=Math.abs(n.getY(i)),z=Math.abs(n.getZ(i));
+ const floor=y>=x&&y>=z;uv.setXY(i,(floor||z>x?p.getX(i):p.getZ(i))/size,(floor?p.getZ(i):p.getY(i))/size);
+}
+// Partition by source material and tile; keep continuous UVs so large faces repeat at game scale.
+function glbPrepare(g,src,cache,inside){
+ const many=Array.isArray(src),mats=many?src:[src],p=g.attributes.position;
+ const uv=g.attributes.uv||new THREE.BufferAttribute(new Float32Array(p.count*2),2);
+ const desc=mats.map(m=>m&&glbSurface(m)),bins=new Map(),outputs=[];
+ let groups=many?g.groups:[{start:0,count:p.count,materialIndex:0}];
+ if(!g.attributes.uv&&desc.some(d=>d?.scale))g.setAttribute('uv',uv);
+ for(const group of groups){
+  const idx=group.materialIndex,m=mats[idx],d=desc[idx];if(!m||m.visible===false)continue;
+  // Render-target overlays (rain, portal views, puddles) cannot be sampled as ordinary color images.
+  if(m.isShaderMaterial&&!m.uniforms?.map?.value?.image)continue;
+  const end=Math.min(p.count,group.start+group.count,g.drawRange.start+g.drawRange.count);
+  for(let i=Math.max(group.start,g.drawRange.start);i+2<end;i+=3){
+   let tile=0;
+   if(d.layout==='wall'){const id=Math.floor((uv.getY(i)+uv.getY(i+1)+uv.getY(i+2))/24);tile=id>0?(id-1)%6:0}
+   if(d.layout==='surface')tile=Math.min(3,Math.max(0,Math.round(g.attributes.surfaceKind?.getX(i)||0)));
+   const key=idx*8+tile;let bin=bins.get(key);
+   if(!bin){bin={indices:[],material:glbMat(m,cache,g,inside,d,tile)};bins.set(key,bin)}
+   for(let j=i;j<i+3;j++){
+    if(m.polygonOffset&&m.polygonOffsetFactor&&g.attributes.normal){
+     const n=g.attributes.normal,bias=-Math.sign(m.polygonOffsetFactor)*.003;
+     p.setXYZ(j,p.getX(j)+n.getX(j)*bias,p.getY(j)+n.getY(j)*bias,p.getZ(j)+n.getZ(j)*bias);
+    }
+    if(d.scale&&g.attributes.normal){
+     if(d.second&&!g.attributes.uv2)g.setAttribute('uv2',uv.clone());
+     glbWorldUV(g,j,d.scale,d.second?g.attributes.uv2:uv);
+    }
+    if(m.uniforms?.uTile){const v=m.uniforms.uTile.value;uv.setXY(j,uv.getX(j)+v.x,uv.getY(j)+v.y)}
+    bin.indices.push(j);
+   }
+  }
+ }
+ g.deleteAttribute('surfaceKind');g.clearGroups();g.setDrawRange(0,Infinity);
+ if(!bins.size)return null;
+ const all=[];
+ if(bins.size===1){const bin=bins.values().next().value;if(bin.indices.length!==p.count)g.setIndex(bin.indices);if(bin.material.aoMap&&!g.attributes.uv2&&g.attributes.uv)g.setAttribute('uv2',g.attributes.uv);return bin.material}
+ for(const bin of bins.values()){
+  g.addGroup(all.length,bin.indices.length,outputs.length);outputs.push(bin.material);
+  for(const i of bin.indices)all.push(i);
+ }
+ if(all.length!==p.count||bins.size>1)g.setIndex(all);
+ if(outputs.some(m=>m.aoMap)&&!g.attributes.uv2&&g.attributes.uv)g.setAttribute('uv2',g.attributes.uv);
+ return outputs.length===1?outputs[0]:outputs;
+}
+function glbMat(m,cache,geo,inside,d={},tile=0){const hasUV=!!(geo&&geo.attributes.uv),hasC=!!(geo&&geo.attributes.color),glow=m.blending===THREE.AdditiveBlending||m.toneMapped===false,hooked=m.onBeforeCompile!==THREE.Material.prototype.onBeforeCompile,inBasic=!!inside&&!!m.isMeshBasicMaterial&&!glow&&hooked, /* Basic COM shader de luz próprio (mallMat/roomLit) = superfície iluminada pelo jogo → Standard; Basic puro (neon, letreiro) = emissivo de verdade → unlit */ck=m.uuid+'/'+tile+'/'+(hasUV?'u':'')+(hasC?'c':'')+(inBasic?'i':'');if(cache.has(ck))return cache.get(ck);
  const imgOk=t=>!!(t&&t.image&&(t.image instanceof HTMLCanvasElement||t.image instanceof HTMLImageElement||(typeof ImageBitmap!=='undefined'&&t.image instanceof ImageBitmap)));
- const okMap=hasUV&&m.map&&imgOk(m.map),okEm=hasUV&&m.emissiveMap&&imgOk(m.emissiveMap);let n;
+ const base=glbTile(m.map||m.uniforms?.map?.value,d.layout,tile,cache),emission=glbTile(m.emissiveMap,d.layout,tile,cache);const okMap=hasUV&&imgOk(base),okEm=hasUV&&imgOk(emission);let n;
  if(m.isMeshBasicMaterial&&!inBasic){ /* v78: Basic = sem luz (neon, letreiro, halo): sai como KHR_materials_unlit (o Blender importa como emissão pura); antes virava Standard apagado */
-  n=new THREE.MeshBasicMaterial({color:m.color?m.color.clone():new THREE.Color(1,1,1),map:okMap?m.map:null,vertexColors:!!m.vertexColors&&hasC,transparent:!!m.transparent||m.blending===THREE.AdditiveBlending,opacity:m.opacity??1,side:m.side??THREE.FrontSide,alphaTest:m.alphaTest||0,depthWrite:m.blending===THREE.AdditiveBlending?false:m.depthWrite!==false})}
+  n=new THREE.MeshBasicMaterial({color:m.color?m.color.clone():new THREE.Color(1,1,1),map:okMap?base:null,vertexColors:!!m.vertexColors&&hasC,transparent:!!m.transparent||m.blending===THREE.AdditiveBlending,opacity:m.opacity??1,side:m.side??THREE.FrontSide,alphaTest:m.alphaTest||0,depthWrite:m.blending===THREE.AdditiveBlending?false:m.depthWrite!==false})}
  else{
   /* v78: emissão de volta. Regra: se o material tem emissiveMap (janelas acesas, letreiros pintados), exporta o MAPA com emissive branco; sem mapa válido, só exporta a cor
      emissive se o original não dependia de mapa (cor branca sem mapa estourava prédios inteiros). A intensidade do jogo (0 de dia, 1,25 de noite) é ignorada nos mapas: a luz vai sempre acesa. */
   let em=new THREE.Color(0),emI=1,emMap=null;
-  if(m.emissiveMap){if(okEm){em=new THREE.Color(1,1,1);emMap=m.emissiveMap}}
+  if(m.emissiveMap){if(okEm){em=m.emissive.clone();emI=m.emissiveIntensity??1;emMap=emission}}
   else if(m.emissive&&(m.emissive.r+m.emissive.g+m.emissive.b)>0){em=m.emissive.clone();emI=Math.max(m.emissiveIntensity??1,0)||0}
   /* v78: interior (mall etc.) usa Basic + iluminação própria no shader; unlit no Blender saía estourado. Vira Standard (recebe luz do Blender) com 30% de auto-iluminação pela própria textura, pra nunca ficar preto sem luzes */
-  if(inBasic&&okMap){em=new THREE.Color(.3,.3,.3);emMap=m.map}
+  if(inBasic&&okMap){em=new THREE.Color(.3,.3,.3);emMap=base}
   /* v78: glTF exige emissiveFactor 0..1 e o GLTFExporter r128 grava emissive×intensidade sem limitar (LED da bomba: 2,1) → excesso vai para emissiveStrength */
   let emS=0;{const f=Math.max(em.r,em.g,em.b)*emI;if(f>1){em.multiplyScalar(emI/f);emI=1;emS=f}}
-  n=new THREE.MeshStandardMaterial({color:m.color?m.color.clone():new THREE.Color(1,1,1),map:okMap?m.map:null,vertexColors:!!m.vertexColors&&hasC,transparent:!!m.transparent,opacity:m.opacity??1,side:m.side??THREE.FrontSide,alphaTest:m.alphaTest||0,roughness:m.roughness??.9,metalness:m.metalness??0,emissive:em,emissiveMap:emMap,emissiveIntensity:emI});if(emS)n.userData={emissiveStrength:+emS.toFixed(3)}}
+  n=new THREE.MeshStandardMaterial({color:m.color?m.color.clone():new THREE.Color(1,1,1),map:okMap?base:null,vertexColors:!!m.vertexColors&&hasC,transparent:!!m.transparent,opacity:m.opacity??1,side:m.side??THREE.FrontSide,alphaTest:m.alphaTest||0,roughness:m.roughness??.9,metalness:m.metalness??0,emissive:em,emissiveMap:emMap,emissiveIntensity:emI});if(hasUV){if(d.water)n.normalMap=glbWaterNormal(m,cache);else if(d.packed){const tex=glbTile(d.packed,d.layout,tile,cache);glbPackedMaps(n,tex,!!m.userData.mapPb,cache)}else glbNativeMaps(n,m,cache)}if(d.second)n.userData.glbWorldUV=true;if(emS)n.userData.emissiveStrength=+emS.toFixed(3)}
  n.name=m.name||m.type;cache.set(ck,n);return n}
-function glbGeo(g,M){const src=g.index?g.toNonIndexed():g,out=new THREE.BufferGeometry();for(const k of ['position','normal','color','uv']){const a=src.attributes[k];if(a){let arr;if(a.isInterleavedBufferAttribute){arr=new Float32Array(a.count*a.itemSize);for(let i=0;i<a.count;i++){arr[i*a.itemSize]=a.getX(i);if(a.itemSize>1)arr[i*a.itemSize+1]=a.getY(i);if(a.itemSize>2)arr[i*a.itemSize+2]=a.getZ(i);if(a.itemSize>3)arr[i*a.itemSize+3]=a.getW(i)}}else if(a.array instanceof Float32Array)arr=a.array.slice();else{const d=a.normalized?(a.array instanceof Uint8Array?255:a.array instanceof Uint16Array?65535:a.array instanceof Int8Array?127:a.array instanceof Int16Array?32767:1):1;arr=new Float32Array(a.array.length);for(let i=0;i<arr.length;i++)arr[i]=a.array[i]/d}if(k==='color'&&a.itemSize===4){const c3=new Float32Array(a.count*3);for(let i=0;i<a.count;i++){c3[i*3]=arr[i*4];c3[i*3+1]=arr[i*4+1];c3[i*3+2]=arr[i*4+2]}out.setAttribute(k,new THREE.BufferAttribute(c3,3))}else out.setAttribute(k,new THREE.BufferAttribute(arr,a.itemSize))}}if(M)out.applyMatrix4(M);if(src!==g)src.dispose();return out}
+function glbGeo(g,M){const src=g.index?g.toNonIndexed():g,out=new THREE.BufferGeometry();for(const k of ['position','normal','color','uv','uv2','tangent','surfaceKind','streetWindow']){const a=src.attributes[k];if(a){let arr;if(a.isInterleavedBufferAttribute){arr=new Float32Array(a.count*a.itemSize);for(let i=0;i<a.count;i++){arr[i*a.itemSize]=a.getX(i);if(a.itemSize>1)arr[i*a.itemSize+1]=a.getY(i);if(a.itemSize>2)arr[i*a.itemSize+2]=a.getZ(i);if(a.itemSize>3)arr[i*a.itemSize+3]=a.getW(i)}}else if(a.array instanceof Float32Array)arr=a.array.slice();else{const d=a.normalized?(a.array instanceof Uint8Array?255:a.array instanceof Uint16Array?65535:a.array instanceof Int8Array?127:a.array instanceof Int16Array?32767:1):1;arr=new Float32Array(a.array.length);for(let i=0;i<arr.length;i++)arr[i]=a.array[i]/d}if(k==='color'&&a.itemSize===4){const c3=new Float32Array(a.count*3);for(let i=0;i<a.count;i++){c3[i*3]=arr[i*4];c3[i*3+1]=arr[i*4+1];c3[i*3+2]=arr[i*4+2]}out.setAttribute(k,new THREE.BufferAttribute(c3,3))}else out.setAttribute(k,new THREE.BufferAttribute(arr,a.itemSize))}}for(const group of g.groups)out.addGroup(group.start,group.count,group.materialIndex);out.setDrawRange(g.drawRange.start,g.drawRange.count);if(M)out.applyMatrix4(M);if(src!==g)src.dispose();return out}
 function glbClean(g){if(!g)return g;for(const k in g.attributes){const a=g.attributes[k],A=a.array;if(!(A instanceof Float32Array))continue;let bad=false;for(let i=0;i<A.length;i++)if(!Number.isFinite(A[i])){A[i]=0;bad=true}
  if(k==='normal'){for(let i=0;i<A.length;i+=3){const l=Math.hypot(A[i],A[i+1],A[i+2]);if(l<1e-6){A[i]=0;A[i+1]=1;A[i+2]=0}else if(Math.abs(l-1)>1e-3){A[i]/=l;A[i+1]/=l;A[i+2]/=l}}}
  if(k==='color'){for(let i=0;i<A.length;i++)A[i]=Math.min(1,Math.max(0,A[i]))}}return g} // v78: o glTF não aceita NaN/Infinity (o Blender recusava o arquivo); normais unitárias, cores 0..1
-function glbMergeInst(im,near){const g=im.geometry,M=new THREE.Matrix4(),W=new THREE.Matrix4(),parts=[];for(let i=0;i<im.count;i++){im.getMatrixAt(i,M);if(Math.abs(M.determinant())<1e-9)continue;W.multiplyMatrices(im.matrixWorld,M);if(near&&Math.hypot(W.elements[12]-near.x,W.elements[14]-near.z)>near.r)continue;parts.push(glbGeo(g,W))}if(!parts.length)return null;
- const keys=['position','normal','color','uv'].filter(k=>parts.every(p=>p.attributes[k])),out=new THREE.BufferGeometry();for(const k of keys){const sz=parts[0].attributes[k].itemSize,tot=parts.reduce((a,p)=>a+p.attributes[k].array.length,0),arr=new Float32Array(tot);let o=0;const nz=parts[0].attributes[k].normalized&&!(parts[0].attributes[k].array instanceof Float32Array);for(const p of parts){const A=p.attributes[k].array;if(nz){const d=A instanceof Uint8Array?255:A instanceof Uint16Array?65535:1;for(let i=0;i<A.length;i++)arr[o+i]=A[i]/d}else arr.set(A,o);o+=A.length}out.setAttribute(k,new THREE.BufferAttribute(arr,sz))}parts.forEach(p=>p.dispose());return out}
+function glbMergeInst(im,near){const g=im.geometry,M=new THREE.Matrix4(),W=new THREE.Matrix4(),parts=[];for(let i=0;i<im.count;i++){im.getMatrixAt(i,M);if(Math.abs(M.determinant())<1e-9)continue;W.multiplyMatrices(im.matrixWorld,M);if(near&&Math.hypot(W.elements[12]-near.x,W.elements[14]-near.z)>near.r)continue;const part=glbGeo(g,W);if(im.instanceColor){const tint=new THREE.Color();im.getColorAt(i,tint);let colors=part.attributes.color;if(!colors){colors=new THREE.BufferAttribute(new Float32Array(part.attributes.position.count*3).fill(1),3);part.setAttribute('color',colors)}for(let j=0;j<colors.count;j++)colors.setXYZ(j,colors.getX(j)*tint.r,colors.getY(j)*tint.g,colors.getZ(j)*tint.b)}parts.push(part)}if(!parts.length)return null;
+ const keys=['position','normal','color','uv','uv2','tangent','surfaceKind','streetWindow'].filter(k=>parts.every(p=>p.attributes[k])),out=new THREE.BufferGeometry();for(const k of keys){const sz=parts[0].attributes[k].itemSize,tot=parts.reduce((a,p)=>a+p.attributes[k].array.length,0),arr=new Float32Array(tot);let o=0;const nz=parts[0].attributes[k].normalized&&!(parts[0].attributes[k].array instanceof Float32Array);for(const p of parts){const A=p.attributes[k].array;if(nz){const d=A instanceof Uint8Array?255:A instanceof Uint16Array?65535:1;for(let i=0;i<A.length;i++)arr[o+i]=A[i]/d}else arr.set(A,o);o+=A.length}out.setAttribute(k,new THREE.BufferAttribute(arr,sz))}let offset=0;for(const part of parts){for(const group of part.groups)out.addGroup(offset+group.start,group.count,group.materialIndex);offset+=part.attributes.position.count;part.dispose()}return out}
 /* v78: neon do interior = BARRA emissiva (não pontos de luz). O glTF não tem luz de área, então a malha neon (Basic puro, cor por vértice) é separada por matiz em malhas Standard com emissive = matiz (máx. 1) e extras.emissiveStrength; glbPatchEmissive() converte isso em KHR_materials_emissive_strength no .glb (o Blender importa como Emission Strength). */
 const GLB_NEON_STRENGTH=25;
 function glbSplitNeon(geo){const P=geo.attributes.position,C=geo.attributes.color,N=geo.attributes.normal,I=geo.index,tri=Math.floor((I?I.count:P.count)/3),gi=(t,k)=>I?I.getX(t*3+k):t*3+k,grp=new Map(),rest=[];
@@ -217,15 +375,25 @@ function glbSplitNeon(geo){const P=geo.attributes.position,C=geo.attributes.colo
   for(const t of ts)for(let k=0;k<3;k++){const v=gi(t,k);pos[o]=P.getX(v);pos[o+1]=P.getY(v);pos[o+2]=P.getZ(v);if(nor){nor[o]=N.getX(v);nor[o+1]=N.getY(v);nor[o+2]=N.getZ(v)}col[o]=C.getX(v);col[o+1]=C.getY(v);col[o+2]=C.getZ(v);o+=3}
   g2.setAttribute('position',new THREE.BufferAttribute(pos,3));if(nor)g2.setAttribute('normal',new THREE.BufferAttribute(nor,3));g2.setAttribute('color',new THREE.BufferAttribute(col,3));return g2};
  return {bars:[...grp.values()].map(o=>({geo:build(o.ts),color:o.c,br:o.br/o.ts.length})),rest:rest.length?build(rest):null}}
-function glbPatchEmissive(buf){try{const dv=new DataView(buf);if(dv.getUint32(0,true)!==0x46546C67)return buf;const jl=dv.getUint32(12,true),j=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,20,jl)));let n=0;
- for(const m of j.materials||[]){const k=m.extras&&m.extras.emissiveStrength;if(k){(m.extensions=m.extensions||{}).KHR_materials_emissive_strength={emissiveStrength:k};delete m.extras.emissiveStrength;if(!Object.keys(m.extras).length)delete m.extras;n++}}
- if(!n)return buf;j.extensionsUsed=[...new Set([...(j.extensionsUsed||[]),'KHR_materials_emissive_strength'])];const t=new TextEncoder().encode(JSON.stringify(j)),pad=(4-t.length%4)%4,jb=new Uint8Array(t.length+pad);jb.fill(32);jb.set(t);
+function glbPatchEmissive(buf){try{const dv=new DataView(buf);if(dv.getUint32(0,true)!==0x46546C67)return buf;const jl=dv.getUint32(12,true),j=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,20,jl)));let n=0,uvChanged=false;
+ for(const m of j.materials||[]){if(m.extras?.glbWorldUV){
+   for(const slot of [m.normalTexture,m.pbrMetallicRoughness?.metallicRoughnessTexture,m.occlusionTexture])if(slot)slot.texCoord=1;
+   delete m.extras.glbWorldUV;uvChanged=true;
+  }const k=m.extras&&m.extras.emissiveStrength;if(k){(m.extensions=m.extensions||{}).KHR_materials_emissive_strength={emissiveStrength:k};delete m.extras.emissiveStrength;if(!Object.keys(m.extras).length)delete m.extras;n++}}
+ if(!n&&!uvChanged)return buf;if(n)j.extensionsUsed=[...new Set([...(j.extensionsUsed||[]),'KHR_materials_emissive_strength'])];const t=new TextEncoder().encode(JSON.stringify(j)),pad=(4-t.length%4)%4,jb=new Uint8Array(t.length+pad);jb.fill(32);jb.set(t);
  const rest=new Uint8Array(buf,20+jl),out=new Uint8Array(20+jb.length+rest.length),o=new DataView(out.buffer);o.setUint32(0,0x46546C67,true);o.setUint32(4,2,true);o.setUint32(8,out.length,true);o.setUint32(12,jb.length,true);o.setUint32(16,0x4E4F534A,true);out.set(jb,20);out.set(rest,20+jb.length);return out.buffer}catch(e){console.warn('[glb emissive]',e);return buf}}
 /* v78: luzes no .GLB (KHR_lights_punctual). Sol = direcional do jogo (lux = 2049 × intensidade → força ~3 no Blender); postes = pontuais quentes na cabeça de cada poste (até 300, os mais próximos do jogador); PointLights de cena com intensidade > 0 (interiores) também. Unidades glTF: candela (pontual) / lux (sol). */
 function glbLights(mode,pc,root,R){const out=[],M4=new THREE.Matrix4(),V=new THREE.Vector3(),CD=8000;
  try{
   if(mode!=='inside'&&typeof sun!=='undefined'&&sun&&sun.intensity>.02){const d=new THREE.DirectionalLight(sun.color.clone(),2049*Math.min(sun.intensity,2));d.name='sol';d.add(d.target);d.target.position.set(0,0,-1);
    const v=sun.position.clone().sub(sun.target.position);if(v.lengthSq()>1e-6)d.lookAt(v.negate()); /* em luz, lookAt aponta o -Z local para o alvo; a luz viaja do sol para o chão (-v) */root.add(d);out.push(d)}
+  if(mode!=='inside'&&typeof hemi!=='undefined'&&hemi.intensity>0){
+   for(const [x,z] of [[1,0],[-.5,.866],[-.5,-.866]]){
+    const fill=new THREE.DirectionalLight(hemi.color,2049*hemi.intensity*.36);
+    fill.name='ceu_difuso';fill.add(fill.target);fill.target.position.set(0,0,-1);
+    fill.lookAt(x,-.8,z);root.add(fill);out.push(fill);
+   }
+  }
   if(mode!=='inside'&&city&&city.chunks){const hg=city.M&&city.M.headGeo;let HC=new THREE.Vector3(0,0,0);if(hg){hg.computeBoundingBox();hg.boundingBox.getCenter(HC)}const c=[];
    for(const ch of city.chunks.values())for(const l of ch.lamps||[]){if(l.broken)continue;let x=l.x,y=6,z=l.z;
     try{const IM=ch.lampIM;if(IM&&IM.head){IM.head.getMatrixAt(l.i,M4);V.copy(HC).applyMatrix4(M4).applyMatrix4(IM.head.matrixWorld);if(Number.isFinite(V.x+V.y+V.z)){x=V.x;y=V.y;z=V.z}}}catch(e){}
@@ -251,11 +419,17 @@ function glbLights(mode,pc,root,R){const out=[],M4=new THREE.Matrix4(),V=new THR
  return out.length}
 function glbCollect(mode){const scn=new THREE.Scene(),root=new THREE.Group();scn.add(root);const cache=new Map(),pc=PL.car||PL,R=150,tmp=new THREE.Vector3();scene.updateMatrixWorld(true);let n=0;
  const skip=o=>o===sky||o.isSprite||o.isPoints||o===PL.sp||o===PL.sh; // v78: NÃO filtrar camada 1 — é onde ficam paredes, árvores, calçadas e grama (eram ~80% dos triângulos)
- const take=(o,force)=>{o.traverse(c=>{if(skip(c))return;if(!force&&!c.visible)return;if(!c.isMesh)return; /* v78: linhas (fios) fora — alguns importadores (Blender antigo) quebram com primitivas LINES */const m=Array.isArray(c.material)?c.material[0]:c.material;if(!m||m.isShaderMaterial||m.isRawShaderMaterial||m.isSpriteMaterial)return;
+ const exclude=new Set(),nearMaterial=new Map();
+ if(typeof HLOD!=='undefined'&&HLOD.group)HLOD.group.traverse(o=>exclude.add(o));
+ for(const ch of city.chunks?.values()||[]){exclude.add(ch.lodFarWindowMesh);for(const e of ch._lodMeshes||[])nearMaterial.set(e.o,e.near)}
+ const take=(o,force)=>{o.traverse(c=>{if(skip(c)||exclude.has(c)||!c.isMesh)return;if(!force&&!(c.userData.hlodV??c.visible))return;
+   const m=nearMaterial.get(c)||c.material;if(!m)return;
    if(c.geometry&&!c.geometry.boundingSphere)c.geometry.computeBoundingSphere();
    if(mode!=='city'){const bs=c.geometry&&c.geometry.boundingSphere;if(!bs)return;tmp.copy(bs.center).applyMatrix4(c.matrixWorld);const rr=mode==='inside'?90:R;if(!c.isInstancedMesh&&(Math.hypot(tmp.x-pc.x,tmp.z-pc.z)>rr+bs.radius||(mode==='inside'&&bs.radius>300)))return}
    let geo=null;try{geo=c.isInstancedMesh?glbMergeInst(c,mode==='city'?null:{x:pc.x,z:pc.z,r:mode==='inside'?90:R}):glbGeo(c.geometry,c.matrixWorld)}catch(e){return}geo=glbClean(geo);if(!geo||!geo.attributes.position||!geo.attributes.position.count)return;
-   const mat=c.isLineSegments||c.isLine?new THREE.LineBasicMaterial({color:m.color?m.color.clone():0xffffff}):glbMat(m,cache,geo,mode==='inside');if(mode==='inside'&&mat.isMeshBasicMaterial&&mat.vertexColors&&!mat.transparent&&geo.attributes.color&&!c.isLine&&!c.isLineSegments){ /* halos (aditivos/transparentes) ficam unlit */const sp=glbSplitNeon(geo);for(const b of sp.bars){const em=new THREE.MeshStandardMaterial({color:new THREE.Color(.02,.02,.02),emissive:b.color,roughness:.5,metalness:0});em.name='neon_'+b.color.getHexString();em.userData={emissiveStrength:+(GLB_NEON_STRENGTH*b.br).toFixed(2)};const mm=new THREE.Mesh(b.geo,em);mm.name='neon';root.add(mm);n++}
+   const mat=glbPrepare(geo,m,cache,mode==='inside');if(!mat){geo.dispose();return}
+   if(c.isInstancedMesh&&c.instanceColor){for(const item of Array.isArray(mat)?mat:[mat])item.vertexColors=true}
+   if(mode==='inside'&&mat.isMeshBasicMaterial&&mat.vertexColors&&!mat.transparent&&geo.attributes.color&&!c.isLine&&!c.isLineSegments){ /* halos (aditivos/transparentes) ficam unlit */const sp=glbSplitNeon(geo);for(const b of sp.bars){const em=new THREE.MeshStandardMaterial({color:new THREE.Color(.02,.02,.02),emissive:b.color,roughness:.5,metalness:0});em.name='neon_'+b.color.getHexString();em.userData={emissiveStrength:+(GLB_NEON_STRENGTH*b.br).toFixed(2)};const mm=new THREE.Mesh(b.geo,em);mm.name='neon';root.add(mm);n++}
    if(sp.rest){const mm=new THREE.Mesh(sp.rest,mat);mm.name='mesh';root.add(mm);n++}return}
    const o2=c.isLineSegments?new THREE.LineSegments(geo,mat):c.isLine?new THREE.Line(geo,mat):new THREE.Mesh(geo,mat);o2.name=c.name||(c.isInstancedMesh?'instanced':'mesh');root.add(o2);n++})};
  if(mode==='city')take(city.group,true);

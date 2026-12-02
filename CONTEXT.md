@@ -4,6 +4,10 @@
 
 **Chromium obrigatório nas builds desktop.** Todo EXE Windows e todo AppImage Linux deve incluir o Chromium via Electron e usá-lo ao abrir o jogo por padrão.
 
+**Validação de GLB obrigatória.** Após qualquer alteração gráfica, de modelagem, iluminação, materiais, texturas, shaders, efeitos ou LOD, exportar pelos botões **Cidade, Área e Interior** do monitor e importar os arquivos no Blender. Comparar com o jogo na mesma seed, horário e local. Conferir UVs, instâncias, cores, emissão, normais, rugosidade, AO, transparência e sobreposição de LODs. Para efeitos dependentes do tempo ou da câmera, verificar a representação estática e registrar o que o arquivo reproduz.
+
+**r52 — direção em alta (base r50).** Entre 90 e 110 km/h aumenta progressivamente o amortecimento do giro ao soltar ou corrigir a direção. O freio de mão e o zerinho suspendem a ajuda, com retorno gradual após a manobra.
+
 Documento de trabalho: mecânicas atuais, travas, delimitações das missões, regras de render e bugs que já existiram (para não voltarem).
 O histórico completo antigo (PixelCity v1–v301, v26–v78 e v79 r1–r24, ~690 KB) foi arquivado em `backup/CONTEXT.historico.md`: consultar por `grep` só quando precisar da origem de uma decisão.
 Regras de edição e funções comuns: `CLAUDE.md`. Em conflito vale: pedido atual do usuário > código > este documento.
@@ -478,6 +482,9 @@ Estágios (`PROLOGUE`, Ctrl+Shift+F9 pula em debug): `dealer` → `driveFirst` (
 - **Janela nova com botões precisa funcionar no controle (v3 r28).** Ou entra no `padDialog` (navegação espacial `padNavFocus`, ○ fecha, ✕ clica; campo de texto → `padTextKey`/MINIKEY; cor → `padColorStep`), ou ganha um handler próprio no `padPoll` como `skUiPad`. Se o clique redesenha os botões (`innerHTML=''`), devolver o foco ao mesmo lugar. Antes da r28 a tela do online e a skate shop não navegavam no controle.
 
 ## 9. Registro recente (v79 r1–r49 → v1)
+
+- **v1 r53 · Água e exportação GLB.** Em `js/07-agua.js`, manchas móveis em coordenadas de mundo suavizam ondas e cristas e mascaram os traços do preset baixo. O brilho solar usa a normal resultante. Em `js/26-pocas-monitor-bench.js`, os três botões separam faixas de fachada e células de piso, gravam mapas de normais/aspereza/AO, respeitam emissão, materiais por face, cor de instância e excluem duplicatas HLOD. O GLB da água grava um normal map estático do shader. O atributo de fachada `_STREETWINDOW` guarda a máscara das faces de rua. O cômodo por paralaxe, reflexos de câmera, animações de shader e películas de render target não são reproduzidos dinamicamente pelo GLB. Importados Cidade, Área e Interior (shopping) no Blender 4.3.2, seed 716540, cidade 7×7. Captura do canal em qualidade alta. Celular físico e cidade 14×14 pendentes. Versão e cache atualizados em `version.txt`, `js/inicio-versao.js` e `index.html`.
+
 
 - **v1 r50 · Occlusion culling dos chunks (consulta de oclusão da GPU).** Pedido do José (técnicas de GPU, item 2).
   - Causa: o frustum só tira o que está fora da tela; quarteirões inteiros atrás de prédios continuavam sendo desenhados (draw calls na CPU, gargalo do jogo).
