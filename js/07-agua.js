@@ -98,7 +98,7 @@ const WTR_GLSL=`uniform float wT;uniform vec4 wQ,wK;uniform vec3 top,hor,sunDir;
    acc.xy+=d*k*a*cos(ph);acc.z+=a*sin(ph);L*=.63;A*=.93;}
   if(wSw.z>0.){vec2 d=normalize(wSw.xy);float k=6.2832/23.;float ph=dot(d,p)*k-sqrt(9.8*k)*wT*.5;float s=sin(ph+.35*sin(dot(p,vec2(-d.y,d.x))*.045));float a=.13*wSw.z*wK.x/k*smoothstep(dist*.004,dist*.014,23.);
    acc.xy+=d*k*a*cos(ph);acc.z+=a*s;}
-  return acc*wWind(p,wT,wSw.xy);}`;
+  return acc;} /* v1 r55: sem wWind aqui (manchas em grade de ~14 m recortavam um quadrado na água cruzada = "rastro quadrado"); a forma é só o círculo em volta da lancha (wBoatMask) */`;
 const WTR_CAUS=`uniform float wT;uniform vec4 wQ;uniform float wCy;varying vec3 vWw;
  float wCaus(vec2 uv){vec2 p=mod(uv*6.2832,6.2832)-250.;vec2 i=p;float c=1.,inten=.005;float n=max(wQ.y,1.);
   for(int k=0;k<5;k++){if(float(k)>=wQ.y)break;float t=wT*.32*(1.-(3.5/float(k+1)));i=p+vec2(cos(t-i.x)+sin(t+i.y),sin(t-i.y)+cos(t+i.x));
