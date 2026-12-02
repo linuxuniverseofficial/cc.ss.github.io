@@ -96,7 +96,23 @@ try{if(typeof dkWrap==='function'){dkWrap('occrBegin',['Culling de rua (raios)',
 /* teste seletivo do benchmark (js/70): mede quanto cada otimização ajuda (ganho NEGATIVO = desligar piora = ela ajuda) */
 {const f0=bselBuild;bselBuild=function(){const L=f0.apply(this,arguments);
   L.push({kind:'fn',k:'ocr',name:dkT('Culling de rua na CPU · desligar','CPU street culling · turn off'),grp:dkT('otimização','optimization'),set:off=>{OCR.on=!off;if(off)occrClearActors()}});
+  L.push({kind:'fn',k:'osort',name:dkT('Recortados depois dos sólidos · desligar','Cut-outs after solids · turn off'),grp:dkT('otimização','optimization'),set:off=>{OSORT.on=!off}});
   L.push({kind:'fn',k:'mxf',name:dkT('Matrizes só quando mexe · desligar','Matrices only on change · turn off'),grp:dkT('otimização','optimization'),set:off=>{MXF.on=!off}});
   return L}}
 {const f0=bselApply;bselApply=function(test,off){if(test.kind==='fn'){try{test.set(off)}catch(e){console.warn('[bsel]',e)}return}return f0.apply(this,arguments)}}
-{const f0=bselRestore;bselRestore=function(){OCR.on=true;MXF.on=true;return f0.apply(this,arguments)}} /* cancelado no meio de um desses testes */
+{const f0=bselRestore;bselRestore=function(){OCR.on=true;MXF.on=true;if(typeof OSORT!=='undefined')OSORT.on=true;return f0.apply(this,arguments)}} /* cancelado no meio de um desses testes */
+/* v1 r68 (ideia do Palermo Drive, src/engine-lean.js): ordem dos opacos = a do three (grupo, renderOrder, programa, material,
+   profundidade), mas os RECORTADOS (alphaTest: folhas, grades, sprites) vão depois dos sólidos do mesmo renderOrder. GPU de
+   celular (principalmente iPhone, que esconde superfície antes de pintar) só pinta pixel sólido que fica na frente; um pixel que
+   pode ser descartado é pintado onde nada sólido desenhado antes está na frente. Material com userData.keepOrder fica onde o three
+   põe. Desligar: OSORT.on=false. */
+const OSORT={on:true,kind:[]};
+function osortKind(m){const k=OSORT.kind[m.id];if(k)return k;return OSORT.kind[m.id]=(m.alphaTest>0&&!(m.userData&&m.userData.keepOrder))?2:1}
+renderer.setOpaqueSort((a,b)=>{
+ if(a.groupOrder!==b.groupOrder)return a.groupOrder-b.groupOrder;
+ if(a.renderOrder!==b.renderOrder)return a.renderOrder-b.renderOrder;
+ if(OSORT.on){const ka=osortKind(a.material),kb=osortKind(b.material);if(ka!==kb)return ka-kb}
+ if(a.program!==b.program)return a.program.id-b.program.id;
+ if(a.material.id!==b.material.id)return a.material.id-b.material.id;
+ if(a.z!==b.z)return a.z-b.z;
+ return a.id-b.id});
