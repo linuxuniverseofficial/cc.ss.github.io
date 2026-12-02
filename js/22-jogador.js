@@ -73,12 +73,19 @@ function enterExit(){if(ONLINE.on&&netEnterHook())return;if(PL.inside==='ammo'){
 function plJump(){if(SKATE.ride){skJump();return}if(PL.car||PL.dead||PL.down>0||PL.jy>.05&&PL.jv!==0)return;if(PL.jy>.05&&PL.jv===0){PL.jv=6.2;return}PL.jv=7.4;PL.jy=.001}
 /* Beach rooftop jumps: resident access points and a small shared parachute model. */
 const PARA={sites:[],active:null,npcs:[],timer:15,lastNpcMin:-1e9,group:null,approachCd:0,approachArmed:true};
+/* v1 r74: paraquedistas NPC vivos (o boneco 3D precisa de c3Place a cada quadro, como os pedestres) */
+const PARA_CH=new Set();
+function paraCharTick(){if(!PARA_CH.size||typeof c3Place!=='function')return;for(const g of PARA_CH){const ch=g.userData.paraChar;if(!ch||!g.parent)continue;const o=ch.o,q=g.position,u=g.userData;o.x=q.x;o.z=q.z;{const mx=q.x-(u.qx??q.x),mz=q.z-(u.qz??q.z);u.qx=q.x;u.qz=q.z;if(mx*mx+mz*mz>1e-6){u.mx=mx;u.mz=mz}}if(u.mx!==undefined){o.face[0]=u.mx;o.face[1]=u.mz}try{c3Place(o)}catch(e){}}}
 function paraModel(npc){
  // v224: cabos inclinados 33,3% mais compridos, sem alterar a lona (jogador e NPCs).
  const PARA_CABLE_START_Y=1.3,PARA_CABLE_RADIUS=3.5;
- const PARA_CANOPY_Y=PARA_CABLE_START_Y+Math.sqrt(Math.pow(Math.hypot(PARA_CABLE_RADIUS,4-PARA_CABLE_START_Y)*4/3,2)-PARA_CABLE_RADIUS*PARA_CABLE_RADIUS);const g=new THREE.Group(),geo=new THREE.SphereGeometry(3.5,12,5,0,Math.PI*2,0,Math.PI/2),cols=[];const pos=geo.attributes.position;for(let i=0;i<pos.count;i++){const c=new THREE.Color(Math.atan2(pos.getZ(i),pos.getX(i))>0?'#fa73ac':'#61d5db');cols.push(c.r,c.g,c.b)}geo.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));const canopy=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}));canopy.scale.y=.48;canopy.position.y=PARA_CANOPY_Y;g.add(canopy);const points=[];for(let i=0;i<8;i++){const a=i*Math.PI/4;points.push(0,PARA_CABLE_START_Y,0,Math.cos(a)*3.5,PARA_CANOPY_Y,Math.sin(a)*3.5)}const lines=new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(points,3)),new THREE.LineBasicMaterial({color:0xd9d4e5}));g.add(lines);if(npc){const pal={...pick2(PED_PALS)},tex=atlasTex(pal),sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,alphaTest:.5,fog:true}));sprite.center.set(.5,0);sprite.scale.set(1.2,1.9,1);sprite.position.y=.12;g.add(sprite)}scene.add(g);return g}
+ const PARA_CANOPY_Y=PARA_CABLE_START_Y+Math.sqrt(Math.pow(Math.hypot(PARA_CABLE_RADIUS,4-PARA_CABLE_START_Y)*4/3,2)-PARA_CABLE_RADIUS*PARA_CABLE_RADIUS);const g=new THREE.Group(),geo=new THREE.SphereGeometry(3.5,12,5,0,Math.PI*2,0,Math.PI/2),cols=[];const pos=geo.attributes.position;for(let i=0;i<pos.count;i++){const c=new THREE.Color(Math.atan2(pos.getZ(i),pos.getX(i))>0?'#fa73ac':'#61d5db');cols.push(c.r,c.g,c.b)}geo.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));const canopy=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}));canopy.scale.y=.48;canopy.position.y=PARA_CANOPY_Y;g.add(canopy);const points=[];for(let i=0;i<8;i++){const a=i*Math.PI/4;points.push(0,PARA_CABLE_START_Y,0,Math.cos(a)*3.5,PARA_CANOPY_Y,Math.sin(a)*3.5)}const lines=new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(points,3)),new THREE.LineBasicMaterial({color:0xd9d4e5}));g.add(lines);if(npc){ /* v1 r74: paraquedista NPC usa o mesmo personagem dos pedestres (3D quando os peds estão em 3D, 2D quando não) */
+  const ch=makeCharacter(pick2(PED_PALS)),sp=ch.sp,u=g.userData;scene.remove(ch.sh);ch.sh.geometry.dispose();ch.sh.material.dispose();
+  sp.position.set(0,.12,0);sp.scale.set(1.9*16/24,1.9,1);g.add(sp);u.paraChar=ch;ch.o={sp,pal:ch.pal,x:0,z:0,jy:1,balcony:true,face:[0,1]};PARA_CH.add(g);
+  const ob=sp.onBeforeRender;sp.onBeforeRender=function(r0,s0,cam){if(cam===camera){const q=g.position,mx=q.x-(u.px??q.x),mz=q.z-(u.pz??q.z);u.px=q.x;u.pz=q.z;if(mx*mx+mz*mz>1e-6){u.mx=mx;u.mz=mz}setFrame(ch.tex,pickDir(u.mx||0,u.mz||1,q.x,q.z),0)}return ob.apply(this,arguments)}}
+ scene.add(g);return g}
 function paraClear(){paraTargetClear();if(PARA.active)paraDrop(PARA.active.g);for(const n of PARA.npcs)paraDrop(n.g);if(PARA.group)paraDrop(PARA.group);PARA.sites=[];PARA.npcs=[];PARA.active=null;PARA.group=null;PARA.timer=15;PARA.lastNpcMin=-1e9;PARA.approachCd=0;PARA.approachArmed=true}
-function paraDrop(g){if(!g)return;scene.remove(g);disposeGroup(g)}
+function paraDrop(g){if(!g)return;scene.remove(g);PARA_CH.delete(g);const ch=g.userData.paraChar;if(ch){try{if(typeof c3Drop==='function')c3Drop(ch.sp)}catch(e){}const V=ch.sp.userData.reliefV;if(V)for(let i=1;i<V.length;i++)if(V[i])V[i].dispose();charTexRelease(ch.tex);g.userData.paraChar=null}disposeGroup(g)}
 function paraBeachPoint(t,u){
  const cs=city.coast,E=city.ext;
  return {x:cs===2?-u:cs===3?E+u:t,z:cs===0?-u:cs===1?E+u:t};
@@ -275,6 +282,9 @@ function paraTick(dt){
    Não reescreve o array antigo no lugar: outras partes guardam a referência (tiro, mira). */
 function plFace(x,z){const f=PL.face;if(!f||f[0]!==x||f[1]!==z)PL.face=[x,z]}
 const PL_CAR_SPR={state:undefined,patioSpot:null,sp:null,sh:null,rot:0,jy:0,gy:0,balcony:false,x:0,z:0};
+/* v1 r74: piloto da moto/jet ski no banco. Chamado de novo DEPOIS da física dos veículos (myTick): antes ficava no lugar do quadro anterior
+   e, em velocidade, "tremia/piscava" meio metro atrás da moto (o veículo anda depois do updatePlayer). Moto: sentado no meio do banco (−0,15 → 0). */
+function plRidePlace(c){if(!c||!PL.sp||(c.type!=='moto'&&c.type!=='jetski'))return;const vis=camMode!=='fps'||VIEW.tp;PL.sp.visible=vis;PL.sh.visible=false;PL.gy=c.gy+(c.airY||0)+(c.rampY||0)+(c.type==='moto'?.42:(camMode==='top'&&!VIEW.orbit?.04:.08));PL.jy=0;PL.rot=-(c.roll||0)*.9;const ca=Math.cos(c.a),sa=Math.sin(c.a),bk=c.type==='moto'?0:.15;plFace(ca,sa);setFrame(PL.tex,pickDir(ca,sa,c.x-ca*bk,c.z-sa*bk),0);{const o=PL_CAR_SPR;o.state=PL.state;o.patioSpot=PL.patioSpot;o.sp=PL.sp;o.sh=PL.sh;o.rot=PL.rot;o.jy=PL.jy;o.gy=PL.gy;o.balcony=PL.balcony;o.x=c.x-ca*bk;o.z=c.z-sa*bk;placeSprite(o)}}
 function updatePlayer(dt){
  if(PL.maskKO&&!(PL.down>0))PL.maskKO=false;document.body.classList.toggle('ko-grayscale',!!PL.dead||DRUNK.coma>0||!!PL.maskKO);if(!PL.dead&&DRUNK.coma<=0&&!$('#ko').hidden&&!(PL.down>0)){$('#ko').hidden=true;$('#ko').textContent='NOCAUTE'}
  if(TVM.on){PL.vx=PL.vz=0;return}
@@ -295,7 +305,7 @@ function updatePlayer(dt){
   let isoHand=false;if(isoTouch){const drive=isoTouchDrive(c,TOUCH.x,TOUCH.y,ORB.yaw);thr=drive.thr;st=drive.steer;isoHand=drive.hand;TOUCH.isoDriving=TOUCH.joy!==null||Math.hypot(c.vx,c.vz)>.4}else TOUCH.isoDriving=false;
   const sensed=motionSteer(dt);if(sensed!==null)st=clamp((rt?1:0)-(lf?1:0)+sensed,-1,1);
   c.nitro=!!((c.special||c.hasNitro)&&(up||thr>.3)&&(keys.ShiftLeft||keys.ShiftRight||PAD.nitro));c.thr=thr;c.steerT=st;c.hand=!!keys.Space||PAD.hand||isoHand;c.sleep=false;if(duoAutoOn())duoAuto(c,dt);if(RACE.on&&RACE.count>0&&c===RACE.car){c.thr=0;c.hand=true;c.nitro=false}PL.x=c.x;PL.z=c.z;
-  if(c.type==='moto'||c.type==='jetski'){const vis=camMode!=='fps'||VIEW.tp;PL.sp.visible=vis;PL.sh.visible=false;PL.gy=c.gy+(c.airY||0)+(c.rampY||0)+(c.type==='moto'?.42:(camMode==='top'&&!VIEW.orbit?.04:.08));PL.jy=0;PL.rot=-(c.roll||0)*.9;const ca=Math.cos(c.a),sa=Math.sin(c.a);plFace(ca,sa);setFrame(PL.tex,pickDir(ca,sa,c.x-ca*.15,c.z-sa*.15),0);{const o=PL_CAR_SPR;o.state=PL.state;o.patioSpot=PL.patioSpot;o.sp=PL.sp;o.sh=PL.sh;o.rot=PL.rot;o.jy=PL.jy;o.gy=PL.gy;o.balcony=PL.balcony;o.x=c.x-ca*.15;o.z=c.z-sa*.15;placeSprite(o)}}
+  if(c.type==='moto'||c.type==='jetski')plRidePlace(c);
   return}
  if(PL.down>0||PL.dead){PL.down-=dt;PL.x+=PL.vx*dt;PL.z+=PL.vz*dt;PL.vx*=Math.exp(-dt*3);PL.vz*=Math.exp(-dt*3);circleVsWorld(PL,.4);if(PL.down<=0){PL.down=0;if(!PL.dead)PL.rot=0}} /* v1 r26: não fica negativo (−0,01 é "verdadeiro" e escondia a arma na mão: heldGunTick) */
  else if(SKATE.ride)skMove(dt);

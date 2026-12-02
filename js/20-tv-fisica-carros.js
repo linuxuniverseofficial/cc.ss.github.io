@@ -173,7 +173,7 @@ function motoRiderTick(){if(RIDERS.size){for(const[rs,c] of RIDERS)if(!vehicles.
  for(const c of vehicles){if(c.type!=='moto'&&!c.jetAI)continue;const show=c.alive&&c.hasRider!==false&&c!==PL.car&&(!!c.ai||c.mode==='rail'||!!c.chase||!!c.jetAI);
   if(!show){if(c.rs){RIDERS.delete(c.rs);riderFree(c.rs);c.rs=null}continue}
   if(!c.rs){c.rpal=c.rpal||pick2(PED_PALS);c.rs=riderMake(c.rpal);c.rs.rot=0;RIDERS.set(c.rs,c)}
-  const ca=Math.cos(c.a),sa=Math.sin(c.a),o=c.rs;o.x=c.x-ca*.15;o.z=c.z-sa*.15;o.gy=c.gy+(c.hopY||0)+(c.airY||0)+(c.rampY||0)+(camMode==='top'&&!VIEW.orbit?.04:.08);o.rot=-(c.roll||0)*.9;
+  const ca=Math.cos(c.a),sa=Math.sin(c.a),o=c.rs,bk=c.type==='moto'?0:.15;o.x=c.x-ca*bk;o.z=c.z-sa*bk;o.gy=c.gy+(c.hopY||0)+(c.airY||0)+(c.rampY||0)+(camMode==='top'&&!VIEW.orbit?.04:.08);o.rot=-(c.roll||0)*.9;
   setFrame(o.tex,pickDir(ca,sa,o.x,o.z),0);placeSprite(o);o.sh.visible=false}}
 // v107: picape com 2 NPCs em pé na caçamba, apoiados no santantônio (mais comum na zona rural)
 const BEDR=new Map();
@@ -249,7 +249,7 @@ function playerBoatTick(){const c=PL.car,show=!!(c&&c.t&&c.t.boat&&c.type!=='jet
  const o=PBOAT.o,ca=Math.cos(c.a),sa=Math.sin(c.a),jet=c.type==='jetski',back=jet?.25:c.t.L*.12,side=jet?0:c.t.W*.22;
  o.x=c.x-ca*back-sa*side;o.z=c.z-sa*back+ca*side;o.gy=(c.gy||0)+(jet?.15:.3);o.rot=-(c.roll||0)*.6;
  setFrame(o.tex,pickDir(ca,sa,o.x,o.z),0);placeSprite(o);o.sh.visible=false}
-function myTick(dt){birdsTick(dt);environmentWindTick(dt);motoRiderTick();playerBoatTick();bedRiderTick();convRiderTick();if(typeof beachTick==='function')beachTick(dt);if(typeof skyTick==='function')skyTick(dt);if(typeof evtTick==='function')evtTick(dt);if(typeof tvTick==='function')tvTick(dt)}
+function myTick(dt){if(PL.car&&!PL.dead&&(PL.car.type==='moto'||PL.car.type==='jetski'))try{plRidePlace(PL.car)}catch(e){} /* v1 r74: piloto acompanha a moto já andada neste quadro */try{paraCharTick()}catch(e){}birdsTick(dt);environmentWindTick(dt);motoRiderTick();playerBoatTick();bedRiderTick();convRiderTick();if(typeof beachTick==='function')beachTick(dt);if(typeof skyTick==='function')skyTick(dt);if(typeof evtTick==='function')evtTick(dt);if(typeof tvTick==='function')tvTick(dt)}
 function removeVehicle(c){if(TVM.on&&!EVT.ending&&EVT.cars.includes(c))return;for(const ch of city.chunks.values()){const i=(ch.cars||[]).indexOf(c);if(i>=0)ch.cars.splice(i,1)}if(PL.lastCar===c)PL.lastCar=null;if(c.rs){RIDERS.delete(c.rs);riderFree(c.rs);c.rs=null}
  if(c.bedRs){for(const r of c.bedRs){BEDR.delete(r);riderFree(r)}c.bedRs=null}
  if(c.convRs){for(const r of c.convRs){CONVR.delete(r);riderFree(r)}c.convRs=null}
@@ -473,7 +473,8 @@ function carVsWorld0(c,t,ca,sa,hl,hw,near){
     resolveStatic(c,bx,bz,nlx*ca2-nlz*sa2,nlx*sa2+nlz*ca2,dep)}}
  }
 }
-function carVsCar(A,B){const dx=A.x-B.x,dz=A.z-B.z,rs=A.t.R+B.t.R;if(dx*dx+dz*dz>rs*rs)return;if(!!A.t.boat!==!!B.t.boat)return;if((A.airY||0)>B.t.H-.3||(B.airY||0)>A.t.H-.3)return;
+function carVsCar(A,B){const dx=A.x-B.x,dz=A.z-B.z,rs=A.t.R+B.t.R;if(dx*dx+dz*dz>rs*rs)return;if(!A.t.hover&&!B.t.hover&&!!A.t.boat!==!!B.t.boat)return; /* v1 r74: o Vortex (anfíbio) bate em barco e jet ski também */
+if((A.airY||0)>B.t.H-.3||(B.airY||0)>A.t.H-.3)return;
  const caA=Math.cos(A.a),saA=Math.sin(A.a),caB=Math.cos(B.a),saB=Math.sin(B.a);let best=0,bnx=0,bnz=0,bpx=0,bpz=0;
  const rA=A.t.W/2,rB=B.t.W/2;
  for(const oa of A.t.circ){const ax=A.x+oa*caA,az=A.z+oa*saA;for(const ob of B.t.circ){const bx=B.x+ob*caB,bz=B.z+ob*saB;
