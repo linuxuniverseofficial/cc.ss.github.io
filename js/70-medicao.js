@@ -144,7 +144,7 @@ function glInfo(){if(GLINFO.done)return GLINFO;GLINFO.done=true;try{const gl=ren
  GLINFO.timer=!!(GLINFO.v===2&&gl.getExtension('EXT_disjoint_timer_query_webgl2'))}catch(e){GLINFO.v=0;GLINFO.gpu='?'}return GLINFO}
 function glOccOn(){try{return!!(OCC.on&&OCC.ok)}catch(e){return false}}
 {const f0=monKV;monKV=function(id,rows){if(id==='mScene'){const g=glInfo(),en=S.lang==='en';rows=rows.concat([
-  ['WebGL',String(g.v),g.v<2?'bad':''],[en?'occlusion':'oclusão',glOccOn()?(en?'on':'ligada'):(en?'off':'desligada'),glOccOn()?'':'warn'],
+  [en?'WebGL Version':'Versão WebGL',String(g.v),g.v<2?'bad':''],[en?'occlusion':'oclusão',glOccOn()?(en?'on':'ligada'):(en?'off':'desligada'),glOccOn()?'':'warn'],
   [en?'GPU timer':'timer GPU',g.timer?(en?'yes':'sim'):(en?'no':'não')],['GPU',g.gpu]])}const r=f0.call(this,id,rows);
   if(id==='mScene'){const el=document.getElementById('mScene'),L=el&&el.lastElementChild;if(L&&L.style.gridColumn!=='1 / -1'){L.style.gridColumn='1 / -1';L.style.alignItems='flex-start';const b=L.querySelector('b');if(b){b.style.whiteSpace='normal';b.style.textAlign='right';b.style.overflowWrap='anywhere';b.style.marginLeft='10px'}}} /* v1 r63: linha da GPU ocupa a largura toda e quebra linha */
   return r}}
