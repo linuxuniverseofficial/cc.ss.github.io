@@ -135,3 +135,17 @@ function bselText(){if(!BSEL.R.length)return'';const b0=BSEL.base0,L=['',dkT('TE
 {const f0=benchMakeReport;benchMakeReport=function(){return f0.apply(this,arguments)+bselText()}}
 {const f0=benchStart;benchStart=function(){const c=document.getElementById('benchSelOn');BSEL.want=!c||c.checked;BSEL.done=false;BSEL.active=false;BSEL.R=[];BSEL.B=[];BSEL.list=[];try{bselPaint()}catch(e){}return f0.apply(this,arguments)}}
 {const f0=updateLightning;updateLightning=function(){if(BSEL.active)return;return f0.apply(this,arguments)}} /* relâmpago aleatório = ruído na medição */
+/* v1 r62 (José): MONITOR (F3) e DEBUG mostram a versão do WebGL, se o occlusion culling está ativo, o timer da GPU e a placa.
+   WebGL 1 = sem occlusion culling (precisa de WebGL2) e sem tempo de GPU. */
+const GLINFO={done:false};
+function glInfo(){if(GLINFO.done)return GLINFO;GLINFO.done=true;try{const gl=renderer.getContext();GLINFO.v=renderer.capabilities.isWebGL2?2:1;
+ let name='';try{const e=gl.getExtension('WEBGL_debug_renderer_info');name=e?gl.getParameter(e.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER)}catch(e){}
+ GLINFO.gpu=String(name||'?').replace(/^ANGLE \(|\)$/g,'').replace(/\s*\(0x[0-9a-f]+\)/ig,'').replace(/Direct3D11 vs_5_0 ps_5_0,?\s*/,'').replace(/,\s*D3D11.*$/,'').trim();
+ GLINFO.timer=!!(GLINFO.v===2&&gl.getExtension('EXT_disjoint_timer_query_webgl2'))}catch(e){GLINFO.v=0;GLINFO.gpu='?'}return GLINFO}
+function glOccOn(){try{return!!(OCC.on&&OCC.ok)}catch(e){return false}}
+{const f0=monKV;monKV=function(id,rows){if(id==='mScene'){const g=glInfo(),en=S.lang==='en';rows=rows.concat([
+  ['WebGL',String(g.v),g.v<2?'bad':''],[en?'occlusion':'oclusão',glOccOn()?(en?'on':'ligada'):(en?'off':'desligada'),glOccOn()?'':'warn'],
+  [en?'GPU timer':'timer GPU',g.timer?(en?'yes':'sim'):(en?'no':'não')],['GPU','<span title="'+g.gpu.replace(/"/g,'')+'" style="display:inline-block;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom">'+g.gpu+'</span>']])}return f0.call(this,id,rows)}}
+function glInfoLine(){const g=glInfo();return 'WebGL '+g.v+' · '+dkT('oclusão ','occlusion ')+(glOccOn()?dkT('ligada','on'):dkT('desligada','off'))+' · '+g.gpu}
+{const f0=dkBuild;dkBuild=function(){const had=!!DBGK.el,d=f0.apply(this,arguments);if(!had&&d&&!d.querySelector('#dkGl')){const st=d.querySelector('.dkst');const n=document.createElement('div');n.id='dkGl';n.className='dkn';n.textContent=glInfoLine();if(st)st.after(n);else d.prepend(n)}return d}}
+setInterval(()=>{const n=document.getElementById('dkGl');if(n&&DBGK.open){const t=glInfoLine();if(n.textContent!==t)n.textContent=t}},1000);
