@@ -6,7 +6,7 @@
 // sem buffers novos, sem osciladores extras e sem processar áudio na CPU do jogo.
 function soundVary(base,range=.06,variation=Math.random()){return base*(1+(variation*2-1)*range)}
 let AC=null,master,engG,scrG,muted=false;
-function initAudio(){if(AC)return;try{AC=new (window.AudioContext||window.webkitAudioContext)();master=AC.createGain();const limiter=AC.createDynamicsCompressor();limiter.threshold.value=-12;limiter.knee.value=10;limiter.ratio.value=4;limiter.attack.value=.003;limiter.release.value=.16;master.connect(limiter);limiter.connect(AC.destination);musicBus=AC.createGain();musicBus.connect(AC.destination);applyVolumes();
+function initAudio(){if(AC){if(AC.state==='suspended'&&!document.hidden&&!AC._hostPaused)try{AC.resume()}catch(e){}return} /* v1 r68: contexto já criado no loading (audioPrewarm); o gesto só retoma */try{AC=new (window.AudioContext||window.webkitAudioContext)();master=AC.createGain();const limiter=AC.createDynamicsCompressor();limiter.threshold.value=-12;limiter.knee.value=10;limiter.ratio.value=4;limiter.attack.value=.003;limiter.release.value=.16;master.connect(limiter);limiter.connect(AC.destination);musicBus=AC.createGain();musicBus.connect(AC.destination);applyVolumes();
  /* v1 r8 · motor por camadas de giro gravadas na hora (js/63-motor-som.js): engG = volume geral do motor (cortes/transições mexem só nele) */
  engG=AC.createGain();engG.gain.value=0;engG.connect(master);if(typeof motorVoice==='function')ENGV=motorVoice(AC,engG);
  const buf=AC.createBuffer(1,AC.sampleRate,AC.sampleRate),d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
@@ -575,7 +575,14 @@ function poolClack(v=1){if(!AC)return;const t=AC.currentTime;if(t-(AC._pcT||0)<.
 function thud(v){if(!AC)return;const t=AC.currentTime;const o=AC.createOscillator();o.type='sine';o.frequency.setValueAtTime(140,t);o.frequency.exponentialRampToValueAtTime(40,t+.2);const g=AC.createGain();g.gain.setValueAtTime(Math.min(.5,v*.04),t);g.gain.exponentialRampToValueAtTime(.001,t+.25);o.connect(g);g.connect(master);o.start(t);o.stop(t+.3)}
 /* v1 r65 (José): app em segundo plano / fechado → o laço para, mas os osciladores (sirene, motor) continuavam tocando no último volume
    (no APK a sirene da ambulância ficou presa até reabrir o jogo). Suspende o áudio ao esconder e volta ao mostrar. */
-function audioHostPause(on){for(const c of [typeof AC!=='undefined'?AC:null,typeof PAD_AUDIO!=='undefined'?PAD_AUDIO.ctx:null]){if(!c||c.state==='closed')continue;try{on?c.suspend():c.resume()}catch(e){}}}
+function audioHostPause(on){for(const c of [typeof AC!=='undefined'?AC:null,typeof PAD_AUDIO!=='undefined'?PAD_AUDIO.ctx:null]){if(!c||c.state==='closed')continue;c._hostPaused=on;try{on?c.suspend():c.resume()}catch(e){}}}
 document.addEventListener('visibilitychange',()=>audioHostPause(document.hidden));
 addEventListener('pagehide',()=>audioHostPause(true));addEventListener('pageshow',()=>{if(!document.hidden)audioHostPause(false)});
+/* v1 r68 (José, ideia do Palermo Drive): o contexto de áudio e os buffers (ruído, motor, sons) eram criados no 1º toque/clique,
+   dentro do gesto, e esse quadro travava (no deles 200–450 ms). Agora são criados no menu, depois que a página carrega, num
+   momento ocioso; nascem suspensos (regra de autoplay) e o 1º gesto só dá resume (initAudio acima + ouvinte abaixo). */
+function audioPrewarm(){if(AC)return;const t=performance.now();try{initAudio()}catch(e){console.warn('[audio] prewarm',e)}AUDIO_PREWARM_MS=performance.now()-t}
+var AUDIO_PREWARM_MS=-1;
+addEventListener('load',()=>setTimeout(()=>{(window.requestIdleCallback||(f=>setTimeout(f,1)))(audioPrewarm,{timeout:4000})},1200));
+for(const ev of ['pointerdown','keydown','touchstart'])addEventListener(ev,()=>{if(AC&&AC.state==='suspended'&&!document.hidden&&!AC._hostPaused)try{AC.resume()}catch(e){}},{capture:true,passive:true});
 
