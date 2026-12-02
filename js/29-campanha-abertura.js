@@ -7,7 +7,7 @@
 function monStoryShiftSync(){
  const cut=!!(STORYINTRO.active||STORYEND.active),g=$('#storyGuide'),mon=$('#mon'),on=!!(g&&!g.hidden&&played&&!cut);
  document.body.classList.toggle('story-guide-overlap',on);
- if(mon)mon.hidden=!MON.on||cut;
+ if(mon)mon.hidden=!MON.on||cut||!!(typeof DBGK!=='undefined'&&DBGK.monKeep); /* v1 r57: MONITOR escondido com o DEBUG aberto */
  if(on){const y=Math.max(70,Math.min(innerHeight-64,g.getBoundingClientRect().bottom+12));document.body.style.setProperty('--story-mon-top',Math.round(y)+'px')}
  else document.body.style.removeProperty('--story-mon-top');
 }

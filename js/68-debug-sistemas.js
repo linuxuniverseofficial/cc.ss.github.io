@@ -173,7 +173,7 @@ const DK_GFX=[['renderScale','Resolução interna','Internal resolution'],['draw
  ['optCharMode','Visual dos personagens','Character look'],['optMobLite','Modo leve (celular)','Lite mode (mobile)'],['traffic','Trânsito','Traffic'],['peds','Pedestres (quantidade)','Pedestrians (amount)'],['fpsLimit','Limite de FPS','FPS limit']];
 function dkCss(){if(document.getElementById('dbgkCss'))return;const s=document.createElement('style');s.id='dbgkCss';s.textContent=`
 #dbgk{position:fixed;right:10px;top:10px;width:min(420px,calc(100vw - 20px));max-height:calc(100vh - 20px);overflow:auto;z-index:60;background:rgba(8,10,16,.94);border:1px solid #3a4660;border-radius:8px;color:#e8eefc;font:12px/1.3 system-ui,sans-serif;pointer-events:auto;padding:8px 10px;box-shadow:0 6px 24px rgba(0,0,0,.6);-webkit-overflow-scrolling:touch}
-#dbgk[hidden]{display:none}#dbgk h3{margin:2px 0 6px;font-size:14px;letter-spacing:.06em;display:flex;align-items:center;gap:8px}#dbgk h3 small{color:#ff8a8a;font-size:10px;font-weight:600}
+#dbgk[hidden]{display:none}#dbgk h3{cursor:move;touch-action:none;user-select:none;margin:2px 0 6px;font-size:14px;letter-spacing:.06em;display:flex;align-items:center;gap:8px}#dbgk h3 small{color:#ff8a8a;font-size:10px;font-weight:600}
 #dbgk .dkx{margin-left:auto;background:#222a3a;border:1px solid #445;color:#fff;border-radius:5px;padding:3px 9px;font-weight:700;cursor:pointer}
 #dbgk .dkst{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:6px}#dbgk .dkst div{background:#121826;border-radius:4px;padding:3px 5px}#dbgk .dkst b{display:block;font-size:13px}
 #dbgk .dkg{margin:8px 0 3px;color:#8fb3ff;font-weight:700;font-size:11px;letter-spacing:.08em}
@@ -204,7 +204,7 @@ function dkBuild(){if(DBGK.el)return DBGK.el;dkCss();const d=document.createElem
  <div class="dkb"><button type="button" data-a="chMine">${dkT('DESLIGAR O MEU','TURN MINE OFF')}</button><button type="button" data-a="chAround">${dkT('DESLIGAR VIZINHOS','TURN NEIGHBORS OFF')}</button><button type="button" data-a="chOthers">${dkT('SÓ O MEU LIGADO','ONLY MINE ON')}</button><button type="button" data-a="chAll">${dkT('DESLIGAR TODOS','TURN ALL OFF')}</button><button type="button" data-a="chOn">${dkT('LIGAR TODOS','TURN ALL ON')}</button><button type="button" data-a="chMeasure">${dkT('MEDIR CHUNKS','MEASURE CHUNKS')}</button></div>
  <div id="dkChunks"></div></details>
  <details><summary>${dkT('GRÁFICOS (mesmos controles das Configurações)','GRAPHICS (same controls as Settings)')}</summary><div id="dkGfx"></div></details>`;
- d.innerHTML=h;document.body.appendChild(d);DBGK.el=d;
+ d.innerHTML=h;document.body.appendChild(d);DBGK.el=d;dkDragInit(d);
  d.addEventListener('change',e=>{const t=e.target;if(t&&t.matches('input[type=checkbox][data-k]'))dkSet(t.dataset.k,!t.checked);
   else if(t&&t.matches('input[type=checkbox][data-ch]')){const ch=city.chunks.get(t.dataset.ch);if(ch)dkChunkSet(ch,!t.checked);dkChunkList(false)}});
  d.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const a=b.dataset.a;
@@ -238,8 +238,26 @@ function dkLive(){const d=DBGK.el;if(!d||d.hidden)return;dkProfRoll();
  const hh=L.map(P=>`<span>${dkT(P.label[0],P.label[1])}</span><span>${P.ms.toFixed(2)}</span>`).join('');const pr=document.getElementById('dkProf');if(pr&&pr.dataset.h!==hh){pr.dataset.h=hh;pr.innerHTML=hh}
  dkGfxSync()}
 setInterval(()=>{try{dkLive()}catch(e){}},500);
+/* v1 r57: painel flutuante e arrastável pela barra do título (posição em ccss_dbgk_pos; duplo clique volta ao canto) */
+function dkClamp(){const d=DBGK.el;if(!d||!d.style.left)return;const r=d.getBoundingClientRect(),hh=40;
+ d.style.left=Math.round(Math.max(-r.width+80,Math.min(innerWidth-80,r.left)))+'px';d.style.top=Math.round(Math.max(0,Math.min(innerHeight-hh,r.top)))+'px'}
+function dkDragInit(d){const h=d.querySelector('h3');if(!h)return;let D=null;
+ try{const q=JSON.parse(localStorage.getItem('ccss_dbgk_pos')||'null');if(q&&Number.isFinite(q.x)&&Number.isFinite(q.y)){d.style.left=q.x+'px';d.style.top=q.y+'px';d.style.right='auto'}}catch(e){}
+ h.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;const r=d.getBoundingClientRect();D={id:e.pointerId,x0:e.clientX,y0:e.clientY,l:r.left,t:r.top};try{h.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault()});
+ h.addEventListener('pointermove',e=>{if(!D||e.pointerId!==D.id)return;e.preventDefault();d.style.right='auto';d.style.left=(D.l+e.clientX-D.x0)+'px';d.style.top=(D.t+e.clientY-D.y0)+'px';dkClamp()});
+ const up=e=>{if(!D||e.pointerId!==D.id)return;D=null;try{const r=d.getBoundingClientRect();localStorage.setItem('ccss_dbgk_pos',JSON.stringify({x:Math.round(r.left),y:Math.round(r.top)}))}catch(_){}};
+ h.addEventListener('pointerup',up);h.addEventListener('pointercancel',up);
+ h.addEventListener('dblclick',e=>{if(e.target.closest('button'))return;d.style.left=d.style.top='';d.style.right='';try{localStorage.removeItem('ccss_dbgk_pos')}catch(_){}});
+ addEventListener('resize',()=>{try{dkClamp()}catch(_){}})}
+/* v1 r57: fechar o MONITOR (F3/botão) com o DEBUG aberto só esconde o MONITOR; a medição continua (o painel usa os números dele).
+   DBGK.monKeep = MONITOR escondido mas medindo. Fechar o DEBUG nesse estado desliga a medição de verdade. */
+const _dkMonSet=monSet;
+monSet=function(on){if(DBGK.monKeep&&!on)on=true; /* F3 manda !MON.on: com a medição ligada e o MONITOR escondido, o pedido é para mostrar */
+ if(on){DBGK.monKeep=false;return _dkMonSet(true)}
+ if(DBGK.open){_dkMonSet(false);DBGK.monKeep=true;MON.on=true;try{renderer.info.autoReset=false}catch(e){}return}
+ return _dkMonSet(false)};
 function dkOpen(on){const d=dkBuild();if(on){DBGK.opened=true;CHEAT.used=true;try{syncSave()}catch(e){}if(!MON.on)try{monSet(true)}catch(e){}if(!DBGK.open)toast(dkT('DEBUG<br><small style="font-size:11px;color:#fff">cheat: save desativado</small>','DEBUG<br><small style="font-size:11px;color:#fff">cheat: save disabled</small>'))}
- DBGK.open=!!on;d.hidden=!on;if(on){DBGK.t0=performance.now();DBGK.frames=0;for(const k in DBGK.acc)DBGK.acc[k]=0;dkPaint();dkLive()}}
+ DBGK.open=!!on;d.hidden=!on;if(!on&&DBGK.monKeep){DBGK.monKeep=false;_dkMonSet(false)}if(on){DBGK.t0=performance.now();DBGK.frames=0;for(const k in DBGK.acc)DBGK.acc[k]=0;dkPaint();dkLive()}}
 /* botão DEBUG no MONITOR (a linha antiga COLISÕES/WIREFRAME continua lá; o painel tem os mesmos botões) */
 {const row=document.getElementById('mDbg');if(row&&!document.getElementById('mDbgOpen')){dkCss();const b=document.createElement('button');b.type='button';b.id='mDbgOpen';b.textContent=dkT('SISTEMAS ▸','SYSTEMS ▸');b.title=dkT('Debug de sistemas (conta como cheat)','Systems debug (counts as cheat)');
  b.addEventListener('click',e=>{e.stopPropagation();dkOpen(!DBGK.open)});row.appendChild(b)}}
