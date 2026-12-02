@@ -24,6 +24,7 @@ const DBGK_DEF=[
  ['peds','Pedestres','Pedestrians','VIDA','personagens','characters'],
  ['carros','Veículos (trânsito e estacionados)','Vehicles (traffic and parked)','VIDA','veículos','vehicles'],
  ['bichos','Animais (cães, gatos, aves)','Animals (dogs, cats, birds)','VIDA','bichos','animals'],
+ ['colet','Coletáveis no chão (armas, vida, colete, vinis)','Pickups on the ground (weapons, health, armor, vinyls)','VIDA'],
  ['part','Partículas (fumaça, faíscas)','Particles (smoke, sparks)','EFEITOS'],
  ['mini','Minimapa','Minimap','INTERFACE'],
  ['interiores','Interiores','Interiors','VIDA','interiores','interiors'],
@@ -34,7 +35,7 @@ const DBGK_PROF=[['update','Mundo (update total)','World (update total)'],['rend
  ['writeInstances','Carros instanciados','Instanced cars','carros'],['updatePolice','Polícia','Police'],['aqTick','Água','Water','agua'],['riverBoatsTick','Lanchas do rio','River boats','agua'],
  ['updateWeather','Clima','Weather','clima'],['updateLightning','Raios','Lightning','clima'],['renderReflection','Reflexo das poças','Puddle reflection','clima'],['csTick','Nuvens','Clouds','nuvens'],
  ['updateDayNight','Dia/noite','Day/night'],['cullChunks','Chunks (LOD/culling)','Chunks (LOD/culling)'],['hlodTick','HLOD','HLOD','longe'],
- ['animalsTick','Animais de rua','Street animals','bichos'],['petsTick','Pets','Pets','bichos'],['birdsTick','Aves','Birds','bichos'],
+ ['updatePickups','Coletáveis','Pickups','colet'],['animalsTick','Animais de rua','Street animals','bichos'],['petsTick','Pets','Pets','bichos'],['birdsTick','Aves','Birds','bichos'],
  ['updateParts','Partículas','Particles','part'],['drawMinimap','Minimapa','Minimap','mini'],['drawBigmap','Mapa grande','Big map'],
  ['weaponTick','Armas','Weapons'],['updateNearbyLampLights','Luz dos postes','Lamp lights'],['updateHeadlights','Faróis','Headlights'],
  ['updateAudio','Áudio','Audio'],['updateCamera','Câmera','Camera'],['cornTick','Milharal','Corn field','veg'],['gangTick','Gangues','Gangs'],
@@ -69,6 +70,7 @@ function dkSweep(){if(!city||!city.chunks)return;
  if(dkOn('ceu'))dkHide('ceu',sky);
  if(dkOn('clima')){dkHide('clima',rain);if(typeof WET!=='undefined'){if(WET.mesh)dkHide('clima',WET.mesh);if(WET.mesh2)dkHide('clima',WET.mesh2)}}
  if(dkOn('part')){dkHide('part',PART_NORM_IM);dkHide('part',PART_ADD_IM)}
+ if(dkOn('colet')&&typeof pickups!=='undefined')for(const q of pickups){if(q.g)dkHide('colet',q.g);if(q.glow)dkHide('colet',q.glow)} /* v1 r58: eram ~110 draws no 'resto' (3 malhas + aro por coletável, fora dos chunks) */
  if(dkOn('bichos')){for(const a of ANIM.list){if(a.sp)dkHide('bichos',a.sp);if(a.g)dkHide('bichos',a.g)}if(typeof PET!=='undefined'){if(PET.dog)dkHide('bichos',PET.dog);if(PET.cat)dkHide('bichos',PET.cat)}for(const k of ['body','left','right'])if(BIRDS[k])dkHide('bichos',BIRDS[k])}
  if(dkOn('peds'))for(const p of peds){if(p.sp)dkHide('peds',p.sp);if(p.sh)dkHide('peds',p.sh)}
  if(dkOn('carros')){for(const c of vehicles)if(c.g)dkHide('carros',c.g);for(const o of [INST.group,CAR_WHEEL_IM,CAR_HUB_IM,typeof WIPER_IM!=='undefined'?WIPER_IM:null,typeof UG!=='undefined'?UG.glow:null])if(o)dkHide('carros',o)}

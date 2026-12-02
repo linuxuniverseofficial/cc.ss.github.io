@@ -284,7 +284,9 @@ function sirenVoice(kind){try{const o=AC.createOscillator();o.type=kind==='amb'?
 function sirenUpdate(){if(!AC)return;if(!POL.siren)POL.siren=sirenVoice('pol');if(!POL.sirenB)POL.sirenB=sirenVoice('amb');if(!POL.siren||!POL.sirenB)return;
  const pc=PL.car||PL;let bp=null,dp=1e9,ba=null,da=1e9;for(const c of vehicles){const k=sirenCar(c);if(!k)continue;const d=Math.hypot(c.x-pc.x,c.z-pc.z);if(k==='amb'){if(d<da){da=d;ba=c}}else if(d<dp){dp=d;bp=c}}
  const t=AC.currentTime,mute=menuOpen||STORYFAIL.active||STORYINTRO.active;
- for(const[V,best,vol]of[[POL.siren,bp,.16],[POL.sirenB,ba,.12]]){V.g.gain.setTargetAtTime(best&&!mute?vol:0,t,.15);
+ /* v1 r58: a sirene da ambulância só toca até ~1 quadra (P=76 m): cheia até 30 m, some de vez em P; o tempo de fade caiu de .15 para .08 s (sumia devagar) */
+ const ambF=ba?Math.max(0,Math.min(1,(P-da)/(P-30))):0;if(ambF<=0)ba=null;
+ for(const[V,best,vol]of[[POL.siren,bp,.16],[POL.sirenB,ba,.12*ambF]]){V.g.gain.setTargetAtTime(best&&!mute?vol:0,t,V===POL.sirenB?.08:.15);
   if(best){const pn=V.pn;if(pn.positionX){pn.positionX.value=best.x;pn.positionY.value=1.5;pn.positionZ.value=best.z}else pn.setPosition(best.x,1.5,best.z)}}
 }
 
