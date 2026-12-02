@@ -707,29 +707,16 @@ function weaponModel(kind){const k=kind==='pistol'?'gun':kind;const L=WMOD.cache
  for(const q of L){const m=new THREE.Mesh(q.geo,q.mat);m.userData.shared=true;g.add(m)}return g}
 function makePickup(id,x,z,ammo,ch,kind){kind=kind||'gun';const g=new THREE.Group();
  if(kind==='cash'){
-  const material=new THREE.MeshStandardMaterial({color:0x55c96b,metalness:.25,roughness:.45,emissive:0x123a16,emissiveIntensity:.2});
-  const outline=new THREE.Shape();
-  outline.moveTo(.32,.35);
-  outline.bezierCurveTo(.12,.59,-.36,.52,-.36,.22);
-  outline.bezierCurveTo(-.36,.01,-.12,-.04,.06,-.10);
-  outline.bezierCurveTo(.30,-.17,.20,-.36,.03,-.34);
-  outline.bezierCurveTo(-.09,-.34,-.18,-.28,-.24,-.21);
-  outline.lineTo(-.38,-.36);
-  outline.bezierCurveTo(-.14,-.61,.37,-.51,.37,-.23);
-  outline.bezierCurveTo(.37,.01,.13,.06,-.06,.12);
-  outline.bezierCurveTo(-.28,.19,-.18,.36,-.02,.33);
-  outline.bezierCurveTo(.08,.33,.15,.29,.20,.23);
-  outline.closePath();
-  const geometry=new THREE.ExtrudeGeometry(outline,{depth:.16,steps:1,curveSegments:6,bevelEnabled:true,bevelThickness:.015,bevelSize:.015,bevelSegments:1});
-  geometry.translate(0,0,-.08);
-  const symbol=new THREE.Mesh(geometry,material);
-  const stem=new THREE.Mesh(new THREE.BoxGeometry(.075,1.035,.19),material);
-  g.add(symbol,stem);
+  /* v1 r59 (José): maço de notas deitado no chão (antes era o símbolo $ em pé). Pilha verde + cinta de papel; geometrias compartilhadas.
+     Espessura no eixo z local: o pickupLay deita o item girando 90° em x (o -z local vira o topo). */
+  const G=makePickup.cashG||(makePickup.cashG={stack:new THREE.BoxGeometry(.72,.34,.13),top:new THREE.BoxGeometry(.68,.3,.012).translate(0,0,-.071),band:new THREE.BoxGeometry(.13,.36,.15)});for(const k in G)G[k].userData.cached=true;
+  const bill=new THREE.MeshStandardMaterial({color:0x4f9a52,roughness:.82,emissive:0x0e2a10,emissiveIntensity:.25}),face=new THREE.MeshStandardMaterial({color:0x7fc47a,roughness:.75,emissive:0x12351a,emissiveIntensity:.25}),band=new THREE.MeshStandardMaterial({color:0xe8dcb4,roughness:.7});
+  g.add(new THREE.Mesh(G.stack,bill),new THREE.Mesh(G.top,face),new THREE.Mesh(G.band,band));
  }else
  if(kind==='armor'){// colete à prova de balas: corpo estofado sem mangas, alças nos ombros e cinta na cintura
   const m=new THREE.MeshStandardMaterial({color:0x26272c,metalness:.15,roughness:.75,emissive:0x0c0d10,emissiveIntensity:.3}),m2=new THREE.MeshStandardMaterial({color:0x1a1b1f,metalness:.1,roughness:.85});
   const s=new THREE.Shape();s.moveTo(-.3,.42);s.lineTo(-.38,.3);s.lineTo(-.4,-.42);s.quadraticCurveTo(0,-.5,.4,-.42);s.lineTo(.38,.3);s.lineTo(.3,.42);s.lineTo(.18,.42);s.quadraticCurveTo(0,.18,-.18,.42);s.closePath();
-  const geo=new THREE.ExtrudeGeometry(s,{depth:.2,steps:1,curveSegments:8,bevelEnabled:true,bevelThickness:.09,bevelSize:.07,bevelSegments:3});geo.translate(0,0,-.1);g.add(new THREE.Mesh(geo,m));
+  const geo=makePickup.armorGeo||(makePickup.armorGeo=new THREE.ExtrudeGeometry(s,{depth:.2,steps:1,curveSegments:8,bevelEnabled:true,bevelThickness:.09,bevelSize:.07,bevelSegments:3}).translate(0,0,-.1));geo.userData.cached=true; /* v1 r59: compartilhada */g.add(new THREE.Mesh(geo,m));
   for(const sx of [-1,1]){const st=new THREE.Mesh(new THREE.BoxGeometry(.13,.12,.5),m2);st.position.set(sx*.24,.47,0);g.add(st);const pa=new THREE.Mesh(new THREE.BoxGeometry(.16,.2,.06),m2);pa.position.set(sx*.24,.33,.2);g.add(pa)}
   const band=new THREE.Mesh(new THREE.BoxGeometry(.98,.28,.52),m2);band.position.y=-.2;g.add(band);const flap=new THREE.Mesh(new THREE.BoxGeometry(.3,.26,.04),m);flap.position.set(.12,-.2,.27);g.add(flap)}
  else if(kind==='hp'){/* v1 r47 (José): coração vermelho no lugar da caixa branca com cruz vermelha */const hm=new THREE.MeshStandardMaterial({color:0xe8202a,roughness:.35,emissive:0x5a0610,emissiveIntensity:.6});
@@ -745,8 +732,8 @@ function makePickup(id,x,z,ammo,ch,kind){kind=kind||'gun';const g=new THREE.Grou
  else{const wm=weaponModel(kind);while(wm.children.length)g.add(wm.children[0])} /* v1 r5: pistola, smg, Colt e bazuca = weaponModel (js/13, compartilhado) */
  const ring=new THREE.Mesh(new THREE.PlaneGeometry(2.8,2.8),new THREE.MeshBasicMaterial({map:glowTex,color:kind==='hp'?0xff2a3a:kind==='rpg'?0xff7a1a:kind==='grenade'?0x8bd36a:kind==='remote'?0xff4b4f:kind==='smg'?0x8aff3a:kind==='knife'?0xd8e4ff:kind==='bat'?0xffb060:0xffd23a,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,opacity:.85,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}));
  if(kind==='armor')ring.material.color.setHex(0xd8dcff);
- const surfaceY=pickupSurfaceY(x,z),y0=surfaceY+1.1,scale=kind==='cash'?1.3/3:1.3;
- ring.rotation.x=-Math.PI/2;ring.position.set(x,surfaceY+.075,z);ring.scale.setScalar(scale);ring.renderOrder=2;
+ const surfaceY=pickupSurfaceY(x,z),y0=surfaceY+1.1,scale=kind==='cash'?1.25:1.3;
+ ring.rotation.x=-Math.PI/2;ring.position.set(x,surfaceY+.075,z);ring.scale.setScalar(kind==='cash'?.6:scale);ring.renderOrder=2;
  g.position.set(x,y0,z);g.scale.setScalar(scale);scene.add(g,ring);
  const p={id,x,z,ammo,g,glow:ring,ch,kind,y0};pickups.push(p);ch.pickups.push(p);return p}
 const HELD={g:null,w:null};
@@ -907,7 +894,11 @@ function meleeTilt(w){const k=MELEE.t>0?Math.sin(Math.max(0,MELEE.t)/MELEE.T*Mat
 function removePickupGlow(p){if(!p.glow)return;scene.remove(p.glow);if(!p.glow.userData.shared){if(p.glow.geometry&&!p.glow.isSprite)p.glow.geometry.dispose();p.glow.material.dispose()}p.glow=null}
 function removePickup(p){if(ONLINE.on&&p.id&&p.id!=='__held'&&!p.netDrop)netPkRemoved(p);removePickupGlow(p);scene.remove(p.g);p.g.traverse(o=>{if(o.userData.shared)return;if(o.geometry&&!o.isSprite&&!o.geometry.userData.cached)o.geometry.dispose();if(o.material)o.material.dispose()});let i=pickups.indexOf(p);if(i>=0)pickups.splice(i,1);if(p.ch){i=p.ch.pickups.indexOf(p);if(i>=0)p.ch.pickups.splice(i,1)}}
 function clearPickups(){while(pickups.length)removePickup(pickups[0])}
-function updatePickups(dt){vinylTick(dt);npcDropTick(dt);const pc=PL.car||PL,wl=!worldOn('pickups');for(const p of pickups.slice()){if(p.kind!=='cash'&&p.g){if(wl&&!p.npcDrop){p.g.visible=false;if(p.glow)p.glow.visible=false;continue}if(!p.g.visible&&p.id!=='__held')p.g.visible=true}if(p.glow)p.glow.visible=p.g.visible; /* v78: a luz branca no chão some junto com o item (antes ficava acesa com o coletável bloqueado pela história) */if(p.kind==='vinyl'&&S.style==='inverted'){removePickup(p);continue}if(p.roadCash&&(p.ttl-=dt)<=0){removePickup(p);continue}p.g.rotation.y+=dt*2;p.g.position.y=(p.y0||1.1)+Math.sin(simT*3+p.x)*.15;
+/* v1 r59: coletável deitado no chão (como caído), virado para um lado fixo pela posição; 1x por item.
+   Estático = o js/69 só reescreve as instâncias quando algo muda. */
+function pickupLay(p){p.lay=1;const g=p.g,sy=p.glow?p.glow.position.y-.075:(p.y0||1.1)-1.1,yaw=((Math.sin(p.x*12.9898+p.z*78.233)*43758.5453)%1)*6.283;
+ g.rotation.order='YXZ';g.rotation.set(Math.PI/2,yaw,0);g.position.y=sy+(p.kind==='armor'?.3:p.kind==='cash'?.1:.2)}
+function updatePickups(dt){vinylTick(dt);npcDropTick(dt);const pc=PL.car||PL,wl=!worldOn('pickups');for(const p of pickups.slice()){if(p.kind!=='cash'&&p.g){if(wl&&!p.npcDrop){p.g.visible=false;if(p.glow)p.glow.visible=false;continue}if(!p.g.visible&&p.id!=='__held')p.g.visible=true}if(p.glow)p.glow.visible=p.g.visible; /* v78: a luz branca no chão some junto com o item (antes ficava acesa com o coletável bloqueado pela história) */if(p.kind==='vinyl'&&S.style==='inverted'){removePickup(p);continue}if(p.roadCash&&(p.ttl-=dt)<=0){removePickup(p);continue}if(!p.lay)pickupLay(p); /* v1 r59 (José): parado, deitado no chão com o brilho em volta (antes girava e quicava todo quadro) */
  if(!PL.dead&&Math.hypot(pc.x-p.x,pc.z-p.z)<(PL.car?2.8:1.5)){if(p.netDrop){if(!p.lootT||simT-p.lootT>2){p.lootT=simT;ONLINE.out.push({k:'loot',id:p.id})}continue}if(p.kind==='vinyl'){vinylGet(p);continue}if(p.kind==='cash'){if(p.roadCash&&PL.car)continue;if(!p.roadCash)city.picked.add(p.id);money(p.ammo,p.roadCash?'+$'+p.ammo:'$'+p.ammo+' ACHADOS NO RIO<br><small style="font-size:11px;color:#fff">era de quem? melhor não perguntar</small>');clang(.3);removePickup(p);continue}if(p.kind==='armor'){if((PL.armor||0)>=100)continue;if(!p.respawn)city.picked.add(p.id);const a0=PL.armor||0;PL.armor=Math.min(100,a0+(p.ammo||100));toast('COLETE +'+Math.round(PL.armor-a0));clang(.3);removePickup(p);if(p.respawn){const seed=S.seed,st=S.style,q=p;setTimeout(()=>{if(S.seed===seed&&S.style===st&&city.ext&&!pickups.some(k=>k.id===q.id))makePickup(q.id,q.x,q.z,100,q.ch,'armor').respawn=true},120000)}continue}
  if(p.kind==='knife'||p.kind==='bat'){if(MELEE.inv[p.kind])continue;if(!p.npcDrop)city.picked.add(p.id);const first=meleeGive(p.kind);toast(translatePlain(MELEE_N[p.kind])+(first?'<br><small style="font-size:11px;color:#fff">'+translatePlain('segure TAB: roda de armas')+'</small>':''));clang(.3);removePickup(p);continue} /* v4 r29 */
  if(p.kind==='hp'){if(PL.hp>=100)continue;city.picked.add(p.id);const g0=PL.hp;PL.hp=Math.min(100,PL.hp+50);toast('VIDA +'+Math.round(PL.hp-g0));clang(.25);removePickup(p);continue}const w=p.kind==='gun'?'pistol':p.kind;if(!CHEAT.ammo&&GUN.inv[w]&&(GUN.has&&GUN.w===w?GUN.ammo:GUN.inv[w].ammo)>=ammoCap(w)){if(!p.fullT||simT-p.fullT>4){p.fullT=simT;toast('MUNIÇÃO CHEIA · '+WPN[w].name+' '+ammoCap(w)+'<br><small style="font-size:11px;color:#fff">'+(PLAYER_PAL.bag?'limite máximo':'compre uma mochila na Malas & Mochilas Co. do shopping')+'</small>')}continue}if(!p.npcDrop)city.picked.add(p.id);const first=!GUN.inv[w];gunGive(w,p.ammo);toast(WPN[w].name+' · +'+p.ammo+(w==='rpg'?' FOGUETES':w==='grenade'?' GRANADAS':w==='remote'?' BOMBAS':w==='jammer'?' JAMMERS':' BALAS')+'<br><small style="font-size:11px;color:#fff">'+(w==='smg'?'segure o clique para rajada':w==='rpg'?'explode carros na hora':w==='grenade'?'arremesso em arco · explode 5 s após cair':w==='remote'?'plante com clique · detone na Agenda do celular':w==='jammer'?'ative à noite para apagar as luzes':'clique para atirar')+(first?' · segure TAB: roda de armas':'')+'</small>');clang(.3);removePickup(p)}}}

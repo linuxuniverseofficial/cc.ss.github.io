@@ -418,7 +418,7 @@ function glbLights(mode,pc,root,R){const out=[],M4=new THREE.Matrix4(),V=new THR
  }catch(e){console.warn('[glb luzes]',e)}
  return out.length}
 function glbCollect(mode){const scn=new THREE.Scene(),root=new THREE.Group();scn.add(root);const cache=new Map(),pc=PL.car||PL,R=150,tmp=new THREE.Vector3();scene.updateMatrixWorld(true);let n=0;
- const skip=o=>o===sky||o.isSprite||o.isPoints||o===PL.sp||o===PL.sh; // v78: NÃO filtrar camada 1 — é onde ficam paredes, árvores, calçadas e grama (eram ~80% dos triângulos)
+ const skip=o=>o===sky||o.isSprite||o.isPoints||o===PL.sp||o===PL.sh||(o.isInstancedMesh&&o.userData.pki===true); /* v1 r59: instâncias dos coletáveis (js/69): exporta as malhas originais, não as duas */ // v78: NÃO filtrar camada 1 — é onde ficam paredes, árvores, calçadas e grama (eram ~80% dos triângulos)
  const exclude=new Set(),nearMaterial=new Map();
  if(typeof HLOD!=='undefined'&&HLOD.group)HLOD.group.traverse(o=>exclude.add(o));
  for(const ch of city.chunks?.values()||[]){exclude.add(ch.lodFarWindowMesh);for(const e of ch._lodMeshes||[])nearMaterial.set(e.o,e.near)}
