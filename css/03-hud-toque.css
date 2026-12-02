@@ -287,4 +287,5 @@ body.story-cinematic #storyGuide,body.story-cinematic #jailBailTag,body.story-ci
 #dualPanel .row{gap:8px;flex-wrap:wrap}#dualPanel .field{margin:14px 0}#dualPanel select{width:100%;margin-top:12px;max-width:100%;box-sizing:border-box}
 #dualPanel .dualHealth{display:flex;flex-wrap:wrap;gap:12px;margin-top:14px;font-size:11px}#dualPanel .dualHealth span{border-left:4px solid var(--health);padding-left:7px}
 #dualPanel summary{cursor:pointer;font-weight:700;color:#f4d36e}#dualPanel pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#0d1018;padding:12px;border-radius:6px;font-size:12px;line-height:1.5;user-select:text;-webkit-user-select:text}#dualLinuxCopyStatus{display:block;font-size:13px;margin-top:8px}
-
+/* v1 r68: zonas do HUD que mudam sozinhas em camada própria (o navegador re-rasteriza só a zona, não o HUD inteiro); mesmo visual */
+#speed,#money,#clock,#mini,#vbars,#carbar,#fuelbar,#wanted,#hpbar{will-change:opacity}
