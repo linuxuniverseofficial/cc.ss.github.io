@@ -146,7 +146,9 @@ function ensureChunkShadowCasters(ch,mainCast){
   const poles=new Set(ch.group.children.filter(o=>o.isMesh&&o.castShadow&&(o.geometry===city.M.poleGeo||o===ch.tlpMesh)));
   ch._shadowCasterGroups={
    main:ch.group.children.filter(o=>o.isMesh&&!o.isSprite&&o.castShadow&&!details.has(o)&&!poles.has(o)),
-   details:[...details],poles:[...poles]
+   details:[...details],poles:[...poles],
+   /* v1 r68: sombra por tamanho — lixeiras e detalhes de telhado (< ~1 m) até 60 m do alvo da sombra; mobília de rua (det) e postes até 80 m */
+   small:[ch.binMesh,ch.lodNearMesh,ch.lodMidMesh].filter(o=>o&&details.has(o)),medium:[ch.detMesh].filter(o=>o&&details.has(o))
   };
   ch._shadowStateMain=undefined;ch._shadowStateDetails=undefined;ch._shadowStatePoles=undefined;
  }
@@ -155,12 +157,17 @@ function ensureChunkShadowCasters(ch,mainCast){
   for(const m of ch._shadowCasterGroups.main)m.castShadow=mainCast;
   ch._shadowStateMain=mainCast;
  }
- {const pc=S.poleShadows!==false&&mainCast;if(ch._shadowStatePoles!==pc){for(const m of ch._shadowCasterGroups.poles||[])m.castShadow=pc;ch._shadowStatePoles=pc}}
- if(ch._shadowStateDetails!==detailCast){
-  for(const m of ch._shadowCasterGroups.details)m.castShadow=detailCast;
-  ch._shadowStateDetails=detailCast;
+ /* v1 r68: distância do chunk ao alvo da sombra (o mesmo para o cache estático e o passe normal) */
+ const G=ch._shadowCasterGroups,tp=sun.target.position,SH=SHADOW_SIZE_CUT,dT=SH.on?Math.hypot(Math.max(ch.x0-tp.x,0,tp.x-ch.x1),Math.max(ch.z0-tp.z,0,tp.z-ch.z1)):0;
+ const sm=detailCast&&dT<SH.small,md=detailCast&&dT<SH.medium,pl=dT<SH.pole;
+ const key=(detailCast?1:0)+(sm?2:0)+(md?4:0)+(pl?8:0);
+ if(ch._shadowStateDetails!==key){
+  for(const m of G.details)m.castShadow=G.small.includes(m)?sm:G.medium.includes(m)?md:detailCast;
+  if(ch._shadowStateDetails!==undefined)invalidateStaticShadows();ch._shadowStateDetails=key;
  }
+ {const pc=S.poleShadows!==false&&mainCast&&pl;if(ch._shadowStatePoles!==pc){for(const m of G.poles||[])m.castShadow=pc;if(ch._shadowStatePoles!==undefined)invalidateStaticShadows();ch._shadowStatePoles=pc}}
 }
+const SHADOW_SIZE_CUT={small:60,medium:80,pole:80,on:true};
 function cullChunks(){camera.updateMatrixWorld();_pm.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);_fr.setFromProjectionMatrix(_pm);
  /* v1 r49: HLOD (js/66) decide antes quais grupos de 2×2 chunks distantes viram malha única; chunk em HLOD pula o chunkLod */
  let occOK=false;try{occBegin();occOK=OCC.ok&&OCC.on}catch(e){console.error(e);OCC.on=false}

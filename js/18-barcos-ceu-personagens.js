@@ -110,8 +110,13 @@ function riverBoatsTick(dt){
    riverBoatTrySpawn(kind);
   }
  }
- for(let i=RIVER_BOATS.list.length-1;i>=0;i--){
-  const b=RIVER_BOATS.list[i],L=b.route.length-1;
+ /* v1 r68: barco longe (> 300 m) anda a cada 4 quadros, > 800 m a cada 8, com o tempo acumulado (mesmo percurso, sem salto ao chegar perto) */
+ RIVER_BOATS.frame=(RIVER_BOATS.frame||0)+1;
+ for(let i=RIVER_BOATS.list.length-1;i>=0;i--){const b=RIVER_BOATS.list[i],gp=b.g.position,dd=Math.hypot(gp.x-player.x,gp.z-player.z),n=dd>800?8:dd>300?4:1;
+  if(n>1&&typeof LEVE!=="undefined"&&LEVE.far&&(RIVER_BOATS.frame+i)%n){b._acc=(b._acc||0)+dt;continue}
+  const dtb=dt+(b._acc||0);b._acc=0;riverBoatStep(b,i,dtb,player)}
+}
+function riverBoatStep(b,i,dt,player){const L=b.route.length-1;
   const pos=riverBoatPosition(b.route,b.t,b.off,RB_A),p=pos.p;
   let targetV=b.speed;
   for(const other of RIVER_BOATS.list){
@@ -133,12 +138,12 @@ function riverBoatsTick(dt){
     const q=riverBoatPosition(b.route,Math.max(.01,Math.min(L-.01,nextT)),alt,RB_C);
     if(riverBoatMoveClear(pos,q)){b.off=alt;b.target=alt;next=q;free=true;break}
    }
-   if(!free){b.v=Math.max(0,b.v-10*dt);b.blocked=(b.blocked||0)+dt;if(b.blocked>3){b.dir*=-1;b.target=b.off;b.blocked=0}continue}b.blocked=0
+   if(!free){b.v=Math.max(0,b.v-10*dt);b.blocked=(b.blocked||0)+dt;if(b.blocked>3){b.dir*=-1;b.target=b.off;b.blocked=0}return}b.blocked=0
   }else{b.off=off;b.blocked=0}
   b.t=nextT;
   // Despawn ao chegar ao fim do curso ou quando longe demais do jogador.
   if(b.t<=.2||b.t>=L-.2||Math.hypot(next.x-player.x,next.z-player.z)>P*6.5){
-   scene.remove(b.g);disposeGroup(b.g);RIVER_BOATS.list.splice(i,1);continue;
+   scene.remove(b.g);disposeGroup(b.g);RIVER_BOATS.list.splice(i,1);return;
   }
   b.g.position.set(next.x,RY+.15+Math.sin(simT*2+b.phase)*.06,next.z);
   // colisão com lanchas/jetskis dirigíveis (as do rio eram atravessáveis)
@@ -148,7 +153,6 @@ function riverBoatsTick(dt){
   b.g.rotation.y+=Math.max(-dt*1.35,Math.min(dt*1.35,dy));
   b.g.rotation.z=Math.sin(simT*1.6+b.phase)*.025;
   b.g.visible=Math.hypot(next.x-player.x,next.z-player.z)<P*5;
- }
 }
 /* ================= PRAIA: gente caminhando e fogueiras ================= */
 const BEACH={ok:false,fires:[],walkers:[],t:0};
