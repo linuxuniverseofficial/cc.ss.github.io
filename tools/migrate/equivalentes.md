@@ -31,7 +31,7 @@ Medições: SwiftShader, seed 716540, vista inicial (2 núcleos; desktop real �
 | Brilho do asfalto molhado, brilho de janelas, neon (`SHFX`) | — | Fica | — |
 | Barro no carro (`mudInject`), chapisco da pintura | — | Fica | — |
 | Poço do metrô, cães/gatos 3D, vista dos portais | `ShaderMaterial` (do three) | Fica | Shaders pequenos, próprios. |
-| Pré-carga (`renderer.compile` em cenas temporárias, `js/56`) | `renderer.compileAsync` (espera o `KHR_parallel_shader_compile`) | **Fazer junto com a Fase 9** | Na r187 o `compile` só dispara a compilação; a espera fica no 1º uso. `compileAsync` no fim da pré-carga garante que nada espera no jogo (regra da pré-carga). O `js/27` já usa no aquecimento da cena. |
+| Pré-carga (`renderer.compile` em cenas temporárias, `js/56`) | `renderer.compileAsync` (espera o `KHR_parallel_shader_compile`) | **FEITO (v1 r89)**: `ccProgramsReady` (js/00) no fim da pré-carga | Na r187 o `compile` só dispara a compilação; a espera fica no 1º uso. `compileAsync` no fim da pré-carga garante que nada espera no jogo (regra da pré-carga). O `js/27` já usa no aquecimento da cena. |
 | Luz legada (`lights_pars_begin` reescrito no compat) | luz física do three (intensidades × π) | Fica no compat | Mudar as 13 leituras de intensidade e todas as luzes muda o visual; o compat mantém igual ao r128 sem custo. |
 
 ## Ordem sugerida

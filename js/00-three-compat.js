@@ -74,3 +74,11 @@ if(CC3.rev>=165&&THREE.ShaderChunk&&THREE.ShaderChunk.lights_pars_begin){let L=T
 if(THREE.BufferAttribute&&!('updateRange' in THREE.BufferAttribute.prototype)&&THREE.BufferAttribute.prototype.addUpdateRange){const K=Symbol('ccUR');
  Object.defineProperty(THREE.BufferAttribute.prototype,'updateRange',{configurable:true,get(){let o=this[K];if(!o){const a=this;let off=0,cnt=-1;
    o=this[K]={get offset(){return off},set offset(v){off=v},get count(){return cnt},set count(v){cnt=v;a.clearUpdateRanges();if(v>0)a.addUpdateRange(off,v)}}}return o}})}
+/* Fase 9 (v1 r89) · espera TODOS os programas compilados terminarem ainda no loading (o mesmo que o renderer.compileAsync faz,
+   mas para tudo que a pré-carga compilou, inclusive nas cenas temporárias do js/56). Com KHR_parallel_shader_compile o driver
+   compila em paralelo e o three só confere o resultado no 1º uso: sem esta espera, um shader ainda compilando travaria o
+   1º quadro em que aparece no jogo. Depois roda o "1º uso" (getUniforms/getAttributes: leitura de status e uniforms) aqui. */
+async function ccProgramsReady(maxMs){const r=renderer,gl=r.getContext(),t0=performance.now(),progs=(r.info&&r.info.programs)||[],ext=r.extensions.get('KHR_parallel_shader_compile');
+ let pend=0;if(ext){for(;;){pend=0;for(const p of progs)if(p.program&&!gl.getProgramParameter(p.program,ext.COMPLETION_STATUS_KHR))pend++;if(!pend||performance.now()-t0>maxMs)break;await new Promise(res=>setTimeout(res,8))}}
+ const tw=performance.now();for(const p of progs){try{p.getUniforms();p.getAttributes()}catch(e){}}
+ return{n:progs.length,ext:!!ext,pend,wait:Math.round(tw-t0),first:Math.round(performance.now()-tw)}}
