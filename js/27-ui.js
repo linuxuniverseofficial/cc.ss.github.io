@@ -61,8 +61,9 @@ $('#optHud').addEventListener('change',e=>{S.showHud=e.target.checked;applyInter
 $('#optBloom').addEventListener('change',e=>{S.bloom=e.target.checked;saveCfg()});
 $('#optRefl').addEventListener('change',e=>{S.refl=e.target.checked;saveCfg()});
 /* v3 r25: chaves dos efeitos leves de shader (SHFX): só mudam o uniform fxK, sem recompilar */
-function fxUI(){for(const k of ['fxWet','fxGlow','fxPaint','fxWin','fxSurf','fxLens']){const e=$('#'+k);if(e)e.checked=S[k]!==false}{const e=$('#optPortalView');if(e)e.value=S.portalView||'snap'}}
+function fxUI(){for(const k of ['fxWet','fxGlow','fxPaint','fxWin','fxSurf','fxLens']){const e=$('#'+k);if(e)e.checked=S[k]!==false}{const e=$('#optPortalView');if(e)e.value=S.portalView||'snap'}{const e=$('#fxMsaa');if(e)e.checked=S.msaa===true}}
 {const e=$('#fxLens');if(e)e.addEventListener('change',ev=>{S.fxLens=ev.target.checked;saveCfg()})}
+{const e=$('#fxMsaa');if(e)e.addEventListener('change',ev=>{S.msaa=ev.target.checked;try{graphicsPresetUI()}catch(_){}saveCfg()})} /* v1 r90: bordas lisas com bloom (MSAA no composer); aplicado no render (ccMsaaSync, js/99) */
 {const e=$('#optPortalView');if(e)e.addEventListener('change',ev=>{S.portalView=ev.target.value;try{graphicsPresetUI()}catch(_){}saveCfg()})} /* v1 r35: vista pelos portais (js/65): off / snap (foto) / live */
 for(const k of ['fxWet','fxGlow','fxPaint','fxWin','fxSurf'])$('#'+k).addEventListener('change',e=>{S[k]=e.target.checked;shfxApply();try{graphicsPresetUI()}catch(_){}saveCfg()});
 $('#fpsLimit').addEventListener('change',e=>{S.fpsLimit=Number(e.target.value);fpsAccumulator=0;saveCfg()});
@@ -83,11 +84,11 @@ $('#optPoleShadows').addEventListener('change',e=>{S.poleShadows=e.target.checke
 const IS_MOBILE=pixelIsMobile();
 const GRAPHICS_PRESETS={
  LOW:{traffic:25,peds:25,drawDistance:0,objectDistance:0,shadowDistance:0,renderScale:40,
-      shadows:false,shadowQuality:1,detailedShadows:false,poleShadows:false,bloom:false,refl:false,lampLighting:false,lampCount:1,sprite8:false,char3d:false,cloudQ:1,waterQ:0,fxWet:false,fxGlow:true,fxPaint:false,fxWin:false,fxSurf:false,portalView:'off'},
+      shadows:false,shadowQuality:1,detailedShadows:false,poleShadows:false,bloom:false,refl:false,lampLighting:false,lampCount:1,sprite8:false,char3d:false,cloudQ:1,waterQ:0,fxWet:false,fxGlow:true,fxPaint:false,fxWin:false,fxSurf:false,portalView:'off',msaa:false},
  MEDIUM:{traffic:50,peds:50,drawDistance:150,objectDistance:25,shadowDistance:0,renderScale:90,
-       shadows:true,shadowQuality:1,detailedShadows:true,poleShadows:false,bloom:true,refl:true,lampLighting:!MOB_LITE,lampCount:4,sprite8:true,char3d:false,cloudQ:1,waterQ:1,fxWet:true,fxGlow:true,fxPaint:true,fxWin:true,fxSurf:true,portalView:'snap'},
+       shadows:true,shadowQuality:1,detailedShadows:true,poleShadows:false,bloom:true,refl:true,lampLighting:!MOB_LITE,lampCount:4,sprite8:true,char3d:false,cloudQ:1,waterQ:1,fxWet:true,fxGlow:true,fxPaint:true,fxWin:true,fxSurf:true,portalView:'snap',msaa:false},
  HIGH:{traffic:50,peds:50,drawDistance:200,objectDistance:100,shadowDistance:100,renderScale:100,
-      shadows:true,shadowQuality:4,detailedShadows:true,poleShadows:true,bloom:true,refl:true,lampLighting:true,lampCount:4,sprite8:false,char3d:true,cloudQ:2,waterQ:2,fxWet:true,fxGlow:true,fxPaint:true,fxWin:true,fxSurf:true,portalView:'snap'}
+      shadows:true,shadowQuality:4,detailedShadows:true,poleShadows:true,bloom:true,refl:true,lampLighting:true,lampCount:4,sprite8:false,char3d:true,cloudQ:2,waterQ:2,fxWet:true,fxGlow:true,fxPaint:true,fxWin:true,fxSurf:true,portalView:'snap',msaa:true}
 };
 function graphicsPresetSelected(){
  for(const [name,values] of Object.entries(GRAPHICS_PRESETS))

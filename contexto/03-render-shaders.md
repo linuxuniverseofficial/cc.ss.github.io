@@ -41,6 +41,7 @@ Pedido do José (r25): todo efeito de shader novo entra nesta tabela, com onde m
 
 | Efeito | Desde | Onde (buscar) | Desligar sem mexer no código | Remover de vez |
 |---|---|---|---|---|
+| MSAA 4× no composer (bordas lisas quando bloom/lente ligados; sem shader novo) | v1 r90 | `ccMsaaSync` (`js/99-pos-carga.js`), `S.msaa` | **Gráficos › Bordas lisas com bloom (MSAA)** (ALTO liga; AUTO nunca) | apagar `ccMsaaSync` e a opção |
 | Esteira das embarcações (malha procedural, substituiu o V do shader da r80) | v1 r82 | `js/76-esteira.js` (`WAKE`, `wakeTick`: 1 Mesh aditivo, sem shader próprio) | `WAKE.on=false` ou chave Água do DEBUG | apagar `js/76-esteira.js`, a linha no `index.html` e o `wakeTick` no `myTick` (`js/20`) |
 | Personagens 3D (boneco PS1) | v3 r40 | `C3_VS`/`C3_FS` em `js/49-personagens-3d.js` (pose por peça, luz por vértice, cor 15 bits, neblina) | menu Gráficos › Visual dos personagens = 2D ou 2.5D (`S.char3d=false`) | apagar `js/49-personagens-3d.js`, a linha no `index.html`, o `#optCharMode` (volta o checkbox `optSprite8`) e `charModeOf` |
 | Acabamento do boneco 3D (contorno, pés escuros) | v4 r11 | `uGrade` em `C3_FS` (`js/49-personagens-3d.js`); grão/desbotado no atlas por `c3Grade` | `CHAR_GRADE.on=false` (desliga também o do 2D/2.5D) | tirar o bloco `if(uGrade>.5)` do `C3_FS` e a chamada `c3Grade` no `c3Slot` |

@@ -21,4 +21,8 @@ __CC_CARGA.fim();
 {const f1=repairCar;repairCar=function(c){try{crackClear(c);carMarkClear(c)}catch(e){}return f1.apply(this,arguments)}}
 {const f0=updateCamera;updateCamera=function(dt){const r=f0.apply(this,arguments);try{lensTick(dt||0)}catch(e){if(!lensTick.err){lensTick.err=1;console.error('[lens]',e)}}return r}}
 /* v1 r87: faixa de tracking do VHS (modo foto) lê o canvas logo depois do desenho do quadro (js/27 vhsBandDraw) */
-render=(f=>function(){const r=f.apply(this,arguments);try{if(PHOTO.on)vhsBandDraw()}catch(e){}return r})(render);
+/* v1 r90: MSAA no composer (S.msaa, opção de Gráficos; ligado no ALTO manual e no benchmark ALTO; fora do AUTO).
+   Só vale quando o quadro passa pelo composer (bloom/lente): sem composer o canvas já tem antialias. Troca = recria os 2 alvos. */
+function ccMsaaSync(){if(!composer)return;const want=S.msaa===true?4:0;if(composer._ccMsaa===want)return;composer._ccMsaa=want;
+ for(const rt of [composer.renderTarget1,composer.renderTarget2])if(rt){rt.samples=want;rt.dispose()}}
+render=(f=>function(){try{ccMsaaSync()}catch(e){}const r=f.apply(this,arguments);try{if(PHOTO.on)vhsBandDraw()}catch(e){}return r})(render);

@@ -55,7 +55,7 @@ function autoApply(transition){if(!AUTO.on)return;const w=autoWanted();AUTO.appl
 function autoEnable(fromUser){AUTO.on=true;AUTO.sig=autoSig();const o=autoLoad(),d=o&&o.dev&&o.dev[AUTO.sig];
  if(d){AUTO.step=Math.min(AUTO_MAX,d.step|0);AUTO.res=Math.max(60,Math.min(100,d.res||100));AUTO.m30=!!d.m30;if(d.cpu){AUTO.cpu=true;AUTO.cpuUntil=performance.now()+15*60000;AUTO.verdict='CPU'}}else{AUTO.step=0;AUTO.res=100;AUTO.m30=false}
  AUTO.cap=AUTO.m30?30:0;
- const H=GRAPHICS_PRESETS.HIGH,keep={sprite8:S.sprite8,char3d:S.char3d,portalView:S.portalView};
+ const H=GRAPHICS_PRESETS.HIGH,keep={sprite8:S.sprite8,char3d:S.char3d,portalView:S.portalView,msaa:false}; /* v1 r90: MSAA fica fora do AUTO */
  if(fromUser||!o){AUTO.applying=true;try{const v={...H,...keep};
    /* mesmos efeitos do ALTO, pelo caminho normal do preset (sem os campos que o AUTO controla, aplicados abaixo) */
    const fx={};for(const k of ['bloom','refl','lampLighting','lampCount','cloudQ','waterQ','fxWet','fxGlow','fxPaint','fxWin','fxSurf'])fx[k]=v[k];
