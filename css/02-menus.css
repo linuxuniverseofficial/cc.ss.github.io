@@ -134,6 +134,13 @@ body.touch #money{top:calc(14px + env(safe-area-inset-top,0px));left:calc(160px 
 :is(#menu,#cfg,#cmds,#tune,#ward) :not(h1):not(h2)[style*="font-size:1"]{font-size:14px!important}
 :is(#menu,#cfg,#cmds,#tune,#ward) :is(h2,h3,.btn,kbd){font-weight:700}
 #hud,#mon,#notes,#toast,#tvbar,#wheel,#touch,#ko{font-weight:700}
+/* v1 r94: aviso de prisão no meio da tela (amarelo, pulsando) + barra do tempo até ser preso */
+#bustMsg{position:absolute;left:50%;top:34%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;z-index:6;animation:bustPulse .7s ease-in-out infinite alternate}
+#bustMsg[hidden]{display:none}
+#bustMsg b{font-family:var(--f-disp);font-weight:700;font-size:clamp(22px,5.2vw,54px);color:#ffd23a;text-shadow:4px 4px 0 #000,-1px -1px 0 #000;white-space:nowrap;letter-spacing:.02em}
+#bustMsg i{display:block;width:clamp(160px,32vw,380px);height:8px;background:#0009;border:2px solid #000;border-radius:5px;overflow:hidden}
+#bustMsg u{display:block;height:100%;width:0;background:#ffd23a}
+@keyframes bustPulse{from{transform:translate(-50%,-50%) scale(1)}to{transform:translate(-50%,-50%) scale(1.06)}}
 #vbars{display:flex;gap:8px}#vbars:not(:has(.bar:not([hidden]))){display:none}.bar.half{width:98px}.bar.half b{font-size:10px;letter-spacing:.02em}@media (max-width:560px){.bar.half{width:68px}}
 #resume{background:#2fbf57;color:#06210f;border-color:#2fbf57}#resume:hover,#resume:focus-visible{background:#45d96d;border-color:#ffffff}
 #prompt{display:none!important}#stylelabel{display:none!important}#cfgBtn,#cmdBtn{display:none!important}

@@ -12,7 +12,7 @@ Roteiro: `MIGRATE.md`. Estável de volta: **v1 r86** (`ccss-v1-r86-stable.zip`, 
 - [x] Degrau F: r165–r181 (luz legada recriada em `lights_pars_begin` pelo compat; `vColor` vec4 → `.rgb`; `updateRange` → `addUpdateRange`)
 - [x] Degrau G: r182 (sombras: SHADOW_CACHE verificado e com acertos; PCFSoft → PCF)
 - [x] Degrau H: r187 (jogo abre, 0 erro de shader, OCC/OCR/LEVE/MXF/OSORT ativos, 0 programa novo andando, GLB ok, lado a lado `r128×r187c` parecido) — PARADA: aguardando o José
-- [ ] Fase 9: otimizações (Palermo Drive)
+- [~] Fase 9: otimizações (Palermo Drive) — varredura de equivalentes no three em `tools/migrate/equivalentes.md`; solda de vértices feita (r88)
 
 ## Registro
 - **Fase 0 (2026-12-03):**
@@ -39,3 +39,7 @@ Roteiro: `MIGRATE.md`. Estável de volta: **v1 r86** (`ccss-v1-r86-stable.zip`, 
   - Synthwave: `fogDepth` → `vFogDepth` (r136+) no compat.
   - O aviso de PCFSoft no console do José vinha do js/02 antigo no cache do navegador (`?v=` não tinha subido): build subiu para r87.
   - Diferenças que sobram no lado a lado: clima sorteado diferente (chuva/nuvem numa e não na outra), atores e sirene em outra fase, sombra levemente diferente. Ferramentas novas: `tools/migrate/wrdbg.cjs` (pinta fatores do shader das janelas) e `tools/migrate/bloomcheck.cjs` (vista com/sem bloom/lente).
+- **Fase 9, começo (build r88):**
+  - `tools/migrate/equivalentes.md`: cada efeito da §2b e cada sistema de desempenho × recurso pronto do three r187, com decisão. Quase tudo é efeito próprio sem equivalente; LOD fica o nosso (o `THREE.LOD` não tem dither/fade).
+  - Bundle ganhou `THREE.BufferGeometryUtils`.
+  - Solda de vértices nos lotes com índice (`js/03` `mbWeldMap`/`mbGeoWeld`; chave `MBW.on`): o protótipo GEO sem índice é soldado uma vez (posição+normal, critério do `mergeVertices`); o `zfGeo` roda no triângulo solto como antes e, se separou um vértice repetido, aquela chamada fica sem solda (tela idêntica). Plantas, floresta, semáforos e lixeiras (`js/11`) passaram para lote com índice; quebra de árvore/semáforo/lixeira (`js/13`) leva os índices da faixa (`mbRangeIndex`). Medido: vértices da cidade −25 a −27% (4 seeds), plantas −74%; hashes de seed iguais; lado a lado igual (só clima/atores); árvore, semáforo e lixeira quebrando com fragmento certo. Ferramenta: `tools/migrate/weldcheck.cjs`.

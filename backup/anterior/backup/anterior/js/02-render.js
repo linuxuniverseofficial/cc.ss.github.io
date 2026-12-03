@@ -17,8 +17,28 @@ canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();GL_LOST=true;t
   const t=document.createElement('div'),b=document.createElement('button');b.textContent=translatePlain('RECARREGAR AGORA');b.style.cssText='font:700 15px monospace;padding:10px 22px;border:2px solid #ffd23a;background:#1a1408;color:#ffd23a;border-radius:8px;cursor:pointer';b.onclick=glHardReload;
   d.append(t,b);document.body.appendChild(d);
   if(many){t.innerHTML=translatePlain('A placa de vídeo caiu várias vezes seguidas.')+'<br><small style="font-weight:400;opacity:.85">'+translatePlain(saved?'Jogo salvo. Feche outras abas pesadas e recarregue; se continuar, reinicie o navegador.':'Feche outras abas pesadas e recarregue; se continuar, reinicie o navegador.')+'</small>'}
-  else{let n=3;const tick=()=>{t.innerHTML=translatePlain('A placa de vídeo reiniciou.')+'<br><small style="font-weight:400;opacity:.85">'+translatePlain(saved?'Jogo salvo · recarregando em':'Recarregando em')+' '+n+'…</small>';if(n--<=0)glHardReload();else setTimeout(tick,1000)};tick()}}catch(_){glHardReload()}},false);
-canvas.addEventListener('webglcontextrestored',()=>{try{const G=MON.gpu;G.q=[];G.act=null;G.tried=false;G.ext=null}catch(_){}try{if(typeof SHADOW_CACHE!=='undefined'){SHADOW_CACHE.rt=null;SHADOW_CACHE.key='';SHADOW_CACHE.gen=(SHADOW_CACHE.gen+1)|0}}catch(_){}if(!document.getElementById('glLost')||!/várias|several/.test(document.getElementById('glLost').textContent))glHardReload()},false);
+  else{ /* v1 r91 (Fase 9, item 12): espera o navegador devolver o contexto e restaura no lugar (sem recarregar a página).
+          Se não voltar em 8 s, cai no caminho antigo (recarrega com o jogo salvo). */
+   t.innerHTML=translatePlain('A placa de vídeo reiniciou.')+'<br><small style="font-weight:400;opacity:.85">'+translatePlain('Restaurando os gráficos…')+'</small>';
+   clearTimeout(window._glWaitT);window._glWaitT=setTimeout(()=>{if(GL_LOST)glHardReload()},8000)}}catch(_){glHardReload()}},false);
+canvas.addEventListener('webglcontextrestored',()=>{try{const G=MON.gpu;G.q=[];G.act=null;G.tried=false;G.ext=null}catch(_){}try{if(typeof SHADOW_CACHE!=='undefined'){SHADOW_CACHE.rt=null;SHADOW_CACHE.key='';SHADOW_CACHE.gen=(SHADOW_CACHE.gen+1)|0}}catch(_){}
+ const el=document.getElementById('glLost');if(el&&/várias|several/.test(el.textContent))return;clearTimeout(window._glWaitT);
+ glRestoreInPlace().catch(e=>{console.error('[gl] restauração falhou',e);glHardReload()})},false);
+/* v1 r91: o three refaz o próprio estado no 'webglcontextrestored' (buffers e texturas sobem de novo das cópias em JS/canvas,
+   alvos de render são recriados vazios, shaders recompilam). Aqui: o que é do jogo e mora na GPU fora do three —
+   consultas de oclusão (js/67), cache de sombra, atlas dos personagens desenhados num alvo de render (refeitos) — e
+   compila tudo de novo antes de tirar o aviso. Testar: renderer.getContext().getExtension('WEBGL_lose_context').loseContext()/restoreContext(). */
+async function glRestoreInPlace(){const t0=performance.now();
+ try{for(const T of [...(city.chunks?city.chunks.values():[]),...((typeof HLOD!=='undefined'&&HLOD.clusters)||[])])if(T._occ){T._occ.q=null;T._occ.pend=false;T._occ.hid=false;T._occ.nOcc=0}}catch(_){}
+ try{renderer.shadowMap.needsUpdate=true;if(typeof invalidateStaticShadows==='function')invalidateStaticShadows()}catch(_){}
+ try{if(typeof atlasCache!=='undefined')atlasCache.clear();applyPlayerLook();charPreload3D();spritesRefreshPeds()}catch(e){console.warn('[gl] personagens',e)}
+ try{if(composer)composer._ccMsaa=-1}catch(_){}
+ try{renderer.compile(scene,camera)}catch(e){console.warn('[gl] compilação',e)}
+ /* mesma pré-carga do fim do loading (js/56): variantes de luz, palcos, pontes, barro, bonecos 3D */
+ for(const f of ['mudPreload','miscPreload','stagePreload','dbPreload','c3LightPreload'])try{if(typeof window[f]==='function')window[f]()}catch(e){console.warn('[gl] '+f,e)}
+ try{await ccProgramsReady(8000)}catch(_){}
+ GL_LOST=false;try{sessionStorage.removeItem('glRescue')}catch(_){}try{const el=document.getElementById('glLost');if(el)el.remove()}catch(_){}
+ try{toast(translatePlain('Gráficos restaurados'))}catch(_){}console.warn('[gl] contexto restaurado no lugar em',Math.round(performance.now()-t0),'ms')}
 const BASE_PIXEL_RATIO=Math.min(window.devicePixelRatio||1,1); // limite nativo 1x, sem supersampling 1.5x
 renderer.shadowMap.enabled=true; renderer.shadowMap.type=(+THREE.REVISION>=182?THREE.PCFShadowMap:THREE.PCFSoftShadowMap); /* migração: PCFSoft saiu do three (r182/r186) */
 const scene=new THREE.Scene();
