@@ -125,9 +125,9 @@ function updateHUD(dt){if(TBAR.own&&simT-TBAR.t>.4){$('#tbar').hidden=true;TBAR.
  $('#wanted').hidden=!POL.wanted;if(POL.wanted){{const lv=Math.max(1,POL.level||1),s='★'.repeat(lv)+'<i>'+'★'.repeat(3-lv)+'</i>',el=$('#wStars');if(el.dataset.s!==s){el.dataset.s=s;el.innerHTML=s}}
   const pc=PL.car||PL,cr=WZ.crime;
   const distance=cr?Math.hypot(pc.x-cr.x,pc.z-cr.z):0;
-  {const wk=PL.inside?-1:POL.bustT>0?-2:Math.floor(distance)*100000+wzEscapeDistance(),we=hudEl('#wantedTxt');if(we&&we._hk!==wk){we._hk=wk;we.textContent=PL.inside?'PERSEGUIÇÃO ATIVA · SAIA DO INTERIOR':POL.bustT>0?'VOCÊ ESTÁ SENDO PRESO!':`FUJA DO CRIME · ${Math.floor(distance)} / ${wzEscapeDistance()} m`}}
+  {const wk=PL.inside?-1:Math.floor(distance)*100000+wzEscapeDistance(),we=hudEl('#wantedTxt');if(we&&we._hk!==wk){we._hk=wk;we.textContent=PL.inside?'PERSEGUIÇÃO ATIVA · SAIA DO INTERIOR':`FUJA DO CRIME · ${Math.floor(distance)} / ${wzEscapeDistance()} m`}}
  }
- {/* v1 r94 (José): "você está sendo preso" também no meio da tela, em amarelo, com a barra do tempo até a prisão (2,4 s, busted() em js/14) */
+ {/* v1 r94 (José): "você está sendo preso" só no meio da tela (r95: saiu do canto), em amarelo, com a barra do tempo até a prisão (2,4 s, busted() em js/14) */
   const bm=hudEl('#bustMsg');if(bm){const on=!!(POL.wanted&&!PL.inside&&!PL.dead&&POL.bustT>0);if(bm.hidden===on){bm.hidden=!on;if(on)bm.firstChild.textContent=translatePlain('VOCÊ ESTÁ SENDO PRESO!')}
    if(on){const w=Math.min(100,Math.round(POL.bustT/2.4*100));if(bm._w!==w){bm._w=w;bm.lastChild.firstChild.style.width=w+'%'}}}}
  v67Hud(dt);try{hudAutoTick()}catch(e){console.error(e)}$('#jailBailTag').hidden=true;if(PL.inside==='jail'){$('#ctxp').hidden=true;$('#prompt').hidden=true;}if(toastT>0)toastT-=dt;tickNotes(dt);
