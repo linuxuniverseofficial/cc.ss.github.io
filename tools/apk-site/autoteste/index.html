@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Autoteste do APK</title>
+<style>
+ body{margin:0;padding:16px;font:15px/1.4 system-ui,sans-serif;background:#101018;color:#eee}
+ h1{font-size:20px;margin:0 0 4px}small{color:#9aa}
+ li{list-style:none;padding:6px 8px;margin:4px 0;border-radius:6px;background:#1c1c28}
+ .ok{border-left:6px solid #3c6}.no{border-left:6px solid #e44}.na{border-left:6px solid #aa3}
+ button{font:inherit;padding:8px 14px;margin:6px 6px 0 0;border-radius:6px;border:1px solid #ffd23a;background:#221c08;color:#ffd23a}
+</style></head><body>
+<h1>Autoteste do APK</h1><small>Gere um APK desta pasta com o build-apk.sh e abra no Android novo. Tudo verde = construtor compatível.</small>
+<ul id="r"></ul>
+<button id="bSave">Salvar arquivo (ponte)</button><button id="bSom">Tocar som</button><a href="pagina2.html"><button>Ir à página 2 (testar Voltar)</button></a><button id="bSair">Sair (ponte)</button>
+<script src="dados.js?v=1"></script>
+<script>
+const R=document.getElementById('r');
+function line(ok,txt){const li=document.createElement('li');li.className=ok===true?'ok':ok===false?'no':'na';li.textContent=(ok===true?'✔ ':ok===false?'✘ ':'• ')+txt;R.appendChild(li)}
+const B=window.AndroidApp||window.CoastalAndroid||null;
+line(!!B,'Ponte nativa '+(B?'presente':'ausente (normal no navegador)'));
+if(B&&B.androidVersion)line(true,'Android API '+B.androidVersion());
+line(location.protocol==='https:','Origem segura: '+location.origin);
+line(typeof window.TESTE_DADOS==='object','Script local com ?v= na URL carregou');
+try{localStorage.setItem('t','1');line(localStorage.getItem('t')==='1','localStorage')}catch(e){line(false,'localStorage: '+e)}
+try{const q=indexedDB.open('t',1);q.onsuccess=()=>line(true,'IndexedDB');q.onerror=()=>line(false,'IndexedDB')}catch(e){line(false,'IndexedDB: '+e)}
+fetch('dados.json').then(r=>r.json()).then(j=>line(j.ok===1,'fetch de arquivo local (JSON)')).catch(e=>line(false,'fetch local: '+e));
+fetch('nao-existe.txt').then(r=>line(r.status===404,'arquivo inexistente devolve 404')).catch(()=>line(false,'404'));
+{const c=document.createElement('canvas');const g=c.getContext('webgl2');line(!!g,'WebGL2'+(g?' · '+(g.getParameter(g.VERSION)):''))}
+line(typeof AudioContext!=='undefined','Web Audio');
+line('ontouchstart' in window||navigator.maxTouchPoints>0,'Toque');
+line(null,'Tela '+innerWidth+'×'+innerHeight+' · '+(screen.orientation?screen.orientation.type:''));
+line(typeof WebAssembly==='object','WebAssembly');
+document.getElementById('bSave').onclick=()=>{const ok=B&&B.save?B.save('autoteste.txt','ok '+new Date().toISOString()):false;line(ok,'Salvar em Downloads/autoteste.txt')};
+document.getElementById('bSom').onclick=()=>{const a=new AudioContext(),o=a.createOscillator();o.connect(a.destination);o.start();o.stop(a.currentTime+.2);line(true,'Som tocou? (confira no ouvido)')};
+document.getElementById('bSair').onclick=()=>{if(B&&B.exit)B.exit();else line(false,'Sem ponte para sair')};
+</script></body></html>
