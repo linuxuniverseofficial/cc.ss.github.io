@@ -46,3 +46,4 @@ Roteiro: `MIGRATE.md`. Estável de volta: **v1 r86** (`ccss-v1-r86-stable.zip`, 
 - **Build r89:** `ccProgramsReady` (`js/00-three-compat.js`, chamado no fim do `warmCityGPU` do `js/56`): espera todos os programas compilados terminarem (`KHR_parallel_shader_compile`, limite 5 s / 8 s no celular) e roda o 1º uso (`getUniforms`/`getAttributes`) ainda no loading. SwiftShader (sem a extensão): 420 programas, 0,8 s de 1º uso passaram para o loading; 0 programa novo andando. Prévia de MSAA com bloom e `envMap` na lataria: `tools/migrate/previa-msaa-envmap.cjs` (não liga nada no jogo).
 - **Build r90:** opção MSAA (bordas lisas com bloom), ALTO manual/benchmark, fora do AUTO.
 - **Build r91:** vértice menor (normal Int8, cor Uint8) nos lotes dos chunks: 47 MB → 12 MB na seed 716540.
+- **Build r92:** perda de contexto restaurada no lugar (`glRestoreInPlace`, js/02); linha AUTO no fim do bloco CENA do MONITOR, com quebra de linha.

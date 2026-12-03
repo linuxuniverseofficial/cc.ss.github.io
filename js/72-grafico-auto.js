@@ -135,7 +135,16 @@ function autoStatus(){const T=autoTarget(),st=AUTO.step+'/'+AUTO_MAX,lk=AUTO.loc
 {const p=document.getElementById('cfg-panel-3');if(p){const lock=e=>{if(!AUTO.on||AUTO.applying||BENCH.active||(typeof DBGK!=='undefined'&&DBGK.gfxApplying))return;const id=e.target&&e.target.id;if(!id||!AUTO_ID2K[id])return;if(!AUTO.locks.has(id)){AUTO.locks.add(id);autoSave();autoLockUI(id);try{graphicsPresetUI()}catch(_){}}};
   p.addEventListener('input',lock,true);p.addEventListener('change',lock,true)}}
 /* MONITOR e DEBUG */
-{const f0=monKV;monKV=function(id,rows){if(id==='mScene')rows=rows.concat([['AUTO',AUTO.on?(AUTO.step+'/'+AUTO_MAX+' · '+Math.min(100,AUTO.res)+'%'+(AUTO.verdict!=='-'?' · '+AUTO.verdict:'')+(AUTO.m30?' · 30':'')):(S.lang==='en'?'off':'desligado')]]);return f0.call(this,id,rows)}}
+/* v1 r92 (José): linha AUTO saiu da grade CENA e fica logo abaixo dela, embaixo da linha da GPU (#mAuto), com quebra de linha: degrau, resolução,
+   gargalo e o que o AUTO mudou em relação ao ALTO (🔒 = travado pelo jogador) */
+const AUTO_MON_L={traffic:['trânsito','traffic'],peds:['pedestres','peds'],drawDistance:['distância','draw dist.'],objectDistance:['objetos','objects'],shadowDistance:['dist. sombra','shadow dist.'],
+ shadowQuality:['qualid. sombra','shadow qual.'],poleShadows:['sombra postes','pole shadows'],detailedShadows:['sombras detalhadas','detailed shadows'],shadows:['sombras','shadows'],renderScale:['resolução','resolution']};
+function autoMonText(){const en=S.lang==='en';if(!AUTO.on)return en?'off':'desligado';const H=GRAPHICS_PRESETS.HIGH,ch=[];
+ for(const k in AUTO_K){if(!(k in H)||S[k]===H[k])continue;const v=S[k],L=AUTO_MON_L[k]||[k,k];const lk=AUTO.locks.has(AUTO_K[k][0])?' 🔒':'';
+  ch.push(L[en?1:0]+' '+(v===true?'on':v===false?'off':v)+(typeof v==='number'&&/Distance|renderScale/.test(k)?(k==='renderScale'?'%':''):'')+lk)}
+ return (en?'step ':'degrau ')+AUTO.step+'/'+AUTO_MAX+' · '+Math.min(100,AUTO.res)+'%'+(AUTO.verdict!=='-'?(en?' · bottleneck ':' · gargalo ')+AUTO.verdict:'')+(AUTO.m30?(en?' · locked 30':' · travado 30'):'')+(AUTO.pendShadow?(en?' · shadows at next loading':' · sombras no próximo loading'):'')
+  +(ch.length?' — '+(en?'changed: ':'mudou: ')+ch.join(', '):(en?' — same as HIGH':' — igual ao ALTO'))}
+{const f0=monKV;monKV=function(id,rows){if(id==='mScene'){const e=document.getElementById('mAuto');if(e){const t=autoMonText();if(e.textContent!==t)e.textContent=t}}return f0.call(this,id,rows)}}
 try{if(typeof dkWrap==='function')dkWrap('autoFrame',['Gráfico AUTO','AUTO graphics'])}catch(e){}
 /* ---------- partida: padrão para todos (pedido do José, v1 r67) ---------- */
 (function autoBoot(){const o=autoLoad();AUTO.sig=autoSig();if(o&&Array.isArray(o.locks))for(const id of o.locks)AUTO.locks.add(id);
