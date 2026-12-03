@@ -257,6 +257,68 @@ Para cada item: onde mora, o que conferir e como.
 | Online | `online/api.php`, `ONLINE`, `netTick` | Não depende do three, mas os carros/peds de rede (`c.net`, `p.net`) aparecem |
 | Ferramentas | `tools/tvcat-capture.js`, `tools/zfight-detector.js`, `tools/nova-build.sh`, exportar GLB | Rodam com o bundle novo |
 
+### 7b. Luz e sombra dos personagens (mecânica obrigatória, sprites e boneco 3D)
+Os sprites são área protegida (armadilha 8) e o jeito de desenhar vai mudar, mas **a mecânica tem que continuar**: o personagem acende e escurece conforme o ambiente.
+- **Onde:** `actorLighting`/`actorLighting0` (`js/16-sprites-peds.js`), chamado no `onBeforeRender` dos sprites feitos por `makeActorLitSprite`. A cor do `SpriteMaterial` é multiplicada pela luz calculada na CPU.
+- **O que ela soma hoje:**
+  - céu (`hemi.color × hemi.intensity × .65`);
+  - sol (`sun.color × sun.intensity`) atenuado por **sombra real**: `actorCovered` lança raio contra os colisores/prédios do pé e da cabeça até o sol, com meia sombra na borda e transição de ~0,25 s;
+  - sombra das nuvens (`csShadeAt`);
+  - postes próximos (`nearLampLights`, queda quadrática);
+  - luz própria dos interiores: Backrooms (`brLightAt` + piscar `BR.flick`) e shopping (`mallLightAt`);
+  - mínimo de 0,025 e suavização exponencial.
+- **Boneco 3D** (`js/49`, `C3_VS`/`C3_FS`, `c3Perturb`): conferir que continua recebendo o mesmo tipo de luz (sol, sombra, poste, interior, noite) e a sombra no chão (`pedShadowTick` instanciado e sombra do sol).
+- **Na migração:**
+  - Degrau D (luz física): as leituras de `sun.intensity`/`hemi.intensity` (13 no código) passam a valer ×π. Dividir por `Math.PI` nessas contas (ou guardar uma "intensidade de jogo" à parte), senão personagem e efeitos estouram de claro.
+  - Degrau C (cor): a cor do `SpriteMaterial` também passa pelo gerenciamento de cor quando ele for ligado.
+  - Teste com print: o mesmo personagem ao sol, na sombra de um prédio, sob nuvem, sob poste à noite, no shopping e nas Backrooms, antes e depois, nos modos 2D, 2.5D e 3D.
+
+### 7c. Efeitos visuais que precisam continuar existindo (mesmo diferentes)
+Fonte: tabela §2b do `CONTEXT.md`. Cada efeito precisa existir no fim, com a mesma chave para desligar. Conferir por print:
+- **Vidro e reflexo:**
+  - vidro dos carros (`CAR_GLASS_GLSL`: reflexo do céu, teto de luminância de manhã, paralaxe de interior, por mundo e hora);
+  - reflexo do céu na lataria e "chapisco" da pintura;
+  - vidro nítido das fachadas (`fwCrisp`);
+  - **reflexo de dia nas janelas** (céu + silhueta de prédios + brilho do sol) e **cômodo por trás do vidro (interior mapping/paralaxe, v4 r8)**, que liga no HIGH e tem limites de ângulo e distância;
+  - reflexo nas poças e no asfalto molhado (`renderReflection`, `WET`, brilho do sol/lua e da cidade no reflexo).
+- **Água:**
+  - ondas direcionais, reflexo do céu, brilho do sol, cáusticas;
+  - foz, foam e linhas do BAIXO (`aqWaveMask`);
+  - esteira das embarcações (`js/76`);
+  - Point Haze.
+- **Cidade:**
+  - atlas de janelas (8 faixas) e luzes das janelas por prédio;
+  - brilho pintado de janelas e placas;
+  - neon com núcleo quente, zumbido e falha;
+  - PBR (asfalto, calçada, areia, tijolo, reboco, concreto e atlas de canvas);
+  - grão em superfícies sem textura;
+  - bueiros e faixas gastas;
+  - manchas e trilhas na grama;
+  - texturas de areia, asfalto e prédios;
+  - LOD com dither, HLOD;
+  - sombras das nuvens no chão e nuvens com volume (1×/2×/4×, nuvem de chuva).
+- **Personagens e bichos:**
+  - boneco PS1 com contorno e pés escuros;
+  - ragdoll;
+  - cães e gatos 3D/2.5D;
+  - barro no carro;
+  - poço do metrô.
+- **Câmera e pós:**
+  - lente de velocidade acima de 80 km/h (FOV, barril, borrão radial, aberração, vinheta);
+  - bloom;
+  - modo foto e especiais (`SLOWFX`, `canvas.style.filter`);
+  - vista do outro lado da arma de portais.
+- **Mundos-reflexo:** cada efeito acima no Synthwave e no Mundo Invertido com o clima de cada um (regra dos mundos-reflexo). Point Haze e Backrooms onde fizer sentido.
+
+### 7d. Travas e regras de jogo (não são gráficas, mas não podem mudar)
+- **História:** `storyOK`/`storyLocked`, checkpoints `MCP_STAGES`, delimitações da missão 1 (`CONTEXT.md`).
+- **Bloqueios:** `eventLock()` (morte, paraquedas, eventos); `CHEAT.used` bloqueia o save.
+- **Interiores com palco** (`roomStageLocalTick`, armadilha 2): armas, luz e rádio de cena lá dentro.
+- **Determinismo da seed** (4.3).
+- **Online:** `p.net`/`c.net` respeitados no dano.
+
+Como a migração não deveria tocar em nada disso, basta o teste de fumaça (Apêndice A). Mas qualquer código reescrito que chame essas funções precisa continuar chamando.
+
 ---
 
 ## 8. Riscos conhecidos e como lidar
@@ -339,6 +401,85 @@ Com a seed 716540 no modo livre, e depois carregando o save do fim da história 
 - **História:** checkpoints (`MCP_STAGES`), cutscenes, diálogos, registro (`recordsAdd`).
 - **Online:** duas abas com `php -S 127.0.0.1:8778 -t .`, carros e peds de rede, dano.
 - **Save:** salvar, carregar, cheat bloqueia save.
+
+## Apêndice A2: os canais da TV de recursos ("Recursos do Jogo!"), todos verificados
+
+Cada canal é uma mecânica que o jogador vê. **No fim da migração (e por amostragem em cada PARADA), abrir cada canal no jogo, conferir que a mecânica funciona igual e regerar os quadros** com `tools/tvcat-capture.js`, porque o visual mudou. Quadro que não puder ser regerado fica com o antigo e é anotado no §9. Lista tirada de `TVCAT` (`js/48-tvcat.js`) na v1 r86. Se surgirem canais novos até a migração, eles entram também.
+
+| Chave | Canal |
+|---|---|
+| `police` | POLÍCIA · PROCURADO |
+| `levels` | NÍVEIS DE PROCURADO |
+| `x9` | TESTEMUNHA · X9 |
+| `blitz` | BLITZ |
+| `jail` | PRISÃO E FUGA |
+| `hosp` | HOSPITAL E PARAMÉDICO |
+| `weapons` | ARMAS |
+| `gang` | GANGUES |
+| `emp` | IMPÉRIOS |
+| `jammer` | ctOS · JAMMER |
+| `prof` | ctOS · PERFIL E PIX |
+| `phone` | CELULAR |
+| `scenes` | CENAS DE RUA |
+| `carrx` | PEDESTRES E SEU CARRO |
+| `pedev` | EVENTOS DE PEDESTRES |
+| `cars` | CARROS: DANO E DIREÇÃO |
+| `gas` | POSTO E CONVENIÊNCIA |
+| `mask` | A MASKARA |
+| `inv` | UPSIDE DOWN |
+| `haze` | POINT HAZE |
+| `synth` | SYNTHWAVE · DeLOREAN |
+| `neon` | LETREIROS NEON |
+| `backrooms` | BACKROOMS |
+| `stamina` | FÔLEGO |
+| `beach` | PRAIA E MAR |
+| `luck` | SORTE |
+| `bus` | ÔNIBUS E CARONA |
+| `emerg` | SIRENES E PROFISSÕES |
+| `planes` | AVIÕES |
+| `weather` | CLIMA |
+| `obra` | OBRAS NA RUA |
+| `bridge` | PONTES LEVADIÇAS |
+| `para` | PARAQUEDAS |
+| `casino` | CASSINO |
+| `loot` | ESPÓLIO E CONTA CORRENTE |
+| `atm` | CAIXAS ELETRÔNICOS |
+| `metro` | METRÔ |
+| `loan` | AGIOTA |
+| `club` | DANCETERIA |
+| `bank` | ASSALTO AO BANCO |
+| `vinyl` | DISCOS RAROS |
+| `houses` | ASSALTO A RESIDÊNCIAS |
+| `safe` | CASA SEGURA |
+| `owncar` | CARRO DO NATHAN E DA CLAIRE |
+| `tune` | OFICINA |
+| `deal` | CONCESSIONÁRIA |
+| `newcars` | CARROS NOVOS |
+| `race` | CORRIDA E ARRANCADA |
+| `rampage` | RAMPAGE |
+| `forest` | FLORESTA E CEMITÉRIO |
+| `isle` | MICRO-ILHA · PEDÁGIOS |
+| `skate` | SKATE |
+| `jetpack` | JETPACK |
+| `portalgun` | ARMA DE PORTAIS |
+| `emoji` | EMOJIS NA CAMISETA E NO SKATE |
+| `vehicles` | HELICÓPTERO, VORTEX E JET SKI |
+| `ramp` | RAMPAS E SALTOS |
+| `taxi` | TÁXI E MISSÕES DE VEÍCULO |
+| `mall` | SHOPPING |
+| `duo` | NATHAN E CLAIRE |
+| `online` | ONLINE |
+| `pixnet` | ONLINE · HACK DE PIX |
+| `netrank` | ONLINE · RANKING |
+| `radio` | RÁDIO E HEADPHONE |
+| `news` | NOTÍCIAS |
+| `controls` | CONTROLES |
+| `photo` | MODO FOTO |
+| `char3d` | PERSONAGENS 3D |
+| `corn` | MILHARAL |
+| `cheats` | CHEATS |
+
+Mecânicas sem canal (efeito só visual, automático ou estatística) estão no 7c e no Apêndice A.
 
 ## Apêndice B: comandos úteis
 ```sh
