@@ -327,7 +327,7 @@ function turnSignalTransform(c,side,out,front){
  return out;
 }
 function uploadInstances(mesh,n){
- const attr=mesh.instanceMatrix;mesh.count=n;
+ const attr=mesh.instanceMatrix;mesh.count=n;mesh.visible=n>0; /* v1 r97: com 0 instâncias o three ainda preparava e mandava o desenho (programa, uniforms, VAO): ~115 desenhos vazios por quadro */
  if(n>0){attr.updateRange.offset=0;attr.updateRange.count=n*16;attr.needsUpdate=true}
  if(mesh.instanceColor&&n>0){mesh.instanceColor.updateRange.offset=0;mesh.instanceColor.updateRange.count=n*3;mesh.instanceColor.needsUpdate=true}
 }

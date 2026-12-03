@@ -8,7 +8,7 @@
      quadro ≤ 70% do tempo dele em 80% das janelas (folga real, não só "bateu 60"). Subida que precisar descer em até 5 min vira TETO
      do aparelho (nunca mais sobe acima dele; guardado em localStorage). O mesmo para voltar de 30 a 60 FPS (no60).
      RECALIBRAR apaga o teto.
-   - Desce primeiro a RESOLUÇÃO (10 em 10, até 70%). Se a janela seguinte não melhorou 7%, o gargalo é a CPU: a resolução volta,
+   - Resolução: 100→90% cedo; 80% só do degrau 9 e 70% do 13 em diante (nunca menos, v1 r97). Ao baixar, se a janela seguinte não melhorou 7%, o gargalo é a CPU: a resolução volta,
      e por 2 min os passos vão direto para a escada (draw distance, object distance, sombras, densidades).
    - Escada (degraus acumulam): ver AUTO_RUNGS. O último (sombras desligadas) recompila shaders → só acontece numa transição
      (loading, porta de interior), nunca no meio da rua (regra da pré-carga).
@@ -18,19 +18,34 @@
    - Controle mexido pelo jogador com o AUTO ligado fica TRAVADO no valor dele (🔒) e o AUTO não mexe mais nele.
    - BAIXO/MÉDIO/ALTO = fixos (desligam o AUTO). Benchmark: AUTO parado (usa os perfis fixos).
    Diagnóstico: AUTO (console), MONITOR (linha AUTO) e painel DEBUG. */
+/* v1 r97 (José): 18 degraus, do que menos aparece para o que mais aparece (antes eram 9, em passos grandes).
+   Cada degrau mexe pouco; os que aliviam CPU (distância, objetos, trânsito, sombra) vêm espalhados desde cedo. */
 const AUTO_RUNGS=[{},
- {drawDistance:150},
- {drawDistance:110,objectDistance:60},
- {poleShadows:false,shadowDistance:50},
- {drawDistance:80,objectDistance:35},
- {shadowQuality:2},
- {drawDistance:55,traffic:40,peds:40},
- {shadowQuality:1,shadowDistance:0,objectDistance:15},
- {drawDistance:30,traffic:30,peds:30,detailedShadows:false},
+ {drawDistance:180,cloudQ:1},
+ {objectDistance:80,poleShadows:false},
+ {shadowDistance:80,waterQ:1},
+ {drawDistance:160,objectDistance:60},
+ {shadowQuality:2,refl:false},
+ {traffic:45,peds:45},
+ {drawDistance:140,objectDistance:45,shadowDistance:60},
+ {detailedShadows:false},
+ {traffic:40,peds:40,drawDistance:120},
+ {objectDistance:35,shadowDistance:50},
+ {drawDistance:100,cloudQ:0},
+ {traffic:35,peds:35,shadowQuality:1},
+ {drawDistance:80,objectDistance:25},
+ {shadowDistance:30,waterQ:0},
+ {drawDistance:60,traffic:30,peds:30},
+ {objectDistance:15,bloom:false},
+ {drawDistance:45,traffic:25,peds:25},
  {shadows:false}];
+const AUTO_LADDER=2; /* versão da escada guardada no localStorage (1 = a de 9 degraus) */
+/* resolução (v1 r97): nunca abaixo de 70%. 90% pode cedo (gargalo GPU); 80% só a partir do degrau 9 e 70% a partir do 13 */
+function autoResFloor(){return AUTO.step>=13?70:AUTO.step>=9?80:90}
 const AUTO_MAX=AUTO_RUNGS.length-1,AUTO_SAFE_MAX=AUTO_MAX-1; /* o último só em transição */
 const AUTO_K={traffic:['traffic','v'],peds:['peds','v'],drawDistance:['drawDistance','v'],objectDistance:['objectDistance','v'],shadowDistance:['shadowDistance','v'],
- shadowQuality:['shadowQuality','q'],poleShadows:['optPoleShadows','c'],detailedShadows:['optDetailedShadows','c'],shadows:['optShadows','c'],renderScale:['renderScale','v']};
+ shadowQuality:['shadowQuality','q'],poleShadows:['optPoleShadows','c'],detailedShadows:['optDetailedShadows','c'],shadows:['optShadows','c'],renderScale:['renderScale','v'],
+ cloudQ:['cloudQ','v'],waterQ:['waterQ','v'],refl:['optRefl','c'],bloom:['optBloom','c']};
 const AUTO_ID2K={};for(const k in AUTO_K)AUTO_ID2K[AUTO_K[k][0]]=k;
 const AUTO={on:true,step:0,res:100,cpu:false,cpuUntil:0,m30:false,cap:0,applying:false,locks:new Set(),
  win:[],busy:[],wT0:0,slowN:0,botSlow:0,goodT:0,backoff:15,grace:0,lastPlay:false,trial:null,ban:{},lastChange:0,savedAt:0,dirty:false,
@@ -41,7 +56,7 @@ function autoT(pt,en){return S.lang==='en'?en:pt}
 function autoSig(){try{const g=typeof glInfo==='function'?glInfo().gpu:'';return screen.width+'x'+screen.height+'@'+(devicePixelRatio||1)+'|'+g}catch(e){return 'x'}}
 function autoLoad(){try{return JSON.parse(localStorage.getItem(AUTO.LS)||'null')}catch(e){return null}}
 function autoSave(){try{const o=autoLoad()||{dev:{}};o.on=AUTO.on;o.locks=[...AUTO.locks];o.dev=o.dev||{};
- if(AUTO.on)o.dev[AUTO.sig]={step:AUTO.step,res:AUTO.res,m30:AUTO.m30,cpu:AUTO.cpu,ceilStep:AUTO.ceilStep,ceilRes:AUTO.ceilRes,no60:AUTO.no60,t:Date.now()};localStorage.setItem(AUTO.LS,JSON.stringify(o))}catch(e){}}
+ if(AUTO.on)o.dev[AUTO.sig]={lad:AUTO_LADDER,step:AUTO.step,res:AUTO.res,m30:AUTO.m30,cpu:AUTO.cpu,ceilStep:AUTO.ceilStep,ceilRes:AUTO.ceilRes,no60:AUTO.no60,t:Date.now()};localStorage.setItem(AUTO.LS,JSON.stringify(o))}catch(e){}}
 /* valores que o AUTO quer agora (base ALTO + degraus acumulados + resolução) */
 function autoWanted(){const H=GRAPHICS_PRESETS.HIGH,w={};for(const k in AUTO_K)if(k in H)w[k]=H[k];
  for(let i=1;i<=AUTO.step;i++)Object.assign(w,AUTO_RUNGS[i]);w.renderScale=Math.min(H.renderScale,AUTO.res);
@@ -58,7 +73,8 @@ function autoApply(transition){if(!AUTO.on)return;const w=autoWanted();AUTO.appl
  try{graphicsPresetUI()}catch(e){}}
 /* liga o AUTO (base ALTO sem trocar personagens/portal) */
 function autoEnable(fromUser){AUTO.on=true;AUTO.sig=autoSig();const o=autoLoad(),d=o&&o.dev&&o.dev[AUTO.sig];
- if(d){AUTO.step=Math.min(AUTO_MAX,d.step|0);AUTO.res=Math.max(60,Math.min(100,d.res||100));AUTO.m30=!!d.m30;if(d.cpu){AUTO.cpu=true;AUTO.cpuUntil=performance.now()+15*60000;AUTO.verdict='CPU'}AUTO.ceilStep=Math.max(0,Math.min(AUTO_MAX,d.ceilStep|0));AUTO.ceilRes=Math.max(60,Math.min(100,d.ceilRes||100));AUTO.no60=!!d.no60}else{AUTO.step=0;AUTO.res=100;AUTO.m30=false;AUTO.ceilStep=0;AUTO.ceilRes=100;AUTO.no60=false}
+ if(d&&(d.lad|0)<AUTO_LADDER){const k=AUTO_MAX/9;d.step=Math.round((d.step|0)*k);d.ceilStep=Math.round((d.ceilStep|0)*k)} /* escada antiga de 9 → 18 */
+ if(d){AUTO.step=Math.min(AUTO_MAX,d.step|0);AUTO.res=Math.max(70,Math.min(100,d.res||100));AUTO.m30=!!d.m30;if(d.cpu){AUTO.cpu=true;AUTO.cpuUntil=performance.now()+15*60000;AUTO.verdict='CPU'}AUTO.ceilStep=Math.max(0,Math.min(AUTO_MAX,d.ceilStep|0));AUTO.ceilRes=Math.max(70,Math.min(100,d.ceilRes||100));AUTO.no60=!!d.no60}else{AUTO.step=0;AUTO.res=100;AUTO.m30=false;AUTO.ceilStep=0;AUTO.ceilRes=100;AUTO.no60=false}
  AUTO.cap=AUTO.m30?30:0;
  const H=GRAPHICS_PRESETS.HIGH,keep={sprite8:S.sprite8,char3d:S.char3d,portalView:S.portalView,msaa:false}; /* v1 r90: MSAA fica fora do AUTO */
  if(fromUser||!o){AUTO.applying=true;try{const v={...H,...keep};
@@ -103,7 +119,7 @@ function autoWindow(med,busy){const T=1000/autoTarget(),now=performance.now();AU
    5 min depois da última mudança e nunca acima do teto aprendido (uma subida que caiu em até 5 min) */
 function autoCanRaise(now,T){if(now-AUTO.lastChange<AUTO.UP_MS)return false;const H=AUTO.hist;if(H.length<80||now-H[0][0]<AUTO.UP_MS*.9)return false;
  let f=0;const b=[];for(const h of H){f+=h[1];b.push(h[2])}if(f<H.length*.9)return false;b.sort((x,y)=>x-y);return b[Math.floor(b.length*.8)]<=.7*T} /* 80% das janelas com folga */
-function autoLower(fromCpu){const resLocked=AUTO.locks.has('renderScale'),floor=AUTO.m30?60:70;
+function autoLower(fromCpu){const resLocked=AUTO.locks.has('renderScale'),floor=autoResFloor();
  const LR=AUTO.lastRaise;if(LR&&performance.now()-LR.t<AUTO.UP_MS){AUTO.lastRaise=null;AUTO.ceilStep=Math.max(AUTO.ceilStep,LR.step);AUTO.ceilRes=Math.min(AUTO.ceilRes,LR.res);AUTO.dirty=true} /* subida não aguentou: vira teto */
  if(!fromCpu&&!AUTO.cpu&&!resLocked&&AUTO.res>floor){const prev={kind:'res',med:AUTO.lastMed,res:AUTO.res};AUTO.res-=10;autoChange();AUTO.trial=prev;return}
  if(AUTO.step<AUTO_SAFE_MAX){AUTO.step++;autoChange();return}
@@ -150,7 +166,8 @@ function autoStatus(){const T=autoTarget(),st=AUTO.step+'/'+AUTO_MAX,lk=AUTO.loc
 /* v1 r92 (José): linha AUTO saiu da grade CENA e fica logo abaixo dela, embaixo da linha da GPU (#mAuto), com quebra de linha: degrau, resolução,
    gargalo e o que o AUTO mudou em relação ao ALTO (🔒 = travado pelo jogador) */
 const AUTO_MON_L={traffic:['trânsito','traffic'],peds:['pedestres','peds'],drawDistance:['distância','draw dist.'],objectDistance:['objetos','objects'],shadowDistance:['dist. sombra','shadow dist.'],
- shadowQuality:['qualid. sombra','shadow qual.'],poleShadows:['sombra postes','pole shadows'],detailedShadows:['sombras detalhadas','detailed shadows'],shadows:['sombras','shadows'],renderScale:['resolução','resolution']};
+ shadowQuality:['qualid. sombra','shadow qual.'],poleShadows:['sombra postes','pole shadows'],detailedShadows:['sombras detalhadas','detailed shadows'],shadows:['sombras','shadows'],renderScale:['resolução','resolution'],
+ cloudQ:['nuvens','clouds'],waterQ:['água','water'],refl:['reflexo poças','puddle refl.'],bloom:['bloom','bloom']};
 function autoMonText(){const en=S.lang==='en';if(!AUTO.on)return en?'off':'desligado';const H=GRAPHICS_PRESETS.HIGH,ch=[];
  for(const k in AUTO_K){if(!(k in H)||S[k]===H[k])continue;const v=S[k],L=AUTO_MON_L[k]||[k,k];const lk=AUTO.locks.has(AUTO_K[k][0])?' 🔒':'';
   ch.push(L[en?1:0]+' '+(v===true?'on':v===false?'off':v)+(typeof v==='number'&&/Distance|renderScale/.test(k)?(k==='renderScale'?'%':''):'')+lk)}

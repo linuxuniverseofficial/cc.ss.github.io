@@ -2,7 +2,7 @@
 
 Este arquivo explica, em linguagem de gente, cada truque que o jogo usa para rodar bem em PC fraco, celular e na BC-250. Ele é **mantido junto com o jogo**: toda otimização nova entra aqui (o que é, por que ajuda, onde mora no código e como desligar para testar). O registro técnico detalhado fica em `contexto/09-registro-v1.md`.
 
-Versão de referência: **v1 r93**, three.js r187 (só WebGL2).
+Versão de referência: **v1 r96**, three.js r187 (só WebGL2).
 
 ---
 
@@ -145,7 +145,8 @@ No desktop, se a placa de vídeo reinicia, o jogo espera ela voltar, refaz os pe
 
 ### Gráfico AUTO (padrão)
 O AUTO mede o FPS enquanto você joga, descobre se o gargalo é CPU ou GPU e desce uma **escada de 9 degraus**: distância de visão, objetos, sombras, trânsito e pedestres e, por último, desliga as sombras. Também baixa a resolução quando o problema é GPU. Ele lembra o nível de cada aparelho. Controle que o jogador mexer fica travado (🔒) e o AUTO não mexe mais nele.
-- **Onde:** `js/72-grafico-auto.js`. A linha AUTO no F3 (bloco CENA) mostra o degrau, o gargalo e o que foi mudado em relação ao ALTO.
+**Sem efeito sanfona (r96):** descer é rápido (alivia na hora), mas subir é desconfiado. O AUTO só volta a pesar o gráfico depois de **5 minutos sem nenhuma mudança**, com 90% desse tempo na meta de FPS e com **folga de verdade**: o trabalho de cada quadro cabendo em até 70% do tempo dele (bater 60 FPS no limite não conta). Se mesmo assim ele subir e precisar descer em até 5 minutos, aquele nível vira o **teto** do aparelho: ele nunca mais sobe acima dele (fica guardado; RECALIBRAR apaga). Vale também para voltar de 30 para 60 FPS.
+- **Onde:** `js/72-grafico-auto.js`. A linha AUTO no F3 (bloco CENA) mostra o degrau, o gargalo o que foi mudado em relação ao ALTO e o teto aprendido.
 
 ### Perfil leve no celular
 No celular (`MOB_LITE`) as faixas de LOD são menores, há menos luz de poste e o reflexo começa desligado.

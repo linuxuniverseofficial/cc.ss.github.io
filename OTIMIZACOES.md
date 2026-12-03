@@ -2,7 +2,7 @@
 
 Este arquivo explica, em linguagem de gente, cada truque que o jogo usa para rodar bem em PC fraco, celular e na BC-250. Ele é **mantido junto com o jogo**: toda otimização nova entra aqui (o que é, por que ajuda, onde mora no código e como desligar para testar). O registro técnico detalhado fica em `contexto/09-registro-v1.md`.
 
-Versão de referência: **v1 r96**, three.js r187 (só WebGL2).
+Versão de referência: **v1 r97**, three.js r187 (só WebGL2).
 
 ---
 
@@ -49,6 +49,8 @@ Na geração, todas as caixas, molduras, calçadas e detalhes de um chunk que us
 - **Onde:** a classe `MB` em `js/03-texturas-malhas.js`, usada pelo `buildChunk` (`js/11`).
 
 ### Instâncias: mil cópias num desenho só
+**Grupos vazios não vão para o desenho (r97):** cada modelo de carro e cada tipo de coletável tem seu grupo de instâncias, e a maioria fica com zero cópias na tela. O three ainda preparava e mandava esses desenhos vazios (programa, uniforms, buffers). Agora grupo vazio fica invisível: **−112 desenhos** num quadro da seed 208817 (821 → 709).
+
 Objetos repetidos e móveis usam `InstancedMesh`: a mesma forma desenhada várias vezes de uma vez só, cada cópia com sua posição e cor. Exemplos: postes, semáforos, fios, rodas dos carros, partículas, sombras dos pedestres, coletáveis no chão (`PKI`, `js/69`), guarda-sóis da praia.
 
 ### Só recalcular o que se mexeu
@@ -144,7 +146,7 @@ No desktop, se a placa de vídeo reinicia, o jogo espera ela voltar, refaz os pe
 ## 5. Adaptação automática e medição
 
 ### Gráfico AUTO (padrão)
-O AUTO mede o FPS enquanto você joga, descobre se o gargalo é CPU ou GPU e desce uma **escada de 9 degraus**: distância de visão, objetos, sombras, trânsito e pedestres e, por último, desliga as sombras. Também baixa a resolução quando o problema é GPU. Ele lembra o nível de cada aparelho. Controle que o jogador mexer fica travado (🔒) e o AUTO não mexe mais nele.
+O AUTO mede o FPS enquanto você joga, descobre se o gargalo é CPU ou GPU e desce uma **escada de 18 degraus (r97)**, do que menos aparece para o que mais aparece: nuvens e água mais simples, distância de visão e de objetos em passos pequenos, sombra de postes, reflexo das poças, qualidade e alcance da sombra, trânsito e pedestres aos poucos, bloom e, por último, desliga as sombras. A resolução pode cair para 90% cedo (quando o gargalo é GPU), para 80% só a partir do degrau 9 e para 70% a partir do 13, e nunca abaixo disso, para não embaçar. Ele lembra o nível de cada aparelho. Controle que o jogador mexer fica travado (🔒) e o AUTO não mexe mais nele.
 **Sem efeito sanfona (r96):** descer é rápido (alivia na hora), mas subir é desconfiado. O AUTO só volta a pesar o gráfico depois de **5 minutos sem nenhuma mudança**, com 90% desse tempo na meta de FPS e com **folga de verdade**: o trabalho de cada quadro cabendo em até 70% do tempo dele (bater 60 FPS no limite não conta). Se mesmo assim ele subir e precisar descer em até 5 minutos, aquele nível vira o **teto** do aparelho: ele nunca mais sobe acima dele (fica guardado; RECALIBRAR apaga). Vale também para voltar de 30 para 60 FPS.
 - **Onde:** `js/72-grafico-auto.js`. A linha AUTO no F3 (bloco CENA) mostra o degrau, o gargalo o que foi mudado em relação ao ALTO e o teto aprendido.
 

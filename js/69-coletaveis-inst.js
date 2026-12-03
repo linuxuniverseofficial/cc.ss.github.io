@@ -59,7 +59,7 @@ function pkiTick(){if(!PKI.on){if(PKI.n)pkiRelease();PKI.n=0;PKI.sig=null;return
    for(const [o,b] of L){if(!o.visible||pkiDk(o))continue;
     if(b.n>=b.cap)pkiGrow(b,b.n+1);b.im.setMatrixAt(b.n,o.matrixWorld);_pkiC.copy(o.material.color||_pkiC.set(0xffffff));b.im.setColorAt(b.n,_pkiC);b.n++;n++}}}
  let d=0;for(const [k,b] of PKI.B){if(!b.n&&b.uid&&++b.idle>20){if(b.im){scene.remove(b.im);b.im.dispose()}b.geo.dispose();b.mat.dispose();PKI.B.delete(k);continue} /* geometria única sem uso: solta o balde */
-  if(b.n)b.idle=0;if(!b.im){if(b.n)pkiGrow(b,b.n);else continue}b.im.count=b.n;if(b.n){b.im.instanceMatrix.needsUpdate=true;b.im.instanceColor.needsUpdate=true;d++}}
+  if(b.n)b.idle=0;if(!b.im){if(b.n)pkiGrow(b,b.n);else continue}b.im.count=b.n;b.im.visible=b.n>0; /* v1 r97: balde vazio não vai para o desenho */if(b.n){b.im.instanceMatrix.needsUpdate=true;b.im.instanceColor.needsUpdate=true;d++}}
  PKI.n=n;PKI.draws=d}
 /* malha original que alguém tornou invisível de propósito depois de adotada (ex.: p.g.children[i].visible=false) é rara;
    o estado de visibilidade que vale é o do grupo/aro (p.g.visible, p.glow.visible) e a camada, como antes. */
