@@ -20,6 +20,7 @@ const DBGK_DEF=[
  ['detalhes','Detalhes da rua (postes, placas, neon, cercas)','Street details (lamps, signs, neon, fences)','MUNDO'],
  ['veg','Vegetação (árvores, plantas, milharal)','Vegetation (trees, plants, corn)','MUNDO'],
  ['chao','Chão e ruas (asfalto, calçadas, areia)','Ground and streets (asphalt, sidewalks, sand)','MUNDO'],
+ ['grama','Grama (tufos nos gramados)','Grass (tufts on lawns)','MUNDO'],
  ['longe','Cidade distante (HLOD)','Distant city (HLOD)','MUNDO'],
  ['peds','Pedestres','Pedestrians','VIDA','personagens','characters'],
  ['carros','Veículos (trânsito e estacionados)','Vehicles (traffic and parked)','VIDA','veículos','vehicles'],
@@ -34,7 +35,7 @@ const DBGK_PROF=[['update','Mundo (update total)','World (update total)'],['rend
  ['updatePlayer','Jogador','Player'],['updatePeds','Pedestres','Pedestrians','peds'],['populate','Nascimento do trânsito','Traffic spawn','carros'],
  ['writeInstances','Carros instanciados','Instanced cars','carros'],['occIssue','Oclusão (pedidos à GPU)','Occlusion (GPU queries)'],['occPoll','Oclusão (respostas)','Occlusion (results)'],['updatePolice','Polícia','Police'],['aqTick','Água','Water','agua'],['riverBoatsTick','Lanchas do rio','River boats','agua'],
  ['updateWeather','Clima','Weather','clima'],['updateLightning','Raios','Lightning','clima'],['renderReflection','Reflexo das poças','Puddle reflection','clima'],['csTick','Nuvens','Clouds','nuvens'],
- ['updateDayNight','Dia/noite','Day/night'],['cullChunks','Chunks (LOD/culling)','Chunks (LOD/culling)'],['hlodTick','HLOD','HLOD','longe'],
+ ['updateDayNight','Dia/noite','Day/night'],['cullChunks','Chunks (LOD/culling)','Chunks (LOD/culling)'],['grassTick','Grama','Grass','grama'],['hlodTick','HLOD','HLOD','longe'],
  ['updatePickups','Coletáveis','Pickups','colet'],['animalsTick','Animais de rua','Street animals','bichos'],['petsTick','Pets','Pets','bichos'],['birdsTick','Aves','Birds','bichos'],
  ['updateParts','Partículas','Particles','part'],['drawMinimap','Minimapa','Minimap','mini'],['drawBigmap','Mapa grande','Big map'],
  ['weaponTick','Armas','Weapons'],['updateNearbyLampLights','Luz dos postes','Lamp lights'],['updateHeadlights','Faróis','Headlights'],
@@ -67,6 +68,7 @@ function dkSweep(){if(!city||!city.chunks)return;
   if(ms.size)scene.traverse(o=>{if(!o.isMesh||o.userData._dkL!==undefined)return;const m=Array.isArray(o.material)?o.material[0]:o.material;if(m&&(ms.has(m)||key==='agua'&&m.userData&&m.userData.waterBoatOverlay))dkHide(key,o)})}
  if(dkOn('agua')){if(typeof AQ!=='undefined'&&AQ.fish)dkHide('agua',AQ.fish);if(typeof RIVER_BOATS!=='undefined')for(const b of RIVER_BOATS.list)if(b&&b.g)dkHide('agua',b.g)}
  if(dkOn('longe')&&typeof HLOD!=='undefined'&&HLOD.group)dkHide('longe',HLOD.group);
+ if(dkOn('grama')&&typeof GRASS!=='undefined'&&GRASS.mesh)dkHide('grama',GRASS.mesh);
  if(dkOn('ceu'))dkHide('ceu',sky);
  if(dkOn('clima')){dkHide('clima',rain);if(typeof WET!=='undefined'){if(WET.mesh)dkHide('clima',WET.mesh);if(WET.mesh2)dkHide('clima',WET.mesh2)}}
  if(dkOn('part')){dkHide('part',PART_NORM_IM);dkHide('part',PART_ADD_IM)}
@@ -195,7 +197,7 @@ function dkChunkAct(a){if(!city.chunks)return;const p=PL.car||PL,me=dkChunkAt(p.
  CHEAT.used=true;dkChunkList(false)}
 /* ---------- painel ---------- */
 const DK_GFX=[['renderScale','Resolução interna','Internal resolution'],['drawDistance','Draw distance','Draw distance'],['objectDistance','Object distance','Object distance'],
- ['shadowDistance','Shadow distance','Shadow distance'],['shadowQuality','Qualidade das sombras','Shadow quality'],['cloudQ','Nuvens','Clouds'],['waterQ','Água','Water'],
+ ['shadowDistance','Shadow distance','Shadow distance'],['shadowQuality','Qualidade das sombras','Shadow quality'],['cloudQ','Nuvens','Clouds'],['grassQ','Grama','Grass'],['waterQ','Água','Water'],
  ['optShadows','Sombras','Shadows'],['optDetailedShadows','Sombras detalhadas','Detailed shadows'],['optPoleShadows','Sombras de postes','Pole shadows'],['optBloom','Bloom','Bloom'],
  ['optRefl','Reflexos nas poças','Puddle reflections'],['fxWet','Brilho do sol/lua no molhado','Sun/moon glint on wet'],['fxGlow','Brilho de janelas e neons','Window and neon glow'],
  ['fxPaint','Reflexo do céu na lataria','Sky reflection on paint'],['fxWin','Reflexo e cômodos nas janelas','Window reflection and rooms'],['fxSurf','Texturas de areia, asfalto e prédios','Sand, asphalt and building textures'],

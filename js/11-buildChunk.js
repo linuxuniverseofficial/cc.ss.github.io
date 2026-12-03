@@ -308,8 +308,12 @@ function buildChunk(ci,cj){const key=ci+','+cj;if(city.chunks.has(key))return;if
   /* perto de casa/galpão a árvore fica no tamanho normal (a copa 2× invadiria o telhado) */
   if(T>1){const rr0=1.9*s*T+1.2;for(const b of query(x,z,rr0+2)){if(!b||b.dead||!(b.kind==='bld'||b.kind==='house'||b.kind==='roof'||b.top))continue;if(Math.hypot(x-clamp(x,b.x0,b.x1),z-clamp(z,b.z0,b.z1))<rr0){T=1;break}}}
   let crown=y0+4.1*s*T,leafHex=null;
+  /* v1 r100: árvores-impostor (js/78). O tronco/copa antigo é montado num lote DESCARTÁVEL só para consumir o R() igual (mesma cidade);
+     quem aparece é a instância do impostor (timpAdd). Mundo Invertido segue com a árvore morta. */
+  const IMP=typeof TIMP!=='undefined'&&TIMP.on&&S.style!=='inverted',vegMB=IMP?new MB(false):plantMB;
   if(palmy){ // palm
-   crown=palmBuild(plantMB,x,y0,z,s,night,()=>rr(0,1));
+   const PLm=IMP&&typeof PALM_LIGHTS!=='undefined'?PALM_LIGHTS.mb:null;if(PLm)PALM_LIGHTS.mb=null; /* luzinhas do tronco antigo: sem tronco antigo, sem luz */
+   try{crown=palmBuild(vegMB,x,y0,z,s,night,()=>rr(0,1))}finally{if(PLm)PALM_LIGHTS.mb=PLm}
   }else if(S.style==='inverted'){ /* dev r2.4: Mundo Invertido = árvore morta do Point Haze no lugar da comum. A comum é montada num lote descartável
    só para consumir o R() igual ao Sunset Shores (mesma cidade); a morta usa gerador próprio pela posição. */
    const S2=s*T,junk=new MB(false),g=COL(pick(['#3f7a2e','#4d8a34','#356b2a','#5a9440']));junk.geo(GEO.crown,mtx(x,y0,z,1,1,1,rr(0,3),rr(0,3),0),g);junk.geo(GEO.crownSmall,mtx(x+rr(-.6,.6),y0,z+rr(-.6,.6),1,1,1,rr(0,3),rr(0,3),0),g);
@@ -317,12 +321,13 @@ function buildChunk(ci,cj){const key=ci+','+cj;if(city.chunks.has(key))return;if
    try{const m0=plantMB.p.length;worldDeadTree(plantMB,x,z,S2*1.05,COL(pick(['#2c2629','#332b2c','#262224'])),true);if(y0)for(let k=m0+1;k<plantMB.p.length;k+=3)plantMB.p[k]+=y0}finally{R=R0}
    crown=y0+5.2*S2;
   }else{
-   const tw=.22*s*(T>1?1.5:1),S2=s*T;plantMB.geo(GEO.cyl,mtx(x,y0+1.1*S2,z,tw,2.2*S2,tw),COL(night?'#3a2a35':'#5a4030'));
+   const tw=.22*s*(T>1?1.5:1),S2=s*T;vegMB.geo(GEO.cyl,mtx(x,y0+1.1*S2,z,tw,2.2*S2,tw),COL(night?'#3a2a35':'#5a4030'));
    const g=COL(pick(night?['#1f5a4a','#1b4a52','#2a6a4c','#22605a']:['#3f7a2e','#4d8a34','#356b2a','#5a9440']));treeTone(g,x,z,night);leafHex=g.getHex(); /* v4 r82: folha que cai = cor da copa */
-   plantMB.geo(GEO.crown,mtx(x,y0+3.1*S2,z,1.9*S2,1.6*S2,1.9*S2,rr(0,3),rr(0,3),0),g);
-   plantMB.geo(GEO.crownSmall,mtx(x+rr(-.6,.6)*S2,y0+4.1*S2,z+rr(-.6,.6)*S2,1.3*S2,1.2*S2,1.3*S2,rr(0,3),rr(0,3),0),shade(g.getHexString&&('#'+g.getHexString()),1.15));
+   vegMB.geo(GEO.crown,mtx(x,y0+3.1*S2,z,1.9*S2,1.6*S2,1.9*S2,rr(0,3),rr(0,3),0),g);
+   vegMB.geo(GEO.crownSmall,mtx(x+rr(-.6,.6)*S2,y0+4.1*S2,z+rr(-.6,.6)*S2,1.3*S2,1.2*S2,1.3*S2,rr(0,3),rr(0,3),0),shade(g.getHexString&&('#'+g.getHexString()),1.15));
   }
   const tr={x,z,y0,s:s*T,big:T>1,v0,v1:plantMB.p.length/3,night:palmy,ch,crown,forest:forestOnly,leaf:leafHex};ch.trees=ch.trees||[];ch.trees.push(tr);
+  if(IMP)timpAdd(tr,{palm:palmy,rural:isRural(x,z),night,crown});
   if(noCol)return;const tc=addCol(x-.3,z-.3,x+.3,z+.3,'tree');tc.tree=tr;
  };
  const tree=(x,z,y0,...a)=>{const d=MB_DROP;if(d){const r=mbDropY(x,z,y0,y0+.01);if(r)y0=r[0];MB_DROP=null}try{return treeRaw(x,z,y0,...a)}finally{MB_DROP=d}};
@@ -1254,7 +1259,7 @@ function buildChunk(ci,cj){const key=ci+','+cj;if(city.chunks.has(key))return;if
   B(pa1-.02,pa1+.27,pz1-1.8,pz1-.6,0,1.3,C(night?'#5a5868':'#8a8e94'));
   // deck e canteiros com coqueiros junto às cercas
   B(pa0,pa1,pz0,pz1,.03,.08,C(night?'#6a6672':'#a8a294'));for(let k=0;k<30;k++){jr();jr();jr();jr();jr()} // v78: os quadrados do deck viraram manchas suaves no shader (CITY_AGE.box)
-  const planter=(a,b)=>{B(a-.75,a+.75,b-.75,b+.75,0,.45,wallLow,det);B(a-.62,a+.62,b-.62,b+.62,.45,.47,soil,det);const p=G(a,b);palmBuild(det,p[0],.45,p[1],1,night,jr,{h:6.5+jr()*2.5});colR(a-.75,a+.75,b-.75,b+.75)};
+  const planter=(a,b)=>{B(a-.75,a+.75,b-.75,b+.75,0,.45,wallLow,det);B(a-.62,a+.62,b-.62,b+.62,.45,.47,soil,det);const p=G(a,b);{const IMPp=typeof TIMP!=='undefined'&&TIMP.on&&S.style!=='inverted',cr=palmBuild(IMPp?new MB(false):det,p[0],.45,p[1],1,night,jr,{h:6.5+jr()*2.5});if(IMPp)timpAdd({x:p[0],z:p[1],y0:.45,s:1,forest:false},{palm:true,night,crown:cr})} /* v1 r100: coqueiro do vaso do motel também vira impostor */colR(a-.75,a+.75,b-.75,b+.75)};
   for(let u=pa0+2.2;u<pa1-1.5;u+=6.5)planter(u,pz0+1.1);for(let v=pz0+7.5;v<pz1-1.5;v+=6.5)planter(pa0+1.1,v);
   /* v4 r82 (José): saiu a fileira interna (pa1-1.0, voltada ao estacionamento); ficam só as das cercas da esquina/rua. jr é gerador próprio do motel, a cidade não muda */
   // ---------- PISCINA: fundo azulejado manchado, água TRANSPARENTE esverdeada (poluição da indústria) ----------

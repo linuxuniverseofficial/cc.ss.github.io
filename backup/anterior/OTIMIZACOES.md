@@ -63,6 +63,9 @@ Objetos sólidos são desenhados antes dos recortados (folhas, grades, placas va
 ### Materiais compartilhados
 O mesmo material serve a cidade inteira. Isso significa um shader compilado uma vez só e menos trocas de estado na placa de vídeo entre um desenho e outro.
 
+### Grama sorteada só perto da câmera (r99)
+Os gramados ganharam tufos de capim, mas o jogo não guarda tufo nenhum: no loading ele anota só os triângulos verdes do chão (~2 mil na cidade, ~215 KB) e os retângulos que barram tufo (prédio, lixeira, objeto pequeno). Quando a câmera anda 4 m, sorteia de novo os tufos num raio de 30–45 m, com sorteio fixo por triângulo (o tufo volta sempre no mesmo lugar). Tudo vai numa malha só: um desenho para até 24 mil tufos, 6 triângulos cada, sem sombra projetada. Giro, tamanho, vento e o encolher na borda ficam no shader. **Onde:** `js/77-grama.js`. **Como desligar:** Gráficos › GRAMA = DESLIGADO (o AUTO baixa para MÉDIO no degrau 4 e desliga no 12). **Custo medido:** guardar os pontos prontos seriam ~35 MB (1,2 milhão de tufos); o resorteio leva ~4–7 ms a cada 4 m andados no SwiftShader (CPU lenta de teste).
+
 ### Modelos com o número certo de polígonos (r98)
 Peça pequena não precisa de cilindro de 16 lados nem de tampa que nunca aparece. O jetpack caiu de 1.864 para 1.040 triângulos (cilindros de 10 lados onde não se nota, sem tampa quando a ponta fica dentro de outra peça ou sob uma cúpula). Os tanques ficaram com 14 lados porque o anel achatado em volta deles é justo: com menos lados o tanque atravessa o anel. **Onde:** `wpnParts('jetpack')` em `js/65-gadgets.js`. **Ganho:** pequeno (é um objeto só), mas vale a regra para modelos novos.
 

@@ -10,13 +10,13 @@
 <meta name="apple-mobile-web-app-title" content="Coastal Chaos">
 <link rel="icon" type="image/png" sizes="180x180" href="./appicons/icon-180.png">
 <link rel="apple-touch-icon" href="./appicons/icon-180.png">
-<script src="js/inicio-pwa.js?v=r98"></script>
-<script src="js/inicio-versao.js?v=r98"></script>
+<script src="js/inicio-pwa.js?v=r99"></script>
+<script src="js/inicio-versao.js?v=r99"></script>
 <link rel="stylesheet" href="lib/fonts.css">
-<link rel="stylesheet" href="css/01-base.css?v=r98">
-<link rel="stylesheet" href="css/02-menus.css?v=r98">
-<link rel="stylesheet" href="css/03-hud-toque.css?v=r98">
-<link rel="stylesheet" href="css/04-menus-ux.css?v=r98">
+<link rel="stylesheet" href="css/01-base.css?v=r99">
+<link rel="stylesheet" href="css/02-menus.css?v=r99">
+<link rel="stylesheet" href="css/03-hud-toque.css?v=r99">
+<link rel="stylesheet" href="css/04-menus-ux.css?v=r99">
 
 <canvas id="gl"></canvas>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="vhsF" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceGraphic" stdDeviation="1 0" result="soft"/><feColorMatrix in="soft" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="r"/><feOffset in="r" dx="-2" result="r2"/><feColorMatrix in="soft" type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0" result="g"/><feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" result="b"/><feGaussianBlur in="b" stdDeviation="3.5 0" result="b1"/><feOffset in="b1" dx="3" result="b2"/><feBlend in="r2" in2="g" mode="screen" result="rg"/><feBlend in="rg" in2="b2" mode="screen"/></filter></svg>
@@ -180,7 +180,7 @@
       </div><div class="field" style="margin:0 0 14px"><label for="fpsLimit">LIMITE DE FPS</label><select id="fpsLimit" style="width:100%;padding:9px;background:#171625;color:#fff;border:1px solid #777;font:inherit"><option value="0">SEM LIMITE</option><option value="60">60 FPS</option><option value="45">45 FPS</option><option value="30">30 FPS</option></select><p style="margin:6px 0;color:var(--mute);font-size:16px">Padrão: sem limite de FPS no PC e no celular. Você pode alterar a qualquer momento.</p></div><div class="grid2" style="margin-bottom:12px">
       <div class="field"><label for="traffic">TRÂNSITO <output id="trafficOut">50%</output></label><input id="traffic" type="range" min="0" max="100" value="50"></div>
       <div class="field"><label for="peds">PEDESTRES <output id="pedsOut">50%</output></label><input id="peds" type="range" min="0" max="100" value="50"></div>
-    </div><p style="margin:8px 0 15px;color:var(--mute);font-size:16px">Trânsito e pedestres são atualizados durante a partida.</p><div class="field" style="margin-bottom:14px"><label for="drawDistance">DRAW DISTANCE <output id="drawDistanceOut">50 · 2 chunks</output></label><input id="drawDistance" type="range" min="0" max="200" step="1" value="50"><div style="display:flex;justify-content:space-between;color:var(--mute);font-size:13px;margin-top:5px"><span>LOW · 0 chunks</span><span>50 · 2 chunks</span><span>HIGH · 5 chunks</span></div><p style="margin:7px 0 0;color:var(--mute);font-size:15px">Controla a distância de desenho, não o tamanho dos chunks (2×2 quadras). Valor 1 ≈ 1 chunk; 0 aproxima o aparecimento dos objetos. Os chunks continuam na memória. Névoa suaviza os recortes.</p></div><div class="field" style="margin-bottom:14px"><label for="objectDistance">OBJECT DISTANCE <output id="objectDistanceOut">50 · padrão</output></label><input id="objectDistance" type="range" min="0" max="100" step="1" value="50"><div style="display:flex;justify-content:space-between;color:var(--mute);font-size:13px;margin-top:5px"><span>PRÓXIMO</span><span>PADRÃO</span><span>DISTANTE</span></div><p style="margin:7px 0 0;color:var(--mute);font-size:15px">Distância das transições pontilhadas do LOD dos chunks. 50 segura os detalhes mais longe que antes; 100 pode chegar a 4× a distância antiga. O DRAW DISTANCE também limita a visibilidade. A ocultação isométrica por obstrução é independente.</p></div><div class="field" style="margin-bottom:14px"><label for="shadowDistance">SHADOW DISTANCE <output id="shadowDistanceOut">50 · 125 m</output></label><input id="shadowDistance" type="range" min="0" max="100" step="1" value="50"><div style="display:flex;justify-content:space-between;color:var(--mute);font-size:13px;margin-top:5px"><span>PERTO</span><span>PADRÃO</span><span>LONGE</span></div><p style="margin:7px 0 0;color:var(--mute);font-size:15px">Alcance próprio das sombras estáticas dos quarteirões (prédios, árvores e postes), independente de OBJECT DISTANCE. Não reduz a visibilidade dos objetos nem altera sombras de carros e personagens. O DRAW DISTANCE continua limitando os chunks visíveis.</p></div><div class="field" style="margin:0 0 14px"><label for="renderScale">RESOLUÇÃO INTERNA <output id="renderScaleOut">100%</output></label><input id="renderScale" type="range" min="0" max="100" step="1" value="100"><div style="position:relative;height:18px;margin-top:4px;font-size:13px;color:var(--mute)"><span style="position:absolute;left:0;transform:translateX(-0%);">0%</span><span style="position:absolute;left:40%;transform:translateX(-50%);color:#ffdc70">▲ PSOne</span><span style="position:absolute;right:0;transform:translateX(0%);">100%</span></div><p style="margin:8px 0 0;color:var(--mute);font-size:16px">Baixar a resolução deixa o jogo mais leve. Perto de <b>40%</b>, a imagem fica pixelada num estilo retrô tipo PSOne. O ponto 0% usa uma resolução mínima segura, nunca uma tela de 0 pixels.</p></div><div class="field" style="margin:0 0 14px"><label for="shadowQuality">QUALIDADE DAS SOMBRAS <output id="shadowQualityOut">1× (padrão)</output></label><input id="shadowQuality" type="range" min="0" max="2" step="1" value="0"><div style="display:flex;justify-content:space-between;color:var(--mute);font-size:13px"><span>1×</span><span>2×</span><span>4×</span></div><p style="margin:7px 0 0;color:var(--mute);font-size:15px">Padrão: resolução original (PC 1024², mobile 512²). 2× melhora os contornos; 4× exige muito da GPU. A escolha é guardada nas configurações e no save.</p></div><div class="field" style="margin:0 0 14px"><label for="cloudQ">NUVENS <output id="cloudQOut">MÉDIO</output></label><input id="cloudQ" type="range" min="0" max="2" step="1" value="1"><div style="display:flex;justify-content:space-between;color:var(--mute);font-size:13px"><span>BAIXO</span><span>MÉDIO</span><span>ALTO</span></div><p style="margin:7px 0 0;color:var(--mute);font-size:15px">Altura das nuvens: 1×, 2× ou 4×. ALTO pesa mais na GPU.</p></div><div class="field" style="margin:0 0 14px"><label for="waterQ">ÁGUA <output id="waterQOut">MÉDIO</output></label><input id="waterQ" type="range" min="0" max="2" step="1" value="1"><div style="display:flex;justify-content:space-between;color:var(--mute);font-size:13px"><span>BAIXO</span><span>MÉDIO</span><span>ALTO</span></div><p style="margin:7px 0 0;color:var(--mute);font-size:15px">Ondas, reflexo do céu e luz no fundo de rios e mar.</p></div><div class="checks">
+    </div><p style="margin:8px 0 15px;color:var(--mute);font-size:16px">Trânsito e pedestres são atualizados durante a partida.</p><div class="field" style="margin-bottom:14px"><label for="drawDistance">DRAW DISTANCE <output id="drawDistanceOut">50 · 2 chunks</output></label><input id="drawDistance" type="range" min="0" max="200" step="1" value="50"><div style="display:flex;justify-content:space-between;color:var(--mute);font-size:13px;margin-top:5px"><span>LOW · 0 chunks</span><span>50 · 2 chunks</span><span>HIGH · 5 chunks</span></div><p style="margin:7px 0 0;color:var(--mute);font-size:15px">Controla a distância de desenho, não o tamanho dos chunks (2×2 quadras). Valor 1 ≈ 1 chunk; 0 aproxima o aparecimento dos objetos. Os chunks continuam na memória. Névoa suaviza os recortes.</p></div><div class="field" style="margin-bottom:14px"><label for="objectDistance">OBJECT DISTANCE <output id="objectDistanceOut">50 · padrão</output></label><input id="objectDistance" type="range" min="0" max="100" step="1" value="50"><div style="display:flex;justify-content:space-between;color:var(--mute);font-size:13px;margin-top:5px"><span>PRÓXIMO</span><span>PADRÃO</span><span>DISTANTE</span></div><p style="margin:7px 0 0;color:var(--mute);font-size:15px">Distância das transições pontilhadas do LOD dos chunks. 50 segura os detalhes mais longe que antes; 100 pode chegar a 4× a distância antiga. O DRAW DISTANCE também limita a visibilidade. A ocultação isométrica por obstrução é independente.</p></div><div class="field" style="margin-bottom:14px"><label for="shadowDistance">SHADOW DISTANCE <output id="shadowDistanceOut">50 · 125 m</output></label><input id="shadowDistance" type="range" min="0" max="100" step="1" value="50"><div style="display:flex;justify-content:space-between;color:var(--mute);font-size:13px;margin-top:5px"><span>PERTO</span><span>PADRÃO</span><span>LONGE</span></div><p style="margin:7px 0 0;color:var(--mute);font-size:15px">Alcance próprio das sombras estáticas dos quarteirões (prédios, árvores e postes), independente de OBJECT DISTANCE. Não reduz a visibilidade dos objetos nem altera sombras de carros e personagens. O DRAW DISTANCE continua limitando os chunks visíveis.</p></div><div class="field" style="margin:0 0 14px"><label for="renderScale">RESOLUÇÃO INTERNA <output id="renderScaleOut">100%</output></label><input id="renderScale" type="range" min="0" max="100" step="1" value="100"><div style="position:relative;height:18px;margin-top:4px;font-size:13px;color:var(--mute)"><span style="position:absolute;left:0;transform:translateX(-0%);">0%</span><span style="position:absolute;left:40%;transform:translateX(-50%);color:#ffdc70">▲ PSOne</span><span style="position:absolute;right:0;transform:translateX(0%);">100%</span></div><p style="margin:8px 0 0;color:var(--mute);font-size:16px">Baixar a resolução deixa o jogo mais leve. Perto de <b>40%</b>, a imagem fica pixelada num estilo retrô tipo PSOne. O ponto 0% usa uma resolução mínima segura, nunca uma tela de 0 pixels.</p></div><div class="field" style="margin:0 0 14px"><label for="shadowQuality">QUALIDADE DAS SOMBRAS <output id="shadowQualityOut">1× (padrão)</output></label><input id="shadowQuality" type="range" min="0" max="2" step="1" value="0"><div style="display:flex;justify-content:space-between;color:var(--mute);font-size:13px"><span>1×</span><span>2×</span><span>4×</span></div><p style="margin:7px 0 0;color:var(--mute);font-size:15px">Padrão: resolução original (PC 1024², mobile 512²). 2× melhora os contornos; 4× exige muito da GPU. A escolha é guardada nas configurações e no save.</p></div><div class="field" style="margin:0 0 14px"><label for="grassQ">GRAMA <output id="grassQOut">MÉDIO</output></label><input id="grassQ" type="range" min="0" max="2" step="1" value="1"><div style="display:flex;justify-content:space-between;color:var(--mute);font-size:13px"><span>DESLIGADO</span><span>MÉDIO</span><span>ALTO</span></div><p style="margin:6px 0 0;color:var(--mute);font-size:15px">Tufos de capim nos gramados, perto da câmera.</p></div><div class="field" style="margin:0 0 14px"><label for="cloudQ">NUVENS <output id="cloudQOut">MÉDIO</output></label><input id="cloudQ" type="range" min="0" max="2" step="1" value="1"><div style="display:flex;justify-content:space-between;color:var(--mute);font-size:13px"><span>BAIXO</span><span>MÉDIO</span><span>ALTO</span></div><p style="margin:7px 0 0;color:var(--mute);font-size:15px">Altura das nuvens: 1×, 2× ou 4×. ALTO pesa mais na GPU.</p></div><div class="field" style="margin:0 0 14px"><label for="waterQ">ÁGUA <output id="waterQOut">MÉDIO</output></label><input id="waterQ" type="range" min="0" max="2" step="1" value="1"><div style="display:flex;justify-content:space-between;color:var(--mute);font-size:13px"><span>BAIXO</span><span>MÉDIO</span><span>ALTO</span></div><p style="margin:7px 0 0;color:var(--mute);font-size:15px">Ondas, reflexo do céu e luz no fundo de rios e mar.</p></div><div class="checks">
       <label><input type="checkbox" id="optShadows" checked>Sombras</label>
       <label><input type="checkbox" id="optDetailedShadows">Sombras Detalhadas</label>
       <label><input type="checkbox" id="optPoleShadows">Sombras de Postes</label>
@@ -501,92 +501,93 @@
  <div id="mapLegendList" tabindex="0" aria-label="Lista dos símbolos do mapa"></div>
  <div id="mapLegendFoot">Toque num item para marcar o mais perto · L: ocultar</div>
 </aside>
-<link rel="stylesheet" href="css/05-fenda.css?v=r98">
+<link rel="stylesheet" href="css/05-fenda.css?v=r99">
 <div id="timeFade" hidden></div>
 <div id="rotatePhone" role="dialog" aria-modal="true" hidden><strong class="rpV">Gire o celular para jogar</strong><span class="rpV">Coastal Chaos usa a tela em modo paisagem.</span><strong class="rpH">Este jogo requer tela cheia para ser jogado.</strong><button type="button" class="btn" id="landscapeBtn"><span class="rpV">GIRAR E JOGAR</span><span class="rpH">ABRIR EM TELA CHEIA</span></button></div>
-<script src="js/inicio-orientacao.js?v=r98"></script>
+<script src="js/inicio-orientacao.js?v=r99"></script>
 <div id="psaveErrorDialog" role="alertdialog" aria-modal="true" aria-labelledby="psaveErrorTitle" aria-describedby="psaveErrorMessage" hidden><div id="psaveErrorBox"><h2 id="psaveErrorTitle">Erro no carregamento do arquivo:</h2><p id="psaveErrorMessage">Save inválido, corrompido ou adulterado detectado.</p><button type="button" class="btn" id="psaveErrorOk">OK</button></div></div>
 <div id="paraPrompt" hidden style="position:fixed;bottom:24%;left:50%;transform:translateX(-50%);padding:10px;background:#080810dd;color:#fff;z-index:12;font:700 16px system-ui;pointer-events:none"></div>
 <div id="loading" hidden><canvas id="loadMap" width="1" height="1" hidden aria-hidden="true"></canvas><div id="loadText">GERANDO CIDADE…</div><div id="loadTrack" role="progressbar" aria-label="Progresso do carregamento" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="loadFill"></div></div><div id="loadPercent">0%</div></div>
 
 <!-- MIGRAÇÃO three: bundle local (tools/migrate/three-bundle.sh) = three + addons, publica window.THREE -->
-<script src="lib/three/three.r187.js?v=r98"></script>
-<script>window.THREE_GLTF="lib/three/gltf-exporter.r187.js?v=r98";</script>
+<script src="lib/three/three.r187.js?v=r99"></script>
+<script>window.THREE_GLTF="lib/three/gltf-exporter.r187.js?v=r99";</script>
 <!-- Jogo: scripts clássicos em ordem (mesmo escopo global). Mapa dos arquivos em CONTEXT.md §0. -->
-<script src="js/00-three-compat.js?v=r98"></script>
-<script src="js/00-carga.js?v=r98"></script>
-<script src="js/01-base.js?v=r98"></script>
-<script src="js/02-render.js?v=r98"></script>
-<script src="js/03-texturas-malhas.js?v=r98"></script>
-<script src="js/04-cidade-costa.js?v=r98"></script>
-<script src="js/05-mundo-placas.js?v=r98"></script>
-<script src="js/06-posto-rodas.js?v=r98"></script>
-<script src="js/07-agua.js?v=r98"></script>
-<script src="js/08-shopping.js?v=r98"></script>
-<script src="js/09-cemiterio-pointhaze.js?v=r98"></script>
-<script src="js/10-cidade-geracao.js?v=r98"></script>
-<script src="js/11-buildChunk.js?v=r98"></script>
-<script src="js/12-chunks-lod.js?v=r98"></script>
-<script src="js/13-postes-armas.js?v=r98"></script>
-<script src="js/14-clima-policia.js?v=r98"></script>
-<script src="js/15-mapa.js?v=r98"></script>
-<script src="js/16-sprites-peds.js?v=r98"></script>
-<script src="js/17-veiculos.js?v=r98"></script>
-<script src="js/18-barcos-ceu-personagens.js?v=r98"></script>
-<script src="js/19-celular-eventos.js?v=r98"></script>
-<script src="js/20-tv-fisica-carros.js?v=r98"></script>
-<script src="js/21-transito-peds.js?v=r98"></script>
-<script src="js/22-jogador.js?v=r98"></script>
-<script src="js/23-audio.js?v=r98"></script>
-<script src="js/24-camera-input.js?v=r98"></script>
-<script src="js/25-controle.js?v=r98"></script>
-<script src="js/26-pocas-monitor-bench.js?v=r98"></script>
-<script src="js/27-ui.js?v=r98"></script>
-<script src="js/28-save-carga.js?v=r98"></script>
-<script src="js/29-campanha-abertura.js?v=r98"></script>
-<script src="js/30-toque-missoes.js?v=r98"></script>
-<script src="js/31-casa-segura-assalto.js?v=r98"></script>
-<script src="js/32-imperio-banco-cassino.js?v=r98"></script>
-<script src="js/33-sinuca-skate-dados.js?v=r98"></script>
-<script src="js/34-aeroporto-pontes.js?v=r98"></script>
-<script src="js/35-historia-missoes.js?v=r98"></script>
-<script src="js/36-municao-cadeia.js?v=r98"></script>
-<script src="js/37-save-garagem.js?v=r98"></script>
-<script src="js/38-cheats.js?v=r98"></script>
-<script src="js/39-online.js?v=r98"></script>
-<script src="js/40-console-cheats.js?v=r98"></script>
-<script src="js/41-lang-en.js?v=r98"></script>
-<script src="js/42-idioma-config.js?v=r98"></script>
-<script src="js/43-interiores-lab.js?v=r98"></script>
-<script src="js/44-backrooms.js?v=r98"></script>
-<script src="js/45-atualizacao-hud.js?v=r98"></script>
-<script src="js/46-campanha-missoes.js?v=r98"></script>
-<script src="js/47-laco-principal.js?v=r98"></script>
-<script src="js/48-tvcat.js?v=r98"></script>
-<script src="js/49-personagens-3d.js?v=r98"></script>
-<script src="js/50-pets-3d.js?v=r98"></script>
-<script src="js/51-caixas-rua.js?v=r98"></script>
-<script src="js/52-onibus.js?v=r98"></script>
-<script src="js/53-metro.js?v=r98"></script>
-<script src="js/55-sorte.js?v=r98"></script>
-<script src="js/56-precarga.js?v=r98"></script>
-<script src="js/57-tuning-pecas.js?v=r98"></script>
-<script src="js/58-carros-proprios.js?v=r98"></script>
-<script src="js/59-milharal.js?v=r98"></script>
-<script src="js/60-lente.js?v=r98"></script>
-<script src="js/61-trincado.js?v=r98"></script>
-<script src="js/62-marcas.js?v=r98"></script>
-<script src="js/63-motor-som.js?v=r98"></script>
-<script src="js/64-pbr.js?v=r98"></script>
-<script src="js/65-gadgets.js?v=r98"></script>
-<script src="js/66-hlod.js?v=r98"></script>
-<script src="js/67-oclusao.js?v=r98"></script>
-<script src="js/68-debug-sistemas.js?v=r98"></script>
-<script src="js/69-coletaveis-inst.js?v=r98"></script>
-<script src="js/70-medicao.js?v=r98"></script>
-<script src="js/71-desempenho.js?v=r98"></script>
-<script src="js/72-grafico-auto.js?v=r98"></script>
-<script src="js/73-hud-barato.js?v=r98"></script>
-<script src="js/75-leve.js?v=r98"></script>
-<script src="js/76-esteira.js?v=r98"></script>
-<script src="js/99-pos-carga.js?v=r98"></script>
+<script src="js/00-three-compat.js?v=r99"></script>
+<script src="js/00-carga.js?v=r99"></script>
+<script src="js/01-base.js?v=r99"></script>
+<script src="js/02-render.js?v=r99"></script>
+<script src="js/03-texturas-malhas.js?v=r99"></script>
+<script src="js/04-cidade-costa.js?v=r99"></script>
+<script src="js/05-mundo-placas.js?v=r99"></script>
+<script src="js/06-posto-rodas.js?v=r99"></script>
+<script src="js/07-agua.js?v=r99"></script>
+<script src="js/08-shopping.js?v=r99"></script>
+<script src="js/09-cemiterio-pointhaze.js?v=r99"></script>
+<script src="js/10-cidade-geracao.js?v=r99"></script>
+<script src="js/11-buildChunk.js?v=r99"></script>
+<script src="js/12-chunks-lod.js?v=r99"></script>
+<script src="js/13-postes-armas.js?v=r99"></script>
+<script src="js/14-clima-policia.js?v=r99"></script>
+<script src="js/15-mapa.js?v=r99"></script>
+<script src="js/16-sprites-peds.js?v=r99"></script>
+<script src="js/17-veiculos.js?v=r99"></script>
+<script src="js/18-barcos-ceu-personagens.js?v=r99"></script>
+<script src="js/19-celular-eventos.js?v=r99"></script>
+<script src="js/20-tv-fisica-carros.js?v=r99"></script>
+<script src="js/21-transito-peds.js?v=r99"></script>
+<script src="js/22-jogador.js?v=r99"></script>
+<script src="js/23-audio.js?v=r99"></script>
+<script src="js/24-camera-input.js?v=r99"></script>
+<script src="js/25-controle.js?v=r99"></script>
+<script src="js/26-pocas-monitor-bench.js?v=r99"></script>
+<script src="js/27-ui.js?v=r99"></script>
+<script src="js/28-save-carga.js?v=r99"></script>
+<script src="js/29-campanha-abertura.js?v=r99"></script>
+<script src="js/30-toque-missoes.js?v=r99"></script>
+<script src="js/31-casa-segura-assalto.js?v=r99"></script>
+<script src="js/32-imperio-banco-cassino.js?v=r99"></script>
+<script src="js/33-sinuca-skate-dados.js?v=r99"></script>
+<script src="js/34-aeroporto-pontes.js?v=r99"></script>
+<script src="js/35-historia-missoes.js?v=r99"></script>
+<script src="js/36-municao-cadeia.js?v=r99"></script>
+<script src="js/37-save-garagem.js?v=r99"></script>
+<script src="js/38-cheats.js?v=r99"></script>
+<script src="js/39-online.js?v=r99"></script>
+<script src="js/40-console-cheats.js?v=r99"></script>
+<script src="js/41-lang-en.js?v=r99"></script>
+<script src="js/42-idioma-config.js?v=r99"></script>
+<script src="js/43-interiores-lab.js?v=r99"></script>
+<script src="js/44-backrooms.js?v=r99"></script>
+<script src="js/45-atualizacao-hud.js?v=r99"></script>
+<script src="js/46-campanha-missoes.js?v=r99"></script>
+<script src="js/47-laco-principal.js?v=r99"></script>
+<script src="js/48-tvcat.js?v=r99"></script>
+<script src="js/49-personagens-3d.js?v=r99"></script>
+<script src="js/50-pets-3d.js?v=r99"></script>
+<script src="js/51-caixas-rua.js?v=r99"></script>
+<script src="js/52-onibus.js?v=r99"></script>
+<script src="js/53-metro.js?v=r99"></script>
+<script src="js/55-sorte.js?v=r99"></script>
+<script src="js/56-precarga.js?v=r99"></script>
+<script src="js/57-tuning-pecas.js?v=r99"></script>
+<script src="js/58-carros-proprios.js?v=r99"></script>
+<script src="js/59-milharal.js?v=r99"></script>
+<script src="js/60-lente.js?v=r99"></script>
+<script src="js/61-trincado.js?v=r99"></script>
+<script src="js/62-marcas.js?v=r99"></script>
+<script src="js/63-motor-som.js?v=r99"></script>
+<script src="js/64-pbr.js?v=r99"></script>
+<script src="js/65-gadgets.js?v=r99"></script>
+<script src="js/66-hlod.js?v=r99"></script>
+<script src="js/67-oclusao.js?v=r99"></script>
+<script src="js/68-debug-sistemas.js?v=r99"></script>
+<script src="js/69-coletaveis-inst.js?v=r99"></script>
+<script src="js/70-medicao.js?v=r99"></script>
+<script src="js/71-desempenho.js?v=r99"></script>
+<script src="js/72-grafico-auto.js?v=r99"></script>
+<script src="js/73-hud-barato.js?v=r99"></script>
+<script src="js/75-leve.js?v=r99"></script>
+<script src="js/76-esteira.js?v=r99"></script>
+<script src="js/77-grama.js?v=r99"></script>
+<script src="js/99-pos-carga.js?v=r99"></script>

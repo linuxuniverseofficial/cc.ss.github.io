@@ -317,7 +317,7 @@ function pylonsBuild(){city.pylons=null;if(city.haze||!city.rects||!city.rects.l
   for(const ch of city.chunks.values())for(const tr of ch.trees||[]){if(!tr.big||tr.broken)continue;const lim=7+1.9*tr.s+1;let hit=false;for(const[a,b] of spans){if(segD(tr.x,tr.z,a,b)<lim){hit=true;break}}if(hit)treeRescale(tr,1/TREE_RURAL_K)}}catch(e){console.error(e)}
 }
 /* r26: torres no mapa como camada (antes gravadas no mapCv) */
-function treeRescale(tr,f){const src=tr.forest?tr.ch.forestTreeMesh:tr.ch.plantMesh;if(!src)return;const pa=src.geometry.attributes.position;
+function treeRescale(tr,f){if(tr.imp){tr.imp.sc*=f;tr.imp.sv*=f;timpSetScale(tr,tr.imp.sc,tr.imp.sv);tr.s*=f;tr.crown=tr.y0+(tr.crown-tr.y0)*f;tr.big=false;return}const src=tr.forest?tr.ch.forestTreeMesh:tr.ch.plantMesh;if(!src)return;const pa=src.geometry.attributes.position;
  for(let i=tr.v0;i<tr.v1;i++)pa.setXYZ(i,tr.x+(pa.getX(i)-tr.x)*f,tr.y0+(pa.getY(i)-tr.y0)*f,tr.z+(pa.getZ(i)-tr.z)*f);pa.needsUpdate=true;src.geometry.computeBoundingSphere();tr.s*=f;tr.crown=tr.y0+(tr.crown-tr.y0)*f;tr.big=false}
 function pylonMap(g,sc){const P_=city.pylons;if(!P_)return;g.save();g.strokeStyle='rgba(28,28,38,.6)';g.lineWidth=1.2/sc;for(const sg of P_.lines){g.beginPath();sg.forEach((t,k)=>k?g.lineTo(t.x+MOFF,t.z+MOFF):g.moveTo(t.x+MOFF,t.z+MOFF));g.stroke()}
  const a=3.6/sc,b=1.4/sc;for(const t of P_.towers){g.fillStyle='#2e2e38';g.fillRect(t.x+MOFF-a/2,t.z+MOFF-a/2,a,a);g.fillStyle=S.style==='inverted'?'#585860':'#ff3a22';g.fillRect(t.x+MOFF-b/2,t.z+MOFF-b/2,b,b)}g.beginPath();g.restore()}
@@ -343,6 +343,12 @@ function breakPole(b,c){b.dead=true;const l=b.lamp;if(!l||l.broken)return;l.brok
  if(!city.st.noLamps){for(let i=0;i<14;i++)emit(l.x,.6+Math.random()*4.5,l.z,(Math.random()-.5)*7+dx*3,Math.random()*4,(Math.random()-.5)*7+dz*3,.45,.22,.06,city.st.synth?0xffb050:0xfff0b0,true,1);sparkSound()}
  dropCables(l);c.vx*=.82;c.vz*=.82}
 function breakTree(b,c){try{const _t=b&&b.tree;if(_t&&_t.toy)_t.toy.visible=false}catch(e){}b.dead=true;const tr=b.tree;if(!tr||tr.broken||!tr.ch)return;
+ if(tr.imp){/* v1 r100: impostor (js/78): some a instância, cai um par de cartões com a foto de lado */tr.broken=true;invalidateStaticShadows();timpSetScale(tr,0);
+  const grp=timpFallMesh(tr);grp.position.set(tr.x,tr.y0,tr.z);city.group.add(grp);let dx=c.vx,dz=c.vz;const sp=Math.hypot(dx,dz)||1;dx/=sp;dz/=sp;const h=(tr.night?7:4.5)*tr.s;
+  fallers.push({g:grp,ax:new THREE.Vector3(dz,0,-dx),th:0,om:Math.min(2,sp*.1)+.3,done:false,tip:[tr.x+dx*h,tr.z+dz*h],tree:true});
+  if(fallers.length>40){const o=fallers.shift();if(o.kind!=null)debrisGone(o);else city.group.remove(o.g)}
+  for(let i=0;i<16;i++)emit(tr.x+(Math.random()-.5)*2,2+Math.random()*3*tr.s,tr.z+(Math.random()-.5)*2,(Math.random()-.5)*5+dx*3,Math.random()*3,(Math.random()-.5)*5+dz*3,.9,.6,.2,tr.leaf!=null?tr.leaf:(tr.night?0x1f6a5a:0x4d8a34),false,.9);
+  c.vx*=.72;c.vz*=.72;crashSound(9,'wood');return}
  const source=tr.forest?tr.ch.forestTreeMesh:tr.ch.plantMesh;
  if(!source)return;tr.broken=true;invalidateStaticShadows();
  const g=source.geometry,pa=g.attributes.position,na=g.attributes.normal,co=g.attributes.color,n=tr.v1-tr.v0;
@@ -379,6 +385,7 @@ function debrisRestore(f){const r=f.ref,ch=r&&r.ch;if(!ch||!city.chunks||![...ci
  if(f.kind==='lamp'){const IM=ch.lampIM;if(IM&&r._mx){[IM.pole,IM.head,IM.glow].forEach((m,k)=>{m.setMatrixAt(r.i,r._mx[k]);m.instanceMatrix.needsUpdate=true})}
   if(ch.wireIns&&r._wm){r._wm.forEach((m,j)=>ch.wireIns.setMatrixAt(r.insStart+j,m));ch.wireIns.instanceMatrix.needsUpdate=true}
   r.broken=false;r._gone=false;debrisCables(r)}
+ else if(f.kind==='tree'&&r.imp){timpSetScale(r,r.imp.sc);try{if(r.toy)r.toy.visible=true}catch(e){}r.broken=false}
  else if(f.kind==='tree'){const src=r.forest?ch.forestTreeMesh:ch.plantMesh,pos=f.g.children[0]&&f.g.children[0].geometry.attributes.position;
   if(src&&pos){const pa=src.geometry.attributes.position;for(let k=0;k<r.v1-r.v0;k++)pa.setXYZ(r.v0+k,pos.getX(k)+r.x,pos.getY(k)+r.y0,pos.getZ(k)+r.z);pa.needsUpdate=true;if(typeof ACTOR_GRID!=='undefined')ACTOR_GRID.delete(ch)}
   try{if(r.toy)r.toy.visible=true}catch(e){}r.broken=false}

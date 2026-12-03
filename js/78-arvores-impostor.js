@@ -1,0 +1,110 @@
+'use strict';
+/* v1 r100 (José) · ÁRVORES-IMPOSTOR: todas as árvores e coqueiros da cidade, da roça e da mata viram impostores octaédricos
+   dos modelos detalhados do gerador (tools/arvores: copa, outono, coqueiro, pinheiro; arbusto ainda sem uso).
+   Cada tipo = um atlas 12×12 de "fotos" da metade de cima (tex/arvores/<tipo>_cor.webp = cor + transparência,
+   <tipo>_normal.webp = normal do objeto + profundidade). No jogo cada árvore é um quadrado virado para a câmera; o shader escolhe
+   as 3 fotos mais próximas da direção de onde a câmera olha e mistura (pesos do triângulo da grade, como a lib agargaro, MIT).
+   - Onde nascem: treeRaw (js/11) chama timpAdd no lugar de montar tronco+copa no lote. O R() é consumido IGUAL ao de antes (o lote
+     velho é montado num MB descartável), então a cidade da seed não muda. Mundo Invertido continua com a árvore morta de antes.
+   - Desenho: uma malha por tipo e por "faz sombra" (mata não faz sombra, como antes), dentro do city.group (entra no cache de
+     sombra estática). Sombra: customDepthMaterial com o mesmo vértice (o quadrado vira para a câmera da sombra = silhueta certa).
+   - Cor por instância (Synthwave = verde-azulado; leve variação de tom), giro e tamanho por instância (sorteio próprio pela posição).
+   - Cair: breakTree esconde a instância (tamanho 0) e solta dois cartões cruzados com a foto de lado (timpFallMesh); o debris volta a
+     instância depois. Vento: o topo balança com o mesmo WIND das plantas.
+   - Pré-carga: texturas carregadas no loading (timpFinish, aguardado pelo preloadCityRegions), programas compilados por timpPreMeshes
+     (miscPreload). DEBUG: entram na chave 'veg'. Desligar e voltar às árvores antigas: TIMP.on=false antes de gerar a cidade. */
+const TIMP={on:true,N:12,types:['copa','outono','coqueiro','pinheiro'],meta:null,tex:{},ready:null,mats:{},dmats:{},fall:{},U:{tm:{value:0}},
+ leaf:{copa:0x4d8a34,outono:0xd9822e,pinheiro:0x2f5a3a,coqueiro:null}};
+TIMP.meta={copa:{R:4.8677,center:[-.1754,4.5962,.1634],height:9.251,wr:3.3},outono:{R:4.8677,center:[-.1754,4.5962,.1634],height:9.251,wr:3.3},
+ coqueiro:{R:5.5551,center:[-.6313,4.8876,-.0362],height:8.702,trunk:7.1,wr:4.5},pinheiro:{R:5.6682,center:[.0564,3.7884,-.0128],height:8.841,wr:2.8},
+ arbusto:{R:1.8776,center:[-.1091,.8778,-.0406],height:1.9,wr:1.7}}; /* = tex/arvores/arvores.json (gerado pelo tools/arvores/bake.cjs) */
+function timpLoad(){if(TIMP.ready)return TIMP.ready;const mob=typeof IS_MOBILE!=='undefined'&&IS_MOBILE;
+ const one=(url,size)=>new Promise(res=>{const im=new Image();im.onload=()=>{let src=im;if(size&&im.width>size){const c=document.createElement('canvas');c.width=c.height=size;const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(im,0,0,size,size);src=c}
+  const t=new THREE.Texture(src);t.colorSpace=THREE.NoColorSpace;t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.anisotropy=4;t.needsUpdate=true;res(t)};
+  im.onerror=()=>{console.warn('[arvores] faltou',url);res(null)};im.src=url+'?v='+(typeof BUILD_TAG!=='undefined'?BUILD_TAG:'')});
+ TIMP.ready=Promise.all(TIMP.types.map(k=>Promise.all([one('tex/arvores/'+k+'_cor.webp',mob?1024:0),one('tex/arvores/'+k+'_normal.webp',mob?512:0)]).then(([a,n])=>{TIMP.tex[k]={a,n};timpU(k)})));
+ return TIMP.ready}
+try{timpLoad()}catch(e){console.warn('[arvores]',e)}
+/* ---------- shader ---------- */
+const TIMP_VS=`attribute vec4 iP;attribute vec4 iT;attribute float iV;uniform float tN,tR,wTime,wAmp;uniform vec3 tC;uniform vec2 wDir;
+varying vec2 vF0,vF1,vF2,vU0,vU1,vU2;varying vec3 vWt,vTint;varying float vYaw;
+vec3 timpHemi(vec2 g){vec3 d=vec3(g.x-g.y,0.,-1.+g.x+g.y);d.y=1.-abs(d.x)-abs(d.z);return normalize(d);}
+vec2 timpUV(vec3 P,vec2 F){vec3 d=timpHemi(F/(tN-1.));vec3 up=d.y>.999?vec3(-1.,0.,0.):vec3(0.,1.,0.);vec3 r=normalize(cross(up,d));vec3 u=cross(d,r);return vec2(dot(P,r),dot(P,u))/(2.*tR)+.5;}
+vec3 timpPos(){float sc=iP.w,sv=iV*step(1e-4,sc),cy=cos(iT.x),sy=sin(iT.x);vYaw=iT.x;vTint=iT.yzw;
+ vec3 Cw=iP.xyz+vec3((tC.x*cy+tC.z*sy)*sc,tC.y*sv,(-tC.x*sy+tC.z*cy)*sc);vec3 toC=cameraPosition-Cw;
+ vec3 L=vec3((toC.x*cy-toC.z*sy)/max(sc,1e-4),toC.y/max(sv,1e-4),(toC.x*sy+toC.z*cy)/max(sc,1e-4));vec3 dv=normalize(L+vec3(0.,1e-5,0.));
+ vec3 dh=vec3(dv.x,max(dv.y,0.),dv.z);dh=normalize(dh+vec3(0.,1e-4,0.));vec3 o=dh/(abs(dh.x)+abs(dh.y)+abs(dh.z));
+ vec2 gp=clamp(vec2(o.x+o.z+1.,o.z-o.x+1.)*.5,0.,1.)*(tN-1.);vec2 f0=min(floor(gp),vec2(tN-2.));vec2 fr=gp-f0;
+ if(fr.x+fr.y<=1.){vF0=f0;vF1=f0+vec2(1.,0.);vF2=f0+vec2(0.,1.);vWt=vec3(1.-fr.x-fr.y,fr.x,fr.y);}else{vF0=f0+vec2(1.);vF1=f0+vec2(0.,1.);vF2=f0+vec2(1.,0.);vWt=vec3(fr.x+fr.y-1.,1.-fr.x,1.-fr.y);}
+ vec3 bu=abs(dv.y)>.999?vec3(-1.,0.,0.):vec3(0.,1.,0.);vec3 br=normalize(cross(bu,dv));vec3 bup=cross(dv,br);
+ vec3 Pl=(position.x*br+position.y*bup)*tR;vU0=timpUV(Pl,vF0);vU1=timpUV(Pl,vF1);vU2=timpUV(Pl,vF2);
+ vec3 Pw=vec3((Pl.x*cy+Pl.z*sy)*sc,Pl.y*sv,(-Pl.x*sy+Pl.z*cy)*sc)+Cw;
+ float hg=max(0.,Pw.y-iP.y-1.6*sc);Pw.xz+=wDir*hg*hg*.018*wAmp*(.6+.4*sin(wTime*2.3+iP.x*.13+iP.z*.07))/max(sc,.4);
+ return Pw;}`;
+const TIMP_FS=`uniform sampler2D tAl,tNd;uniform float tN;varying vec2 vF0,vF1,vF2,vU0,vU1,vU2;varying vec3 vWt,vTint;varying float vYaw;
+vec4 timpS(sampler2D t,vec2 F,vec2 u){vec2 c=clamp(u,.004,.996);float ins=step(0.,u.x)*step(u.x,1.)*step(0.,u.y)*step(u.y,1.);vec4 v=texture2D(t,(F+c)/tN);v.a*=ins;return v;}
+vec4 timpAl(){return timpS(tAl,vF0,vU0)*vWt.x+timpS(tAl,vF1,vU1)*vWt.y+timpS(tAl,vF2,vU2)*vWt.z;}`;
+function timpU(k){const u=TIMP.u||(TIMP.u={});if(!u[k]){const M=TIMP.meta[k];u[k]={tN:{value:TIMP.N},tR:{value:M.R},tC:{value:new THREE.Vector3(...M.center)},tAl:{value:null},tNd:{value:null}}}
+ const T=TIMP.tex[k];if(T){u[k].tAl.value=T.a;u[k].tNd.value=T.n}return u[k]}
+function timpPatch(sh,k,depth){Object.assign(sh.uniforms,timpU(k));
+ if(typeof windUniforms==='function')windUniforms(sh);else Object.assign(sh.uniforms,{wTime:{value:0},wAmp:{value:0},wDir:{value:new THREE.Vector2(1,0)}});
+ sh.vertexShader=TIMP_VS+'\n'+sh.vertexShader.replace('#include <beginnormal_vertex>','vec3 objectNormal=vec3(0.,1.,0.);').replace('#include <begin_vertex>','vec3 transformed=timpPos();');
+ let fs=TIMP_FS+'\n'+sh.fragmentShader;
+ if(depth)fs=fs.replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\n if(timpAl().a<.5)discard;');
+ else fs=fs.replace('#include <map_fragment>','vec4 tal=timpAl();if(tal.a<.5)discard;diffuseColor.rgb*=tal.rgb*vTint;')
+  .replace('#include <normal_fragment_begin>',`float faceDirection=1.0;vec3 tn=(timpS(tNd,vF0,vU0).xyz*vWt.x+timpS(tNd,vF1,vU1).xyz*vWt.y+timpS(tNd,vF2,vU2).xyz*vWt.z)*2.-1.;
+   float tcy=cos(vYaw),tsy=sin(vYaw);vec3 tnw=vec3(tn.x*tcy+tn.z*tsy,tn.y,-tn.x*tsy+tn.z*tcy);vec3 normal=normalize((viewMatrix*vec4(normalize(tnw+vec3(0.,.15,0.)),0.)).xyz);vec3 nonPerturbedNormal=normal;`);
+ sh.fragmentShader=fs}
+function timpMat(k){if(TIMP.mats[k])return TIMP.mats[k];const m=new THREE.MeshLambertMaterial({side:THREE.DoubleSide});m.userData.cached=true;m.userData.timp=k;
+ m.onBeforeCompile=sh=>timpPatch(sh,k,false);m.customProgramCacheKey=()=>'timp1';return TIMP.mats[k]=m}
+function timpDepthMat(k){if(TIMP.dmats[k])return TIMP.dmats[k];const m=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking});m.userData.cached=true;
+ m.onBeforeCompile=sh=>timpPatch(sh,k,true);m.customProgramCacheKey=()=>'timpD1';return TIMP.dmats[k]=m}
+/* quadrado base: vértices em ±1 (o shader multiplica pelo raio da foto) */
+function timpQuad(){if(TIMP.quad)return TIMP.quad;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));
+ g.setAttribute('normal',new THREE.Float32BufferAttribute([0,0,1,0,0,1,0,0,1,0,0,1],3));g.setAttribute('uv',new THREE.Float32BufferAttribute([0,0,1,0,1,1,0,1],2));g.setIndex([0,1,2,0,2,3]);return TIMP.quad=g}
+function timpGeo(n){const g=new THREE.InstancedBufferGeometry(),b=timpQuad();for(const k in b.attributes)g.setAttribute(k,b.attributes[k]);g.setIndex(b.index);
+ g.setAttribute('iP',new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1,n)*4),4));g.setAttribute('iT',new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1,n)*4),4));g.setAttribute('iV',new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1,n)).fill(1),1));g.instanceCount=n;return g}
+/* ---------- geração (chamado pelo treeRaw) ---------- */
+function timpStore(){if(!city.timp)city.timp={lists:{},meshes:[],dirty:false};return city.timp}
+/* tipo, tamanho e cor de uma árvore: sorteio próprio pela posição (não mexe no R()) */
+function timpAdd(tr,opt){const T=timpStore(),h=mulberry32(((Math.round(tr.x*10)*73856093)^(Math.round(tr.z*10)*19349663)^S.seed^0x51a7e)>>>0),u=h(),v=h(),yaw=h()*6.2832;
+ const rural=opt.rural,night=opt.night;let k;
+ if(opt.palm)k='coqueiro';
+ else if(rural||tr.forest)k=u<.3?'pinheiro':'copa';
+ else{const cx=Math.floor(tr.x/110),cz=Math.floor(tr.z/110),hc=mulberry32(((cx*92821)^(cz*68917)^S.seed^0xa07)>>>0)();k=(!night&&hc<.24)?'outono':'copa'}
+ /* tamanho = o da árvore antiga (r99), largura e altura medidas separadamente (sh = largura, sv = altura):
+    coqueiro antigo: altura = tronco + 0,9·s (folhas de cima), raio da copa ≈ 2,5·s; copa antiga: altura 5,3·S, raio ≈ 2,2·S.
+    O pinheiro ocupa o lugar de uma copa e fica um pouco mais alto (6,2·S), com a mesma largura. */
+ const M=TIMP.meta[k];let sc,sv;
+ if(k==='coqueiro'){const hgt=Math.max(2,opt.crown-tr.y0)+.9*tr.s;sv=hgt/M.height;sc=2.5*tr.s/M.wr}
+ else{sv=(k==='pinheiro'?6.2:5.3)*tr.s/M.height;sc=2.2*tr.s/M.wr}
+ const tint=night?[.42,.78,.86]:[.92+v*.16,.92+v*.16,.9+v*.12];if(rural&&!night&&k==='copa'&&v<.5){tint[0]*=.86;tint[2]*=.86}
+ const key=k+(tr.forest?'_f':'');const L=T.lists[key]||(T.lists[key]={k,cast:!tr.forest,p:[],t:[],v:[],trees:[]});
+ tr.imp={key,i:L.trees.length,sc,sv};L.p.push(tr.x,tr.y0,tr.z,sc);L.v.push(sv);L.t.push(yaw,...tint);L.trees.push(tr);tr.leaf=TIMP.leaf[k];tr.timpK=k;T.dirty=true}
+/* monta/atualiza as malhas (fim do loading e quando entra árvore nova) */
+function timpBuild(){const T=city&&city.timp;if(!T||!T.dirty)return;T.dirty=false;for(const m of T.meshes){if(m.parent)m.parent.remove(m);m.geometry.dispose()}T.meshes.length=0;
+ for(const key in T.lists){const L=T.lists[key],n=L.trees.length;if(!n)continue;const g=timpGeo(n);g.attributes.iP.array.set(L.p);g.attributes.iT.array.set(L.t);g.attributes.iV.array.set(L.v);
+  for(let i=0;i<n;i++)if(L.trees[i].broken)g.attributes.iP.array[i*4+3]=0;
+  const m=new THREE.Mesh(g,timpMat(L.k));m.frustumCulled=false;m.castShadow=L.cast;m.receiveShadow=L.cast;m.customDepthMaterial=timpDepthMat(L.k);m.layers.set(1);m.userData.timp=key;
+  L.mesh=m;city.group.add(m);T.meshes.push(m)}}
+async function timpFinish(){if(!city||!city.timp)return;try{await timpLoad()}catch(e){}for(const k of TIMP.types){const t=TIMP.tex[k];if(t)for(const x of [t.a,t.n])if(x)try{renderer.initTexture(x)}catch(e){}}timpBuild()}
+function timpSetScale(tr,s,v){const L=city.timp&&tr.imp&&city.timp.lists[tr.imp.key];if(!L)return;const i=tr.imp.i;L.p[i*4+3]=s;if(v!=null)L.v[i]=v;if(!L.mesh)return;const a=L.mesh.geometry.attributes.iP;a.array[i*4+3]=s;a.clearUpdateRanges();a.addUpdateRange(i*4,4);a.needsUpdate=true;
+ if(v!=null){const b=L.mesh.geometry.attributes.iV;b.array[i]=v;b.clearUpdateRanges();b.addUpdateRange(i,1);b.needsUpdate=true}}
+/* árvore caindo: 2 cartões cruzados com as fotos de lado (+z e +x) do atlas; mesmo giro/tamanho/cor da instância */
+function timpFallMat(k,face){const key=k+face;if(TIMP.fall[key])return TIMP.fall[key];const T=TIMP.tex[k]||{},N=TIMP.N,t=T.a?T.a.clone():null;
+ if(t){const col=face?N-1:N-1,row=face?0:N-1;t.repeat.set(1/N,1/N);t.offset.set(col/N,row/N);t.needsUpdate=true}
+ const m=new THREE.MeshLambertMaterial({map:t,alphaTest:.5,side:THREE.DoubleSide});m.userData.cached=true;
+ return TIMP.fall[key]=m}
+function timpFallMesh(tr){const L=city.timp.lists[tr.imp.key],k=L.k,M=TIMP.meta[k],i=tr.imp.i,sc=tr.imp.sc,sv=tr.imp.sv||sc,grp=new THREE.Group();
+ const yaw=L.t[i*4],tint=new THREE.Color(L.t[i*4+1],L.t[i*4+2],L.t[i*4+3]);const inner=new THREE.Group();inner.rotation.y=yaw;inner.scale.set(sc,sv,sc);grp.add(inner);
+ const pg=TIMP.fallGeo||(TIMP.fallGeo=new THREE.PlaneGeometry(2,2));
+ for(const face of [0,1]){const mm=timpFallMat(k,face).clone();mm.color.copy(tint);mm.userData.cached=false;const p=new THREE.Mesh(pg,mm);p.userData.shared=true;
+  p.position.set(...M.center);p.scale.setScalar(M.R);if(face)p.rotation.y=Math.PI/2;p.castShadow=false; /* sem sombra própria: a variante de sombra do cartão ainda compilava na 1ª queda */p.receiveShadow=L.cast;inner.add(p)}
+ return grp}
+/* pré-compilação (miscPreload): uma instância de cada material e o cartão de queda */
+function timpPreMeshes(){const out=[];for(const k of TIMP.types){const g=timpGeo(1);g.attributes.iP.array.set([0,-500,0,1]);g.attributes.iT.array.set([0,1,1,1]);
+  const m=new THREE.Mesh(g,preKeep(timpMat(k)));m.customDepthMaterial=preKeep(timpDepthMat(k));m.castShadow=true;m.receiveShadow=true;m.frustumCulled=false;out.push(m);
+  const f=new THREE.Mesh(TIMP.fallGeo||(TIMP.fallGeo=new THREE.PlaneGeometry(2,2)),preKeep(timpFallMat(k,0)));f.position.set(0,-500,0);f.castShadow=true;f.receiveShadow=true;out.push(f);
+  /* esmaecimento do tronco caído (debrisTick → lodSoftBind: variante 'chunkDither' do mesmo material) */
+  if(k===TIMP.types[0]&&typeof lodSoftBind==='function'){const f2=new THREE.Mesh(f.geometry,timpFallMat(k,0).clone());f2.position.set(0,-500,0);f2.receiveShadow=true;try{const r=lodSoftBind(f2,.5);f2.material=r.ditherMat;f2.visible=true;const i=city.mats.lastIndexOf(r.ditherMat);if(i>=0)city.mats.splice(i,1);preKeep(r.ditherMat)}catch(e){}out.push(f2)}}return out}
+{const f0=render;render=function(){try{if(city&&city.timp&&city.timp.dirty&&played)timpBuild()}catch(e){console.warn('[arvores]',e)}return f0.apply(this,arguments)}}

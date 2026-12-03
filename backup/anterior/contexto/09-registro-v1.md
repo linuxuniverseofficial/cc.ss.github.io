@@ -1,6 +1,12 @@
 <!-- Parte do contexto do Coastal Chaos (dividido do antigo CONTEXT.md, linhas 495–822). Mapa: CONTEXT-MAP.md -->
 ## 9. Registro recente (v79 r1–r49 → v1)
 
+### v1 r99 — grama nos gramados
+- **Causa:** José quer os gramados (ex.: faixa verde da orla, parques, roça) com capim, não "lisos".
+- **O que mudou:** novo `js/77-grama.js` (no `index.html` antes do `99`). No loading, `grassScan(ch)` (chamado no `preloadCityRegions`, `js/12`) guarda os triângulos de chão com `surfaceKind`=1 virados para cima e os retângulos que barram tufo (`bld`, `jail`, `bin`, `rock` < 40 m²; `rock` grande é caixa de área e cobria gramados inteiros). `grassTick` (embrulho do `render`) resorteia os tufos num raio em volta da câmera a cada 4 m (sorteio mulberry32 por chunk+triângulo, fora do `R()`). Opção **Gráficos › GRAMA** (`S.grassQ`: 0 desligado, 1 médio = 1,6/m² em 30 m, 2 alto = 3/m² em 45 m; celular com `MOB_LITE` usa 70% do raio), nos presets (BAIXO 0, MÉDIO 1, ALTO 2), no save de config, no AUTO (`grassQ:1` no degrau 4, `0` no 12) e no monitor. DEBUG: chave `grama` + tique `grassTick`. Pré-carga: `grassPreMesh` no `miscPreload`. Tabela §2b atualizada. Mundos: vale onde o chão tem `surfaceKind` 1 (Sunset Shores, Synthwave e Invertido, com a cor do gramado de cada um); Point Haze fica sem (o chão de lá é o `hazeTerrain`).
+- **Arquivos:** `js/77-grama.js` (novo), `js/12-chunks-lod.js`, `js/56-precarga.js`, `js/01-base.js`, `js/27-ui.js`, `js/47-laco-principal.js`, `js/72-grafico-auto.js`, `js/68-debug-sistemas.js`, `js/41-lang-en.js`, `index.html` (opção + script + `?v=`).
+- **Testado:** seed 716540, mato da roça (894,−40): ~9,9 mil tufos, resorteio 4–7 ms (SwiftShader), 215 KB de dados, 0 erros, opção 2→0 some. **Não testado:** faixa verde da orla em específico, Synthwave/Invertido, celular, programas compilados no meio do jogo (o contador do `renderBufferDirect` não foi rodado).
+
 ### v1 r98 — jetpack com menos polígonos
 - **Causa:** José achou o modelo do jetpack denso demais.
 - **O que mudou:** `js/65-gadgets.js` (`wpnParts('jetpack')`): cilindros de 10/8 lados onde não se nota, sem tampa quando a ponta fica escondida (dentro de outra peça ou sob cúpula), cúpulas 14×3, mangueira 6×4. 1.864 → 1.040 triângulos, mesmos 9 materiais. Tanques e faixas vermelhas ficaram com 14 lados: o anel achatado (`edge`, escala z 0,6) é justo e, com 10 lados, o tanque o atravessava (anel virava tracinhos). `index.html` só pelo `?v=`.

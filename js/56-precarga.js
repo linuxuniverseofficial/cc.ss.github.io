@@ -76,7 +76,8 @@ function miscPreload(){if(PRELOAD.misc)return 0;PRELOAD.misc=true;const t0=perfo
  {const im=new THREE.InstancedMesh(SCORCH.geo,SCORCH.mat,1);im.setMatrixAt(0,new THREE.Matrix4());im.setColorAt(0,new THREE.Color(1,1,1));im.position.set(0,-500,0);meshes.push(im)} /* v5 r30: mancha das explosões */
  for(const cm of CRACK.mats){const m=new THREE.Mesh(CRACK.geo,cm);m.position.set(0,-500,0);m.renderOrder=2;meshes.push(m)}
  for(const m of gzKeepMeshes())meshes.push(m);
- try{if(typeof grassPreMesh==='function')meshes.push(grassPreMesh())}catch(e){console.warn('grama',e)} /* v1 r99: tufos de grama (js/77) */
+ try{if(typeof grassPreMesh==='function')meshes.push(grassPreMesh())}catch(e){console.warn('grama',e)}
+ try{if(typeof timpPreMeshes==='function')for(const m of timpPreMeshes())meshes.push(m)}catch(e){console.warn('arvores',e)} /* v1 r100: árvores-impostor (js/78), cor e sombra */ /* v1 r99: tufos de grama (js/77) */
  try{for(const g of gadPreMeshes())meshes.push(g)}catch(e){console.warn('gadgets',e)} /* v1 r28: jetpack e portais também no mundo */
  for(const m of meshes)m.frustumCulled=false;
  try{preCompileIn(scene,camera,meshes)}catch(e){console.warn('miscPreload',e)}

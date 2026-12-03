@@ -15,7 +15,7 @@ function loadMapPaint(ci,cj){const g=LMAP.ctx;if(!g||!mapCv)return;const W=mapCv
  const lw=Math.max(2,W/220);g.strokeStyle='#ffd23a';g.lineWidth=lw;g.strokeRect(r[0]+lw/2,r[1]+lw/2,r[2]-lw,r[3]-lw);LMAP.last=r}
 function loadMapEnd(){if(LMAP.last&&LMAP.ctx&&mapCv){const r=LMAP.last;if(r[2]>0&&r[3]>0)LMAP.ctx.drawImage(mapCv,r[0],r[1],r[2],r[3],r[0],r[1],r[2],r[3])}LMAP.last=null}
 async function preloadCityRegions(){const n=Math.ceil(city.N/CS),total=n*n;let done=0;try{loadMapStart()}catch(e){}
- for(let ci=0;ci<n;ci++)for(let cj=0;cj<n;cj++){if(!city.chunks.has(ci+','+cj))buildChunk(ci,cj);try{loadMapPaint(ci,cj)}catch(e){}done++;setLoadProgress(10+Math.round(done/total*33),ldT('GERANDO CIDADE','GENERATING CITY',done,total));await nextTimeFrame()}try{loadMapEnd()}catch(e){}}
+ for(let ci=0;ci<n;ci++)for(let cj=0;cj<n;cj++){if(!city.chunks.has(ci+','+cj))buildChunk(ci,cj);try{if(typeof grassScan==='function')grassScan(city.chunks.get(ci+','+cj))}catch(e){console.warn('grama',e)}try{loadMapPaint(ci,cj)}catch(e){}done++;setLoadProgress(10+Math.round(done/total*33),ldT('GERANDO CIDADE','GENERATING CITY',done,total));await nextTimeFrame()}try{loadMapEnd()}catch(e){}}
 // A cidade inteira fica residente na memória durante a partida (pré-carregada em generateCity).
 // Não desenhar atrás do fim da névoa. Atualiza apenas quando a distância
 // muda de faixa (8 m), inclusive em tempestades: não recalcular a projeção a cada quadro.
