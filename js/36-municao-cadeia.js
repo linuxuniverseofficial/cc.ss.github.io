@@ -13,17 +13,24 @@ const TOLLS={list:[]};
 /* v5 r11 REGRA (José): todo mapa tem pelo menos 1 ponte com pedágio (e 1 levadiça, garantida pelo dbReserveCrossing).
    14×14 com 2+ rios: como antes (todas as pontes do rio mais perto da roça). Senão (7×7, 1 rio, sem roça): 1 pedágio só,
    no rio mais perto da roça (ou no 1º rio), de preferência numa ponte que não é levadiça. */
-function tollChoose(){const out=[];if(city.haze||!city.rivBases||!city.rivBases.length||!city.bridges)return out;const full=city.N===14&&city.rivBases.length>=2;const fx=city.flowX,ruralC=[];
- city.info.forEach((f,i)=>{if(f.kind!=='rural')return;const r=city.rects[i];ruralC.push([(r[0]+r[2])/2/P,(r[1]+r[3])/2/P])});if(!ruralC.length&&full)return out;
- const near=(x,z)=>{let m=1e9,o=null;for(const c of ruralC){const d=Math.hypot(c[0]-x,c[1]-z);if(d<m){m=d;o=c}}return o?[m,o]:[1e9,null]};
+/* v1 r80 (José): rio do pedágio = o que liga a cidade à roça. Usado também por dbChoose (js/34), que não põe levadiça nele
+   (fora a reservada da geração): pedágio e levadiça NUNCA na mesma ponte. */
+function tollRural(){const ruralC=[];city.info.forEach((f,i)=>{if(f.kind!=='rural')return;const r=city.rects[i];ruralC.push([(r[0]+r[2])/2/P,(r[1]+r[3])/2/P])});return ruralC}
+function tollRiverBase(ruralC){if(city.haze||!city.rivBases||!city.rivBases.length||!city.riv)return null;ruralC=ruralC||tollRural();const fx=city.flowX;
+ const near=(x,z)=>{let m=1e9;for(const c of ruralC){const d=Math.hypot(c[0]-x,c[1]-z);if(d<m)m=d}return m};
  /* rio mais perto da roça = menor distância média de suas células até o lote rural mais próximo */
- let best=null,bd=1e9;for(const B of city.rivBases){let s=0,n=0;for(const k of city.riv){const i=Math.floor(k/1000),j=k%1000,inl=fx?j:i;if(Math.abs(inl-B)>1)continue;s+=near(i+.5,j+.5)[0];n++}if(n&&s/n<bd){bd=s/n;best=B}}
- if(best==null)best=city.rivBases[0];if(best==null)return out;
+ let best=null,bd=1e9;if(ruralC.length)for(const B of city.rivBases){let s=0,n=0;for(const k of city.riv){const i=Math.floor(k/1000),j=k%1000,inl=fx?j:i;if(Math.abs(inl-B)>1)continue;s+=near(i+.5,j+.5);n++}if(n&&s/n<bd){bd=s/n;best=B}}
+ return best==null?city.rivBases[0]:best}
+function tollNearDb(q){return(city.dbs||[]).some(d=>{const e=d.q;if(e[0]!==q[0])return false;return q[0]==='h'?e[2]===q[2]&&Math.abs(e[1]-q[1])<=1:e[1]===q[1]&&Math.abs(e[2]-q[2])<=1})}
+function tollChoose(){const out=[];if(city.haze||!city.rivBases||!city.rivBases.length||!city.bridges)return out;const full=city.N===14&&city.rivBases.length>=2;const fx=city.flowX,ruralC=tollRural();
+ if(!ruralC.length&&full)return out;
+ const near=(x,z)=>{let m=1e9,o=null;for(const c of ruralC){const d=Math.hypot(c[0]-x,c[1]-z);if(d<m){m=d;o=c}}return o?[m,o]:[1e9,null]};
+ const best=tollRiverBase(ruralC);if(best==null)return out;
  const seen=new Set();for(const q of city.bridges){if(q[0]!==(fx?'v':'h'))continue;const d=q[0]==='h'?0:1;if(!segExists(q[1],q[2],d))continue;const inl=fx?q[2]:q[1];if(Math.abs(inl-best)>1)continue;
-  const k=dbKey(q);if(seen.has(k))continue;seen.add(k);const h=q[0]==='h',cx=h?(q[1]+.5)*P:q[1]*P,cz=h?q[2]*P:(q[2]+.5)*P;if(!waterAt(cx,cz)&&!riverZone(cx,cz))continue;
+  const k=dbKey(q);if(seen.has(k))continue;seen.add(k);if(tollNearDb(q))continue; /* v1 r80: ponte levadiça (ou o trecho vizinho da mesma travessia) não ganha pedágio */const h=q[0]==='h',cx=h?(q[1]+.5)*P:q[1]*P,cz=h?q[2]*P:(q[2]+.5)*P;if(!waterAt(cx,cz)&&!riverZone(cx,cz))continue;
   const ux=h?1:0,uz=h?0:1,nr=near(cx/P,cz/P)[1],side=nr?(Math.sign((fx?nr[1]*P:nr[0]*P)-(fx?cz:cx))||1):1,off=dbIsSeg(q)?(DB_G+14)*side:0;out.push({q,x:cx+ux*off,z:cz+uz*off,ux,uz})}
- if(!full&&out.length>1){const nd=out.find(t=>!dbIsSeg(t.q));out.length=0;out.push(nd||out[0])}
- if(!full&&!out.length){/* rio escolhido sem ponte válida: tenta os outros */for(const B of city.rivBases){if(B===best)continue;for(const q of city.bridges){if(q[0]!==(fx?'v':'h'))continue;const d=q[0]==='h'?0:1;if(!segExists(q[1],q[2],d))continue;if(Math.abs((fx?q[2]:q[1])-B)>1)continue;const h=q[0]==='h',cx=h?(q[1]+.5)*P:q[1]*P,cz=h?q[2]*P:(q[2]+.5)*P;if(!waterAt(cx,cz)&&!riverZone(cx,cz))continue;const ux=h?1:0,uz=h?0:1,off=dbIsSeg(q)?(DB_G+14):0;out.push({q,x:cx+ux*off,z:cz+uz*off,ux,uz});return out}}}
+ if(!full&&out.length>1)out.length=1;
+ if(!full&&!out.length){/* rio escolhido sem ponte válida: tenta os outros */for(const B of city.rivBases){if(B===best)continue;for(const q of city.bridges){if(q[0]!==(fx?'v':'h'))continue;const d=q[0]==='h'?0:1;if(!segExists(q[1],q[2],d))continue;if(Math.abs((fx?q[2]:q[1])-B)>1||tollNearDb(q))continue;const h=q[0]==='h',cx=h?(q[1]+.5)*P:q[1]*P,cz=h?q[2]*P:(q[2]+.5)*P;if(!waterAt(cx,cz)&&!riverZone(cx,cz))continue;const ux=h?1:0,uz=h?0:1,off=dbIsSeg(q)?(DB_G+14):0;out.push({q,x:cx+ux*off,z:cz+uz*off,ux,uz});return out}}}
  return out}
 function tollRemoveAll(){for(const T of TOLLS.list){if(T.man){scene.remove(T.man.sp);scene.remove(T.man.sh)}if(T.g){scene.remove(T.g);disposeGroup(T.g)}if(T.col)T.col.dead=true}TOLLS.list=[]}
 function tollPlaceAll(){tollRemoveAll();for(const t of tollChoose())try{TOLLS.list.push(tollBuild(t.x,t.z,t.ux,t.uz))}catch(e){console.error(e)}}

@@ -368,9 +368,9 @@ function dbReserveCrossing(){
 }
 function dbIsSeg(q){return(city.dbs||[]).some(d=>dbKey(d.q)===dbKey(q))}
 function dbChoose(){city.dbs=[];if(city.haze||!city.bridges)return;const R=mulberry32((S.seed^0x0db71d9e)>>>0),cand=[];
- const sea=city.seaBranch,N=city.N,seaQ=sea?(city.flowX?['h',sea.a,city.coast===0?0:N]:['v',city.coast===2?0:N,sea.a]):null,isleQ=city.isle?city.isle.bridge:null;
+ const sea=city.seaBranch,N=city.N,seaQ=sea?(city.flowX?['h',sea.a,city.coast===0?0:N]:['v',city.coast===2?0:N,sea.a]):null,isleQ=city.isle?city.isle.bridge:null;let tb=null;try{tb=tollRiverBase()}catch(e){} /* v1 r80: rio do pedágio (divisa com a roça) */
  for(const q of city.bridges){const d=q[0]==='h'?0:1;if(!segExists(q[1],q[2],d))continue;if(lineType(q[1],q[2],d).t!=='ave')continue;{const ln=q[0]==='h'?q[2]:q[1];if(ln<=0||ln>=city.N)continue}if(seaQ&&dbKey(q)===dbKey(seaQ))continue;if(isleQ&&dbKey(q)===dbKey(isleQ))continue;
-  const cx=q[0]==='h'?(q[1]+.5)*P:q[1]*P,cz=q[0]==='h'?q[2]*P:(q[2]+.5)*P;if(mouthChannel(cx,cz)||!waterAt(cx,cz)&&!riverZone(cx,cz))continue;if(outDist(cx,cz)>-P*.5)continue;cand.push({q,cx,cz,o:R()})}
+  const cx=q[0]==='h'?(q[1]+.5)*P:q[1]*P,cz=q[0]==='h'?q[2]*P:(q[2]+.5)*P;if(mouthChannel(cx,cz)||!waterAt(cx,cz)&&!riverZone(cx,cz))continue;if(outDist(cx,cz)>-P*.5)continue;cand.push({q,cx,cz,o:R(),toll:tb!=null&&q[0]===(city.flowX?'v':'h')&&Math.abs((city.flowX?q[2]:q[1])-tb)<=1})}
  /* v4 r77: a ponte da micro-ilha é SEMPRE levadiça (substitui o pedágio); entra logo depois da reservada e ocupa a 2ª vaga */
  const isleC=isleQ&&segExists(isleQ[1],isleQ[2],isleQ[0]==='h'?0:1)?{q:isleQ,cx:isleQ[0]==='h'?(isleQ[1]+.5)*P:isleQ[1]*P,cz:isleQ[0]==='h'?isleQ[2]*P:(isleQ[2]+.5)*P,o:-1,isle:true}:null;
  // A travessia reservada vem SEMPRE primeiro; a segunda continua opcional.
@@ -382,7 +382,7 @@ function dbChoose(){city.dbs=[];if(city.haze||!city.bridges)return;const R=mulbe
  }else if(!city.haze)throw Error('Seed '+S.seed+': ponte levadica sem reserva');
  else cand.sort((a,b)=>a.o-b.o);
  if(isleC)cand.splice(wanted?1:0,0,isleC);
- for(const c of cand){if(city.dbs.length>=2)break;if(!c.isle&&city.dbs.some(d=>Math.hypot(d.cx-c.cx,d.cz-c.cz)<P*2.5))continue;const h=c.q[0]==='h';
+ for(const c of cand){if(city.dbs.length>=2)break;if(c.toll&&!(wanted&&dbKey(c.q)===wanted))continue; /* v1 r80: levadiça extra nunca no rio do pedágio */if(!c.isle&&city.dbs.some(d=>Math.hypot(d.cx-c.cx,d.cz-c.cz)<P*2.5))continue;const h=c.q[0]==='h';
   city.dbs.push({isle:!!c.isle,q:c.q,cx:c.cx,cz:c.cz,ux:h?1:0,uz:h?0:1,state:'closed',t:20+R()*40,ang:0,forced:false,override:false,g:null,leaves:[],booths:[],gates:[]})}
  city.pillars=(city.pillars||[]).filter(p=>!city.dbs.some(d=>Math.hypot((p[0]+p[2])/2-d.cx,(p[1]+p[3])/2-d.cz)<4)); /* v79r2: ponte levadiça sem o pilar no meio da água (o vão central abre) */
  for(const d of city.dbs)for(const sd of [-1,1]){const hx=d.cx-d.ux*sd*DB_G,hz=d.cz-d.uz*sd*DB_G,a=.9,b=RW/2+.7;city.pillars.push(d.ux?[hx-a,hz-b,hx+a,hz+b]:[hx-b,hz-a,hx+b,hz+a])} /* v79r4: os pilares voltam, um em cada dobradiça, logo abaixo das engrenagens */

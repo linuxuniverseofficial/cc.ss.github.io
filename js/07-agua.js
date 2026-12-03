@@ -23,7 +23,7 @@ function aqMats(M,night){M.bed=new THREE.MeshStandardMaterial({map:aqBedTex(),ve
    Qualidade: perto das lanchas, BAIXO/MÉDIO/ALTO usam 2/4/7 ondas cruzadas. Na água livre, MÉDIO e ALTO detalham a crista no mesmo eixo.
    Ondas pequenas somem com a distância (sem chiado/moiré). Tempestade/chuva deixa o mar mais agitado (wK.x). */
 const WTR_BOATS=4;
-const WTR={boats:Array.from({length:WTR_BOATS},()=>new THREE.Vector3()),boatCount:{value:0},
+const WTR={boats:Array.from({length:WTR_BOATS},()=>new THREE.Vector4()),boatCount:{value:0},
  boatDistances:new Float64Array(WTR_BOATS),U:{wT:{value:0},wQ:{value:new THREE.Vector4(4,3,0,1)},wK:{value:new THREE.Vector4(1,0,0,0)}},k0:-1,k1:-1};
 function waterQApply(){const q=S.waterQ;WTR.U.wQ.value.set(q===0?2:q===2?7:4,q===0?0:q===2?5:3,q===2?1:0,1);aqWaveVis()}
 /* v4 r73 (José): as linhas brancas desenhadas por cima da água (aqWaveTex: M.wave dos rios/piscinas/canais e a camada do mar/Point Haze)
@@ -38,23 +38,26 @@ function waterBoatPatches(){
  const distances=WTR.boatDistances,boats=WTR.boats;
  distances.fill(80*80);
  const eye=camera.position;let count=0;
- function add(x,z){
+ /* v1 r80 (José): esteira em V atrás da lancha. z,w = velocidade normalizada (direção × força 0–1); parada = sem esteira */
+ function add(x,z,vx,vz){
   const d=(x-eye.x)**2+(z-eye.z)**2;let i=WTR_BOATS-1;
   if(d>=distances[i])return;
   while(i>0&&d<distances[i-1]){distances[i]=distances[i-1];boats[i].copy(boats[i-1]);i--}
-  distances[i]=d;boats[i].set(x,z,1);count=Math.min(count+1,WTR_BOATS);
+  const v=Math.hypot(vx,vz),f=Math.min(1,v/13)/(v||1);distances[i]=d;boats[i].set(x,z,vx*f,vz*f);count=Math.min(count+1,WTR_BOATS);
  }
- for(const boat of RIVER_BOATS.list){if(boat.alive&&boat.g.visible)add(boat.g.position.x,boat.g.position.z)}
- for(const boat of vehicles){if(boat.t.boat&&boat.alive)add(boat.x,boat.z)}
+ for(const boat of RIVER_BOATS.list){if(boat.alive&&boat.g.visible){const r=boat.g.rotation.y,v=(boat.v||0)*(boat.dir<0?1:1);add(boat.g.position.x,boat.g.position.z,Math.cos(r)*v,-Math.sin(r)*v)}}
+ for(const boat of vehicles){if(boat.t.boat&&boat.alive)add(boat.x,boat.z,boat.vx||0,boat.vz||0)}
  WTR.boatCount.value=count;
 }
+/* v1 r80 (José): rastro da lancha = V (ângulo de Kelvin ~19°) ATRÁS dela, com ondas que se afastam para os dois lados e somem
+   com a distância (comprimento cresce com a velocidade). Antes: círculo de 9–22 m de ondas cruzadas em volta, igual parada ou andando. */
 const WTR_LOCAL_BOATS=`
- uniform vec3 wBoats[${WTR_BOATS}];uniform int wBoatCount;
- float wBoatMask(vec2 p){
-  float nearest=484.;
-  for(int i=0;i<${WTR_BOATS};i++){if(i>=wBoatCount)break;vec2 d=p-wBoats[i].xy;nearest=min(nearest,dot(d,d));}
-  return 1.-smoothstep(81.,484.,nearest);
- }
+ uniform vec4 wBoats[${WTR_BOATS}];uniform int wBoatCount;
+ float wBoatMask(vec2 p){float m=0.;
+  for(int i=0;i<${WTR_BOATS};i++){if(i>=wBoatCount)break;vec2 vv=wBoats[i].zw;float s=length(vv);if(s<.04)continue;vec2 h=vv/s,d=p-wBoats[i].xy;
+   float bh=-dot(d,h),lat=abs(dot(d,vec2(-h.y,h.x))),Lm=10.+42.*s;if(bh<-2.5||bh>Lm)continue;
+   float edge=.36*max(bh,0.)+1.3;m=max(m,(1.-smoothstep(edge-.4,edge+2.2,lat))*(1.-smoothstep(Lm*.45,Lm,bh))*smoothstep(-2.5,1.,bh)*min(1.,s*2.5));}
+  return m;}
 `;
 // A mancha é amostrada em coordenadas do mundo e viaja mais devagar que a crista.
 const WTR_PATCHES=`
@@ -98,6 +101,23 @@ const WTR_GLSL=`uniform float wT;uniform vec4 wQ,wK;uniform vec3 top,hor,sunDir;
    acc.xy+=d*k*a*cos(ph);acc.z+=a*sin(ph);L*=.63;A*=.93;}
   if(wSw.z>0.){vec2 d=normalize(wSw.xy);float k=6.2832/23.;float ph=dot(d,p)*k-sqrt(9.8*k)*wT*.5;float s=sin(ph+.35*sin(dot(p,vec2(-d.y,d.x))*.045));float a=.13*wSw.z*wK.x/k*smoothstep(dist*.004,dist*.014,23.);
    acc.xy+=d*k*a*cos(ph);acc.z+=a*s;}
+  return acc;}
+ float wFoam=0.;
+ vec3 wvWake(vec2 p,float dist){vec3 acc=vec3(0.);wFoam=0.;
+  for(int i=0;i<${WTR_BOATS};i++){if(i>=wBoatCount)break;vec2 vv=wBoats[i].zw;float s=length(vv);if(s<.04)continue;vec2 h=vv/s,nn=vec2(-h.y,h.x),d=p-wBoats[i].xy;
+   float bh=-dot(d,h),la=dot(d,nn),lat=abs(la),Lm=10.+42.*s;if(bh<-2.5||bh>Lm)continue;
+   float sg=la<0.?-1.:1.,edge=.36*max(bh,0.)+1.3;
+   float fade=(1.-smoothstep(Lm*.45,Lm,bh))*smoothstep(-2.5,1.,bh)*min(1.,s*2.5)*wK.x;
+   float inside=1.-smoothstep(edge-.4,edge+2.2,lat);if(inside<=0.)continue;
+   /* ondas divergentes: cristas paralelas a cada braço do V, andando para fora (opostas nos dois lados) */
+   float q=lat*.94-max(bh,0.)*.34;vec2 g=nn*sg*.94+h*.34;
+   float arm=exp(-pow((lat-edge)/(1.2+bh*.06),2.));
+   for(int k=0;k<3;k++){if(float(k)>=max(1.,wQ.x*.5))break;float L=2.6-float(k)*.75,kk=6.2832/L,ph=q*kk-wT*(3.2+float(k))+float(k)*1.7;
+    float a=(.06+.1*arm)*fade*inside*(1.-float(k)*.25)/kk*smoothstep(dist*.01,dist*.03,L);acc.xy+=g*kk*a*cos(ph);acc.z+=a*sin(ph);}
+   /* esteira turbulenta no meio, logo atrás do motor */
+   float mid=exp(-pow(lat/(.9+bh*.05),2.))*(1.-smoothstep(2.,Lm*.55,bh))*smoothstep(-1.,1.,bh);
+   float ph2=bh*2.4-wT*6.+sin(la*1.7+wT*3.)*1.3;acc.xy+=h*.06*mid*fade*cos(ph2);acc.z+=.012*mid*fade*sin(ph2);
+   wFoam=max(wFoam,(arm*.55+mid*.75)*fade*inside);}
   return acc;} /* v1 r55: sem wWind aqui (manchas em grade de ~14 m recortavam um quadrado na água cruzada = "rastro quadrado"); a forma é só o círculo em volta da lancha (wBoatMask) */`;
 const WTR_CAUS=`uniform float wT;uniform vec4 wQ;uniform float wCy;varying vec3 vWw;
  float wCaus(vec2 uv){vec2 p=mod(uv*6.2832,6.2832)-250.;vec2 i=p;float c=1.,inten=.005;float n=max(wQ.y,1.);
@@ -109,8 +129,8 @@ function wtrVert(sh){sh.vertexShader='varying vec3 vWw;\n'+sh.vertexShader.repla
 function waterPatch(mat,kind){const old=mat.onBeforeCompile,key=(mat.customProgramCacheKey&&mat.customProgramCacheKey())||'';const sw={value:new THREE.Vector3(kind==='river'&&city.flowX?1:0,kind==='river'&&city.flowX?0:1,0)};mat.userData.wSw=sw;
  mat.onBeforeCompile=sh=>{if(old)old.call(mat,sh);gzOffSh(sh);const K=skyMat.uniforms;Object.assign(sh.uniforms,WTR.U,{top:K.top,hor:K.hor,sunDir:K.sunDir,night:K.night,sunDim:K.sunDim,csSun:K.csSun,synth:K.synth,moonD:K.moonD,wSw:sw,wBoats:{value:WTR.boats},wBoatCount:WTR.boatCount});
   wtrVert(sh);const spec=sh.fragmentShader.includes('moonReflect')?'moonReflect':sh.fragmentShader.includes('celestialSpec')?'celestialSpec':'1.';
-  sh.fragmentShader=WTR_GLSL+'\n'+WTR_LOCAL_BOATS+'\n'+sh.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
-   float wDist=length(vWw-cameraPosition);vec3 wv=wvDirectional(vWw.xz,wDist);float boatMix=wBoatMask(vWw.xz);if(boatMix>0.)wv=mix(wv,wvCrossed(vWw.xz,wDist),boatMix);vec3 nW=normalize(vec3(-wv.x,1.,-wv.y));normal=normalize((viewMatrix*vec4(nW,0.)).xyz);`)
+  sh.fragmentShader=WTR_LOCAL_BOATS+'\n'+WTR_GLSL+'\n'+sh.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+   float wDist=length(vWw-cameraPosition);vec3 wv=wvDirectional(vWw.xz,wDist);if(wBoatCount>0)wv+=wvWake(vWw.xz,wDist);vec3 nW=normalize(vec3(-wv.x,1.,-wv.y));normal=normalize((viewMatrix*vec4(nW,0.)).xyz);`)
   .replace('#include <tonemapping_fragment>',`{vec3 outgoingLight=gl_FragColor.rgb;vec3 V=normalize(vWw-cameraPosition);vec3 Rv=reflect(V,nW);Rv.y=abs(Rv.y);float cT=clamp(dot(-V,nW),0.,1.);float fr=.02+.98*pow(1.-cT,5.);
     vec3 sk=mix(hor,top,pow(clamp(Rv.y,0.,1.),.55));float inv=wK.y;
     float rk=clamp(fr*mix(.45,.4,inv),0.,1.)*mix(1.,.75,night*(1.-synth));outgoingLight=mix(outgoingLight,sk*mix(.92,.75,inv),rk);
@@ -119,6 +139,7 @@ function waterPatch(mat,kind){const old=mat.onBeforeCompile,key=(mat.customProgr
     outgoingLight+=sc*(pow(sdt,mix(380.,1400.,gold))*mix(7.,4.,gold)+pow(sdt,mix(14.,90.,gold))*mix(.45,.1,gold))*up*(1.-inv);
     vec3 md=normalize(moonD.xyz);float mu=smoothstep(-.04,.08,md.y)*night*(1.-synth)*${spec};float mdt=max(dot(Rv,md),0.);
     outgoingLight+=vec3(.78,.85,1.)*(pow(mdt,900.)*3.+pow(mdt,70.)*.16)*mu*(1.-inv);
+    outgoingLight+=vec3(.55,.6,.6)*wFoam*.48*(1.-night*.6)*(1.-inv);
     if(wQ.z>.5)outgoingLight+=vec3(.02,.1,.09)*clamp(wv.z*2.2,0.,1.)*(1.-night)*(1.-inv)*smoothstep(160.,30.,wDist);
     gl_FragColor=vec4(outgoingLight,clamp(mix(gl_FragColor.a*.92,1.,fr*.9),0.,1.));}
    #include <tonemapping_fragment>`)};
