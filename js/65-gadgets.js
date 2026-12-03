@@ -24,22 +24,24 @@ function gadMats(){const M=wpnMats();if(!M.gadMag){const S=o=>{const m=new THREE
   M.gadWhite=S({color:0xd8dce2,metalness:.25,roughness:.38})}return M}
 wpnParts=(f=>function(kind){
  if(kind==='jetpack'){gadMats();
+  /* v1 r98: menos lados (10/8) e sem tampa onde a ponta fica escondida (cilindro dentro de outra peça ou fechado por cúpula): 1864 → ~1000 triângulos; os tanques seguem com 14 lados porque o anel achatado em volta deles é justo */
+  const wpnCylO=(r0,r1,h,n)=>new THREE.CylinderGeometry(r0,r1,h,n,1,true);
   /* x = lados, y = altura (0 = cintura), −z = para trás. Dois cilindros nas costas (como o tanque do lança-chamas) e duas turbinas nos ombros */
   return [['poly',wpnBox(.36,.56,.05),0,.3,-.15],
-   ...[-1,1].map(s=>['chrome',wpnCyl(.1,.1,.46,14),s*.11,.3,-.27]),
-   ...[-1,1].map(s=>['steel',new THREE.SphereGeometry(.1,12,6,0,Math.PI*2,0,Math.PI/2),s*.11,.53,-.27]),
-   ...[-1,1].map(s=>['steel',new THREE.SphereGeometry(.1,12,6,0,Math.PI*2,Math.PI/2,Math.PI/2),s*.11,.07,-.27]),
-   ...[.16,.44].map(y=>['edge',wpnCyl(.215,.215,.03,16,1),0,y,-.27,0,0,0,1,1,.6]),
-   ...[-1,1].map(s=>['red',wpnCyl(.102,.102,.06,14),s*.11,.36,-.27]),
+   ...[-1,1].map(s=>['chrome',wpnCylO(.1,.1,.46,14),s*.11,.3,-.27]),
+   ...[-1,1].map(s=>['steel',new THREE.SphereGeometry(.1,14,3,0,Math.PI*2,0,Math.PI/2),s*.11,.53,-.27]),
+   ...[-1,1].map(s=>['steel',new THREE.SphereGeometry(.1,14,3,0,Math.PI*2,Math.PI/2,Math.PI/2),s*.11,.07,-.27]),
+   ...[.16,.44].map(y=>['edge',wpnCylO(.215,.215,.03,16),0,y,-.27,0,0,0,1,1,.6]),
+   ...[-1,1].map(s=>['red',wpnCylO(.102,.102,.06,14),s*.11,.36,-.27]),
    /* turbinas nos ombros: corpo, faixa vermelha, entrada de ar em cima, bocal que abre para baixo, brilho dentro do bocal */
-   ...[-1,1].map(s=>['gadWhite',wpnCyl(.09,.09,.3,16),s*.29,.6,-.2]),
-   ...[-1,1].map(s=>['red',wpnCyl(.093,.093,.05,16),s*.29,.64,-.2]),
-   ...[-1,1].map(s=>['edge',wpnCyl(.1,.09,.05,16),s*.29,.77,-.2]),
-   ...[-1,1].map(s=>['poly',wpnCyl(.06,.06,.01,12),s*.29,.796,-.2]),
-   ...[-1,1].map(s=>['steel',wpnCyl(.07,.1,.13,16),s*.29,.39,-.2]),
-   ...[-1,1].map(s=>['gadJet',wpnCyl(.075,.075,.01,12),s*.29,.32,-.2]),
+   ...[-1,1].map(s=>['gadWhite',wpnCyl(.09,.09,.3,10),s*.29,.6,-.2]),
+   ...[-1,1].map(s=>['red',wpnCylO(.093,.093,.05,10),s*.29,.64,-.2]),
+   ...[-1,1].map(s=>['edge',wpnCyl(.1,.09,.05,10),s*.29,.77,-.2]),
+   ...[-1,1].map(s=>['poly',wpnCyl(.06,.06,.01,8),s*.29,.796,-.2]),
+   ...[-1,1].map(s=>['steel',wpnCylO(.07,.1,.13,10),s*.29,.39,-.2]),
+   ...[-1,1].map(s=>['gadJet',wpnCyl(.075,.075,.01,8),s*.29,.32,-.2]),
    ...[-1,1].map(s=>['steel',wpnBox(.16,.06,.08),s*.2,.62,-.19]),
-   ...[-1,1].map(s=>['hose',new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(s*.11,.56,-.3),new THREE.Vector3(s*.2,.66,-.3),new THREE.Vector3(s*.29,.6,-.28)]),8,.02,5,false)]),
+   ...[-1,1].map(s=>['hose',new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(s*.11,.56,-.3),new THREE.Vector3(s*.2,.66,-.3),new THREE.Vector3(s*.29,.6,-.28)]),6,.02,4,false)]),
    /* alças e cinto */
    ...[-1,1].map(s=>['poly',wpnBox(.05,.04,.33),s*.11,.56,0]),...[-1,1].map(s=>['poly',wpnBox(.05,.42,.025),s*.11,.33,.15]),['poly',wpnBox(.34,.05,.32),0,.04,0,0,0,0,1,1,.95],
    ['brass',wpnBox(.08,.06,.03),0,.05,.165],['gadJet',wpnBox(.05,.02,.01),0,.42,-.125]]}

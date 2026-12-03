@@ -1,6 +1,11 @@
 <!-- Parte do contexto do Coastal Chaos (dividido do antigo CONTEXT.md, linhas 495–822). Mapa: CONTEXT-MAP.md -->
 ## 9. Registro recente (v79 r1–r49 → v1)
 
+### v1 r98 — jetpack com menos polígonos
+- **Causa:** José achou o modelo do jetpack denso demais.
+- **O que mudou:** `js/65-gadgets.js` (`wpnParts('jetpack')`): cilindros de 10/8 lados onde não se nota, sem tampa quando a ponta fica escondida (dentro de outra peça ou sob cúpula), cúpulas 14×3, mangueira 6×4. 1.864 → 1.040 triângulos, mesmos 9 materiais. Tanques e faixas vermelhas ficaram com 14 lados: o anel achatado (`edge`, escala z 0,6) é justo e, com 10 lados, o tanque o atravessava (anel virava tracinhos). `index.html` só pelo `?v=`.
+- **Testado:** contagem de triângulos (script) e comparação antes/depois em 4 ângulos (igual). **Não testado:** no jogo com o jetpack nas costas (só o modelo isolado).
+
 ### v1 r97 + ferramentas — árvores-impostor, etapa A (gerador offline)
 - **Causa:** José quer trocar todas as árvores/coqueiros por impostores octaédricos de modelos detalhados (copa, coqueiro, pinheiro, arbusto; + variante de outono para ruas da cidade).
 - **O que mudou:** novo `tools/arvores/` (`index.html`, `gerador.js`, `bake.cjs`, `previa/*.png`). Gera os modelos procedurais com o three do jogo (texturas pintadas em canvas: cachos de folhas, agulhas, folha de tamareira verde/seca, cascas com relevo) e fotografa 12×12 direções do hemi-octaedro (convenção da lib agargaro). Saída em `tex/arvores/`: `<tipo>_cor.webp` (2048², q0,9) e `<tipo>_normal.webp` (1024², normal do objeto + profundidade no alfa, sem perda, relevo da casca gravado na normal), `arvores.json` (raio, centro, altura, triângulos). Uso: `URL=http://127.0.0.1:8777/ node tools/arvores/bake.cjs [tipo]` (~6 s por tipo no SwiftShader).

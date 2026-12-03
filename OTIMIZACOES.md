@@ -63,6 +63,9 @@ Objetos sólidos são desenhados antes dos recortados (folhas, grades, placas va
 ### Materiais compartilhados
 O mesmo material serve a cidade inteira. Isso significa um shader compilado uma vez só e menos trocas de estado na placa de vídeo entre um desenho e outro.
 
+### Modelos com o número certo de polígonos (r98)
+Peça pequena não precisa de cilindro de 16 lados nem de tampa que nunca aparece. O jetpack caiu de 1.864 para 1.040 triângulos (cilindros de 10 lados onde não se nota, sem tampa quando a ponta fica dentro de outra peça ou sob uma cúpula). Os tanques ficaram com 14 lados porque o anel achatado em volta deles é justo: com menos lados o tanque atravessa o anel. **Onde:** `wpnParts('jetpack')` em `js/65-gadgets.js`. **Ganho:** pequeno (é um objeto só), mas vale a regra para modelos novos.
+
 ---
 
 ## 2. Gastar menos por pixel (alivia a GPU)
@@ -166,6 +169,7 @@ No celular (`MOB_LITE`) as faixas de LOD são menores, há menos luz de poste e 
 - **BatchedMesh (juntar desenhos de chunks diferentes):** só ~65 dos ~160 desenhos dos chunks dá para juntar, e ~40 deles trocam de material com a distância. O ganho estimado é ~1 ms de CPU, contra muito risco (LOD, sombra, oclusão, HLOD). Aguardando os testes no celular e na BC-250.
 - **Uniforms compartilhados (UBO):** o three só permite isso em material de shader próprio; quase todo o jogo usa os materiais padrão com remendos.
 - **Reflexo do céu "real" na lataria (envMap):** testado; o José achou irreal.
+- **Caixa d'água como impostor:** cada uma tem ~70 triângulos e já vai junto no lote do telhado (desenho zero a mais). O impostor custaria mais (textura extra, recorte por pixel) do que economiza. Impostor só compensa em modelo de milhares de triângulos, como as árvores novas.
 
 ---
 
