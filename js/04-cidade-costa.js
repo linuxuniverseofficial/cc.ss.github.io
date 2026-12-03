@@ -208,12 +208,17 @@ function mouthMesh(sandMb,bedMb,s,ta,tb,night){const m=mouthGeo();if(!m||s!==cit
    let nx,nz;if(c===0){nx=-gt;nz=gu}else if(c===1){nx=-gt;nz=-gu}else if(c===2){nx=gu;nz=-gt}else{nx=-gu;nz=-gt}if(mb===sandMb&&outDist(x,z)>=SAND0-.01){if(c===0||c===1)nz=0;else nx=0} /* v4 r26: sem a rampa da praia (só a margem do canal) */
    const l=Math.hypot(nx,1,nz);mb.n[k]=nx/l;mb.n[k+1]=1/l;mb.n[k+2]=nz/l;
    const q=k/3;mb.u[q*2]=x/(mb===bedMb?8:9);mb.u[q*2+1]=z/(mb===bedMb?8:9)}};
+ /* v1 r83 (José: "curva da areia em dente"): cor por VÉRTICE (antes por quadrado: faixas de areia molhada e a troca areia→leito
+    seguiam a grade de 0,75 m e desenhavam degraus na curva da foz). Areia molhada pela altura/distância de cada vértice e, abaixo
+    da água, mistura contínua areia molhada → leito pela profundidade (mesma conta nas duas malhas = sem emenda). */
+ const _vc=new THREE.Color(),bedD=bedA.clone().lerp(bedB,.5),vcol=(mb,st,bed)=>{for(let k=st;k<mb.p.length;k+=3){const x=mb.p[k],y=mb.p[k+1],z=mb.p[k+2],u=outDist(x,z);
+   const wt=Math.max(clamp((u-(SHORE-3))/3,0,1),clamp(1-(y-SEA_Y)/.6,0,1)),dk=clamp((SEA_Y-.02-y)/.9,0,1);_vc.copy(sand).multiplyScalar(1-.28*wt);if(dk>0)_vc.lerp(bed||bedD,dk);mb.c[k]=_vc.r;mb.c[k+1]=_vc.g;mb.c[k+2]=_vc.b}};
  for(let i=0;i<ts.length-1;i++){const ta0=ts[i],ta1=ts[i+1],tc=(ta0+ta1)/2;if(tc<ta||tc>=tb)continue;const inner=tc>m.a-10&&tc<m.b+10,us=inner?bankUs.concat(beachUs):beachUs;
   for(let j=0;j<us.length-1;j++){const u=us[j],v=us[j+1],A=P3(ta0,u),B=P3(ta1,u),C=P3(ta1,v),D=P3(ta0,v),ymax=Math.max(A[1],B[1],C[1],D[1]),uc=(u+v)/2,ref=wTU(s,tc,uc);
    if(ymax<SEA_Y-.05&&Math.abs(tc-m.mid)<m.hw+mouthF(m,uc)){const w=wTU(s,tc,uc),inl=wTU(s,tc,-o),pv=Math.max(pollAt(w[0],w[1]),pollAt(inl[0],inl[1])*(1-.35*clamp((uc-o)/(SHORE-o),0,1)));
-    const col=bedA.clone().lerp(bedB,clamp((uc+o)/(SHORE+2+o),0,1)).lerp(bedP,clamp(pv*1.4,0,1)),st=bedMb.p.length;bedMb.qa(A,B,C,D,col,[ref[0],-20,ref[1]]);nrm(bedMb,st);continue}
+    const col=bedA.clone().lerp(bedB,clamp((uc+o)/(SHORE+2+o),0,1)).lerp(bedP,clamp(pv*1.4,0,1)),st=bedMb.p.length;bedMb.qa(A,B,C,D,col,[ref[0],-20,ref[1]]);nrm(bedMb,st);vcol(bedMb,st,col);continue}
    const yc=(A[1]+B[1]+C[1]+D[1])/4,wt=Math.max(clamp((uc-(SHORE-3))/3,0,1),clamp(1-(yc-SEA_Y)/.6,0,1)),st=sandMb.p.length;
-   sandMb.qa(A,B,C,D,sand.clone().multiplyScalar(1-.28*wt),[ref[0],-20,ref[1]]);nrm(sandMb,st)}}}
+   sandMb.qa(A,B,C,D,sand.clone().multiplyScalar(1-.28*wt),[ref[0],-20,ref[1]]);nrm(sandMb,st);vcol(sandMb,st,null)}}}
 /* linha d'água da corneta (para a espuma): pontos (t,u) onde o chão cruza o nível do mar, de cada lado */
 function mouthShoreline(side){const m=mouthGeo();if(!m||!m.beach)return[];const out=[];
  for(let u=m.u0;u<=SHORE-.2;u+=.75){let lo=m.mid+side*(m.hw*.5),hi=m.mid+side*(m.hw+m.A+m.pad);const wet=t=>{const y=mouthY(m,t,u);return y!==null&&y<SEA_Y};if(!wet(lo)||wet(hi))continue;

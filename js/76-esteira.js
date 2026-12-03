@@ -29,11 +29,11 @@ function wakeTick(dt){wakeInit();const me=WAKE.mesh;const off=!WAKE.on||(typeof 
  if(off){me.visible=false;return}me.visible=true;const now=simT,P0=WAKE.pts;
  /* novos pontos */
  wakeBoats((o,x,z,vx,vz,hw)=>{const v=Math.hypot(vx,vz);let st=WAKE.st.get(o);if(!st){st={x,z,seq:++WAKE.seq};WAKE.st.set(o,st)}
-  if(v<1.6){st.seq=++WAKE.seq;st.x=x;st.z=z;return}
-  const d=Math.hypot(x-st.x,z-st.z),step=Math.max(1,Math.min(2.2,v*.07));if(d<step)return;if(d>step*4){st.seq=++WAKE.seq}
+  if(v<.35){st.seq=++WAKE.seq;st.x=x;st.z=z;return} /* v1 r83: rastro sempre que anda, proporcional à velocidade */
+  const d=Math.hypot(x-st.x,z-st.z),step=Math.max(.7,Math.min(2.2,v*.07));if(d<step)return;if(d>step*4){st.seq=++WAKE.seq}
   const s=Math.min(1,v/14),px=-vz/v,pz=vx/v,y=(typeof waterLevel==='function'?waterLevel(x,z):RY)+.05;
   /* ponto um pouco atrás do casco */
-  const bx=x-vx/v*hw*1.4,bz=z-vz/v*hw*1.4;P0.push({x:bx,z:bz,y,px,pz,t:now,s,hw,seq:st.seq,L:2.5+3*s});st.x=x;st.z=z});
+  const bx=x-vx/v*hw*1.4,bz=z-vz/v*hw*1.4;P0.push({x:bx,z:bz,y,px,pz,t:now,s,hw,seq:st.seq,L:1.6+4*s});st.x=x;st.z=z});
  /* expira (e corta o excesso pelos mais velhos) */
  let k=0;for(let i=0;i<P0.length;i++){const p=P0[i];if(now-p.t<p.L)P0[k++]=p}P0.length=k;if(P0.length>WAKE.max)P0.splice(0,P0.length-WAKE.max);
  /* geometria: um quad por (segmento, faixa) */
@@ -43,8 +43,8 @@ function wakeTick(dt){wakeInit();const me=WAKE.mesh;const off=!WAKE.on||(typeof 
  for(let i=1;i<P0.length&&q<cap;i++){const a=P0[i-1],b=P0[i];if(a.seq!==b.seq)continue;
   for(const [tp,str,sd] of WAKE_STRIPS){if(q>=cap)break;let ok=true;const E=[];
    for(const p of [a,b]){const age=now-p.t,lf=age/p.L;if(lf>=1){ok=false;break}
-    let off,w,al;if(tp===2){const l2=lf*1.8;if(l2>=1){ok=false;break}off=0;w=p.hw*1.1+age*.9;al=.55*p.s*(1-l2)*(1-l2)}
-    else{const sp=(1.3+2.4*p.s)*(tp?1.55:1);off=sd*(p.hw+age*sp);w=.45+age*(tp?.55:.4);al=str*(.35+.65*p.s)*Math.pow(1-lf,1.6)*Math.min(1,age*6+.25)}
+    let off,w,al;if(tp===2){const l2=lf*1.8;if(l2>=1){ok=false;break}off=0;w=p.hw*1.1+age*.9;al=.55*(.15+.85*p.s)*(1-l2)*(1-l2)}
+    else{const sp=(1.3+2.4*p.s)*(tp?1.55:1);off=sd*(p.hw+age*sp);w=.45+age*(tp?.55:.4);al=str*(.12+.88*p.s)*Math.pow(1-lf,1.6)*Math.min(1,age*6+.25)}
     E.push(p.x+p.px*off,p.z+p.pz*off,w,al*nf,p.px,p.pz,p.y,age)}
    if(!ok)continue;
    for(let e=0;e<2;e++){const o=e*8,cx=E[o],cz=E[o+1],w=E[o+2],al=E[o+3],px=E[o+4],pz=E[o+5],y=E[o+6],vv=(e?b:a).t*.9;
