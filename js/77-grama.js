@@ -12,10 +12,17 @@ const GRASS={mesh:null,mat:null,geo:null,base:null,cap:24000,lx:1e9,lz:1e9,lq:-1
  R:[0,30,45],D:[0,1.6,3],ON:true,ms:0};
 function grassTex(){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),r=mulberry32(77123);g.clearRect(0,0,128,128);g.lineCap='round';
  /* folhas finas que afinam para cima, base escura e ponta clara (o tom vem da cor do chão, por instância) */
- for(let i=0;i<46;i++){const x=6+r()*116,h=60+r()*64,bend=(r()-.5)*26,w=2.2+r()*2.2,k=.75+r()*.35;
-  const gr=g.createLinearGradient(0,128,0,128-h);gr.addColorStop(0,'rgba('+Math.round(175*k)+','+Math.round(185*k)+','+Math.round(160*k)+',1)');gr.addColorStop(1,'rgba('+Math.round(255*Math.min(1,k+.3))+','+Math.round(255*Math.min(1,k+.35))+','+Math.round(225*Math.min(1,k+.1))+',1)');
+ for(let i=0;i<46;i++){const x=6+r()*116,h=60+r()*64,bend=(r()-.5)*26,w=2.2+r()*2.2,k=.92+r()*.12; /* r107: tom mais uniforme (antes .75–1.1 com base escura = dois tons) */
+  const gr=g.createLinearGradient(0,128,0,128-h);gr.addColorStop(0,'rgba('+Math.round(205*k)+','+Math.round(212*k)+','+Math.round(200*k)+',1)');gr.addColorStop(1,'rgba('+Math.round(236*k)+','+Math.round(242*k)+','+Math.round(222*k)+',1)');
   g.fillStyle=gr;g.beginPath();g.moveTo(x-w,128);g.quadraticCurveTo(x+bend*.4,128-h*.55,x+bend,128-h);g.quadraticCurveTo(x+bend*.4+w*.3,128-h*.55,x+w,128);g.closePath();g.fill()}
- const t=new THREE.CanvasTexture(c);t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;t.anisotropy=2;return t}
+ return cardTexFromCanvas(c,2)}
+/* r107: textura de recorte sem franja escura — o canvas guarda preto nos pixels transparentes e o mipmap mistura esse preto nas bordas
+   (tufo de longe ficava bem mais escuro que o chão = 'dois tons'). Pixels transparentes recebem a cor média das folhas (alfa 0 mantido). */
+function cardTexFromCanvas(c,aniso){const g=c.getContext('2d'),im=g.getImageData(0,0,c.width,c.height),d=im.data;let r=0,gg=0,b=0,n=0;
+ for(let i=0;i<d.length;i+=4)if(d[i+3]>200){r+=d[i];gg+=d[i+1];b+=d[i+2];n++}if(n){r/=n;gg/=n;b/=n}
+ for(let i=0;i<d.length;i+=4){const a=d[i+3];if(a<255){const k=a/255;d[i]=d[i]*k+r*(1-k);d[i+1]=d[i+1]*k+gg*(1-k);d[i+2]=d[i+2]*k+b*(1-k)}}
+ const W=c.width,H=c.height,out=new Uint8Array(W*H*4);for(let y=0;y<H;y++)out.set(d.subarray((H-1-y)*W*4,(H-y)*W*4),y*W*4); /* linha de baixo primeiro (v=0), como a CanvasTexture virada */
+ const t=new THREE.DataTexture(out,W,H,THREE.RGBAFormat);t.flipY=false;t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.anisotropy=aniso||2;t.needsUpdate=true;return t}
 function grassBaseGeo(){if(GRASS.base)return GRASS.base;const P=[],U=[],N=[],W=.55,H=.5;
  for(let k=0;k<3;k++){const a=k*Math.PI/3,cx=Math.cos(a)*W/2,cz=Math.sin(a)*W/2,v=[[-cx,0,-cz,0,0],[cx,0,cz,1,0],[cx,H,cz,1,1],[-cx,H,-cz,0,1]];
   for(const i of [0,1,2,0,2,3]){P.push(v[i][0],v[i][1],v[i][2]);U.push(v[i][3],v[i][4]);N.push(0,1,0)}}
@@ -31,8 +38,10 @@ function grassMat(){if(GRASS.mat)return GRASS.mat;const U={gT:{value:0},gR:{valu
     float gc=cos(gA),gs=sin(gA);vec3 transformed=vec3(position.x*gc-position.z*gs,position.y,position.x*gs+position.z*gc)*gS*gK;
     float gh=position.y*position.y*gK;transformed.x+=gh*.22*sin(gT*1.6+gP.x*.31+gP.z*.17);transformed.z+=gh*.16*cos(gT*1.25+gP.z*.29-gP.x*.11);
     transformed+=gP.xyz;`);
-  sh.fragmentShader='varying vec3 vGC;\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n diffuseColor.rgb*=vGC;')};
- m.customProgramCacheKey=()=>'grama1';return GRASS.mat=m}
+  sh.fragmentShader='varying vec3 vGC;\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n diffuseColor.rgb*=vGC;')
+   /* r107: cartão de duas faces com normal para cima: o three invertia a normal no verso (DOUBLE_SIDED) = metade dos tufos acesa por baixo (escura) */
+   .replace('#include <normal_fragment_begin>','float faceDirection=1.0;vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;')};
+ m.customProgramCacheKey=()=>'grama2';return GRASS.mat=m}
 function grassGeo(cap){const g=new THREE.InstancedBufferGeometry(),b=grassBaseGeo();for(const k in b.attributes)g.setAttribute(k,b.attributes[k]);
  const p=new THREE.InstancedBufferAttribute(new Float32Array(cap*4),4),c=new THREE.InstancedBufferAttribute(new Float32Array(cap*3),3);p.setUsage(THREE.DynamicDrawUsage);c.setUsage(THREE.DynamicDrawUsage);
  g.setAttribute('gP',p);g.setAttribute('gC',c);g.instanceCount=0;return g}

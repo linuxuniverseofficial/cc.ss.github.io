@@ -55,7 +55,7 @@ function leafTex(){const c=document.createElement('canvas');c.width=c.height=256
  for(let i=0;i<420;i++){const a=r()*6.283,d=Math.pow(r(),.7)*112,x=128+Math.cos(a)*d,y=128+Math.sin(a)*d*.9,L=7+r()*9,W=L*(.35+r()*.2),k=.62+r()*.45;
   g.save();g.translate(x,y);g.rotate(r()*6.283);g.fillStyle='rgb('+Math.round(235*k)+','+Math.round(228*k)+','+Math.round(215*k)+')';
   g.beginPath();g.moveTo(-L/2,0);g.quadraticCurveTo(0,-W,L/2,0);g.quadraticCurveTo(0,W,-L/2,0);g.fill();g.strokeStyle='rgba(60,40,20,.35)';g.lineWidth=.8;g.beginPath();g.moveTo(-L/2,0);g.lineTo(L/2,0);g.stroke();g.restore()}
- const t=new THREE.CanvasTexture(c);t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;t.anisotropy=4;return t}
+ return cardTexFromCanvas(c,4)} /* r107: sem franja escura no mipmap (js/77) */
 function leafMatGet(){if(MATO.leafMat)return MATO.leafMat;const m=new THREE.MeshLambertMaterial({map:leafTex(),alphaTest:.5,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
  m.userData.cached=true;return MATO.leafMat=m}
 const LEAF_COL={copa:['#6f7a34','#8a6a30','#9a7a3c','#5e6a2e'],outono:['#d9822e','#c8501e','#e0a040','#b8441a'],pinheiro:['#7a5a32','#6a4a2a','#8a6a3a']};

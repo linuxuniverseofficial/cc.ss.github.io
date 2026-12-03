@@ -48,19 +48,24 @@ function grassEnsure(){if(GRASS.mesh)return GRASS.mesh;GRASS.geo=grassGeo(GRASS.
 function grassScan(ch){if(!ch||ch.grass!==undefined)return;ch.grass=null;if(!ch.group||(typeof city!=='undefined'&&city.haze))return;
  const T=[],v0=new THREE.Vector3(),v1=new THREE.Vector3(),v2=new THREE.Vector3(),e1=new THREE.Vector3(),e2=new THREE.Vector3(),nn=new THREE.Vector3(),I4=new THREE.Matrix4();
  let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9;ch.group.updateMatrixWorld(true);
- ch.group.traverse(o=>{if(!o.isMesh||!o.geometry)return;const G=o.geometry,K=G.attributes.surfaceKind,P=G.attributes.position,C=G.attributes.color;if(!K||!P||!C)return;
+ const F=[],PV=[],sandM=city.M&&city.M.sand,co=city.coast;
+ ch.group.traverse(o=>{if(!o.isMesh||!o.geometry)return;const G=o.geometry,K=G.attributes.surfaceKind,P=G.attributes.position,C=G.attributes.color;const orla=!K&&sandM&&o.material===sandM&&co>=0&&typeof orlaMix==='function';if((!K&&!orla)||!P||!C)return;
   if(o===ch.flatRoofMesh||o===ch.actorRoofMesh)return;const idx=G.index,nt=idx?idx.count/3:P.count/3,mw=o.matrixWorld,ident=mw.equals(I4);
   for(let t=0;t<nt;t++){const a=idx?idx.getX(t*3):t*3,b=idx?idx.getX(t*3+1):t*3+1,c=idx?idx.getX(t*3+2):t*3+2;
-   if(K.getX(a)!==1||K.getX(b)!==1||K.getX(c)!==1)continue;
+   if(!orla&&K.getX(a)===2&&K.getX(b)===2&&K.getX(c)===2&&o!==ch.flatRoofMesh){v0.fromBufferAttribute(P,a);v1.fromBufferAttribute(P,b);v2.fromBufferAttribute(P,c);if(!ident){v0.applyMatrix4(mw);v1.applyMatrix4(mw);v2.applyMatrix4(mw)}
+    if(v0.y>.17&&v0.y<.27&&Math.abs(v1.y-v0.y)<.02&&Math.abs(v2.y-v0.y)<.02)PV.push(v0.x,v0.z,v1.x,v1.z,v2.x,v2.z,v0.y);continue} /* v1 r106: calçada (para as árvores de rua do js/79) */
+   if(!orla&&(K.getX(a)!==1||K.getX(b)!==1||K.getX(c)!==1))continue;
    v0.fromBufferAttribute(P,a);v1.fromBufferAttribute(P,b);v2.fromBufferAttribute(P,c);if(!ident){v0.applyMatrix4(mw);v1.applyMatrix4(mw);v2.applyMatrix4(mw)}
+   if(orla){const cx=(v0.x+v1.x+v2.x)/3,cz=(v0.z+v1.z+v2.z)/3;if(Math.min(v0.y,v1.y,v2.y)<.15||outDist(cx,cz)>SAND0+.2||Math.min(orlaMix(v0.x,v0.z),orlaMix(v1.x,v1.z),orlaMix(v2.x,v2.z))>.97)continue} /* v1 r106: faixa grama→areia da orla */
    e1.subVectors(v1,v0);e2.subVectors(v2,v0);nn.crossVectors(e1,e2);const L=nn.length();if(L<.02||Math.abs(nn.y)/L<.9)continue;
-   T.push(v0.x,v0.y,v0.z,v1.x,v1.y,v1.z,v2.x,v2.y,v2.z,C.getX(a),C.getY(a),C.getZ(a),C.getX(b),C.getY(b),C.getZ(b),C.getX(c),C.getY(c),C.getZ(c));
+   F.push(orla?1:0);T.push(v0.x,v0.y,v0.z,v1.x,v1.y,v1.z,v2.x,v2.y,v2.z,C.getX(a),C.getY(a),C.getZ(a),C.getX(b),C.getY(b),C.getZ(b),C.getX(c),C.getY(c),C.getZ(c));
    x0=Math.min(x0,v0.x,v1.x,v2.x);x1=Math.max(x1,v0.x,v1.x,v2.x);z0=Math.min(z0,v0.z,v1.z,v2.z);z1=Math.max(z1,v0.z,v1.z,v2.z)}});
+ if(PV.length)ch.pave=new Float32Array(PV);
  if(!T.length)return;
  /* o que barra tufo: prédio, cadeia, lixeira e objeto pequeno ('rock' também é usado para caixas grandes de área: essas não barram) */
  const B=[];for(const q of (ch.cols||[]))if(!q.dead&&(q.kind==='bld'||q.kind==='jail'||q.kind==='bin'||(q.kind==='rock'&&(q.x1-q.x0)*(q.z1-q.z0)<40)))B.push(q.x0-.1,q.z0-.1,q.x1+.1,q.z1+.1);
  const cij=String(ch.key||'').split(',').map(Number);
- ch.grass={t:new Float32Array(T),n:T.length/18,b:new Float32Array(B),x0,z0,x1,z1,h:((S.seed*2654435761)^((cij[0]|0)*73856093)^((cij[1]|0)*19349663))>>>0}}
+ ch.grass={t:new Float32Array(T),f:new Uint8Array(F),n:T.length/18,b:new Float32Array(B),x0,z0,x1,z1,h:((S.seed*2654435761)^((cij[0]|0)*73856093)^((cij[1]|0)*19349663))>>>0}}
 function grassScanAll(){if(!city||!city.chunks)return 0;let n=0;for(const ch of city.chunks.values()){if(ch.grass===undefined)grassScan(ch);if(ch.grass)n+=ch.grass.n}return n}
 
 /* ---------- por quadro ---------- */
@@ -80,6 +85,7 @@ function grassTick(dt){const q=GRASS.ON?(S.grassQ|0):0;const m=GRASS.mesh;
    const rnd=mulberry32((g.h^Math.imul(k+1,0x9E3779B1))>>>0);let cnt=area*D;cnt=Math.floor(cnt)+(rnd()<cnt-Math.floor(cnt)?1:0);
    for(let i=0;i<cnt&&n<cap;i++){let u=rnd(),w=rnd();const sd=rnd();if(u+w>1){u=1-u;w=1-w}const x=ax+e1x*u+e2x*w,z=az+e1z*u+e2z*w,dx=x-cx,dz=z-cz;if(dx*dx+dz*dz>R2)continue;
     let hit=false;for(let j=0;j<bl.length;j+=4)if(x>bl[j]&&x<bl[j+2]&&z>bl[j+1]&&z<bl[j+3]){hit=true;break}if(hit)continue;
+    if(g.f&&g.f[k]){const m=orlaMix(x,z);if(sd<m*1.15)continue} /* orla: tufo rareia conforme vira areia */
     const s0=1-u-w,po=n*4,co=n*3;pa[po]=x;pa[po+1]=ay+e1y*u+e2y*w;pa[po+2]=z;pa[po+3]=sd;
     ca[co]=t[o+9]*s0+t[o+12]*u+t[o+15]*w;ca[co+1]=t[o+10]*s0+t[o+13]*u+t[o+16]*w;ca[co+2]=t[o+11]*s0+t[o+14]*u+t[o+17]*w;n++}}}
  GRASS.n=n;GRASS.geo.instanceCount=n;P.clearUpdateRanges();P.addUpdateRange(0,n*4);P.needsUpdate=true;C.clearUpdateRanges();C.addUpdateRange(0,n*3);C.needsUpdate=true;
