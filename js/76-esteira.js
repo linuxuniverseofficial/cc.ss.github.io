@@ -28,19 +28,23 @@ function wakeTick(dt){wakeInit();const me=WAKE.mesh;const off=!WAKE.on||(typeof 
  if(WAKE.city!==city){WAKE.city=city;WAKE.pts.length=0;WAKE.st=new WeakMap()}
  if(off){me.visible=false;return}me.visible=true;const now=simT,P0=WAKE.pts;
  /* novos pontos */
+ const HD=WAKE.heads||(WAKE.heads=[]);HD.length=0;
  wakeBoats((o,x,z,vx,vz,hw)=>{const v=Math.hypot(vx,vz);let st=WAKE.st.get(o);if(!st){st={x,z,seq:++WAKE.seq};WAKE.st.set(o,st)}
   if(v<.35){st.seq=++WAKE.seq;st.x=x;st.z=z;return} /* v1 r83: rastro sempre que anda, proporcional à velocidade */
-  const d=Math.hypot(x-st.x,z-st.z),step=Math.max(.7,Math.min(2.2,v*.07));if(d<step)return;if(d>step*4){st.seq=++WAKE.seq}
   const s=Math.min(1,v/14),px=-vz/v,pz=vx/v,y=(typeof waterLevel==='function'?waterLevel(x,z):RY)+.05;
   /* ponto um pouco atrás do casco */
-  const bx=x-vx/v*hw*1.4,bz=z-vz/v*hw*1.4;P0.push({x:bx,z:bz,y,px,pz,t:now,s,hw,seq:st.seq,L:1.6+4*s});st.x=x;st.z=z});
+  const bx=x-vx/v*hw*1.4,bz=z-vz/v*hw*1.4,cur={x:bx,z:bz,y,px,pz,t:now,s,hw,seq:st.seq,L:.8+2*s};
+  const d=Math.hypot(x-st.x,z-st.z),step=Math.max(.7,Math.min(2.2,v*.07));
+  if(d>=step){if(d>step*4){st.seq=++WAKE.seq;cur.seq=st.seq}P0.push(cur);st.last=cur;st.x=x;st.z=z;return}
+  /* v1 r85: pedaço "vivo" do último ponto até a popa (antes o rastro começava até 2 m atrás do barco) */
+  if(st.last&&st.last.seq===st.seq&&now-st.last.t<st.last.L)HD.push(st.last,cur)});
  /* expira (e corta o excesso pelos mais velhos) */
  let k=0;for(let i=0;i<P0.length;i++){const p=P0[i];if(now-p.t<p.L)P0[k++]=p}P0.length=k;if(P0.length>WAKE.max)P0.splice(0,P0.length-WAKE.max);
  /* geometria: um quad por (segmento, faixa) */
  const pos=WAKE.geo.attributes.position.array,uv=WAKE.geo.attributes.uv.array,col=WAKE.geo.attributes.color.array;
  const sy=S.style,cr=sy==='synthwave'?1:sy==='inverted'?.62:.78,cg=sy==='synthwave'?.5:sy==='inverted'?.36:.9,cb=sy==='synthwave'?.9:sy==='inverted'?.36:.95,nf=1-.55*(DN.nightF||0);
  let q=0;const cap=WAKE.max*WAKE_STRIPS.length;
- for(let i=1;i<P0.length&&q<cap;i++){const a=P0[i-1],b=P0[i];if(a.seq!==b.seq)continue;
+ const NP=P0.length+HD.length/2;for(let i=P0.length?1:0;i<NP&&q<cap;i++){let a,b;if(i<P0.length){a=P0[i-1];b=P0[i]}else{const h=(i-P0.length)*2;a=HD[h];b=HD[h+1];if(!a||!b)continue}if(a.seq!==b.seq)continue;
   for(const [tp,str,sd] of WAKE_STRIPS){if(q>=cap)break;let ok=true;const E=[];
    for(const p of [a,b]){const age=now-p.t,lf=age/p.L;if(lf>=1){ok=false;break}
     let off,w,al;if(tp===2){const l2=lf*1.8;if(l2>=1){ok=false;break}off=0;w=p.hw*1.1+age*.9;al=.55*(.15+.85*p.s)*(1-l2)*(1-l2)}
