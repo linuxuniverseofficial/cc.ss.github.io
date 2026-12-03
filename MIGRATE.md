@@ -414,6 +414,8 @@ Voltar atrás: cada degrau é um commit no `main`. Se um degrau der problema dep
 
 O Palermo Drive (three r187, WebGL2, cidade fixa) documenta em `docs/PERF-ENGINE.md` e `docs/PERF.md` o que mediu. Resultado dele: −20 a −24% de tempo de quadro e −46 a −60% de triângulos nos pontos cheios. Abaixo, cada técnica, se já existe aqui, como adaptar a uma cidade procedural e como medir.
 
+**Recurso pronto do three no lugar de shader/sistema nosso (José, 2026-12-03).** Onde o three r187 já tem algo que faça o mesmo papel (LOD nativo `THREE.LOD`, `BatchedMesh`, `InstancedMesh` com cor/visibilidade, `compileAsync`, `Sky`/`Water`/`Reflector` dos addons, `MeshPhysicalMaterial` em vez de remendo de vidro, `SSAO`/`GTAO`, `SMAA`/`FXAA`, `OutputPass`), trocar o nosso pelo dele **se a aparência geral continuar parecida** (lado a lado) e as mecânicas/travas continuarem iguais. Começar pelos ~58 remendos de shader do `remendos.md`: para cada um, anotar "tem equivalente no three? qual? ganho?" antes de reescrever. LOD de chunks/HLOD é o primeiro candidato. Paralaxe oclusivo: o core do three não tem (só exemplos/TSL de WebGPU); o `wrRoom` (cômodo por raio, js/07) continua nosso, a não ser que apareça equivalente em WebGL2. Não recriar do zero o que o motor já dá.
+
 Regras para cada item: chave própria no DEBUG (`DBGK_DEF`) e no BSEL (`BSEL_FN` em `js/70`/`js/71`), medição antes e depois no benchmark seletivo e na BC-250/celular do José, lado a lado quando mexer no visual (meta Palermo: < 0,1% de pixels > 32/255), entrada no §9.
 
 | # | Técnica (Palermo) | Já temos? | Adaptação para cidade procedural | Ganho esperado |

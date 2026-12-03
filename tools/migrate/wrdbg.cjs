@@ -1,0 +1,12 @@
+/* Depuração das janelas/cômodos (js/07 wrRoom): troca a cor final da fachada por fatores do shader (M=A..E). Uso: URL=http://127.0.0.1:8778/ TAG=187 M=D OUT=/tmp/ node tools/migrate/wrdbg.cjs */
+const {chromium}=require('playwright');const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+(async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});
+ const p=await b.newPage({viewport:{width:960,height:540}});const ev=(f,a)=>p.evaluate(f,a);
+ await p.addInitScript((M)=>{let a=1234567;Math.random=function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+  const I={A:'gl_FragColor=vec4(wrIn,float(vWrStreet>.5),wrG,1.);',B:'gl_FragColor=vec4(step(.04,wrL),step(wrHs(vec3(floor(UVV*8.),floor(dot(wrN,vWrW)*.37))+11.3),wrPct),smoothstep(.42,.72,dot(-wrV,wrN)),1.);',D:'gl_FragColor=vec4(wrN*.5+.5,1.);',E:'gl_FragColor=vec4(fract(dot(wrN,vWrW)*.037),fract(UVV*.5),1.);',C:'gl_FragColor=vec4(wrVt,1.-smoothstep(90.,160.,wrDist),wrPct,1.);'}[M];
+  for(const C of [WebGL2RenderingContext]){const o=C.prototype.shaderSource;C.prototype.shaderSource=function(s,src){if(/fwTex/.test(src)&&/if\(vWrStreet>\.5\)\{vec3 wrId/.test(src)){const uv=/fract\(vCcUv\*8\.\)/.test(src)?'vCcUv':'vUv';src=src.replace(/if\(vWrStreet>\.5\)\{vec3 wrId/,I.replace(/UVV/g,uv)+'if(false){vec3 wrId').replace(/#include <tonemapping_fragment>|\n\s*gl_FragColor\s*=\s*linearToOutputTexel/,'$&')}return o.call(this,s,src)}}},process.env.M);
+ await p.goto(process.env.URL);await p.waitForFunction(()=>typeof generateCity==='function',null,{timeout:180000});await sleep(2500);
+ await ev(()=>{$('#seed').value='716540';$('#seedPlay').click()});await sleep(2500);await ev(()=>$('#mpFree').click());
+ await p.waitForFunction(()=>played&&$('#loading').hidden,null,{timeout:1800000,polling:3000});await sleep(2000);
+ await ev(()=>{CHEAT.hp=true;callOK=()=>false;DN.tod=13*60;updateDayNight(0,true);try{bloomPass.enabled=false}catch(e){};const c=city.startCar;const cam=[c.x+6,2.2,c.z+6,c.x+40,6,c.z-20];cheatWarp(cam[3]+3,cam[5]+3);const uc=window.updateCamera;window.updateCamera=function(dt,s){uc(dt,s);camera.position.set(cam[0],cam[1],cam[2]);camera.lookAt(cam[3],cam[4],cam[5])}});
+ await sleep(4000);await p.screenshot({path:''+(process.env.OUT||'/tmp/')+'wr_'+process.env.TAG+'_'+process.env.M+'.png'});await b.close()})();

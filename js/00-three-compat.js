@@ -15,18 +15,29 @@ CC3.vColor4=!!(THREE.ShaderChunk&&/varying vec4 vColor;\s*#endif\s*$/.test(THREE
 function ccShaderFix(sh){if(!sh)return;
  const needUv=s=>s&&/\bvUv\b/.test(s)&&!/varying\s+(highp\s+|mediump\s+)?vec2\s+vUv\b/.test(s);
  const fUv=needUv(sh.fragmentShader),vUv=needUv(sh.vertexShader);
- const has=/varying vec2 vCcUv;/.test(sh.fragmentShader);
- if(has){sh.fragmentShader=sh.fragmentShader.replace(/\bvUv\b/g,'vCcUv');sh.vertexShader=sh.vertexShader.replace(/\bvUv\b/g,'vCcUv')} /* remendo encadeado: já tem o varying, só renomeia */
- else if(fUv||vUv){CC3.uvFix++;
-  sh.fragmentShader='varying vec2 vCcUv;\n'+sh.fragmentShader.replace(/\bvUv\b/g,'vCcUv');
-  let V=sh.vertexShader.replace(/\bvUv\b/g,'vCcUv');
-  const set='\n#ifdef USE_MAP\n vCcUv = vMapUv;\n#else\n vCcUv = uv;\n#endif\n';
+ /* vUv vira MACRO (#define vUv vCcUv), sem renomear o texto: remendos encadeados depois deste (ex.: fachadas js/07)
+    continuam achando 'texture2D( map, vUv )' etc. nos seus split/replace. */
+ const DEF='varying vec2 vCcUv;\n#define vUv vCcUv\n#if defined( USE_MAP ) || defined( USE_BUMPMAP ) || defined( USE_NORMALMAP ) || defined( USE_SPECULARMAP ) || defined( USE_ALPHAMAP ) || defined( USE_EMISSIVEMAP ) || defined( USE_ROUGHNESSMAP ) || defined( USE_METALNESSMAP ) || defined( USE_DISPLACEMENTMAP ) || defined( USE_TRANSMISSIONMAP ) || defined( USE_CLEARCOATMAP )\n#define CC_UV\n#endif\n';
+ const has=sh.fragmentShader.indexOf(DEF)>=0;
+ /* r151+: USE_UV só é definido quando o material pede UV crua; no r128 qualquer map/normalMap/bump… ligava USE_UV.
+    Blocos '#ifdef USE_UV' dos remendos (ex.: relevo PBR js/64 → pmN0 → cômodos/cortinas das janelas) passam a usar CC_UV,
+    que liga nos mesmos casos do r128. */
+ const UVIF=/#ifdef\s+USE_UV\b/;
+ for(const k of ['vertexShader','fragmentShader'])if(UVIF.test(sh[k]))sh[k]=sh[k].replace(/#ifdef\s+USE_UV\b/g,'#if defined( USE_UV ) || defined( CC_UV )');
+ const uvBlk=/defined\( CC_UV \)/.test(sh.fragmentShader)||/defined\( CC_UV \)/.test(sh.vertexShader);
+ if(!has&&(fUv||vUv||uvBlk)){CC3.uvFix++;
+  sh.fragmentShader=DEF+sh.fragmentShader;
+  let V=sh.vertexShader;
+  /* mesma prioridade do r128 para o uvTransform do vUv: map > specular > displacement > normal > bump > roughness > metalness > alpha > emissive */
+  const set='\n#if defined( USE_MAP )\n vCcUv = vMapUv;\n#elif defined( USE_SPECULARMAP )\n vCcUv = vSpecularMapUv;\n#elif defined( USE_DISPLACEMENTMAP )\n vCcUv = vDisplacementMapUv;\n#elif defined( USE_NORMALMAP )\n vCcUv = vNormalMapUv;\n#elif defined( USE_BUMPMAP )\n vCcUv = vBumpMapUv;\n#elif defined( USE_ROUGHNESSMAP )\n vCcUv = vRoughnessMapUv;\n#elif defined( USE_METALNESSMAP )\n vCcUv = vMetalnessMapUv;\n#elif defined( USE_ALPHAMAP )\n vCcUv = vAlphaMapUv;\n#elif defined( USE_EMISSIVEMAP )\n vCcUv = vEmissiveMapUv;\n#else\n vCcUv = uv;\n#endif\n';
   V=V.includes('#include <uv_vertex>')?V.replace('#include <uv_vertex>','#include <uv_vertex>'+set):V.replace(/void\s+main\s*\(\s*\)\s*\{/,m=>m+set);
-  sh.vertexShader='varying vec2 vCcUv;\n'+V}
+  sh.vertexShader=(V.indexOf(DEF)>=0?'':DEF)+V}
  /* r159+: a struct GeometricContext `geometry` virou variáveis soltas (geometryNormal, geometryPosition, geometryViewDir) */
  if(CC3.rev>=159&&/\bgeometry\.(normal|position|viewDir)\b/.test(sh.fragmentShader))sh.fragmentShader=sh.fragmentShader.replace(/\bgeometry\.normal\b/g,'geometryNormal').replace(/\bgeometry\.position\b/g,'geometryPosition').replace(/\bgeometry\.viewDir\b/g,'geometryViewDir');
  /* vColor virou vec4 em todos os casos (r16x): nos remendos, `vColor` sem componente vira `vColor.rgb` (o r128 era vec3) */
  if(CC3.vColor4){for(const k of ['vertexShader','fragmentShader']){const t=sh[k];if(t&&/\bvColor\b/.test(t)&&!/varying\s+vec[34]\s+vColor\b/.test(t))sh[k]=t.replace(/\bvColor\b(?!\s*\.)/g,'vColor.rgb')}}
+ /* r13x: o varying da névoa `fogDepth` virou `vFogDepth` (remendo da água no Synthwave, js/07) */
+ if(CC3.rev>=136&&/\bfogDepth\b/.test(sh.fragmentShader)&&!/varying\s+float\s+fogDepth\b/.test(sh.fragmentShader))sh.fragmentShader=sh.fragmentShader.replace(/\bfogDepth\b/g,'vFogDepth');
  if(sh.fragmentShader.includes('mapTexelToLinear('))sh.fragmentShader=sh.fragmentShader.split('mapTexelToLinear(').join('(')}
 if(CC3.rev>=151){const P=THREE.Material.prototype,KEY=Symbol('ccOBC');
  Object.defineProperty(P,'onBeforeCompile',{configurable:true,
