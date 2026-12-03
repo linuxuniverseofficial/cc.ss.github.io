@@ -17,7 +17,8 @@ Escrito na v1 r86, com o código daquele momento. Antes de começar, confirme no
 - **Só WebGL2.** Nada de WebGPU (`WebGPURenderer`, TSL, `three/webgpu`) e **nada de fallback para WebGL1**. O celular mais fraco do José tem WebGL2.
   - Motivo, confirmado também pelo Palermo Drive: o `WebGPURenderer` ignora `onBeforeCompile` e não roda `ShaderMaterial` em GLSL, nem no backend WebGL2. Além disso, o WebGPU no Chrome do Linux ainda é instável.
 - **Visual:** "parecido já está bom". Texturas, luz e sombra **vão** mudar; a meta é ficar o mais perto possível. Toda mudança visual relevante vai para o José como **print lado a lado (antes | depois)**, e ele aprova antes de continuar.
-- **Mecânicas:** todas preservadas, sem exceção (lista no Apêndice A).
+- **Mecânicas:** todas preservadas, sem exceção (Apêndice A, canais da TV no A2, controles/HUD/física/história/clima no 7e e garantia de cobertura no 7f).
+- **Controles (DualSense, toque, teclado), HUD e UX, direção dos veículos, saltos, história, cutscenes, diálogos e clima:** comportamento idêntico (7e). O HUD só muda de leve se o three obrigar.
 - **Efeitos:** todos preservados, mesmo que o resultado fique diferente.
 - **Objetivo final:** jogo mais leve e otimizado do que hoje, com as técnicas do Palermo Drive adaptadas (Fase 9).
 
@@ -318,6 +319,44 @@ Fonte: tabela §2b do `CONTEXT.md`. Cada efeito precisa existir no fim, com a me
 - **Online:** `p.net`/`c.net` respeitados no dano.
 
 Como a migração não deveria tocar em nada disso, basta o teste de fumaça (Apêndice A). Mas qualquer código reescrito que chame essas funções precisa continuar chamando.
+
+### 7e. Jogo, controles, interface e plataforma (comportamento idêntico)
+A migração troca o motor gráfico. **Nada disto pode mudar de comportamento.** Mudança visual sutil no HUD só se o three obrigar, e com print para o José.
+
+| Área | Onde | Regra |
+|---|---|---|
+| **Controle DualSense/Xbox** | `js/25-controle.js` (`padPoll`, `PAD`, layout ✕0 ○1 □2 △3…, armadilha 9), `padNavFocus` nos menus, vibração | Mesmos botões, mesmo "segurar" (`B[i]`), menus navegáveis, roda de armas no controle |
+| **Toque (celular)** | `js/30-toque-missoes.js`, `css/03-hud-toque.css`, roda fixa no toque, `#rotatePhone` | Mesmos botões, posições e gestos; nada de tela preta ao girar |
+| **Teclado e mouse** | `js/24-camera-input.js` | Mesmas teclas (F3, mira, câmeras) |
+| **HUD e UX** | `index.html`, `css/*.css`, `js/27-ui.js`, `js/45-atualizacao-hud.js`, `js/73-hud-barato.js` (`HUDW`), minimapa e mapa (`js/15`), celular (`js/19`), menus, TV, MONITOR, DEBUG | O HTML/CSS não depende do three: **não reescrever**. Só os pontos que leem o renderer (MONITOR, DEBUG, minimapa que lê a cena) |
+| **Otimizações de celular** | `MOB_LITE`, gráfico AUTO (`js/72`), `setPixelRatio`/`AUTO.resQ` (redimensionar só antes do desenho, nunca depois: "tela preta piscando", r73), minimapa a 10 Hz, perfis LOW/MED/HIGH, `audioHostPause` (APK) | Manter todas. Medir de novo no celular e na BC-250 (VRAM 256 MB) |
+| **Direção dos veículos** | física em `js/20-tv-fisica-carros.js` (`carVsCar`, passo dos veículos), `js/45` (laço de física), tipos e números em `js/17` (`VT`), moto, barco, hover (Vortex), helicóptero, avião, skate, jetpack | **Não mexer nos números.** O three só entra como `Vector3`/`Quaternion`/`MathUtils`, que continuam iguais. Teste: mesma reta, mesma curva, mesma frenagem (tempo e distância) antes e depois |
+| **Saltos e rampas** | `rampTick` (`js/30`), `airY`/`airV`, rampas da ponte levadiça, paraquedas (`js/22`), ragdoll | Mesma altura e distância de salto na mesma rampa (medir com `airY` máximo) |
+| **História, cutscenes e diálogos** | `js/29` (`prologueSwitch`/`prologueCutTick`/`prologueStage`), `js/35`/`js/46` (missões, `MCP_STAGES`), caixa de diálogo com `charPortrait`, `actorShowNow` (armadilha 3), `recordsAdd`, câmera de cutscene | Jogar a história do começo ao fim (ou pelos checkpoints) e conferir cada cutscene e diálogo |
+| **Clima dinâmico** | `js/14-clima-policia.js` (`updateWeather`), chuva (partículas), tempestade, raios (luz), névoa, nuvens (shader + sombra), poças (`js/26`), dia e noite (`updateDayNight`) | Mesmo ciclo e as mesmas transições; luzes recalibradas no degrau D |
+| **Áudio** | `js/23`, `js/63` (motor), rádio de cena, sirene por distância | Não depende do three: não mexer (só conferir que posição/distância continuam certas) |
+| **Save e compatibilidade** | `js/28`, `js/37` (`buildSave`/`applySave`, `saveVersionCompatible`) | Saves de antes da migração abrem depois |
+| **Online** | `js/39`, `online/api.php`, `tools/desktop/server.cjs` | Mesmo protocolo; carros e peds de rede aparecem |
+| **Idiomas** | `js/41`, `js/42` (`LANG_EN`, `translatePlain`) | Texto novo só se houver, com entrada EN |
+| **Plataformas** | PWA (`sw.js`, `pwa.js`), APK (`APK.md`), EXE/AppImage com Chromium (`RELEASES.md`) | Testar a carga do bundle novo nas 3 plataformas |
+
+### 7f. Garantia de que nada ficou de fora (para a IA executora)
+O código será relido arquivo por arquivo. Para não depender só de memória:
+
+1. **Inventário antes e depois** (`tools/migrate-inventory.js`, novo): na carga do jogo, listar todas as funções e variáveis globais (`Object.keys(window)` filtrado + `grep -ohE "^(async )?function [A-Za-z_$][A-Za-z0-9_$]*" js/*.js`), as chaves de `DBGK_DEF`, os canais de `TVCAT`, as entradas de `LANG_EN`, as opções de `S` e os degraus de `AUTO_RUNGS`. Gravar em `migrate/inventario-r128.json` na Fase 0 e comparar a cada degrau. **Sumiu algo = parar e explicar.**
+2. **Planilha de arquivos** (`migrate/arquivos.md`): os 79 `js/*.js`, o `index.html` e os `css/*.css`, cada um com status (não toca no three / revisado sem mudança / alterado no degrau X) e o que mudou. Arquivo que não usa `THREE`, `renderer`, `scene` nem shader é **lido** para confirmar e **não é reescrito**.
+3. **Regra de ouro da reescrita:** reescrever só o que o three novo exige ou o que a Fase 9 otimiza. Lógica de jogo (física, IA, missões, economia, controles, HUD, áudio, rede, save) **não se reescreve "aproveitando"**: qualquer mudança nela é um bug até prova em contrário.
+4. **Teste automático de comportamento** (`tools/migrate-behavior.js`, novo, rodando direto as funções como manda o `CLAUDE.md`):
+   - carro acelerando 5 s numa reta fixa (posição e velocidade finais);
+   - frenagem;
+   - curva com volante fixo;
+   - salto na rampa (`airY` máximo, distância);
+   - moto, barco e Vortex;
+   - pedestre andando 10 s;
+   - trânsito 30 s.
+
+   Resultado em números. **Antes e depois têm que bater** (tolerância de ponto flutuante).
+5. Cada PARADA inclui: inventário sem perdas, planilha de arquivos em dia, teste de comportamento igual e o lado a lado visual.
 
 ---
 
