@@ -81,9 +81,9 @@ Coisas que **não** mudam (a migração continua dependendo delas): `onBeforeCom
 
 ---
 
-## 3. Arquitetura alvo: o three como global, sem mexer no estilo do jogo
+## 3. Arquitetura alvo: o three NOVO carregado como global
 
-O jogo é feito de scripts clássicos com um escopo global único (armadilha 0). **Não converter o jogo em módulos ES.** Em vez disso, gerar **um arquivo único** que expõe o three novo e os addons no `window`, com os mesmos nomes de hoje:
+**Não existe fallback nem convivência com o three velho.** O jogo passa a rodar só no three novo, e todo código que depender do r128 é reescrito (remendos de shader, luzes, cor, sombras, partes internas). O que se mantém é só a *forma de carregar*: o three novo empacotado num arquivo que o publica no `window` como `THREE`, porque o jogo é feito de scripts clássicos com um escopo global único (armadilha 0). Converter os 79 arquivos em módulos ES não faz parte da migração: seria uma reescrita de estrutura sem ganho de desempenho, e pode ser feita depois, se o José pedir. Arquivo do bundle (só o three r187 e os addons novos):
 
 ```js
 // tools/three-bundle/entry.js
@@ -108,7 +108,7 @@ npx esbuild tools/three-bundle/entry.js --bundle --minify --format=iife --target
 - `index.html`: trocar as 7 tags de `lib/three/*` por `lib/three/three.r187.js` (com `?v=`), **antes** de `js/00-carga.js`.
 - `GLTFExporter`: um segundo bundle `lib/three/gltf-exporter.r187.js` (`window.THREE.GLTFExporter = …`), baixado sob demanda como hoje (`glbLoadExporter` em `js/26`).
 - `Object.assign({}, T, …)` deixa o `THREE` mutável. O jogo já pendura coisas no `THREE` em alguns lugares; conferir com `grep -n "THREE\.[A-Za-z]*=" js/*.js`.
-- Guardar `tools/three-bundle/` no git. O `lib/three/three.min.js` antigo vai para `backup/three-r128/` ao fim da migração, não antes.
+- Guardar `tools/three-bundle/` no git. O `lib/three/three.min.js` e os addons r128 **saem do jogo** no degrau em que o bundle novo entra (cópia só em `backup/three-r128/` para consulta; nunca carregados).
 - **Builds desktop/APK:** o EXE/AppImage (Electron) e o APK carregam a pasta inteira, então o arquivo novo vai junto. Mesmo assim, conferir `sw.js`/`pwa.js` (lista de cache) e os scripts de `tools/desktop/` e `APK.md`. O `?v=` resolve o cache do navegador.
 - O mesmo caminho de bundle serve para **qualquer** versão intermediária (r136, r150, r151…). Use-o desde o degrau A, mudando só o número.
 
