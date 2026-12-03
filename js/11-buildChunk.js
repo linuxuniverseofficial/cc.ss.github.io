@@ -2927,6 +2927,7 @@ function buildChunk(ci,cj){const key=ci+','+cj;if(city.chunks.has(key))return;if
  ACTOR_CASTERS.set(ch,[ch.hazeCastleMesh,ch.actorWallMesh,ch.actorAbWallMesh,ch.actorRoofMesh,ch.plantMesh]
   .filter(o=>o&&o.isMesh&&o.geometry?.attributes?.position));
  ch.ringGeometry=ringGeometry;
+ for(const o of ch.group.children)if(o.isMesh&&!o.isInstancedMesh&&o.geometry&&o.geometry.userData.mb)mbCompact(o.geometry); /* v1 r91: vértice menor (js/03 MBC) */
  for(const entry of ringGeometry)for(const range of entry.ranges){
   range.mesh=ringBatches.get(range.builder);
   delete range.builder;

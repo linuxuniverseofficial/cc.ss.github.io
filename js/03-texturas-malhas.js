@@ -248,6 +248,16 @@ let MB_WARN=0;function mbCheck(m){const n=m.p.length/3;if(m.n.length===n*3&&m.c.
    diferente; senão volta ao caminho antigo. Resultado na tela idêntico; menos vértices (plantas −74%).
    Desligar: MBW.on=false antes de gerar a cidade. Recortes por faixa (árvore caindo, semáforo, lixeira): mbRangeIndex. */
 const MBW={on:true,v0:0,v1:0};
+/* Fase 9 item 6 (v1 r91): vértice menor nos lotes da cidade. Depois de pronto o chunk (todas as malhas e atributos extras),
+   normal vira Int8 normalizado (12 → 3 bytes) e cor por vértice vira Uint8 normalizado (12 → 3 bytes) quando toda cor está
+   em 0..1 (cor acima de 1 = brilho: fica float). O shader lê igual (o WebGL converte para float); getX/setXYZ do three
+   convertem sozinhos. Quem lê .array cru de normal/cor de malha de chunk precisa olhar `normalized` (ex.: glbGeo já olha).
+   Desligar: MBC.on=false antes de gerar a cidade. */
+const MBC={on:true,n:window.__MBCn,c:window.__MBCc,bytes0:0,bytes1:0,colKeep:0};
+function mbCompact(g){if(!MBC.on||!g||g.userData.mbc)return;g.userData.mbc=true;const n=g.attributes.normal,c=g.attributes.color;
+ if(MBC.n!==false&&n&&n.array instanceof Float32Array&&n.itemSize===3){const a=n.array,o=new Int8Array(a.length);for(let i=0;i<a.length;i++){const v=a[i];o[i]=Math.round((v>1?1:v<-1?-1:v)*127)}g.setAttribute('normal',new THREE.BufferAttribute(o,3,true));MBC.bytes0+=a.length*4;MBC.bytes1+=a.length}
+ if(MBC.c!==false&&c&&c.array instanceof Float32Array&&c.itemSize===3){const a=c.array;let ok=true;for(let i=0;i<a.length;i++){const v=a[i];if(!(v>=0&&v<=1)){ok=false;break}}
+  if(ok){const o=new Uint8Array(a.length);for(let i=0;i<a.length;i++)o[i]=Math.round(a[i]*255);g.setAttribute('color',new THREE.BufferAttribute(o,3,true));MBC.bytes0+=a.length*4;MBC.bytes1+=a.length}else MBC.colKeep++}} /* cor acima de 1 (brilho) fica float 32: testado meio float (Float16BufferAttribute) e saiu preto no SwiftShader */
 function mbWeldMap(g){if(g._ccW!==undefined)return g._ccW;const pa=g.attributes.position.array,na=g.attributes.normal.array,n=g.attributes.position.count,map=new Int32Array(n),first=[],H=new Map();
  for(let i=0;i<n;i++){const o=i*3,k=pa[o]+','+pa[o+1]+','+pa[o+2]+','+na[o]+','+na[o+1]+','+na[o+2];let u=H.get(k);if(u===undefined){u=first.length;first.push(i);H.set(k,u)}map[i]=u}
  return g._ccW=first.length<n*.9?{map,first:Int32Array.from(first)}:null}
@@ -332,7 +342,7 @@ class MB{constructor(indexed=true){this.p=[];this.n=[];this.u=[];this.c=[];this.
    for(const [first,end] of this.streetWindowRanges||[])street.fill(1,first,end);
    g.setAttribute('streetWindow',new THREE.BufferAttribute(street,1));
   }
-  if(this.idx)g.setIndex(this.idx);
+  if(this.idx)g.setIndex(this.idx);g.userData.mb=true;
   g.computeBoundingSphere();const m=new THREE.Mesh(g,mat);m.castShadow=cast;m.receiveShadow=recv;return m}}
 for(const k of ['box','cbox']){const f=MB.prototype[k];MB.prototype[k]=function(){let a=arguments;if(ZF.on&&k==='box'){a=[...a];const v=zfBoxAdj(a.slice(0,6));for(let i=0;i<6;i++)a[i]=v[i]}ZF.box++;try{return f.apply(this,a)}finally{ZF.box--}}} // anti z-fight: faces de caixa fechada recuam (zfFix)
 /* v3 r34 · BLDX: cor e formato dos prédios do Modern. pc = fração com cor nova (metade branco-concreto, metade amarelado-areia),

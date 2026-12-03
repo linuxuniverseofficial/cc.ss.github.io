@@ -11,8 +11,8 @@ Roteiro: `MIGRATE.md`. Estável de volta: **v1 r86** (`ccss-v1-r86-stable.zip`, 
 - [x] Degrau E: r162 (bundle já resolve a falta de UMD; `geometry.normal` → `geometryNormal` no compat)
 - [x] Degrau F: r165–r181 (luz legada recriada em `lights_pars_begin` pelo compat; `vColor` vec4 → `.rgb`; `updateRange` → `addUpdateRange`)
 - [x] Degrau G: r182 (sombras: SHADOW_CACHE verificado e com acertos; PCFSoft → PCF)
-- [x] Degrau H: r187 (jogo abre, 0 erro de shader, OCC/OCR/LEVE/MXF/OSORT ativos, 0 programa novo andando, GLB ok, lado a lado `r128×r187c` parecido) — PARADA: aguardando o José
-- [~] Fase 9: otimizações (Palermo Drive) — varredura de equivalentes no three em `tools/migrate/equivalentes.md`; solda de vértices feita (r88)
+- [~] Degrau H: r187 (jogo abre, 0 erro de shader, OCC/OCR/LEVE/MXF/OSORT ativos, 0 programa novo andando, GLB ok) — falta lado a lado completo e PARADA
+- [ ] Fase 9: otimizações (Palermo Drive)
 
 ## Registro
 - **Fase 0 (2026-12-03):**
@@ -32,14 +32,3 @@ Roteiro: `MIGRATE.md`. Estável de volta: **v1 r86** (`ccss-v1-r86-stable.zip`, 
   - PCFSoftShadowMap removido: `js/02` usa PCF na r182+.
   - **GLB:** no exportador novo `parse(input, onDone, onError, options)`; o jogo passava as opções em 3º e saía JSON em vez de .glb (arquivo de 15 bytes). `js/26` escolhe pela aridade. Teste: ÁREA → 43 MB, 175 malhas, 46 materiais, 64 texturas.
   - `tools/migrate/systems.cjs`: cache de sombra (verificado, 23 acertos), oclusão GPU ok, OCR pronto, LEVE pulando, 0 programa novo andando 25 s.
-- **Degrau H, lado a lado (build r87):**
-  - Riscos horizontais de luz nas janelas (vista `rua_19`, entardecer): não era bloom (some igual com bloom/lente desligados). O compat renomeava `vUv`→`vCcUv` no 1º remendo da cadeia; a fachada (`facadeAtlasPatch`, js/07, último da cadeia) procura `texture2D(map,vUv)` etc. e os splits falhavam calados → 5 leituras do atlas sem `fwTex` (sem `fwUV`/derivadas) = janela borrada. Correção: `vUv` vira **macro** (`#define vUv vCcUv`), o texto não é renomeado. `shadercheck` agora mostra exatamente as mesmas 5 faltas do r128.
-  - Cortinas/persianas e cômodos das janelas sumidos (e relevo PBR desligado): na r151+ o `USE_UV` só é definido quando o material pede UV crua; no r128 qualquer map/normalMap/bump ligava. O bloco `#ifdef USE_UV` do js/64 (relevo → `pmN0`) não rodava, `pmN0` ficava (0,0,1) e `wrN`/sorteio dos cômodos saíam errados. Correção: compat troca `#ifdef USE_UV` dos remendos por `#if defined( USE_UV ) || defined( CC_UV )`, com `CC_UV` ligado nos mesmos mapas do r128. Conferido com prints de depuração (normal `wrN` igual ao r128).
-  - Prioridade do `uvTransform` do vUv igual ao r128 (map > specular > displacement > normal > bump > roughness > metalness > alpha > emissive).
-  - Synthwave: `fogDepth` → `vFogDepth` (r136+) no compat.
-  - O aviso de PCFSoft no console do José vinha do js/02 antigo no cache do navegador (`?v=` não tinha subido): build subiu para r87.
-  - Diferenças que sobram no lado a lado: clima sorteado diferente (chuva/nuvem numa e não na outra), atores e sirene em outra fase, sombra levemente diferente. Ferramentas novas: `tools/migrate/wrdbg.cjs` (pinta fatores do shader das janelas) e `tools/migrate/bloomcheck.cjs` (vista com/sem bloom/lente).
-- **Fase 9, começo (build r88):**
-  - `tools/migrate/equivalentes.md`: cada efeito da §2b e cada sistema de desempenho × recurso pronto do three r187, com decisão. Quase tudo é efeito próprio sem equivalente; LOD fica o nosso (o `THREE.LOD` não tem dither/fade).
-  - Bundle ganhou `THREE.BufferGeometryUtils`.
-  - Solda de vértices nos lotes com índice (`js/03` `mbWeldMap`/`mbGeoWeld`; chave `MBW.on`): o protótipo GEO sem índice é soldado uma vez (posição+normal, critério do `mergeVertices`); o `zfGeo` roda no triângulo solto como antes e, se separou um vértice repetido, aquela chamada fica sem solda (tela idêntica). Plantas, floresta, semáforos e lixeiras (`js/11`) passaram para lote com índice; quebra de árvore/semáforo/lixeira (`js/13`) leva os índices da faixa (`mbRangeIndex`). Medido: vértices da cidade −25 a −27% (4 seeds), plantas −74%; hashes de seed iguais; lado a lado igual (só clima/atores); árvore, semáforo e lixeira quebrando com fragmento certo. Ferramenta: `tools/migrate/weldcheck.cjs`.
