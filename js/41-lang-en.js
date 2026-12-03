@@ -488,3 +488,4 @@ Object.assign(LANG_EN,{"Os perfis são os mesmos da aba Gráficos (o ALTO desenh
 Object.assign(LANG_EN,{"Volta áudio e controle ao padrão e os gráficos ao AUTO.": "Resets audio and controls to default and graphics to AUTO.", "RECALIBRAR AUTO": "RECALIBRATE AUTO", "AUTO ajusta sozinho para manter 60 FPS e lembra o nível deste aparelho. Controle que você mexer fica travado no seu valor.": "AUTO adjusts itself to keep 60 FPS and remembers this device's level. A control you change stays locked at your value."}); /* v1 r67 */
 Object.assign(LANG_EN,{"Restaurando os gráficos…": "Restoring graphics…","Gráficos restaurados": "Graphics restored"});
 Object.assign(LANG_EN,{"No celular, os detalhes da cidade ficam só na GPU e não entram no .GLB": "On phones, city details live only on the GPU and are left out of the .GLB"});
+Object.assign(LANG_EN,{"GRAMA": "GRASS", "Tufos de capim nos gramados, perto da câmera.": "Grass tufts on lawns, near the camera."});

@@ -24,7 +24,7 @@ const AUTO_RUNGS=[{},
  {drawDistance:180,cloudQ:1},
  {objectDistance:80,poleShadows:false},
  {shadowDistance:80,waterQ:1},
- {drawDistance:160,objectDistance:60},
+ {drawDistance:160,objectDistance:60,grassQ:1},
  {shadowQuality:2,refl:false},
  {traffic:45,peds:45},
  {drawDistance:140,objectDistance:45,shadowDistance:60},
@@ -32,7 +32,7 @@ const AUTO_RUNGS=[{},
  {traffic:40,peds:40,drawDistance:120},
  {objectDistance:35,shadowDistance:50},
  {drawDistance:100,cloudQ:0},
- {traffic:35,peds:35,shadowQuality:1},
+ {traffic:35,peds:35,shadowQuality:1,grassQ:0},
  {drawDistance:80,objectDistance:25},
  {shadowDistance:30,waterQ:0},
  {drawDistance:60,traffic:30,peds:30},
@@ -45,7 +45,7 @@ function autoResFloor(){return AUTO.step>=13?70:AUTO.step>=9?80:90}
 const AUTO_MAX=AUTO_RUNGS.length-1,AUTO_SAFE_MAX=AUTO_MAX-1; /* o último só em transição */
 const AUTO_K={traffic:['traffic','v'],peds:['peds','v'],drawDistance:['drawDistance','v'],objectDistance:['objectDistance','v'],shadowDistance:['shadowDistance','v'],
  shadowQuality:['shadowQuality','q'],poleShadows:['optPoleShadows','c'],detailedShadows:['optDetailedShadows','c'],shadows:['optShadows','c'],renderScale:['renderScale','v'],
- cloudQ:['cloudQ','v'],waterQ:['waterQ','v'],refl:['optRefl','c'],bloom:['optBloom','c']};
+ cloudQ:['cloudQ','v'],grassQ:['grassQ','v'],waterQ:['waterQ','v'],refl:['optRefl','c'],bloom:['optBloom','c']};
 const AUTO_ID2K={};for(const k in AUTO_K)AUTO_ID2K[AUTO_K[k][0]]=k;
 const AUTO={on:true,step:0,res:100,cpu:false,cpuUntil:0,m30:false,cap:0,applying:false,locks:new Set(),
  win:[],busy:[],wT0:0,slowN:0,botSlow:0,goodT:0,backoff:15,grace:0,lastPlay:false,trial:null,ban:{},lastChange:0,savedAt:0,dirty:false,
@@ -79,7 +79,7 @@ function autoEnable(fromUser){AUTO.on=true;AUTO.sig=autoSig();const o=autoLoad()
  const H=GRAPHICS_PRESETS.HIGH,keep={sprite8:S.sprite8,char3d:S.char3d,portalView:S.portalView,msaa:false}; /* v1 r90: MSAA fica fora do AUTO */
  if(fromUser||!o){AUTO.applying=true;try{const v={...H,...keep};
    /* mesmos efeitos do ALTO, pelo caminho normal do preset (sem os campos que o AUTO controla, aplicados abaixo) */
-   const fx={};for(const k of ['bloom','refl','lampLighting','lampCount','cloudQ','waterQ','fxWet','fxGlow','fxPaint','fxWin','fxSurf'])fx[k]=v[k];
+   const fx={};for(const k of ['bloom','refl','lampLighting','lampCount','cloudQ','grassQ','waterQ','fxWet','fxGlow','fxPaint','fxWin','fxSurf'])fx[k]=v[k];
    const oldLamp=S.lampLighting,oldBloom=S.bloom;Object.assign(S,fx);try{waterQApply()}catch(e){}try{shfxApply();fxUI()}catch(e){}if(oldLamp!==S.lampLighting)try{refreshLampLighting()}catch(e){}
    try{syncMenu();cfgUI()}catch(e){}}finally{AUTO.applying=false}}
  autoReset();autoApply(!played);autoSave()}
@@ -167,7 +167,7 @@ function autoStatus(){const T=autoTarget(),st=AUTO.step+'/'+AUTO_MAX,lk=AUTO.loc
    gargalo e o que o AUTO mudou em relação ao ALTO (🔒 = travado pelo jogador) */
 const AUTO_MON_L={traffic:['trânsito','traffic'],peds:['pedestres','peds'],drawDistance:['distância','draw dist.'],objectDistance:['objetos','objects'],shadowDistance:['dist. sombra','shadow dist.'],
  shadowQuality:['qualid. sombra','shadow qual.'],poleShadows:['sombra postes','pole shadows'],detailedShadows:['sombras detalhadas','detailed shadows'],shadows:['sombras','shadows'],renderScale:['resolução','resolution'],
- cloudQ:['nuvens','clouds'],waterQ:['água','water'],refl:['reflexo poças','puddle refl.'],bloom:['bloom','bloom']};
+ cloudQ:['nuvens','clouds'],grassQ:['grama','grass'],waterQ:['água','water'],refl:['reflexo poças','puddle refl.'],bloom:['bloom','bloom']};
 function autoMonText(){const en=S.lang==='en';if(!AUTO.on)return en?'off':'desligado';const H=GRAPHICS_PRESETS.HIGH,ch=[];
  for(const k in AUTO_K){if(!(k in H)||S[k]===H[k])continue;const v=S[k],L=AUTO_MON_L[k]||[k,k];const lk=AUTO.locks.has(AUTO_K[k][0])?' 🔒':'';
   ch.push(L[en?1:0]+' '+(v===true?'on':v===false?'off':v)+(typeof v==='number'&&/Distance|renderScale/.test(k)?(k==='renderScale'?'%':''):'')+lk)}
