@@ -316,9 +316,36 @@ function vhsShow(on){const el=$('#vhsOSD');if(!el)return;if(on)try{document.font
 var VHS={iv:null,t:0};
 function vhsAnim(){const el=$('#vhsOSD');if(!el||el.hidden)return;VHS.t++;const [a,b]=vhsDateTxt();$('#vhsTime').textContent=a;$('#vhsDate').textContent=b;
  const c=$('#vhsNoise'),W=160,H=90;if(c.width!==W){c.width=W;c.height=H}const g=c.getContext('2d'),im=g.createImageData(W,H),d=im.data;for(let i=0;i<d.length;i+=4){const v=Math.random()*255;d[i]=d[i+1]=d[i+2]=v;d[i+3]=Math.random()<.5?14:0}
- const band=H-6-Math.floor(Math.random()*3);for(let y=band;y<H;y++)for(let x=0;x<W;x++){const i=(y*W+x)*4,v=Math.random()<.35?255:60;d[i]=d[i+1]=d[i+2]=v;d[i+3]=Math.random()<.6?120:30}g.putImageData(im,0,0);
+ g.putImageData(im,0,0); /* faixa de tracking: vhsBandDraw (imagem borrada e com RGB separado, sem pontilhado) */
  $('#vhsPlay').style.opacity=VHS.t%14<10?1:.85}
-function vhsBake(x,w,h){const im=x.getImageData(0,0,w,h),d=im.data,n=w*h,Y=new Float32Array(n),I=new Float32Array(n),Q=new Float32Array(n);
+/* v1 r87 (José): faixa de tracking "fita mascada" — em vez de pontilhado, a imagem de logo acima arrastada para baixo,
+   borrada e com os canais R/G/B separados na horizontal (cada linha tremendo para um lado). Ao vivo: vhsBandDraw roda logo
+   depois do render (lê o canvas do WebGL no mesmo quadro) e desenha em #vhsBand, em baixa resolução (já borra).
+   Na foto salva: vhsBandBake, a mesma ideia em pixels. */
+const VHSB={a:null,b:null,t:null,f:0};
+function vhsBandDraw(){const el=$('#vhsOSD'),c=$('#vhsBand');if(!el||el.hidden||!c||!PHOTO.on)return;const src=renderer.domElement,sw=src.width,sh=src.height;if(!sw||!sh)return;
+ const bh=Math.max(8,Math.round(sh*.075)),W=Math.max(24,Math.round(sw/9)),H=Math.max(5,Math.round(bh/6)),mk=()=>{const q=document.createElement('canvas');q.width=W;q.height=H;return q};
+ if(!VHSB.a||VHSB.a.width!==W||VHSB.a.height!==H){VHSB.a=mk();VHSB.b=mk();VHSB.t=mk();c.width=W;c.height=H;c.style.height=(bh/sh*100)+'%'}
+ const A=VHSB.a.getContext('2d'),B=VHSB.b.getContext('2d'),T=VHSB.t.getContext('2d'),O=c.getContext('2d');
+ /* fonte: de 1,6 faixa acima até o meio da faixa, esticada para dentro dela (imagem arrastada pela fita) */
+ const y0=Math.max(0,sh-bh*2.2);A.globalCompositeOperation='copy';A.imageSmoothingEnabled=true;A.drawImage(src,0,y0,sw,sh-bh*.5-y0,0,0,W,H);
+ B.globalCompositeOperation='copy';B.drawImage(VHSB.a,0,0);B.globalCompositeOperation='source-over';
+ for(let y=0;y<H;y++){const dx=Math.round((Math.random()-.5)*W*.09+(y>H*.5?(Math.random()-.25)*W*.07:0));B.drawImage(VHSB.a,0,y,W,1,dx,y,W,1)}
+ const sp=Math.max(1,Math.round(W*.022));O.globalCompositeOperation='copy';O.fillStyle='#000';O.fillRect(0,0,W,H);O.globalCompositeOperation='lighter';
+ for(const [col,dx] of [['#f00',-sp],['#0f0',0],['#00f',sp]]){T.globalCompositeOperation='copy';T.drawImage(VHSB.b,0,0);T.globalCompositeOperation='multiply';T.fillStyle=col;T.fillRect(0,0,W,H);O.drawImage(VHSB.t,dx,0)}
+ /* risco claro fino e desbotado de vez em quando (cabeça de vídeo), sem pontilhado */
+ O.globalCompositeOperation='source-over';O.fillStyle='rgba(200,200,210,.07)';O.fillRect(0,0,W,H);if(Math.random()<.5){O.fillStyle='rgba(235,235,235,'+(.08+Math.random()*.14)+')';O.fillRect(0,Math.floor(Math.random()*H),W,1)}}
+function vhsBandBake(d,w,h,tb,k){const bh=h-tb;if(bh<2)return;const src=d.slice(),R=Math.max(2,6*k),SP=Math.max(2,5*k),row=new Float32Array(w*3),out=new Float32Array(w*3);
+ for(let y=tb;y<h;y++){const ys=Math.min(h-1,Math.max(0,Math.round(tb-bh*1.6+(y-tb)*2.1))),o=ys*w*4,off=Math.round((Math.random()-.5)*w*.05);
+  for(let x=0;x<w;x++){row[x*3]=src[o+x*4];row[x*3+1]=src[o+x*4+1];row[x*3+2]=src[o+x*4+2]}
+  for(let ch=0;ch<3;ch++){let s=0,n=0;for(let x=-R;x<=R;x++){s+=row[Math.min(w-1,Math.max(0,x))*3+ch];n++}for(let x=0;x<w;x++){out[x*3+ch]=s/n;const a=Math.max(0,x-R),b=Math.min(w-1,x+R+1);s+=row[b*3+ch]-row[a*3+ch]}}
+  const line=Math.random()<.06?18:0;
+  for(let x=0;x<w;x++){const i=(y*w+x)*4,cl=q=>Math.min(w-1,Math.max(0,q));d[i]=Math.min(255,out[cl(x+off-SP)*3]+line);d[i+1]=Math.min(255,out[cl(x+off)*3+1]+line);d[i+2]=Math.min(255,out[cl(x+off+SP)*3+2]+line)}}}
+function vhsBake(x,w,h){
+ /* v1 r87 (José): o texto do OSD entra ANTES do efeito (mesmo borrão, sangria de cor, ruído e faixa da imagem) */
+const fs=Math.round(h*.045),pad=Math.round(h*.05),[a,bt]=vhsDateTxt();x.save();x.font='400 '+Math.round(fs*1.25)+'px "VT323","Silkscreen","Courier New",monospace';x.textBaseline='top';x.fillStyle='#f4f4f4';x.shadowColor='rgba(0,0,0,.85)';x.shadowOffsetX=Math.max(1,fs*.06);x.shadowOffsetY=Math.max(1,fs*.06);x.shadowBlur=0;
+ x.fillText('PLAY ▶',pad,pad);x.textAlign='right';x.fillText('SP',w-pad,pad);x.textAlign='left';x.textBaseline='bottom';x.fillText(a,pad,h-pad-fs*1.2);x.fillText(bt,pad,h-pad);x.restore();
+const im=x.getImageData(0,0,w,h),d=im.data,n=w*h,Y=new Float32Array(n),I=new Float32Array(n),Q=new Float32Array(n);
  for(let p=0,i=0;p<n;p++,i+=4){const r=d[i],g=d[i+1],b=d[i+2];Y[p]=.299*r+.587*g+.114*b;I[p]=.596*r-.274*g-.322*b;Q[p]=.211*r-.523*g+.312*b}
  const k=Math.max(1,Math.round(w/640)),RC=7*k,SH=4*k,RY=k,tmp=new Float32Array(w);
  const blur=(A,rad,shift)=>{for(let y=0;y<h;y++){const o=y*w;let s=0,c=0;for(let x=-rad;x<=rad;x++){const xx=Math.min(w-1,Math.max(0,x));s+=A[o+xx];c++}for(let x=0;x<w;x++){tmp[x]=s/c;const a=Math.max(0,x-rad),bb=Math.min(w-1,x+rad+1);s+=A[o+bb]-A[o+a]}for(let x=0;x<w;x++)A[o+x]=tmp[Math.min(w-1,Math.max(0,x-shift))]}};
@@ -327,11 +354,9 @@ function vhsBake(x,w,h){const im=x.getImageData(0,0,w,h),d=im.data,n=w*h,Y=new F
  for(let y=0;y<h;y++){const off=y>=tb?Math.floor((Math.random()-.5)*14*k):0,o=y*w;for(let x=0;x<w;x++){const p=o+Math.min(w-1,Math.max(0,x+off)),i=(o+x)*4;
   let yy=Y[p]*.9+16,ii=I[p]*1.3,qq=Q[p]*1.2;const nz=(Math.random()-.5)*14;yy+=nz;
   let r=yy+.956*ii+.621*qq,g=yy-.272*ii-.647*qq,b=yy-1.106*ii+1.703*qq;r=r*1.03+4;b=b*.96;
-  if(y>=tb&&Math.random()<.04){r=g=b=235}
   d[i]=r<0?0:r>255?255:r;d[i+1]=g<0?0:g>255?255:g;d[i+2]=b<0?0:b>255?255:b}}
- x.putImageData(im,0,0);
- const fs=Math.round(h*.045),pad=Math.round(h*.05),[a,bt]=vhsDateTxt();x.save();x.font='400 '+Math.round(fs*1.25)+'px "VT323","Silkscreen","Courier New",monospace';x.textBaseline='top';x.fillStyle='#f4f4f4';x.shadowColor='rgba(0,0,0,.85)';x.shadowOffsetX=Math.max(1,fs*.06);x.shadowOffsetY=Math.max(1,fs*.06);x.shadowBlur=0;
- x.fillText('PLAY ▶',pad,pad);x.textAlign='right';x.fillText('SP',w-pad,pad);x.textAlign='left';x.textBaseline='bottom';x.fillText(a,pad,h-pad-fs*1.2);x.fillText(bt,pad,h-pad);x.restore()}
+ vhsBandBake(d,w,h,tb,k);x.putImageData(im,0,0);
+}
 function photoStamp(){const d=new Date(),p=n=>String(n).padStart(2,'0');return d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'-'+p(d.getHours())+p(d.getMinutes())+p(d.getSeconds())}
 /* v78: marca d'água da foto — 'text' (assinatura original), 'logo' (a mesma logo do fim da missão 1, #prologueTitle) ou 'none'; PHOTO.wmS = escala 0,5–2,5. */
 const PHOTO_MARKS=['logo','text','none'];

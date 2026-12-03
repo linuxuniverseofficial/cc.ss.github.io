@@ -350,7 +350,7 @@ function breakTree(b,c){try{const _t=b&&b.tree;if(_t&&_t.toy)_t.toy.visible=fals
  for(let k=0;k<n;k++){const i=tr.v0+k;pos[k*3]=pa.getX(i)-tr.x;pos[k*3+1]=pa.getY(i)-tr.y0;pos[k*3+2]=pa.getZ(i)-tr.z;
   nor[k*3]=na.getX(i);nor[k*3+1]=na.getY(i);nor[k*3+2]=na.getZ(i);col[k*3]=co.getX(i);col[k*3+1]=co.getY(i);col[k*3+2]=co.getZ(i);pa.setXYZ(i,0,-200,0)}
  pa.needsUpdate=true;if(typeof ACTOR_GRID!=='undefined')ACTOR_GRID.delete(tr.ch);
- const fg=new THREE.BufferGeometry();fg.setAttribute('position',new THREE.BufferAttribute(pos,3));fg.setAttribute('normal',new THREE.BufferAttribute(nor,3));fg.setAttribute('color',new THREE.BufferAttribute(col,3));
+ const fg=new THREE.BufferGeometry();fg.setAttribute('position',new THREE.BufferAttribute(pos,3));fg.setAttribute('normal',new THREE.BufferAttribute(nor,3));fg.setAttribute('color',new THREE.BufferAttribute(col,3));mbRangeIndex(fg,g,tr.v0,tr.v1);
  const m=new THREE.Mesh(fg,city.M.plant);m.castShadow=!tr.forest;m.receiveShadow=!tr.forest;const grp=new THREE.Group();grp.position.set(tr.x,tr.y0,tr.z);grp.add(m);city.group.add(grp);
  let dx=c.vx,dz=c.vz;const sp=Math.hypot(dx,dz)||1;dx/=sp;dz/=sp;const h=(tr.night?7:4.5)*tr.s;
  fallers.push({g:grp,ax:new THREE.Vector3(dz,0,-dx),th:0,om:Math.min(2,sp*.1)+.3,done:false,tip:[tr.x+dx*h,tr.z+dz*h],tree:true});
@@ -405,7 +405,7 @@ const tumblers=[];
 function breakTL(b,c){b.dead=true;const t=b.tl,ch=t.ch;if(t.broken||!ch||!ch.tlpMesh)return;t.broken=true;try{crashSound(Math.max(9,Math.hypot(c.vx,c.vz)),'pole')}catch(e){}invalidateStaticShadows();city.brokenTL.add(t.tk);
  const g=ch.tlpMesh.geometry,pa=g.attributes.position,na=g.attributes.normal,co=g.attributes.color,n=t.v1-t.v0;const pos=new Float32Array(n*3),nor=new Float32Array(n*3),col=new Float32Array(n*3);
  for(let k=0;k<n;k++){const i=t.v0+k;pos[k*3]=pa.getX(i)-t.px;pos[k*3+1]=pa.getY(i)-.2;pos[k*3+2]=pa.getZ(i)-t.pz;nor[k*3]=na.getX(i);nor[k*3+1]=na.getY(i);nor[k*3+2]=na.getZ(i);col[k*3]=co.getX(i);col[k*3+1]=co.getY(i);col[k*3+2]=co.getZ(i);pa.setXYZ(i,0,-200,0)}
- pa.needsUpdate=true;const fg=new THREE.BufferGeometry();fg.setAttribute('position',new THREE.BufferAttribute(pos,3));fg.setAttribute('normal',new THREE.BufferAttribute(nor,3));fg.setAttribute('color',new THREE.BufferAttribute(col,3));
+ pa.needsUpdate=true;const fg=new THREE.BufferGeometry();fg.setAttribute('position',new THREE.BufferAttribute(pos,3));fg.setAttribute('normal',new THREE.BufferAttribute(nor,3));fg.setAttribute('color',new THREE.BufferAttribute(col,3));mbRangeIndex(fg,g,t.v0,t.v1);
  const m=new THREE.Mesh(fg,city.M.solid);m.castShadow=true;const grp=new THREE.Group();grp.position.set(t.px,.2,t.pz);grp.add(m);city.group.add(grp);
  // A placa usa o mesmo pivot e a mesma queda do semaforo danificado.
  if(t.signGroup){ch.group.remove(t.signGroup);t.signGroup.position.set(0,-.2,0);grp.add(t.signGroup)}
@@ -418,7 +418,7 @@ function breakTL(b,c){b.dead=true;const t=b.tl,ch=t.ch;if(t.broken||!ch||!ch.tlp
 function knockBin(b,vx,vz){if(b.dead)return;b.dead=true;const t=b.bin,ch=t&&t.ch;if(!ch||!ch.binMesh)return;invalidateStaticShadows();
  const g=ch.binMesh.geometry,pa=g.attributes.position,na=g.attributes.normal,co=g.attributes.color,n=t.v1-t.v0;const pos=new Float32Array(n*3),nor=new Float32Array(n*3),col=new Float32Array(n*3);
  for(let k=0;k<n;k++){const i=t.v0+k;pos[k*3]=pa.getX(i)-t.x;pos[k*3+1]=pa.getY(i)-.65;pos[k*3+2]=pa.getZ(i)-t.z;nor[k*3]=na.getX(i);nor[k*3+1]=na.getY(i);nor[k*3+2]=na.getZ(i);col[k*3]=co.getX(i);col[k*3+1]=co.getY(i);col[k*3+2]=co.getZ(i);pa.setXYZ(i,0,-200,0)}
- pa.needsUpdate=true;const fg=new THREE.BufferGeometry();fg.setAttribute('position',new THREE.BufferAttribute(pos,3));fg.setAttribute('normal',new THREE.BufferAttribute(nor,3));fg.setAttribute('color',new THREE.BufferAttribute(col,3));
+ pa.needsUpdate=true;const fg=new THREE.BufferGeometry();fg.setAttribute('position',new THREE.BufferAttribute(pos,3));fg.setAttribute('normal',new THREE.BufferAttribute(nor,3));fg.setAttribute('color',new THREE.BufferAttribute(col,3));mbRangeIndex(fg,g,t.v0,t.v1);
  const m=new THREE.Mesh(fg,city.M.solid);m.castShadow=true;const grp=new THREE.Group();grp.position.set(t.x,.65,t.z);grp.add(m);city.group.add(grp);
  const sp=Math.hypot(vx,vz)||1;if(t.big){grp.scale.setScalar(.6);for(let i=0;i<30;i++)emit(t.x,.9,t.z,vx*.5+(R2()-.5)*6,1.5+R2()*4,vz*.5+(R2()-.5)*6,1,.35,.25,R2()<.6?(t.col?t.col.getHex():0x2f5a3a):0x8a8a8a,false,1)}
  tumblers.push({g:grp,vx:vx*.7+(R2()-.5)*2,vy:3+sp*.15,vz:vz*.7+(R2()-.5)*2,wx:(R2()-.5)*10,wz:(R2()-.5)*10,rest:false,life:t.big?2.2:null});if(tumblers.length>40){const o=tumblers.shift();city.group.remove(o.g)}

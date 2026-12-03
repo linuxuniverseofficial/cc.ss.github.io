@@ -15,7 +15,8 @@ import { ShaderPass } from 'three/$J/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/$J/postprocessing/UnrealBloomPass.js';
 import { CopyShader } from 'three/$J/shaders/CopyShader.js';
 import { LuminosityHighPassShader } from 'three/$J/shaders/LuminosityHighPassShader.js';
-const X = Object.assign({}, T, { EffectComposer, RenderPass, ShaderPass, UnrealBloomPass, CopyShader, LuminosityHighPassShader });
+import * as BufferGeometryUtils from 'three/$J/utils/BufferGeometryUtils.js';
+const X = Object.assign({}, T, { EffectComposer, RenderPass, ShaderPass, UnrealBloomPass, CopyShader, LuminosityHighPassShader, BufferGeometryUtils });
 $OUTP
 window.THREE = X;
 JS

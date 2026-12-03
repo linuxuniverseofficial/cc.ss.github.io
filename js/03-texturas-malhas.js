@@ -240,6 +240,29 @@ function zfPost(P,p0,plain,idx,i0){ // anti z-fight depois de girar/mover: quads
   t+=n}}
 /* dev r2.3: trava de consistência — p/n/c/u precisam ter o MESMO número de vértices. Código que grava por deslocamento fixo (ex.: 6 vértices por quad) desalinha tudo que vem depois no lote. Corta o excedente e avisa uma vez. */
 let MB_WARN=0;function mbCheck(m){const n=m.p.length/3;if(m.n.length===n*3&&m.c.length===n*3&&m.u.length===n*2)return;if(MB_WARN++<3)console.warn('MB desalinhado',{p:n,n:m.n.length/3,c:m.c.length/3,u:m.u.length/2},new Error().stack);m.n.length=Math.min(m.n.length,n*3);m.c.length=Math.min(m.c.length,n*3);m.u.length=Math.min(m.u.length,n*2)}
+/* Fase 9 (migração r187, José: "usar o que o three já tem"): vértices soldados nos lotes com índice.
+   Os protótipos GEO.* são sem índice (triângulo solto); num lote com índice cada chamada de geo() repetia o vértice
+   de cada triângulo. mbWeldMap = o mesmo critério do THREE.BufferGeometryUtils.mergeVertices (posição+normal iguais),
+   calculado UMA vez por protótipo (cache no próprio geometry). mbGeoWeld monta o triângulo solto igual a antes,
+   roda o zfGeo nele (mesmas chamadas de zfFix, na mesma ordem) e só solda se nenhum vértice repetido ficou em lugar
+   diferente; senão volta ao caminho antigo. Resultado na tela idêntico; menos vértices (plantas −74%).
+   Desligar: MBW.on=false antes de gerar a cidade. Recortes por faixa (árvore caindo, semáforo, lixeira): mbRangeIndex. */
+const MBW={on:true,v0:0,v1:0};
+function mbWeldMap(g){if(g._ccW!==undefined)return g._ccW;const pa=g.attributes.position.array,na=g.attributes.normal.array,n=g.attributes.position.count,map=new Int32Array(n),first=[],H=new Map();
+ for(let i=0;i<n;i++){const o=i*3,k=pa[o]+','+pa[o+1]+','+pa[o+2]+','+na[o]+','+na[o+1]+','+na[o+2];let u=H.get(k);if(u===undefined){u=first.length;first.push(i);H.set(k,u)}map[i]=u}
+ return g._ccW=first.length<n*.9?{map,first:Int32Array.from(first)}:null}
+const _mbwV=new THREE.Vector3();
+function mbGeoWeld(mb,g,m,nm,col){const W=mbWeldMap(g);if(!W)return false;const pa=g.attributes.position,na=g.attributes.normal,n=pa.count,T=new Array(n*3),N=new Array(n*3),v=_mbwV;
+ for(let i=0;i<n;i++){v.fromBufferAttribute(pa,i).applyMatrix4(m);T[i*3]=v.x;T[i*3+1]=v.y;T[i*3+2]=v.z;v.fromBufferAttribute(na,i).applyMatrix3(nm).normalize();N[i*3]=v.x;N[i*3+1]=v.y;N[i*3+2]=v.z}
+ if(ZF.on&&col&&n%3===0)zfGeo(T,0,col);
+ const{map,first}=W;for(let i=0;i<n;i++){const f=first[map[i]];if(f!==i&&(T[i*3]!==T[f*3]||T[i*3+1]!==T[f*3+1]||T[i*3+2]!==T[f*3+2])){
+   /* zfGeo separou um vértice repetido: sem solda nesta chamada (o zfFix já rodou; reaproveita T e N) */
+   const b0=mb.p.length/3;for(let k=0;k<n;k++){mb.p.push(T[k*3],T[k*3+1],T[k*3+2]);mb.n.push(N[k*3],N[k*3+1],N[k*3+2]);mb.u.push(0,0);mb.c.push(col.r,col.g,col.b);mb.idx.push(b0+k)}MBW.v0+=n;MBW.v1+=n;return true}}
+ const b0=mb.p.length/3;for(let j=0;j<first.length;j++){const f=first[j];mb.p.push(T[f*3],T[f*3+1],T[f*3+2]);mb.n.push(N[f*3],N[f*3+1],N[f*3+2]);mb.u.push(0,0);mb.c.push(col.r,col.g,col.b)}
+ for(let i=0;i<n;i++)mb.idx.push(b0+map[i]);MBW.v0+=n;MBW.v1+=first.length;return true}
+/* triângulos de um objeto (faixa de vértices v0..v1 de um lote) para a malha solta que cai/rola: com índice, copia os
+   índices que caem na faixa (relativos a v0); sem índice, nada (a faixa já é triângulo solto) */
+function mbRangeIndex(fg,src,v0,v1){const ix=src&&src.index;if(!ix)return;const a=ix.array,out=[];for(let i=0;i+2<a.length;i+=3){const x=a[i];if(x>=v0&&x<v1)out.push(x-v0,a[i+1]-v0,a[i+2]-v0)}fg.setIndex(out)}
 class MB{constructor(indexed=true){this.p=[];this.n=[];this.u=[];this.c=[];this.idx=indexed===false?null:[];this.ab=0}
  quad(a,b,c,d,nx,ny,nz,uv,col,streetWindow=false){if(ZF.on&&col&&!this._nz){const ax=Math.abs(nx)>.999?0:Math.abs(ny)>.999?1:Math.abs(nz)>.999?2:-1;
    if(ax>=0){const u=(ax+1)%3,w=(ax+2)%3,sg=ax===0?Math.sign(nx):ax===1?Math.sign(ny):Math.sign(nz);
@@ -286,6 +309,7 @@ class MB{constructor(indexed=true){this.p=[];this.n=[];this.u=[];this.c=[];this.
  geo(g,m,col){const pa=g.attributes.position,na=g.attributes.normal,v=new THREE.Vector3(),nm=new THREE.Matrix3().getNormalMatrix(m);
   const p0=this.p.length,b0=p0/3;
   if(!this.idx&&g.index){const ix=g.index;for(let i=0;i<ix.count;i++){const vi=ix.getX(i);v.fromBufferAttribute(pa,vi).applyMatrix4(m);this.p.push(v.x,v.y,v.z);v.fromBufferAttribute(na,vi).applyMatrix3(nm).normalize();this.n.push(v.x,v.y,v.z);this.u.push(0,0);this.c.push(col.r,col.g,col.b)}if(ZF.on&&col&&ix.count%3===0)zfGeo(this.p,p0,col);return}
+  if(this.idx&&!g.index&&MBW.on&&mbGeoWeld(this,g,m,nm,col))return;
   for(let i=0;i<pa.count;i++){v.fromBufferAttribute(pa,i).applyMatrix4(m);this.p.push(v.x,v.y,v.z);v.fromBufferAttribute(na,i).applyMatrix3(nm).normalize();this.n.push(v.x,v.y,v.z);this.u.push(0,0);this.c.push(col.r,col.g,col.b)}
   if(ZF.on&&col&&!g.index&&pa.count%3===0)zfGeo(this.p,p0,col);
   if(this.idx){if(g.index)for(let i=0,ic=g.index.count;i<ic;i++)this.idx.push(b0+g.index.getX(i));else for(let i=0;i<pa.count;i++)this.idx.push(b0+i)}}

@@ -20,3 +20,5 @@ __CC_CARGA.fim();
 {const f3=clearDecals;clearDecals=function(){try{markClear()}catch(e){}return f3.apply(this,arguments)}}
 {const f1=repairCar;repairCar=function(c){try{crackClear(c);carMarkClear(c)}catch(e){}return f1.apply(this,arguments)}}
 {const f0=updateCamera;updateCamera=function(dt){const r=f0.apply(this,arguments);try{lensTick(dt||0)}catch(e){if(!lensTick.err){lensTick.err=1;console.error('[lens]',e)}}return r}}
+/* v1 r87: faixa de tracking do VHS (modo foto) lê o canvas logo depois do desenho do quadro (js/27 vhsBandDraw) */
+render=(f=>function(){const r=f.apply(this,arguments);try{if(PHOTO.on)vhsBandDraw()}catch(e){}return r})(render);
