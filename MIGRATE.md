@@ -1,5 +1,7 @@
 # MIGRATE.md: Coastal Chaos de three r128 → three r187 (WebGL2)
 
+> **Contexto dividido (2026-12-03):** o antigo `CONTEXT.md` virou `CONTEXT-MAP.md` (mapa) + `contexto/*.md` (um arquivo por parte; registro em `contexto/09-registro-v1.md`). Onde este texto citar `CONTEXT.md` §N, procure a seção pelo mapa.
+
 Documento para uma IA executar a migração do jogo inteiro do **three.js r128 (março de 2021)** para a **última estável** (na escrita: **r187**, `three@0.187.0`) e, em seguida, aplicar as otimizações de desenho do [Palermo Drive](https://github.com/EBonura/palermo-drive) que fizerem sentido para um mundo procedural.
 
 Escrito na v1 r86, com o código daquele momento. Antes de começar, confirme no npm se saiu versão mais nova (`npm view three version`). Se saiu, leia as notas das versões novas e ajuste este roteiro.

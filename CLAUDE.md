@@ -1,5 +1,7 @@
 # Coastal Chaos: Sunset Shores — guia rápido para edições
 
+> **Contexto dividido (2026-12-03):** o antigo `CONTEXT.md` virou `CONTEXT-MAP.md` (mapa) + `contexto/*.md` (um arquivo por parte; registro em `contexto/09-registro-v1.md`). Onde este texto citar `CONTEXT.md` §N, procure a seção pelo mapa.
+
 **Migração para o three.js novo (r187, só WebGL2):** roteiro completo em [MIGRATE.md](MIGRATE.md) — ler antes de começar qualquer degrau.
 
 **Antes de gerar ou publicar uma build** — leia o [guia de publicação](RELEASES.md) para APK, EXE Windows, AppImage Linux e ZIP.
