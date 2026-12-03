@@ -503,7 +503,7 @@ function pedevRelease(p,t){if(!p||!peds.includes(p))return;p.fixed=false;p.pedev
 function pedevDoor(c,p){const ca=Math.cos(c.a),sa=Math.sin(c.a),lz=-(p.x-c.x)*sa+(p.z-c.z)*ca,s=lz>=0?1:-1,o=c.t.W/2+.55;return[c.x-sa*o*s,c.z+ca*o*s]}
 function pedevSpeed(c){return Math.hypot(c.vx||0,c.vz||0)}
 // carro sai em fuga com o ladrão ao volante (usa a mesma IA de faixa dos fugitivos)
-function pedevDrive(c,pal,crim=true){if(!c||!c.alive)return false;if(c.mode==='rail')toPhys(c);c.rpal=pal||c.rpal;c.sleep=false;c.hand=false;c.keep=false;
+function pedevDrive(c,pal,crim=true){if(!c||!c.alive)return false;if(c.mode==='rail')toPhys(c);c.rpal=pal||c.rpal;c.sleep=false;c.hand=false;c.keep=false;c.hasRider=true; /* v1 r77: moto retomada pelo dono tinha hasRider=false (do roubo) e o piloto ficava invisível */
  const vmax=crim?26+R2()*6:13+R2()*3;c.ai={kx:0,kz:0,d:0,li:0,nd:null,vmax,stun:0,blockT:0,ignore:0};c.crim=crim;c.pedevThief=crim;
  // fora de uma faixa (estacionado, calçada): sai acelerando reto até cair numa rua e então assume a IA
  if(!reacquire(c)){c.ai=null;c.pedevGo={t:7,vmax};PEDEV.go.push(c)}return true}
@@ -564,7 +564,7 @@ function pedevEnd(){const e=PEDEV.cur;if(!e)return;PEDEV.cur=null;
 function pedevTick(dt){
  const ok=pedevOK(),ear=PL.car||PL;
  for(let i=PEDEV.go.length-1;i>=0;i--){const c=PEDEV.go[i],g=c.pedevGo;if(!g||!c.alive||c===PL.car||c.ai||!vehicles.includes(c)){c.pedevGo=null;PEDEV.go.splice(i,1);continue}g.t-=dt;
-  c.sleep=false;c.hand=false;c.steerT=0;c.thr=g.t>0?.75:0;if(g.t<=0){c.hand=true;c.pedevGo=null;PEDEV.go.splice(i,1);continue}
+  c.sleep=false;c.hand=false;c.steerT=0;c.thr=g.t>0?.75:0;if(g.t<=0){c.hand=true;c.pedevGo=null;PEDEV.go.splice(i,1);if(c.type==='moto'&&c.hasRider!==false){c.hasRider=false;try{const sa=Math.sin(c.a),ca=Math.cos(c.a);spawnPed(null,{x:c.x-sa*1.1,z:c.z+ca*1.1,pal:c.rpal})}catch(e){}} /* v1 r77: não achou rua: o piloto desce da moto (antes sumia junto) */continue}
   const ai={kx:0,kz:0,d:0,li:0,nd:null,vmax:g.vmax,stun:0,blockT:0,ignore:0};c.ai=ai;if(reacquire(c)){c.pedevGo=null;PEDEV.go.splice(i,1)}else c.ai=null}
  // ---- dono tentando pegar o carro de volta
  for(let i=PEDEV.ret.length-1;i>=0;i--){const r=PEDEV.ret[i],p=r.p,c=r.c;r.t-=dt;r.wait-=dt;
