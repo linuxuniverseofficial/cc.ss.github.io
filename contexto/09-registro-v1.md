@@ -1,6 +1,17 @@
 <!-- Parte do contexto do Coastal Chaos (dividido do antigo CONTEXT.md, linhas 495–822). Mapa: CONTEXT-MAP.md -->
 ## 9. Registro recente (v79 r1–r49 → v1)
 
+### v1 r106 — orla grama→areia, coqueiros menos claros, mais árvores na cidade
+- **Pedido:** coqueiros "brilhantes" demais; mais árvores pela cidade; a laje verde reta da orla vira um degradê grama→areia com divisa ondulada (tufos avançando na areia e areia na grama).
+- **O que mudou:**
+  - `js/04-cidade-costa.js`: `orlaMixTU(t,u)`/`orlaMix(x,z)` (0 grama … 1 areia): divisa ondulada (3 senos, fase pela seed) + ruído de 2 escalas; sem `R()`.
+  - `js/11-buildChunk.js`: a caixa `cGrass` de o+5..o+11 saiu; no lugar, grade 0,75×0,5 m na malha da areia (`sandMb`, M.sand) de o+5,35 até SAND0 (0,24 → 0,17 no último metro), cor por vértice grama→areia pela `orlaMixTU`. Os matinhos de quadradinho da faixa foram desligados (`if(false)`; gerador próprio, sem efeito na seed).
+  - `js/77-grama.js`: o scan também pega os triângulos da faixa da orla na malha da areia (marca `g.f`) e o tufo rareia pela `orlaMix`; também guarda os triângulos de calçada (`ch.pave`, kind 2 a ~0,2 m) para o js/79.
+  - `js/79-mato.js`: cidade mais densa (0,03 árvore e 0,02 arbusto/m², até 14 m de uma árvore, ≥3,2 m entre elas), faixa da orla sem árvore extra, e **árvores de rua** nas calçadas (rua a ≤1,6 m, ≥8 m de outra árvore, longe 1,5 m de prédio/poste/semáforo/objeto), com colisor.
+  - `js/78-arvores-impostor.js`: coqueiro com ~24% menos brilho (dia).
+- **Números (seed 716540):** +8.347 árvores extras (429 de rua), copas da cidade 1.866 → 2.590 + 189 de outono.
+- **Testado:** prints da orla (perto e alto) e do centro de cima. **Não testado:** Synthwave/Invertido (a faixa usa a cor de grama de cada mundo), foz do rio (a faixa passa por cima da área da foz como a laje antiga), árvore de rua perto de faixa de pedestre/entrada de garagem (só os colisores barram).
+
 ### v1 r105 — ponte incompleta (terminava no meio do rio)
 - **Relato:** José, seed 909308 (perto de 844, 152): ponte que acaba dentro d'água.
 - **Causa:** rio de 2 quarteirões de largura nessa travessia (h8,2 e h9,2 são pontes da mesma linha). A micro-ilha (generateCity, js/10) desliga os trechos água-água em volta dela e tirou o h9,2 das pontes, mas o h8,2 continuou ponte e passou a terminar no cruzamento (9,2), cercado de água e sem rua do outro lado.

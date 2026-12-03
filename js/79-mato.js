@@ -13,11 +13,11 @@
       para a rua nem sobe nele). Uma InstancedMesh só, deitada a 1,5 cm com polygonOffset (sem z-fight).
    Mundo Invertido e Point Haze ficam como estavam. Desligar: MATO.on=false / MATO.leaf=false antes de gerar a cidade. */
 const MATO={on:true,leaf:true,nT:0,nB:0,nL:0,leafMesh:null,leafMat:null,
- DENS:{ruralT:.06,ruralB:.08,cityT:.012,cityB:.012},MAXT:9000,MAXB:14000};
+ DENS:{ruralT:.06,ruralB:.08,cityT:.03,cityB:.02},MAXT:9000,MAXB:14000};
 function matoBlocked(x,z,r){for(const k of city.matoKeep||[]){if(Math.hypot(x-k[0],z-k[1])<9.4+r||(x<k[0]&&x>k[2]-1&&Math.abs(z-k[1])<3.2+r))return true}
  for(const q of query(x,z,r)){if(q.dead)continue;const k=q.kind;if(!(k==='bld'||k==='house'||k==='roof'||k==='jail'||k==='bin'||k==='pole'||k==='tlight'||q.top||(k==='rock'&&(q.x1-q.x0)*(q.z1-q.z0)<40)))continue;
   const cx=clamp(x,q.x0,q.x1),cz=clamp(z,q.z0,q.z1);if(Math.hypot(x-cx,z-cz)<r)return true}return false}
-function matoBuild(){MATO.nT=MATO.nB=0;if(!MATO.on||!city||!city.chunks||city.haze||S.style==='inverted'||typeof TIMP==='undefined'||!TIMP.on)return;
+function matoBuild(){MATO.nT=MATO.nB=MATO.nS=0;if(!MATO.on||!city||!city.chunks||city.haze||S.style==='inverted'||typeof TIMP==='undefined'||!TIMP.on)return;
  const t0=performance.now(),rnd=mulberry32(((S.seed*2246822519)^0x3a70f1)>>>0),night=!!(city.st&&city.st.synth);
  /* grade de 8 m com as árvores (as de antes e as que vão entrando) */
  const G=new Map(),key=(x,z)=>Math.floor(x/8)*100003+Math.floor(z/8),put=t=>{const k=key(t.x,t.z);let l=G.get(k);if(!l){l=[];G.set(k,l)}l.push(t)};
@@ -25,17 +25,27 @@ function matoBuild(){MATO.nT=MATO.nB=0;if(!MATO.on||!city||!city.chunks||city.ha
  const near=(x,z)=>{let d=1e9;const gx=Math.floor(x/8),gz=Math.floor(z/8);for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++){const l=G.get((gx+a)*100003+gz+b);if(l)for(const t of l){const e=Math.hypot(t.x-x,t.z-z);if(e<d)d=e}}return d};
  const bushes=[];
  for(const ch of city.chunks.values()){const g=ch.grass;if(!g||!(ch.trees&&ch.trees.length))continue;const T=g.t;
-  for(let k=0;k<g.n;k++){const o=k*18,ax=T[o],ay=T[o+1],az=T[o+2],e1x=T[o+3]-ax,e1y=T[o+4]-ay,e1z=T[o+5]-az,e2x=T[o+6]-ax,e2y=T[o+7]-ay,e2z=T[o+8]-az;
+  for(let k=0;k<g.n;k++){if(g.f&&g.f[k])continue; /* faixa da orla: só tufo, sem árvore extra */const o=k*18,ax=T[o],ay=T[o+1],az=T[o+2],e1x=T[o+3]-ax,e1y=T[o+4]-ay,e1z=T[o+5]-az,e2x=T[o+6]-ax,e2y=T[o+7]-ay,e2z=T[o+8]-az;
    const area=Math.abs(e1x*e2z-e1z*e2x)/2;if(area<1)continue;const cx=ax+(e1x+e2x)/3,cz=az+(e1z+e2z)/3,rural=isRural(cx,cz);
    const D=MATO.DENS,nt=area*(rural?D.ruralT:D.cityT),nb=area*(rural?D.ruralB:D.cityB);
    const draw=(n)=>Math.floor(n)+(rnd()<n-Math.floor(n)?1:0),NT=draw(nt),NB=draw(nb);
    for(let i=0;i<NT+NB;i++){let u=rnd(),w=rnd();if(u+w>1){u=1-u;w=1-w}const x=ax+e1x*u+e2x*w,y=ay+e1y*u+e2y*w,z=az+e1z*u+e2z*w,isT=i<NT,s=rnd(),s2=rnd();
-    const dn=near(x,z);if(dn>(isT?9:7))continue;if(dn<(isT?(rural?2.6:3.6):1.5))continue;
+    const dn=near(x,z);if(dn>(isT?(rural?9:14):(rural?7:9)))continue; /* r106: cidade aceita até 14 m de uma árvore (mais árvores nos parques/quintais) */if(dn<(isT?(rural?2.6:3.2):1.5))continue;
     if(matoBlocked(x,z,isT?2.4:1.4))continue;if(Math.abs(groundY(x,z)-y)>.06)continue;
     if(isT){if(MATO.nT>=MATO.MAXT)continue;const sc=(rural?.85:.8)+s*(rural?.6:.4);
      const tr={x,z,y0:y,s:sc,big:false,v0:0,v1:0,night:false,ch,crown:y+4.1*sc,forest:rural,leaf:null,extra:true};ch.trees.push(tr);put(tr);
      timpAdd(tr,{palm:false,rural,night,crown:tr.crown});const tc=addCol(x-.3,z-.3,x+.3,z+.3,'tree');tc.tree=tr;ch.cols.push(tc);MATO.nT++}
     else{if(MATO.nB>=MATO.MAXB)continue;bushes.push([x,y,z,.75+s*.55,s2,rural,ch]);MATO.nB++}}}}
+ /* v1 r106: árvores de rua nas calçadas (cidade): perto do meio-fio (rua a ≤1,6 m), ≥8 m de outra árvore, longe de prédio/poste/semáforo/objeto */
+ for(const ch of city.chunks.values()){const pv=ch.pave;if(!pv)continue;ch.pave=null;
+  for(let k=0;k<pv.length;k+=7){const ax=pv[k],az=pv[k+1],e1x=pv[k+2]-ax,e1z=pv[k+3]-az,e2x=pv[k+4]-ax,e2z=pv[k+5]-az,y=pv[k+6],area=Math.abs(e1x*e2z-e1z*e2x)/2;
+   let n=area*.06;n=Math.floor(n)+(rnd()<n-Math.floor(n)?1:0);
+   for(let i=0;i<n&&MATO.nT<MATO.MAXT;i++){let u=rnd(),w=rnd();if(u+w>1){u=1-u;w=1-w}const x=ax+e1x*u+e2x*w,z=az+e1z*u+e2z*w,sc=.85+rnd()*.35;
+    if(isRural(x,z)||near(x,z)<8||Math.abs(groundY(x,z)-y)>.03)continue;
+    let road=false;for(const [dx,dz] of [[1.6,0],[-1.6,0],[0,1.6],[0,-1.6]]){const gy=groundY(x+dx,z+dz);if(gy<.05&&gy>-.5&&!inWater(x+dx,z+dz)){road=true;break}}if(!road)continue;
+    if(matoBlocked(x,z,1.5))continue;
+    const tr={x,z,y0:y,s:sc,big:false,v0:0,v1:0,night:false,ch,crown:y+4.1*sc,forest:false,leaf:null,extra:true,street:true};ch.trees.push(tr);put(tr);
+    timpAdd(tr,{palm:false,rural:false,night,crown:tr.crown});const tc=addCol(x-.3,z-.3,x+.3,z+.3,'tree');tc.tree=tr;ch.cols.push(tc);MATO.nT++;MATO.nS=(MATO.nS||0)+1}}}
  const mobB=typeof IS_MOBILE!=='undefined'&&IS_MOBILE||typeof MOB_LITE!=='undefined'&&MOB_LITE;
  for(let i=0;i<bushes.length;i++){if(mobB&&(i&1))continue;const b=bushes[i];timpAddBush(b[0],b[1],b[2],b[3],b[4],b[5],night)} /* celular/leve: metade dos arbustos (sem colisor: não muda o jogo entre aparelhos) */
  MATO.ms=Math.round(performance.now()-t0)}

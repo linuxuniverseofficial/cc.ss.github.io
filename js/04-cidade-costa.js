@@ -128,6 +128,15 @@ function hazeTerrain(){const E=city.ext,o=RW/2,stp=2,n=Math.ceil((E+2*o)/stp),x0
 // Altura da superfície da areia. Plana na faixa das barracas, curva suave no começo da descida e
 // rampa constante (~9°) até a água; além de SHORE segue submersa com a mesma inclinação.
 function beachProfile(u){if(u<=SAND_FLAT)return .17;const k=(u-SAND_FLAT)/(SHORE-SAND_FLAT),k0=.3,f=k<k0?k*k/(2*k0):(k-k0/2)/(1-k0/2);return .17-(.17-SEA_Y)*f}
+/* v1 r106 (José): a faixa verde da orla (laje reta de grama) virou chão contínuo grama→areia. orlaMixTU(t,u) = 0 grama … 1 areia:
+   divisa ondulada ao longo da praia (3 senos, fase pela seed) + ruído em 2 escalas (manchas de areia na grama e de grama na areia).
+   Usada pela malha da faixa (buildChunk, cor por vértice) e pelos tufos (js/77: rareiam conforme vira areia). Sem R(). */
+function orlaHash(i,j){let h=(Math.imul(i|0,374761393)+Math.imul(j|0,668265263)+Math.imul((S.seed|0)+7,69069))|0;h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296}
+function orlaNoise(x,y){const xi=Math.floor(x),yi=Math.floor(y),xf=x-xi,yf=y-yi,u=xf*xf*(3-2*xf),v=yf*yf*(3-2*yf),a=orlaHash(xi,yi),b=orlaHash(xi+1,yi),c=orlaHash(xi,yi+1),d=orlaHash(xi+1,yi+1);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v}
+function orlaMixTU(t,u){const u0=RW/2+5.35,ph=((S.seed|0)%997)*.013,w=Math.sin(t*.09+ph)*.55+Math.sin(t*.31+ph*2.1)*.3+Math.sin(t*1.1+ph*3.7)*.15;
+ const b=u0+(SAND0-u0)*.55+w*1.3,n=(orlaNoise(t*.55,u*.55)-.5)*1.4+(orlaNoise(t*2.1+31,u*2.1+17)-.5)*.6;let f=clamp((u+n-(b-.9))/1.8,0,1);f=f*f*(3-2*f);
+ return Math.max(f,clamp((u-(SAND0-.7))/.7,0,1))}
+function orlaMix(x,z){const c=city.coast;if(c==null||c<0)return 1;return orlaMixTU(c<2?x:z,outDist(x,z))}
 // Fundo do mar: continua a areia submersa e afunda até ~4,5 m abaixo da superfície.
 /* v3 r31 · TALUDE: depois da linha d'água a areia segue descendo devagar (plataforma de SEABED.shelf m, ~5,5 cm/m), faz a curva e despenca
    (smootherstep de SEABED.slope m) até o fundo plano em SEABED.floor (4× o fundo antigo: −18,6 m abaixo do mar contra −4,65). */

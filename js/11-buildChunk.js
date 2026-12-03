@@ -2548,10 +2548,17 @@ function buildChunk(ci,cj){const key=ci+','+cj;if(city.chunks.has(key))return;if
   for(const[sa,sb,beach] of segs){
    if(!beach){const ms=city.mouths?city.mouths[s]:[];let pcs=[[sa,sb]];for(const[m0,m1] of ms){const nx=[];for(const[a,b] of pcs){if(m1<=a||m0>=b){nx.push([a,b]);continue}if(m0>a)nx.push([a,m0]);if(m1<b)nx.push([m1,b])}pcs=nx}
     for(const[a,b] of pcs){bx(a,b,o,o+SW,0,.2,cSide);for(let t=t0l;t<b;t+=24){if(t<a||t<0||t>E)continue;const p=TU(s,t,o+.8);lamp(p[0],p[1],dI[0],dI[1])}}continue}
-   bx(sa,sb,o,o+5,0,.2,prom);bx(sa,sb,o+5,o+11,0,.24,cGrass);
+   bx(sa,sb,o,o+5,0,.2,prom);
+   /* v1 r106: faixa grama→areia (no lugar da laje verde reta): grade 0,75 × 0,5 m na malha da areia (M.sand), cor por vértice pela orlaMixTU */
+   {const u0=o+5.35,us=[];for(let u=u0;u<SAND0-.01;u+=.5)us.push(u);us.push(SAND0);const sC=sand.clone().multiplyScalar(1.12*SAND_TONE),Y=u=>u<SAND0-1?.24:.24-.07*(u-(SAND0-1)),_c=new THREE.Color();
+    const nT=Math.max(1,Math.ceil((sb-sa)/.75)),P3=(t,u,y)=>{const q=TU(s,t,u);return[q[0],y,q[1]]};
+    for(let j2=0;j2<nT;j2++){const ta=sa+(sb-sa)*j2/nT,tb=sa+(sb-sa)*(j2+1)/nT;for(let i2=0;i2<us.length-1;i2++){const u=us[i2],v=us[i2+1],st=sandMb.p.length;
+     sandMb.qa(P3(ta,u,Y(u)),P3(tb,u,Y(u)),P3(tb,v,Y(v)),P3(ta,v,Y(v)),sC,P3((ta+tb)/2,u,-20));sandUp(sandMb,st);
+     for(let k=st;k<sandMb.p.length;k+=3){const x=sandMb.p[k],z=sandMb.p[k+2],t=s<2?x:z,uu=outDist(x,z),f=orlaMixTU(t,uu),gn=.9+.18*orlaNoise(t*.8+5,uu*.8);
+      _c.copy(cGrass).multiplyScalar(gn).lerp(sC,f);sandMb.c[k]=_c.r;sandMb.c[k+1]=_c.g;sandMb.c[k+2]=_c.b;const q=k/3;sandMb.u[q*2]=x/9;sandMb.u[q*2+1]=z/9}}}}
    // Matinhos baixos na faixa de grama da orla, reaproveitando o mesmo lote de geometria dos quintais.
    // Semente por trecho: distribuicao estavel e sem criar Mesh individual para cada folha.
-   {const pr=mulberry32(((S.seed*59)^(s*83492791)^(Math.floor(sa)*19349663))>>>0);
+   if(false){const pr=mulberry32(((S.seed*59)^(s*83492791)^(Math.floor(sa)*19349663))>>>0); /* v1 r106: matinhos de quadradinho saíram (os tufos de grama do js/77 cobrem a faixa) */
     const count=Math.min(190,Math.floor((sb-sa)*.72));
     for(let k=0;k<count;k++){
      const t=sa+1+pr()*Math.max(0,sb-sa-2),u=o+5.65+pr()*4.65;

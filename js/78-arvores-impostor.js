@@ -84,7 +84,7 @@ function timpAdd(tr,opt){const T=timpStore(),h=mulberry32(((Math.round(tr.x*10)*
  const M=TIMP.meta[k];let sc,sv;
  if(k==='coqueiro'){const hgt=Math.max(2,opt.crown-tr.y0)+.9*tr.s;sv=hgt/M.height;sc=2.5*tr.s/M.wr}
  else{sv=(k==='pinheiro'?6.2:5.3)*tr.s/M.height;sc=2.2*tr.s/M.wr}
- const tint=night?[.42,.78,.86]:[.92+v*.16,.92+v*.16,.9+v*.12];if(rural&&!night&&k==='copa'&&v<.5){tint[0]*=.86;tint[2]*=.86}
+ const tint=night?[.42,.78,.86]:[.92+v*.16,.92+v*.16,.9+v*.12];if(k==='coqueiro'&&!night){tint[0]*=.76;tint[1]*=.78;tint[2]*=.74} /* r106: coqueiro estava claro demais (folha clara na foto) */if(rural&&!night&&k==='copa'&&v<.5){tint[0]*=.86;tint[2]*=.86}
  const key=k+(tr.forest?'_f':'');const L=T.lists[key]||(T.lists[key]={k,cast:!tr.forest,p:[],t:[],v:[],trees:[]});
  tr.imp={key,i:L.trees.length,sc,sv};L.p.push(tr.x,tr.y0,tr.z,sc);L.v.push(sv);L.t.push(yaw,...tint);L.trees.push(tr);tr.leaf=TIMP.leaf[k];tr.timpK=k;T.dirty=true}
 /* arbusto do mato (js/79): sem registro de árvore nem colisor (atravessável) */
