@@ -222,6 +222,7 @@ vec4 fwTexB(sampler2D t,vec2 uv,float b){
 }
 `;
   F=F.replace('#include <map_fragment>',THREE.ShaderChunk.map_fragment).replace('#include <emissivemap_fragment>',THREE.ShaderChunk.emissivemap_fragment); /* os #include só são expandidos depois do onBeforeCompile */
+  F=F.split('vMapUv').join('vUv').split('vEmissiveMapUv').join('vUv'); /* migração r151: os chunks novos usam um UV por mapa; aqui volta a vUv e a camada js/00-three-compat liga vUv ao vMapUv */
   F=F.split('texture2D( map, vUv )').join('fwTex( map, vUv )').split('texture2D( emissiveMap, vUv )').join('fwTex( emissiveMap, vUv )')
    .split('texture2D(map,vUv)').join('fwTex(map,vUv)').split('texture2D(sfPbM,vUv)').join('fwTex(sfPbM,vUv)').split('texture2D(emissiveMap,vUv,2.)').join('fwTexB(emissiveMap,vUv,2.)').split('texture2D(emissiveMap,vUv,3.5)').join('fwTexB(emissiveMap,vUv,3.5)');
   if(wr)F=F.split('wrRect.').join('fwRect.').split('if(wrMull>0.)wrIn*=smoothstep(wrMull,wrMull+').join('if(fwMull>0.)wrIn*=smoothstep(fwMull,fwMull+');
