@@ -1,6 +1,11 @@
 <!-- Parte do contexto do Coastal Chaos (dividido do antigo CONTEXT.md, linhas 495–822). Mapa: CONTEXT-MAP.md -->
 ## 9. Registro recente (v79 r1–r49 → v1)
 
+### v1 r103 — árvore-impostor presa no chão de perto
+- **Causa:** José viu a árvore "deformar e levantar" com a câmera perto: o quadrado do impostor seguia a câmera também na vertical e, de perto, uma pequena subida da câmera trocava para as fotos de cima (o tronco "subia").
+- **O que mudou:** `js/78-arvores-impostor.js` (`TIMP_VS`): a inclinação usada para escolher as fotos e virar o quadrado é limitada pela distância (~20° a 12 m, liberada até olhar de cima a 70 m). De perto a árvore fica em pé e só gira em volta do tronco; de longe/do alto (jetpack, helicóptero) continua usando as fotos de cima. Sombra (câmera do sol, longe) inalterada.
+- **Testado:** copa a 7 m com a câmera a 2, 5 e 10 m de altura e a 25 m de distância / 30 m de altura (prints): tronco no chão, sem levantar. **Não testado:** GPU de verdade, transição andando (só quadros parados).
+
 ### v1 r102 — queda de árvore sem trava
 - **Causa:** José viu o jogo travar ao derrubar árvore. Medido: a 1ª queda de cada tipo levava 0,4–1 s no quadro seguinte, com `texSubImage2D` + `generateMipmap`: o cartão da queda clonava o atlas (offset/repeat) e o clone reenviava o atlas 4096² inteiro para a placa. Nenhum programa novo.
 - **O que mudou:** `js/78-arvores-impostor.js`: o recorte da foto de lado vai nas UVs de 2 geometrias compartilhadas (`timpFallGeo`), e o material da queda (um por tipo, `timpFallMat`) usa o mesmo atlas já enviado; por árvore só um clone do material (cor), que não sobe textura.

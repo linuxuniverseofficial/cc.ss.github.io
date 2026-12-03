@@ -91,21 +91,23 @@ function timpBuild(){const T=city&&city.timp;if(!T||!T.dirty)return;T.dirty=fals
 async function timpFinish(){if(!city||!city.timp)return;try{await timpLoad()}catch(e){}for(const k of TIMP.types){const t=TIMP.tex[k];if(t)for(const x of [t.a,t.n])if(x)try{renderer.initTexture(x)}catch(e){}}timpBuild()}
 function timpSetScale(tr,s,v){const L=city.timp&&tr.imp&&city.timp.lists[tr.imp.key];if(!L)return;const i=tr.imp.i;L.p[i*4+3]=s;if(v!=null)L.v[i]=v;if(!L.mesh)return;const a=L.mesh.geometry.attributes.iP;a.array[i*4+3]=s;a.clearUpdateRanges();a.addUpdateRange(i*4,4);a.needsUpdate=true;
  if(v!=null){const b=L.mesh.geometry.attributes.iV;b.array[i]=v;b.clearUpdateRanges();b.addUpdateRange(i,1);b.needsUpdate=true}}
-/* árvore caindo: 2 cartões cruzados com as fotos de lado (+z e +x) do atlas; mesmo giro/tamanho/cor da instância */
-function timpFallMat(k,face){const key=k+face;if(TIMP.fall[key])return TIMP.fall[key];const T=TIMP.tex[k]||{},N=TIMP.N,t=T.a?T.a.clone():null;
- if(t){const col=face?N-1:N-1,row=face?0:N-1;t.repeat.set(1/N,1/N);t.offset.set(col/N,row/N);t.needsUpdate=true}
- const m=new THREE.MeshLambertMaterial({map:t,alphaTest:.5,side:THREE.DoubleSide});m.userData.cached=true;
- return TIMP.fall[key]=m}
+/* árvore caindo: 2 cartões cruzados com as fotos de lado (+z e +x) do atlas; mesmo giro/tamanho/cor da instância.
+   v1 r102: o recorte da foto vai nas UVs da geometria (uma por tipo e face) e o material usa o MESMO atlas já enviado à placa.
+   Antes cada cartão clonava a textura (offset/repeat) e a 1ª queda de cada tipo reenviava o atlas 4096² + mipmaps (0,4–1 s de trava). */
+function timpFallGeo(face){const key='g'+face;if(TIMP.fall[key])return TIMP.fall[key];const N=TIMP.N,col=N-1,row=face?0:N-1,u0=col/N,v0=row/N,d=1/N;
+ const g=new THREE.PlaneGeometry(2,2),uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,u0+uv.getX(i)*d,v0+uv.getY(i)*d);return TIMP.fall[key]=g}
+function timpFallMat(k){if(TIMP.fall[k])return TIMP.fall[k];const T=TIMP.tex[k]||{};
+ const m=new THREE.MeshLambertMaterial({map:T.a||null,alphaTest:.5,side:THREE.DoubleSide});m.userData.cached=true;return TIMP.fall[k]=m}
 function timpFallMesh(tr){const L=city.timp.lists[tr.imp.key],k=L.k,M=TIMP.meta[k],i=tr.imp.i,sc=tr.imp.sc,sv=tr.imp.sv||sc,grp=new THREE.Group();
  const yaw=L.t[i*4],tint=new THREE.Color(L.t[i*4+1],L.t[i*4+2],L.t[i*4+3]);const inner=new THREE.Group();inner.rotation.y=yaw;inner.scale.set(sc,sv,sc);grp.add(inner);
- const pg=TIMP.fallGeo||(TIMP.fallGeo=new THREE.PlaneGeometry(2,2));
- for(const face of [0,1]){const mm=timpFallMat(k,face).clone();mm.color.copy(tint);mm.userData.cached=false;const p=new THREE.Mesh(pg,mm);p.userData.shared=true;
-  p.position.set(...M.center);p.scale.setScalar(M.R);if(face)p.rotation.y=Math.PI/2;p.castShadow=false; /* sem sombra própria: a variante de sombra do cartão ainda compilava na 1ª queda */p.receiveShadow=L.cast;inner.add(p)}
+ const mm=timpFallMat(k).clone();mm.color.copy(tint);mm.userData.cached=false; /* clone = mesmo programa e mesma textura (nada sobe para a placa) */
+ for(const face of [0,1]){const p=new THREE.Mesh(timpFallGeo(face),mm);p.userData.shared=true;
+  p.position.set(...M.center);p.scale.setScalar(M.R);if(face)p.rotation.y=Math.PI/2;p.castShadow=false;p.receiveShadow=L.cast;inner.add(p)}
  return grp}
 /* pré-compilação (miscPreload): uma instância de cada material e o cartão de queda */
 function timpPreMeshes(){const out=[];for(const k of TIMP.types){const g=timpGeo(1);g.attributes.iP.array.set([0,-500,0,1]);g.attributes.iT.array.set([0,1,1,1]);
   const m=new THREE.Mesh(g,preKeep(timpMat(k)));m.customDepthMaterial=preKeep(timpDepthMat(k));m.castShadow=true;m.receiveShadow=true;m.frustumCulled=false;out.push(m);
-  const f=new THREE.Mesh(TIMP.fallGeo||(TIMP.fallGeo=new THREE.PlaneGeometry(2,2)),preKeep(timpFallMat(k,0)));f.position.set(0,-500,0);f.castShadow=true;f.receiveShadow=true;out.push(f);
+  const f=new THREE.Mesh(timpFallGeo(0),preKeep(timpFallMat(k)));f.position.set(0,-500,0);f.castShadow=true;f.receiveShadow=true;out.push(f);
   /* esmaecimento do tronco caído (debrisTick → lodSoftBind: variante 'chunkDither' do mesmo material) */
-  if(k===TIMP.types[0]&&typeof lodSoftBind==='function'){const f2=new THREE.Mesh(f.geometry,timpFallMat(k,0).clone());f2.position.set(0,-500,0);f2.receiveShadow=true;try{const r=lodSoftBind(f2,.5);f2.material=r.ditherMat;f2.visible=true;const i=city.mats.lastIndexOf(r.ditherMat);if(i>=0)city.mats.splice(i,1);preKeep(r.ditherMat)}catch(e){}out.push(f2)}}return out}
+  if(k===TIMP.types[0]&&typeof lodSoftBind==='function'){const f2=new THREE.Mesh(f.geometry,timpFallMat(k).clone());f2.position.set(0,-500,0);f2.receiveShadow=true;try{const r=lodSoftBind(f2,.5);f2.material=r.ditherMat;f2.visible=true;const i=city.mats.lastIndexOf(r.ditherMat);if(i>=0)city.mats.splice(i,1);preKeep(r.ditherMat)}catch(e){}out.push(f2)}}return out}
 {const f0=render;render=function(){try{if(city&&city.timp&&city.timp.dirty&&played)timpBuild()}catch(e){console.warn('[arvores]',e)}return f0.apply(this,arguments)}}

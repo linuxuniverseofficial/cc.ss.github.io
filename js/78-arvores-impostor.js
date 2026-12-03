@@ -33,11 +33,16 @@ vec2 timpUV(vec3 P,vec2 F){vec3 d=timpHemi(F/(tN-1.));vec3 up=d.y>.999?vec3(-1.,
 vec3 timpPos(){float sc=iP.w,sv=iV*step(1e-4,sc),cy=cos(iT.x),sy=sin(iT.x);vYaw=iT.x;vTint=iT.yzw;
  vec3 Cw=iP.xyz+vec3((tC.x*cy+tC.z*sy)*sc,tC.y*sv,(-tC.x*sy+tC.z*cy)*sc);vec3 toC=cameraPosition-Cw;
  vec3 L=vec3((toC.x*cy-toC.z*sy)/max(sc,1e-4),toC.y/max(sv,1e-4),(toC.x*sy+toC.z*cy)/max(sc,1e-4));vec3 dv=normalize(L+vec3(0.,1e-5,0.));
- vec3 dh=vec3(dv.x,max(dv.y,0.),dv.z);dh=normalize(dh+vec3(0.,1e-4,0.));vec3 o=dh/(abs(dh.x)+abs(dh.y)+abs(dh.z));
+ /* v1 r103: de perto a árvore fica em pé no chão (só gira em volta do tronco): a inclinação da câmera usada para escolher as fotos e
+    virar o quadrado é limitada a ~20° perto (12 m) e libera até olhar de cima longe (70 m). Antes o quadrado seguia a câmera na vertical
+    e, de perto, trocava para as fotos de cima = árvore "deformando e levantando". */
+ float tD=length(toC),mE=mix(.35,1.5707,smoothstep(12.,70.,tD));vec2 hz=dv.xz;float hl=length(hz);hz=hl>1e-4?hz/hl:vec2(0.,1.);
+ float tEl=clamp(asin(clamp(dv.y,-1.,1.)),0.,mE);vec3 dc=vec3(hz.x*cos(tEl),sin(tEl),hz.y*cos(tEl));
+ vec3 dh=normalize(dc+vec3(0.,1e-4,0.));vec3 o=dh/(abs(dh.x)+abs(dh.y)+abs(dh.z));
  vec2 gp=clamp(vec2(o.x+o.z+1.,o.z-o.x+1.)*.5,0.,1.)*(tN-1.);vec2 f0=min(floor(gp),vec2(tN-2.));vec2 fr=gp-f0;
  if(fr.x+fr.y<=1.){vF0=f0;vF1=f0+vec2(1.,0.);vF2=f0+vec2(0.,1.);vWt=vec3(1.-fr.x-fr.y,fr.x,fr.y);}else{vF0=f0+vec2(1.);vF1=f0+vec2(0.,1.);vF2=f0+vec2(1.,0.);vWt=vec3(fr.x+fr.y-1.,1.-fr.x,1.-fr.y);}
  vWt=vWt*vWt*vWt;vWt/=max(vWt.x+vWt.y+vWt.z,1e-5); /* r101: a foto mais próxima pesa mais (menos borrão da mistura) */
- vec3 bu=abs(dv.y)>.999?vec3(-1.,0.,0.):vec3(0.,1.,0.);vec3 br=normalize(cross(bu,dv));vec3 bup=cross(dv,br);
+ vec3 bu=abs(dc.y)>.999?vec3(-1.,0.,0.):vec3(0.,1.,0.);vec3 br=normalize(cross(bu,dc));vec3 bup=cross(dc,br);
  vec3 Pl=(position.x*br+position.y*bup)*tR;vU0=timpUV(Pl,vF0);vU1=timpUV(Pl,vF1);vU2=timpUV(Pl,vF2);
  vec3 Pw=vec3((Pl.x*cy+Pl.z*sy)*sc,Pl.y*sv,(-Pl.x*sy+Pl.z*cy)*sc)+Cw;
  float hg=max(0.,Pw.y-iP.y-1.6*sc);Pw.xz+=wDir*hg*hg*.018*wAmp*(.6+.4*sin(wTime*2.3+iP.x*.13+iP.z*.07))/max(sc,.4);
