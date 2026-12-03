@@ -170,7 +170,7 @@ function killChar(o){scene.remove(o.sp);scene.remove(o.sh);o.sp.material.dispose
 // piloto 2D das motos (NPC); some quando a moto é roubada ou quando ele cai
 const RIDERS=new Map();
 function motoRiderTick(){if(RIDERS.size){for(const[rs,c] of RIDERS)if(!vehicles.includes(c)||c.rs!==rs){riderFree(rs);RIDERS.delete(rs);if(c.rs===rs)c.rs=null}}
- for(const c of vehicles){if(c.type!=='moto'&&!c.jetAI)continue;const show=c.alive&&c.hasRider!==false&&c!==PL.car&&(!!c.ai||c.mode==='rail'||!!c.chase||!!c.jetAI);
+ for(const c of vehicles){if(c.type!=='moto'&&!c.jetAI)continue;const show=c.alive&&c.hasRider!==false&&c!==PL.car&&(!!c.ai||c.mode==='rail'||!!c.chase||!!c.jetAI||!!c.pedevGo);
   if(!show){if(c.rs){RIDERS.delete(c.rs);riderFree(c.rs);c.rs=null}continue}
   if(!c.rs){c.rpal=c.rpal||pick2(PED_PALS);c.rs=riderMake(c.rpal);c.rs.rot=0;RIDERS.set(c.rs,c)}
   const ca=Math.cos(c.a),sa=Math.sin(c.a),o=c.rs,bk=c.type==='moto'?0:.15;o.x=c.x-ca*bk;o.z=c.z-sa*bk;o.gy=c.gy+(c.hopY||0)+(c.airY||0)+(c.rampY||0)+(camMode==='top'&&!VIEW.orbit?.04:.08);o.rot=-(c.roll||0)*.9;

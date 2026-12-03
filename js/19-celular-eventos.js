@@ -564,7 +564,7 @@ function pedevEnd(){const e=PEDEV.cur;if(!e)return;PEDEV.cur=null;
 function pedevTick(dt){
  const ok=pedevOK(),ear=PL.car||PL;
  for(let i=PEDEV.go.length-1;i>=0;i--){const c=PEDEV.go[i],g=c.pedevGo;if(!g||!c.alive||c===PL.car||c.ai||!vehicles.includes(c)){c.pedevGo=null;PEDEV.go.splice(i,1);continue}g.t-=dt;
-  c.sleep=false;c.hand=false;c.steerT=0;c.thr=g.t>0?.75:0;if(g.t<=0){c.hand=true;c.pedevGo=null;PEDEV.go.splice(i,1);if(c.type==='moto'&&c.hasRider!==false){c.hasRider=false;try{const sa=Math.sin(c.a),ca=Math.cos(c.a);spawnPed(null,{x:c.x-sa*1.1,z:c.z+ca*1.1,pal:c.rpal})}catch(e){}} /* v1 r77: não achou rua: o piloto desce da moto (antes sumia junto) */continue}
+  c.sleep=false;c.hand=false;c.steerT=0;c.thr=g.t>0?.75:0;if(g.t<=0){c.hand=true;c.pedevGo=null;PEDEV.go.splice(i,1);if(c.hasRider!==false&&!c.t.boat){c.hasRider=false;try{const sa=Math.sin(c.a),ca=Math.cos(c.a);spawnPed(null,{x:c.x-sa*1.1,z:c.z+ca*1.1,pal:c.rpal})}catch(e){}} /* v1 r77: não achou rua: o piloto desce da moto (antes sumia junto) */continue}
   const ai={kx:0,kz:0,d:0,li:0,nd:null,vmax:g.vmax,stun:0,blockT:0,ignore:0};c.ai=ai;if(reacquire(c)){c.pedevGo=null;PEDEV.go.splice(i,1)}else c.ai=null}
  // ---- dono tentando pegar o carro de volta
  for(let i=PEDEV.ret.length-1;i>=0;i--){const r=PEDEV.ret[i],p=r.p,c=r.c;r.t-=dt;r.wait-=dt;
@@ -573,7 +573,7 @@ function pedevTick(dt){
   if(d>48){PEDEV.ret.splice(i,1);pedevRelease(p,3);continue}
   if(d<1.5&&pedevSpeed(c)<2.6&&!c.ai){PEDEV.ret.splice(i,1);
    if(PL.car===c){pedevEject(c);toast('<span style="color:#ff8a3a">O DONO PEGOU O CARRO DE VOLTA!</span>')}
-   else if(PL.lastCar===c)PL.lastCar=null;
+   if(PL.lastCar===c)PL.lastCar=null; /* v1 r78: também depois de tirar o jogador (o "último carro" do jogador não ganha motorista visível pelo vidro) */
    const pal=p.pal0;removePed(p);c.owned=false;pedevDrive(c,pal,false);continue}
   pedevRun(p,dp[0],dp[1],6.4)}
  if(!ok){if(PEDEV.cur)pedevEnd();PEDEV.stopT=0;return}

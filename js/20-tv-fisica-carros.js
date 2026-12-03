@@ -209,7 +209,7 @@ function convRiderTick(){
   const selfSt=!active&&!parked&&SWITCH.on&&charFresh(CHAR.list[CHAR.cur])&&CHAR.list[CHAR.cur].st?.car?.ref===c,/* r38: só durante a troca de personagem; fora dela um st antigo punha um segundo Nathan sentado no conversível com o jogador do lado de fora */mine=!active&&!parked&&!selfSt&&(c.owned||c===PL.lastCar||c===(typeof PROLOGUE!=='undefined'&&PROLOGUE.car)||(SAFE.cars||[]).includes(c)); /* v79r16: carro do jogador nunca ganha motorista sorteado (antes o conversível da história mostrava um NPC qualquer no lugar do Nathan) */
   const occ=!active&&!parked&&!selfSt&&!mine&&c.occ&&c.occ.length?c.occ:null,n=active?(duo?2:1):parked||selfSt?1:mine?0:occ?occ.length:c.convN;
   const sign=active?(duo?CONV_SIGN.duo[DUO.drv]:CONV_SIGN.solo[CHAR.cur]):parked?CONV_SIGN.park[1-CHAR.cur]:selfSt?CONV_SIGN.self[CHAR.cur]:CONV_SIGN.npc[n];
-  const show=n>0&&(active||parked||selfSt||c.hasRider!==false||!!occ)&&c.alive&&(active||parked||selfSt||!!c.ai||c.mode==='rail'||!!occ)&&Math.hypot(c.x-PL.x,c.z-PL.z)<(open?165:70)&&(open||!!(c.g&&c.g.visible&&c.glassMesh));
+  const show=n>0&&(active||parked||selfSt||c.hasRider!==false||!!occ)&&c.alive&&(active||parked||selfSt||!!c.ai||c.mode==='rail'||!!c.pedevGo||!!occ)&&Math.hypot(c.x-PL.x,c.z-PL.z)<(open?165:70)&&(open||!!(c.g&&c.g.visible&&c.glassMesh));
   if(!show||c.convSign!==sign||c.convRs&&c.convRs.length!==n){
    if(c.convRs){for(const r of c.convRs){CONVR.delete(r);riderFree(r)}c.convRs=null}
    c.convSign=null;
