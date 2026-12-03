@@ -221,7 +221,7 @@ function c3Place(o){const sp=o.sp;if(!sp||!sp.isSprite)return;if(C3.frame!==C3.p
  const k=1-Math.exp(-dt*7),patio=o.state==='patio'&&o.patioSpot,lying=patio?o.patioSpot.kind==='recline':Math.abs(o.rot||0)>1;let sitting=patio&&!lying;
  const skate=o===PL&&typeof SKATE!=='undefined'&&SKATE.ride||!!o.skb;
  /* r41: quem anda de carona (moto, conversível, caçamba, lancha) não "anda": senta/fica parado e olha para a frente do veículo */
- let rideV=null,ride=null;if(o!==PL){if(RIDERS.has(o)){ride='moto';rideV=RIDERS.get(o)}else if(CONVR.has(o)){ride='seat';rideV=CONVR.get(o)}else if(BEDR.has(o)){ride='stand';rideV=BEDR.get(o)}else if(PBOAT.o===o){ride='stand';rideV=PL.car}}else if(PL.car){ride='moto';rideV=PL.car} /* jogador visível dentro de veículo = moto/jet ski */
+ let rideV=null,ride=null;if(o!==PL){if(RIDERS.has(o)){ride='moto';rideV=RIDERS.get(o)}else if(CONVR.has(o)){ride='seat';rideV=CONVR.get(o)}else if(BEDR.has(o)){ride='stand';rideV=BEDR.get(o)}else if(PBOAT.o===o){ride='stand';rideV=PL.car}else if(typeof RBR!=='undefined'&&RBR.has(o)){ride='moto';rideV=RBR.get(o)}}else if(PL.car){ride='moto';rideV=PL.car} /* jogador visível dentro de veículo = moto/jet ski */
  if(ride==='moto'||ride==='seat')sitting=true;
  const jpFly=o===PL&&!ride&&typeof JP!=='undefined'&&JP.ride&&JP.air; /* v1 r29: voando de jetpack: pose de pulo, pernas para trás (sem passada) */
  const still=lying||sitting||skate||!!ride||o.balcony||jpFly;

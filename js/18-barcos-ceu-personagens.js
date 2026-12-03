@@ -5,6 +5,7 @@
 const RIVER_BOATS={list:[],routes:[],timer:0,spawnDelay:0,desired:6};
 function clearRiverBoats(){
  for(const b of RIVER_BOATS.list){scene.remove(b.g);disposeGroup(b.g)}
+ try{for(const rs of RBR.keys())riderFree(rs);RBR.clear()}catch(e){}for(const b of RIVER_BOATS.list)b.rs=null;
  RIVER_BOATS.list=[];RIVER_BOATS.routes=[];RIVER_BOATS.timer=0;RIVER_BOATS.spawnDelay=0;
 }
 // Monta os percursos a partir das celulas reais de agua, sem depender de pontes ou cabeceiras.
@@ -115,7 +116,18 @@ function riverBoatsTick(dt){
  for(let i=RIVER_BOATS.list.length-1;i>=0;i--){const b=RIVER_BOATS.list[i],gp=b.g.position,dd=Math.hypot(gp.x-player.x,gp.z-player.z),n=dd>800?8:dd>300?4:1;
   if(n>1&&typeof LEVE!=="undefined"&&LEVE.far&&(RIVER_BOATS.frame+i)%n){b._acc=(b._acc||0)+dt;continue}
   const dtb=dt+(b._acc||0);b._acc=0;riverBoatStep(b,i,dtb,player)}
+ try{rbRiderTick()}catch(e){}
 }
+/* v1 r86 (José: "jet ski nos rios está sem piloto"): o jet ski das lanchas do rio (makeRiverBoat) não tinha piloto
+   (o carParts do jet ski não desenha boneco). Agora ganha um personagem como o da moto (riderMake, 2D/3D igual aos pedestres;
+   pose de pilotagem pelo RBR em js/49) e o solta quando o barco some. */
+const RBR=new Map();
+function rbRiderTick(){for(const [rs,b] of RBR)if(!b.alive||!RIVER_BOATS.list.includes(b)||b.rs!==rs){RBR.delete(rs);if(b.rs===rs)b.rs=null;try{riderFree(rs)}catch(e){}}
+ for(const b of RIVER_BOATS.list){if(b.kind!=='jetski'||!b.alive)continue;const vis=b.g.visible;
+  if(!vis){if(b.rs){RBR.delete(b.rs);riderFree(b.rs);b.rs=null}continue}
+  if(!b.rs){b.rpal=b.rpal||pick2(PED_PALS);b.rs=riderMake(b.rpal);b.rs.rot=0;b.rv={a:0};RBR.set(b.rs,b)}
+  const r=b.g.rotation.y,ca=Math.cos(r),sa=-Math.sin(r),o=b.rs;b.a=Math.atan2(sa,ca);o.x=b.g.position.x-ca*.15;o.z=b.g.position.z-sa*.15;o.gy=b.g.position.y-.07+(camMode==='top'&&!VIEW.orbit?.04:.08);o.rot=0;
+  setFrame(o.tex,pickDir(ca,sa,o.x,o.z),0);placeSprite(o);o.sh.visible=false}}
 function riverBoatStep(b,i,dt,player){const L=b.route.length-1;
   const pos=riverBoatPosition(b.route,b.t,b.off,RB_A),p=pos.p;
   let targetV=b.speed;
