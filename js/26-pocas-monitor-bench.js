@@ -440,7 +440,7 @@ function glbCollect(mode){const scn=new THREE.Scene(),root=new THREE.Group();scn
  return {root:scn,n,nl}}
 async function glbExport(mode,btn){if(GLB.busy)return;if(mode==='inside'&&!PL.inside){toast('ENTRE NUM INTERIOR PARA EXPORTAR');return}GLB.busy=true;const t0=btn?btn.textContent:'';if(btn)btn.textContent='…';
  try{await glbLoadExporter();await new Promise(r=>setTimeout(r,30));const {root,n,nl}=glbCollect(mode);if(!n){toast('NADA PARA EXPORTAR');return}
-  const data=await new Promise((ok,no)=>{try{new THREE.GLTFExporter().parse(root,ok,{binary:true,onlyVisible:false,truncateDrawRange:true})}catch(e){no(e)}});
+  const data=await new Promise((ok,no)=>{try{const ex=new THREE.GLTFExporter(),op={binary:true,onlyVisible:false,truncateDrawRange:true};if(ex.parse.length>=4)ex.parse(root,ok,no,op);else ex.parse(root,ok,op)}catch(e){no(e)}}); /* migração: no exportador novo o 3º argumento é onError e as opções vão em 4º (antes as opções caíam no lugar errado e saía JSON, não .glb) */
   const blob=new Blob([glbPatchEmissive(data)],{type:'model/gltf-binary'}),a=document.createElement('a'),nm=mode==='inside'?String(PL.inside===true?'casa':PL.inside):mode;a.href=URL.createObjectURL(blob);a.download='coastal-chaos_seed'+(S.seed>>>0)+'_'+nm+'.glb';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);
   root.traverse(o=>{if(o.geometry)o.geometry.dispose()});toast('.GLB EXPORTADO · '+n+' '+translatePlain('malhas')+(nl?' · '+nl+' '+translatePlain('luzes'):'')+' · '+(blob.size/1048576).toFixed(1)+' MB')}
  catch(e){console.error(e);toast('ERRO AO EXPORTAR .GLB<br><small style="font-size:11px;color:#fff">'+String(e.message||e).slice(0,80)+'</small>')}

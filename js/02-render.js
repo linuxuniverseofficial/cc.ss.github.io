@@ -20,7 +20,7 @@ canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();GL_LOST=true;t
   else{let n=3;const tick=()=>{t.innerHTML=translatePlain('A placa de vídeo reiniciou.')+'<br><small style="font-weight:400;opacity:.85">'+translatePlain(saved?'Jogo salvo · recarregando em':'Recarregando em')+' '+n+'…</small>';if(n--<=0)glHardReload();else setTimeout(tick,1000)};tick()}}catch(_){glHardReload()}},false);
 canvas.addEventListener('webglcontextrestored',()=>{try{const G=MON.gpu;G.q=[];G.act=null;G.tried=false;G.ext=null}catch(_){}try{if(typeof SHADOW_CACHE!=='undefined'){SHADOW_CACHE.rt=null;SHADOW_CACHE.key='';SHADOW_CACHE.gen=(SHADOW_CACHE.gen+1)|0}}catch(_){}if(!document.getElementById('glLost')||!/várias|several/.test(document.getElementById('glLost').textContent))glHardReload()},false);
 const BASE_PIXEL_RATIO=Math.min(window.devicePixelRatio||1,1); // limite nativo 1x, sem supersampling 1.5x
-renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.shadowMap.enabled=true; renderer.shadowMap.type=(+THREE.REVISION>=182?THREE.PCFShadowMap:THREE.PCFSoftShadowMap); /* migração: PCFSoft saiu do three (r182/r186) */
 const scene=new THREE.Scene();
 const camera=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,0.1,2500);camera.layers.enable(1);
 camera.position.set(0,60,0);
