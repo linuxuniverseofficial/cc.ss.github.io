@@ -1,6 +1,11 @@
 <!-- Parte do contexto do Coastal Chaos (dividido do antigo CONTEXT.md, linhas 495–822). Mapa: CONTEXT-MAP.md -->
 ## 9. Registro recente (v79 r1–r49 → v1)
 
+### v1 r102 — queda de árvore sem trava
+- **Causa:** José viu o jogo travar ao derrubar árvore. Medido: a 1ª queda de cada tipo levava 0,4–1 s no quadro seguinte, com `texSubImage2D` + `generateMipmap`: o cartão da queda clonava o atlas (offset/repeat) e o clone reenviava o atlas 4096² inteiro para a placa. Nenhum programa novo.
+- **O que mudou:** `js/78-arvores-impostor.js`: o recorte da foto de lado vai nas UVs de 2 geometrias compartilhadas (`timpFallGeo`), e o material da queda (um por tipo, `timpFallMat`) usa o mesmo atlas já enviado; por árvore só um clone do material (cor), que não sobe textura.
+- **Testado:** 3 quedas seguidas (outono, copa, copa): quadro seguinte 6,5 / 6,5 / 5,6 ms, 0 envios de textura, 0 programa novo. **Não testado:** GPU de verdade.
+
 ### v1 r101 — árvores-impostor mais nítidas
 - **Causa:** José achou as árvores embaçadas de perto (12×12 fotos num atlas 2048² = ~170 px por foto + mistura de 3 fotos em partes parecidas).
 - **O que mudou:** `tools/arvores/gerador.js` passa a fotografar 10×10 direções num atlas 4096² (~410 px por foto; normal 1024²); atlas refeitos (`tex/arvores/*`, `arvores.json` com N=10). `js/78-arvores-impostor.js`: `TIMP.N=10`; a foto mais próxima do ângulo pesa mais (pesos ao cubo, normalizados); perfil leve (`MOB_LITE`) carrega a cor em 2048², celular segue 1024²/512². `OTIMIZACOES.md` com a memória nova (~360 MB de VRAM no PC; ~105 MB no leve; ~27 MB no celular).

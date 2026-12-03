@@ -13,7 +13,7 @@
      instância depois. Vento: o topo balança com o mesmo WIND das plantas.
    - Pré-carga: texturas carregadas no loading (timpFinish, aguardado pelo preloadCityRegions), programas compilados por timpPreMeshes
      (miscPreload). DEBUG: entram na chave 'veg'. Desligar e voltar às árvores antigas: TIMP.on=false antes de gerar a cidade. */
-const TIMP={on:true,N:12,types:['copa','outono','coqueiro','pinheiro'],meta:null,tex:{},ready:null,mats:{},dmats:{},fall:{},U:{tm:{value:0}},
+const TIMP={on:true,N:10,types:['copa','outono','coqueiro','pinheiro'],meta:null,tex:{},ready:null,mats:{},dmats:{},fall:{},U:{tm:{value:0}},
  leaf:{copa:0x4d8a34,outono:0xd9822e,pinheiro:0x2f5a3a,coqueiro:null}};
 TIMP.meta={copa:{R:4.8677,center:[-.1754,4.5962,.1634],height:9.251,wr:3.3},outono:{R:4.8677,center:[-.1754,4.5962,.1634],height:9.251,wr:3.3},
  coqueiro:{R:5.5551,center:[-.6313,4.8876,-.0362],height:8.702,trunk:7.1,wr:4.5},pinheiro:{R:5.6682,center:[.0564,3.7884,-.0128],height:8.841,wr:2.8},
@@ -22,7 +22,7 @@ function timpLoad(){if(TIMP.ready)return TIMP.ready;const mob=typeof IS_MOBILE!=
  const one=(url,size)=>new Promise(res=>{const im=new Image();im.onload=()=>{let src=im;if(size&&im.width>size){const c=document.createElement('canvas');c.width=c.height=size;const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(im,0,0,size,size);src=c}
   const t=new THREE.Texture(src);t.colorSpace=THREE.NoColorSpace;t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.anisotropy=4;t.needsUpdate=true;res(t)};
   im.onerror=()=>{console.warn('[arvores] faltou',url);res(null)};im.src=url+'?v='+(typeof BUILD_TAG!=='undefined'?BUILD_TAG:'')});
- TIMP.ready=Promise.all(TIMP.types.map(k=>Promise.all([one('tex/arvores/'+k+'_cor.webp',mob?1024:0),one('tex/arvores/'+k+'_normal.webp',mob?512:0)]).then(([a,n])=>{TIMP.tex[k]={a,n};timpU(k)})));
+ TIMP.ready=Promise.all(TIMP.types.map(k=>Promise.all([one('tex/arvores/'+k+'_cor.webp',mob?1024:(typeof MOB_LITE!=='undefined'&&MOB_LITE?2048:0)),one('tex/arvores/'+k+'_normal.webp',mob?512:0)]).then(([a,n])=>{TIMP.tex[k]={a,n};timpU(k)})));
  return TIMP.ready}
 try{timpLoad()}catch(e){console.warn('[arvores]',e)}
 /* ---------- shader ---------- */
@@ -36,6 +36,7 @@ vec3 timpPos(){float sc=iP.w,sv=iV*step(1e-4,sc),cy=cos(iT.x),sy=sin(iT.x);vYaw=
  vec3 dh=vec3(dv.x,max(dv.y,0.),dv.z);dh=normalize(dh+vec3(0.,1e-4,0.));vec3 o=dh/(abs(dh.x)+abs(dh.y)+abs(dh.z));
  vec2 gp=clamp(vec2(o.x+o.z+1.,o.z-o.x+1.)*.5,0.,1.)*(tN-1.);vec2 f0=min(floor(gp),vec2(tN-2.));vec2 fr=gp-f0;
  if(fr.x+fr.y<=1.){vF0=f0;vF1=f0+vec2(1.,0.);vF2=f0+vec2(0.,1.);vWt=vec3(1.-fr.x-fr.y,fr.x,fr.y);}else{vF0=f0+vec2(1.);vF1=f0+vec2(0.,1.);vF2=f0+vec2(1.,0.);vWt=vec3(fr.x+fr.y-1.,1.-fr.x,1.-fr.y);}
+ vWt=vWt*vWt*vWt;vWt/=max(vWt.x+vWt.y+vWt.z,1e-5); /* r101: a foto mais próxima pesa mais (menos borrão da mistura) */
  vec3 bu=abs(dv.y)>.999?vec3(-1.,0.,0.):vec3(0.,1.,0.);vec3 br=normalize(cross(bu,dv));vec3 bup=cross(dv,br);
  vec3 Pl=(position.x*br+position.y*bup)*tR;vU0=timpUV(Pl,vF0);vU1=timpUV(Pl,vF1);vU2=timpUV(Pl,vF2);
  vec3 Pw=vec3((Pl.x*cy+Pl.z*sy)*sc,Pl.y*sv,(-Pl.x*sy+Pl.z*cy)*sc)+Cw;
