@@ -46,7 +46,7 @@ function waterBoatPatches(){
   const v=Math.hypot(vx,vz),f=Math.min(1,v/13)/(v||1);distances[i]=d;boats[i].set(x,z,vx*f,vz*f);count=Math.min(count+1,WTR_BOATS);
  }
  for(const boat of RIVER_BOATS.list){if(boat.alive&&boat.g.visible){const r=boat.g.rotation.y,v=(boat.v||0)*(boat.dir<0?1:1);add(boat.g.position.x,boat.g.position.z,Math.cos(r)*v,-Math.sin(r)*v)}}
- for(const boat of vehicles){if(boat.t.boat&&boat.alive)add(boat.x,boat.z,boat.vx||0,boat.vz||0)}
+ for(const boat of vehicles){if(!boat.alive)continue;if(boat.t.boat||boat.t.hover&&!(boat.airY>.3)&&(boat.wet!==undefined?boat.wet:inWater(boat.x,boat.z)))add(boat.x,boat.z,boat.vx||0,boat.vz||0)} /* v1 r81: Vortex (hover) deixa esteira quando está sobre a água */
  WTR.boatCount.value=count;
 }
 /* v1 r80 (José): rastro da lancha = V (ângulo de Kelvin ~19°) ATRÁS dela, com ondas que se afastam para os dois lados e somem

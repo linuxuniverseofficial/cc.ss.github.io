@@ -53,7 +53,7 @@ function waterBoatPatches(){
    com a distância (comprimento cresce com a velocidade). Antes: círculo de 9–22 m de ondas cruzadas em volta, igual parada ou andando. */
 const WTR_LOCAL_BOATS=`
  uniform vec4 wBoats[${WTR_BOATS}];uniform int wBoatCount;
- float wBoatMask(vec2 p){float m=0.;
+ float wBoatMask(vec2 p){return 0.; /* v1 r82: esteira agora é malha procedural (js/76-esteira.js); as linhas brancas não aparecem mais em volta */float m=0.;
   for(int i=0;i<${WTR_BOATS};i++){if(i>=wBoatCount)break;vec2 vv=wBoats[i].zw;float s=length(vv);if(s<.04)continue;vec2 h=vv/s,d=p-wBoats[i].xy;
    float bh=-dot(d,h),lat=abs(dot(d,vec2(-h.y,h.x))),Lm=10.+42.*s;if(bh<-2.5||bh>Lm)continue;
    float edge=.36*max(bh,0.)+1.3;m=max(m,(1.-smoothstep(edge-.4,edge+2.2,lat))*(1.-smoothstep(Lm*.45,Lm,bh))*smoothstep(-2.5,1.,bh)*min(1.,s*2.5));}
@@ -102,23 +102,7 @@ const WTR_GLSL=`uniform float wT;uniform vec4 wQ,wK;uniform vec3 top,hor,sunDir;
   if(wSw.z>0.){vec2 d=normalize(wSw.xy);float k=6.2832/23.;float ph=dot(d,p)*k-sqrt(9.8*k)*wT*.5;float s=sin(ph+.35*sin(dot(p,vec2(-d.y,d.x))*.045));float a=.13*wSw.z*wK.x/k*smoothstep(dist*.004,dist*.014,23.);
    acc.xy+=d*k*a*cos(ph);acc.z+=a*s;}
   return acc;}
- float wFoam=0.;
- vec3 wvWake(vec2 p,float dist){vec3 acc=vec3(0.);wFoam=0.;
-  for(int i=0;i<${WTR_BOATS};i++){if(i>=wBoatCount)break;vec2 vv=wBoats[i].zw;float s=length(vv);if(s<.04)continue;vec2 h=vv/s,nn=vec2(-h.y,h.x),d=p-wBoats[i].xy;
-   float bh=-dot(d,h),la=dot(d,nn),lat=abs(la),Lm=10.+42.*s;if(bh<-2.5||bh>Lm)continue;
-   float sg=la<0.?-1.:1.,edge=.36*max(bh,0.)+1.3;
-   float fade=(1.-smoothstep(Lm*.45,Lm,bh))*smoothstep(-2.5,1.,bh)*min(1.,s*2.5)*wK.x;
-   float inside=1.-smoothstep(edge-.4,edge+2.2,lat);if(inside<=0.)continue;
-   /* ondas divergentes: cristas paralelas a cada braço do V, andando para fora (opostas nos dois lados) */
-   float q=lat*.94-max(bh,0.)*.34;vec2 g=nn*sg*.94+h*.34;
-   float arm=exp(-pow((lat-edge)/(1.2+bh*.06),2.));
-   for(int k=0;k<3;k++){if(float(k)>=max(1.,wQ.x*.5))break;float L=2.6-float(k)*.75,kk=6.2832/L,ph=q*kk-wT*(3.2+float(k))+float(k)*1.7;
-    float a=(.06+.1*arm)*fade*inside*(1.-float(k)*.25)/kk*smoothstep(dist*.01,dist*.03,L);acc.xy+=g*kk*a*cos(ph);acc.z+=a*sin(ph);}
-   /* esteira turbulenta no meio, logo atrás do motor */
-   float mid=exp(-pow(lat/(.9+bh*.05),2.))*(1.-smoothstep(2.,Lm*.55,bh))*smoothstep(-1.,1.,bh);
-   float ph2=bh*2.4-wT*6.+sin(la*1.7+wT*3.)*1.3;acc.xy+=h*.06*mid*fade*cos(ph2);acc.z+=.012*mid*fade*sin(ph2);
-   wFoam=max(wFoam,(arm*.55+mid*.75)*fade*inside);}
-  return acc;} /* v1 r55: sem wWind aqui (manchas em grade de ~14 m recortavam um quadrado na água cruzada = "rastro quadrado"); a forma é só o círculo em volta da lancha (wBoatMask) */`;
+ /* v1 r55: sem wWind aqui (manchas em grade de ~14 m recortavam um quadrado na água cruzada = "rastro quadrado"); a forma é só o círculo em volta da lancha (wBoatMask) */`;
 const WTR_CAUS=`uniform float wT;uniform vec4 wQ;uniform float wCy;varying vec3 vWw;
  float wCaus(vec2 uv){vec2 p=mod(uv*6.2832,6.2832)-250.;vec2 i=p;float c=1.,inten=.005;float n=max(wQ.y,1.);
   for(int k=0;k<5;k++){if(float(k)>=wQ.y)break;float t=wT*.32*(1.-(3.5/float(k+1)));i=p+vec2(cos(t-i.x)+sin(t+i.y),sin(t-i.y)+cos(t+i.x));
@@ -130,7 +114,7 @@ function waterPatch(mat,kind){const old=mat.onBeforeCompile,key=(mat.customProgr
  mat.onBeforeCompile=sh=>{if(old)old.call(mat,sh);gzOffSh(sh);const K=skyMat.uniforms;Object.assign(sh.uniforms,WTR.U,{top:K.top,hor:K.hor,sunDir:K.sunDir,night:K.night,sunDim:K.sunDim,csSun:K.csSun,synth:K.synth,moonD:K.moonD,wSw:sw,wBoats:{value:WTR.boats},wBoatCount:WTR.boatCount});
   wtrVert(sh);const spec=sh.fragmentShader.includes('moonReflect')?'moonReflect':sh.fragmentShader.includes('celestialSpec')?'celestialSpec':'1.';
   sh.fragmentShader=WTR_LOCAL_BOATS+'\n'+WTR_GLSL+'\n'+sh.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
-   float wDist=length(vWw-cameraPosition);vec3 wv=wvDirectional(vWw.xz,wDist);if(wBoatCount>0)wv+=wvWake(vWw.xz,wDist);vec3 nW=normalize(vec3(-wv.x,1.,-wv.y));normal=normalize((viewMatrix*vec4(nW,0.)).xyz);`)
+   float wDist=length(vWw-cameraPosition);vec3 wv=wvDirectional(vWw.xz,wDist);vec3 nW=normalize(vec3(-wv.x,1.,-wv.y));normal=normalize((viewMatrix*vec4(nW,0.)).xyz);`)
   .replace('#include <tonemapping_fragment>',`{vec3 outgoingLight=gl_FragColor.rgb;vec3 V=normalize(vWw-cameraPosition);vec3 Rv=reflect(V,nW);Rv.y=abs(Rv.y);float cT=clamp(dot(-V,nW),0.,1.);float fr=.02+.98*pow(1.-cT,5.);
     vec3 sk=mix(hor,top,pow(clamp(Rv.y,0.,1.),.55));float inv=wK.y;
     float rk=clamp(fr*mix(.45,.4,inv),0.,1.)*mix(1.,.75,night*(1.-synth));outgoingLight=mix(outgoingLight,sk*mix(.92,.75,inv),rk);
@@ -139,7 +123,6 @@ function waterPatch(mat,kind){const old=mat.onBeforeCompile,key=(mat.customProgr
     outgoingLight+=sc*(pow(sdt,mix(380.,1400.,gold))*mix(7.,4.,gold)+pow(sdt,mix(14.,90.,gold))*mix(.45,.1,gold))*up*(1.-inv);
     vec3 md=normalize(moonD.xyz);float mu=smoothstep(-.04,.08,md.y)*night*(1.-synth)*${spec};float mdt=max(dot(Rv,md),0.);
     outgoingLight+=vec3(.78,.85,1.)*(pow(mdt,900.)*3.+pow(mdt,70.)*.16)*mu*(1.-inv);
-    outgoingLight+=vec3(.55,.6,.6)*wFoam*.48*(1.-night*.6)*(1.-inv);
     if(wQ.z>.5)outgoingLight+=vec3(.02,.1,.09)*clamp(wv.z*2.2,0.,1.)*(1.-night)*(1.-inv)*smoothstep(160.,30.,wDist);
     gl_FragColor=vec4(outgoingLight,clamp(mix(gl_FragColor.a*.92,1.,fr*.9),0.,1.));}
    #include <tonemapping_fragment>`)};
