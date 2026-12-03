@@ -1,6 +1,16 @@
 <!-- Parte do contexto do Coastal Chaos (dividido do antigo CONTEXT.md, linhas 495–822). Mapa: CONTEXT-MAP.md -->
 ## 9. Registro recente (v79 r1–r49 → v1)
 
+### v1 r109 — milharal vira impostor (PBR), 2× mais alto e 2× mais denso; regra "impostor sempre com PBR"
+- **Pedido:** José: "Milharal não é impostor… faça!", depois "todo impostor criado tem que ter PBR, anote no contexto" e "aumentar a altura do milharal no dobro e dobrar a densidade".
+- **O que mudou:**
+  - `tools/arvores/gerador.js`: modelo `milho` (caule com nós, 14 folhas compridas em espiral arqueando, pendão de 7 hastes, 2 espigas; textura de folha com nervuras), atlas 2048² (`tex/arvores/milho_*`).
+  - `js/78-arvores-impostor.js`: variante do impostor por `instanceMatrix` (`timpPosI`, dentro de `#ifdef USE_INSTANCING`): rotação completa por pé (o milho balança, deita amassado e levanta), normal do atlas levada para o mundo pelas colunas da matriz, `project_vertex`/`worldpos_vertex` sem aplicar a `instanceMatrix` de novo; uniforms `tK` (escala do modelo: 2× a altura antiga, ~4,6 m) e `tTint` (tom do mundo). `timpCornMat` (Standard/PBR, chave `timpI1`), pré-compilado no `timpPreMeshes`; quadrado base marcado `cached` (não é descartado com a cidade).
+  - `js/59-milharal.js`: com o atlas do milho carregado, o lote usa o quadrado + `timpCornMat` no lugar do modelo de 24 triângulos (sem atlas: volta ao antigo); o dobro de pés por fileira (passo 0,36 m; leve 0,48). Física (empurrar, amassar, levantar) e LOD por fileiras iguais.
+  - Regra nova no topo do `CONTEXT.md` (`contexto/00-regras-gerais.md`) e no `CLAUDE.md`: **todo impostor usa o PBR do js/78**.
+- **Números (seed 716540):** 6 lotes, 64.205 pés (antes 32.100 × 24 triângulos ≈ 770 mil; agora × 2 ≈ 128 mil).
+- **Testado:** prints de perto, do alto e com pés amassados; sem erro de shader (o 1º teste pegou `instanceMatrix` não declarado nos impostores comuns → `#ifdef`). **Não testado:** desempenho em GPU de verdade (muito recorte sobreposto dentro do milharal), celular, Synthwave/Invertido (tom por `tTint`).
+
 ### v1 r108 — PBR nas árvores-impostor
 - **Pedido:** José pediu PBR nas folhas das árvores.
 - **O que mudou:** `js/78-arvores-impostor.js`: material do impostor passa de Lambert para `MeshStandardMaterial` (chave `timp2`), com o mesmo atlas (nenhuma textura nova): rugosidade por pixel pela cor da foto (folha 0,6 / tronco 0,94); oclusão pela profundidade já gravada no alfa do atlas de normal (miolo e fundo da copa até 42% mais escuros); contraluz barato (borda da folha clareia com a luz ambiente, só em folha). Sombra (depth) igual.

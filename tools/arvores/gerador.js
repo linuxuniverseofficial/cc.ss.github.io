@@ -9,7 +9,7 @@
    Uso: tools/arvores/bake.cjs (Playwright) abre tools/arvores/index.html e chama window.ARV.gerar(tipo). */
 (function(){
 const T=THREE;T.ColorManagement.enabled=false;
-const ARV={N:10,SIZE:4096,NSIZE:1024,SIZES:{alga:2048,arbusto:2048}}; /* alga e arbusto ficam pequenos na tela: atlas 2048² */ /* v1 r101: 10×10 fotos de ~410 px (antes 12×12 de 170 px: embaçava de perto) */
+const ARV={N:10,SIZE:4096,NSIZE:1024,SIZES:{alga:2048,arbusto:2048,milho:2048}}; /* alga e arbusto ficam pequenos na tela: atlas 2048² */ /* v1 r101: 10×10 fotos de ~410 px (antes 12×12 de 170 px: embaçava de perto) */
 const mulberry=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 const lerp=(a,b,t)=>a+(b-a)*t,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const hex=h=>new T.Color(h);
@@ -80,6 +80,12 @@ function texAlga(seed){return canvasTex(64,256,(g,w,h)=>{const r=mulberry(seed);
   g.fillStyle='#'+C.getHexString();g.fillRect(w/2-half*(1-cut),y,half*2*(1-cut),1)}
  g.strokeStyle='rgba(30,40,10,.6)';g.lineWidth=2;g.beginPath();g.moveTo(w/2,0);g.lineTo(w/2,h);g.stroke();
  for(let i=0;i<40;i++){g.fillStyle='rgba(200,210,120,.15)';g.fillRect(r()*w,r()*h,2,4+r()*8)}})}
+
+/* folha de milho: fita com nervura central clara, nervuras paralelas e borda um pouco mais escura (u = largura, v = comprimento) */
+function texMilho(seed){return canvasTex(64,256,(g,w,h)=>{const r=mulberry(seed);g.clearRect(0,0,w,h);
+ for(let y=0;y<h;y++){const t=y/h,half=w*.5*Math.min(1,(1-t)*1.6+.15)*(.92+r()*.08);for(let x=0;x<w;x++){const u=Math.abs(x-w/2)/half;if(u>1)continue;
+  const k=.78+.22*(1-u*u)+(Math.abs(x-w/2)<1.5?.12:0)+((x%5)===0?-.06:0)+(r()-.5)*.05;const C=hex('#5f8f2e').multiplyScalar(k*(.85+.25*t));g.fillStyle='#'+C.getHexString();g.fillRect(x,y,1,1)}}
+ for(let i=0;i<18;i++){g.fillStyle='rgba(200,170,90,.35)';g.fillRect(r()*w,h*(.75+r()*.25),2,3)}})}
 
 /* ---------------- montagem ---------------- */
 class GB{constructor(){this.p=[];this.n=[];this.u=[];this.c=[];this.i=[]}
@@ -160,6 +166,17 @@ const MODELS={
     card(leaf,p,rad*1.05+.6,new T.Vector3(-.5-r()*.4,-a+Math.PI/2,(r()-.5)*.5),crownC,crownR,hex('#ffffff').multiplyScalar(.95),r)}}
   card(leaf,new T.Vector3(0,H-.1,0),.9,new T.Vector3(0,0,0),crownC,crownR,hex('#ffffff'),r);card(leaf,new T.Vector3(0,H-.1,0),.9,new T.Vector3(0,Math.PI/2,0),crownC,crownR,hex('#ffffff'),r);
   return {parts:[{gb:trunk,map:casca('pinho',seed),bark:1},{gb:leaf,map:texAgulha(seed*5+3),side:T.DoubleSide}],height:H+.4}},
+ milho(seed){const r=mulberry(seed),stalk=new GB(),leaf=new GB(),ear=new GB();const H=2.15;
+  /* pé de milho: caule com nós, 11 folhas compridas arqueando e caindo em espiral, pendão no topo e 2 espigas com palha */
+  const pts=[];for(let i=0;i<=8;i++)pts.push(new T.Vector3(Math.sin(i*.7)*.02,i/8*H,Math.cos(i*.5)*.02));tube(stalk,pts,.035,.016,6,(i,s,a)=>hex(i%2?'#6f8f34':'#5f7e2c').multiplyScalar(.9+.15*Math.cos(a)));
+  for(let f=0;f<14;f++){const y=.15+f/13*(H-.45),az=f*2.4+r()*.4,L=.8+r()*.35-(f>11?.3:0),W=.09+r()*.03,dir=new T.Vector3(Math.cos(az),0,Math.sin(az)),side=new T.Vector3(-Math.sin(az),0,Math.cos(az)),seg=8,P=[];
+   for(let i=0;i<=seg;i++){const t=i/seg;const p=new T.Vector3(0,y,0).addScaledVector(dir,t*L).add(new T.Vector3(0,Math.sin(t*Math.PI*.6)*L*.45-t*t*L*.55,0));P.push(p)}
+   for(let i=0;i<seg;i++){const t0=i/seg,t1=(i+1)/seg,w0=W*(1-t0*.85),w1=W*(1-t1*.85),tw=Math.sin(t0*3)*.4,A=P[i].clone().addScaledVector(side,-w0).add(new T.Vector3(0,tw*w0,0)),B=P[i].clone().addScaledVector(side,w0),C=P[i+1].clone().addScaledVector(side,w1),D=P[i+1].clone().addScaledVector(side,-w1);
+    const n=new T.Vector3().subVectors(B,A).cross(new T.Vector3().subVectors(D,A)).normalize();if(n.y<0)n.negate();n.add(new T.Vector3(0,.5,0)).normalize();leaf.quad(A,B,C,D,n,hex('#ffffff').multiplyScalar(.85+.2*(y/H)),[[0,t0],[1,t0],[1,t1],[0,t1]])}}
+  for(let k=0;k<7;k++){const a=k/7*6.28+r(),b=[0,H,0],e=new T.Vector3(Math.cos(a)*.18,H+.28+r()*.1,Math.sin(a)*.18),tp=[new T.Vector3(...b),new T.Vector3(...b).lerp(e,.5).add(new T.Vector3(0,.06,0)),e];tube(stalk,tp,.008,.004,3,()=>hex('#c8aa60'))}
+  for(const [ey,az] of [[1.05,.6],[.82,3.6]]){const d=new T.Vector3(Math.cos(az)*.35,1,Math.sin(az)*.35).normalize(),b=new T.Vector3(Math.cos(az)*.04,ey,Math.sin(az)*.04),ep=[];for(let i=0;i<=5;i++)ep.push(b.clone().addScaledVector(d,i/5*.26));
+   tube(ear,ep,.045,.015,7,(i,s,a)=>hex(i>3?'#d9b84a':'#9aa84e').multiplyScalar(.85+.2*Math.cos(a)))}
+  return {parts:[{gb:stalk},{gb:ear},{gb:leaf,map:texMilho(seed*5+11),side:T.DoubleSide}],height:H+.4}},
  alga(seed){const r=mulberry(seed),leaf=new GB();
   /* moita de algas do fundo do mar/rio: ~16 fitas que sobem ondulando, duas faces */
   for(let f=0;f<16;f++){const a=r()*Math.PI*2,base=new T.Vector3(Math.cos(a)*r()*.5,0,Math.sin(a)*r()*.5),L=1.2+r()*1.4,W=.14+r()*.08,ph=r()*6,lean=new T.Vector3(Math.cos(a),0,Math.sin(a)).multiplyScalar(.25+r()*.3);

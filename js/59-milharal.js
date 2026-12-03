@@ -45,11 +45,15 @@ function cornGeo(pal){const P=[],C=[],UV=[],UVOF=new Map(),col=h=>new THREE.Colo
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(UV,2));g.computeVertexNormals();
  /* normais "para cima" suavizadas: folha fina iluminada igual dos dois lados (sem preto no verso) */
  const n=g.attributes.normal;for(let i=0;i<n.count;i++){const y=n.getY(i);n.setXYZ(i,n.getX(i)*.45,Math.abs(y)*.4+.75,n.getZ(i)*.45)}g.computeBoundingSphere();return g}
-function cornClear(){for(const L of CORN.lots){if(L.mesh){if(L.mesh.parent)L.mesh.parent.remove(L.mesh);L.mesh.geometry.dispose()}}CORN.lots.length=0}
+function cornClear(){for(const L of CORN.lots){if(L.mesh){if(L.mesh.parent)L.mesh.parent.remove(L.mesh);if(!L.mesh.userData.cornImp)L.mesh.geometry.dispose()}}CORN.lots.length=0} /* o quadrado do impostor é compartilhado */
 function cornBuildAll(){cornClear();if(city.haze||!city.cornLots||!city.cornLots.length||!city.group)return;
  const pal=cornPalette(),key=S.style;
- if(!CORN.mat){CORN.mat=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.FrontSide,map:cornTex()});CORN.mat.userData.cached=true} /* v5 r14: + textura (nervuras/grãos) */
- const lite=typeof MOB_LITE!=='undefined'&&MOB_LITE,step=lite?.95:.72;
+ /* v1 r109: pé de milho = impostor (foto de um pé detalhado do tools/arvores, js/78) no lugar do modelo de 24 triângulos; mesma física
+    (balança, amassa e levanta: a rotação completa vem da instanceMatrix). Sem atlas carregado: volta ao modelo antigo. */
+ const IMPC=typeof timpCornMat==='function'&&typeof TIMP!=='undefined'&&TIMP.on&&TIMP.tex.milho&&TIMP.tex.milho.a;
+ if(IMPC){CORN.mat=timpCornMat();const tt=CORN.mat.userData.cornU.tTint.value;if(S.style==='inverted')tt.set(.62,.56,.42);else if(STYLES[S.style]&&STYLES[S.style].synth)tt.set(.45,.8,.85);else tt.set(.95,.95,.92)}
+ else if(!CORN.mat||CORN.mat.userData.cornU){CORN.mat=CORN.matOld||(CORN.matOld=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.FrontSide,map:cornTex()}));CORN.mat.userData.cached=true} /* v5 r14: + textura (nervuras/grãos) */
+ const lite=typeof MOB_LITE!=='undefined'&&MOB_LITE,step=(lite?.95:.72)/(IMPC?2:1); /* r109 (José): impostor → o dobro de pés por fileira */
  for(const ri of city.cornLots){const f=city.info[ri],r=city.rects[ri];if(!f||!f.corn||!r)continue;
   const rng=mulberry32((f.seed^0x0c0a11)>>>0),bx0=r[0],bz0=r[1],bx1=r[2],bz1=r[3],along=(bx1-bx0)>=(bz1-bz0),m=CORN_M;
   const a0=(along?bx0:bz0)+m+.3,a1=(along?bx1:bz1)-m-.3,c0=(along?bz0:bx0)+m,c1=(along?bz1:bx1)-m;
@@ -64,7 +68,7 @@ function cornBuildAll(){cornClear();if(city.haze||!city.cornLots||!city.cornLots
   for(const g of [0,2,1])for(let i=0;i<byRow.length;i++){if(g===1?i%2!==1:i%4!==g)continue;rows[i]=[pts.length,pts.length+byRow[i].length];pts.push(...byRow[i])}
   {let n=0;for(let i=0;i<byRow.length;i+=4)n+=byRow[i].length;lod[1]=n;for(let i=2;i<byRow.length;i+=4)n+=byRow[i].length;lod[0]=n}
   if(!pts.length)continue;
-  const mesh=new THREE.InstancedMesh(cornGeo(pal),CORN.mat,pts.length);mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  const mesh=new THREE.InstancedMesh(IMPC?timpQuad():cornGeo(pal),CORN.mat,pts.length);if(IMPC)mesh.userData.cornImp=true;mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   const col=new THREE.Color();for(let i=0;i<pts.length;i++){const p=pts[i];cornMatrix(p,0,0);mesh.setMatrixAt(i,CORN.tmpM);col.setScalar(p.br);mesh.setColorAt(i,col)}
   mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
   mesh.frustumCulled=false;mesh.matrixAutoUpdate=false;mesh.castShadow=false;mesh.receiveShadow=true;mesh.name='cornField';

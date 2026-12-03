@@ -69,6 +69,9 @@ Cada árvore e coqueiro virou um "impostor": um quadrado de 2 triângulos sempre
 ### Mato denso barato (r104)
 O mato extra (+7,5 mil árvores, +14 mil arbustos, ~2,4 mil algas na seed 716540) entra nas MESMAS malhas de impostor das árvores: cada um é só mais uma instância de 2 triângulos, sem desenho novo (9 desenhos para toda a vegetação). As folhas no chão são uma única malha instanciada (~11 mil manchas). Arbusto não tem colisor (não pesa na física) e, no celular/perfil leve, entra pela metade. Custo que fica: pixels recortados sobrepostos dentro da mata (GPU). **Onde:** `js/79-mato.js`. **Como desligar:** `MATO.on=false`, `MATO.leaf=false`, `MATO.alga=false` antes de gerar a cidade.
 
+### Milharal impostor (r109)
+Cada pé de milho era um modelo de 24 triângulos; agora é um quadrado com as fotos de um pé detalhado, que segue a inclinação de cada pé (balança, amassa). Com o dobro de pés (pedido do José), o milharal foi de ~770 mil para ~128 mil triângulos na seed 716540. **Onde:** `js/59-milharal.js` + `timpPosI` no `js/78`. **Custo:** recorte sobreposto dentro do milharal (GPU).
+
 ### Grama sorteada só perto da câmera (r99)
 Os gramados ganharam tufos de capim, mas o jogo não guarda tufo nenhum: no loading ele anota só os triângulos verdes do chão (~2 mil na cidade, ~215 KB) e os retângulos que barram tufo (prédio, lixeira, objeto pequeno). Quando a câmera anda 4 m, sorteia de novo os tufos num raio de 30–45 m, com sorteio fixo por triângulo (o tufo volta sempre no mesmo lugar). Tudo vai numa malha só: um desenho para até 24 mil tufos, 6 triângulos cada, sem sombra projetada. Giro, tamanho, vento e o encolher na borda ficam no shader. **Onde:** `js/77-grama.js`. **Como desligar:** Gráficos › GRAMA = DESLIGADO (o AUTO baixa para MÉDIO no degrau 4 e desliga no 12). **Custo medido:** guardar os pontos prontos seriam ~35 MB (1,2 milhão de tufos); o resorteio leva ~4–7 ms a cada 4 m andados no SwiftShader (CPU lenta de teste).
 

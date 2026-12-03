@@ -13,21 +13,21 @@
      instância depois. Vento: o topo balança com o mesmo WIND das plantas.
    - Pré-carga: texturas carregadas no loading (timpFinish, aguardado pelo preloadCityRegions), programas compilados por timpPreMeshes
      (miscPreload). DEBUG: entram na chave 'veg'. Desligar e voltar às árvores antigas: TIMP.on=false antes de gerar a cidade. */
-const TIMP={on:true,N:10,types:['copa','outono','coqueiro','pinheiro','arbusto','alga'],meta:null,tex:{},ready:null,mats:{},dmats:{},fall:{},U:{tm:{value:0}},
+const TIMP={on:true,N:10,types:['copa','outono','coqueiro','pinheiro','arbusto','alga','milho'],meta:null,tex:{},ready:null,mats:{},dmats:{},fall:{},U:{tm:{value:0}},
  leaf:{copa:0x4d8a34,outono:0xd9822e,pinheiro:0x2f5a3a,coqueiro:null}};
 TIMP.meta={copa:{R:4.8677,center:[-.1754,4.5962,.1634],height:9.251,wr:3.3},outono:{R:4.8677,center:[-.1754,4.5962,.1634],height:9.251,wr:3.3},
  coqueiro:{R:5.5551,center:[-.6313,4.8876,-.0362],height:8.702,trunk:7.1,wr:4.5},pinheiro:{R:5.6682,center:[.0564,3.7884,-.0128],height:8.841,wr:2.8},
- arbusto:{R:1.8776,center:[-.1091,.8778,-.0406],height:1.9,wr:1.7},alga:{R:1.5939,center:[.2244,1.2867,-.1704],height:2.7,wr:1}}; /* = tex/arvores/arvores.json (gerado pelo tools/arvores/bake.cjs) */
+ arbusto:{R:1.8776,center:[-.1091,.8778,-.0406],height:1.9,wr:1.7},alga:{R:1.5939,center:[.2244,1.2867,-.1704],height:2.7,wr:1},milho:{R:1.5367,center:[-.084,1.2647,.0322],height:2.55,wr:.9}}; /* = tex/arvores/arvores.json (gerado pelo tools/arvores/bake.cjs) */
 function timpLoad(){if(TIMP.ready)return TIMP.ready;const mob=typeof IS_MOBILE!=='undefined'&&IS_MOBILE;
  const one=(url,size)=>new Promise(res=>{const im=new Image();im.onload=()=>{let src=im;if(size&&im.width>size){const c=document.createElement('canvas');c.width=c.height=size;const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(im,0,0,size,size);src=c}
   const t=new THREE.Texture(src);t.colorSpace=THREE.NoColorSpace;t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.anisotropy=4;t.needsUpdate=true;res(t)};
   im.onerror=()=>{console.warn('[arvores] faltou',url);res(null)};im.src=url+'?v='+(typeof BUILD_TAG!=='undefined'?BUILD_TAG:'')});
- TIMP.ready=Promise.all(TIMP.types.map(k=>Promise.all([one('tex/arvores/'+k+'_cor.webp',mob?(k==='arbusto'||k==='alga'?512:1024):(k==='arbusto'||k==='alga'||(typeof MOB_LITE!=='undefined'&&MOB_LITE)?2048:0)),one('tex/arvores/'+k+'_normal.webp',mob?512:0)]).then(([a,n])=>{TIMP.tex[k]={a,n};timpU(k)})));
+ TIMP.ready=Promise.all(TIMP.types.map(k=>Promise.all([one('tex/arvores/'+k+'_cor.webp',mob?(k==='arbusto'||k==='alga'||k==='milho'?512:1024):(k==='arbusto'||k==='alga'||k==='milho'||(typeof MOB_LITE!=='undefined'&&MOB_LITE)?2048:0)),one('tex/arvores/'+k+'_normal.webp',mob?512:0)]).then(([a,n])=>{TIMP.tex[k]={a,n};timpU(k)})));
  return TIMP.ready}
 try{timpLoad()}catch(e){console.warn('[arvores]',e)}
 /* ---------- shader ---------- */
 const TIMP_VS=`attribute vec4 iP;attribute vec4 iT;attribute float iV;uniform float tN,tR,wTime,wAmp;uniform vec3 tC;uniform vec2 wDir;
-varying vec2 vF0,vF1,vF2,vU0,vU1,vU2;varying vec3 vWt,vTint;varying float vYaw;
+varying vec2 vF0,vF1,vF2,vU0,vU1,vU2;varying vec3 vWt,vTint,vR0,vR1,vR2;varying float vYaw;uniform float tK;uniform vec3 tTint;
 vec3 timpHemi(vec2 g){vec3 d=vec3(g.x-g.y,0.,-1.+g.x+g.y);d.y=1.-abs(d.x)-abs(d.z);return normalize(d);}
 vec2 timpUV(vec3 P,vec2 F){vec3 d=timpHemi(F/(tN-1.));vec3 up=d.y>.999?vec3(-1.,0.,0.):vec3(0.,1.,0.);vec3 r=normalize(cross(up,d));vec3 u=cross(d,r);return vec2(dot(P,r),dot(P,u))/(2.*tR)+.5;}
 vec3 timpPos(){float sc=iP.w,sv=iV*step(1e-4,sc),cy=cos(iT.x),sy=sin(iT.x);vYaw=iT.x;vTint=iT.yzw;
@@ -46,15 +46,31 @@ vec3 timpPos(){float sc=iP.w,sv=iV*step(1e-4,sc),cy=cos(iT.x),sy=sin(iT.x);vYaw=
  vec3 Pl=(position.x*br+position.y*bup)*tR;vU0=timpUV(Pl,vF0);vU1=timpUV(Pl,vF1);vU2=timpUV(Pl,vF2);
  vec3 Pw=vec3((Pl.x*cy+Pl.z*sy)*sc,Pl.y*sv,(-Pl.x*sy+Pl.z*cy)*sc)+Cw;
  float hg=max(0.,Pw.y-iP.y-1.6*sc);Pw.xz+=wDir*hg*hg*.018*wAmp*(.6+.4*sin(wTime*2.3+iP.x*.13+iP.z*.07))/max(sc,.4);
- return Pw;}`;
-const TIMP_FS=`uniform sampler2D tAl,tNd;uniform float tN;varying vec2 vF0,vF1,vF2,vU0,vU1,vU2;varying vec3 vWt,vTint;varying float vYaw;
+ return Pw;}
+#ifdef USE_INSTANCING
+/* v1 r109: variante por instanceMatrix (milharal: cada pé inclina/deita, rotação completa); tK = escala do modelo, tTint = tom do mundo */
+vec3 timpPosI(){mat3 R3=mat3(instanceMatrix)*tK;vec3 O=instanceMatrix[3].xyz;vec3 Cw=O+R3*tC;vec3 toC=cameraPosition-Cw;
+ vec3 L=inverse(R3)*toC;vec3 dv=normalize(L+vec3(0.,1e-5,0.));vR0=normalize(R3[0]);vR1=normalize(R3[1]);vR2=normalize(R3[2]);vTint=tTint;vYaw=0.;
+ float tD=length(toC),mE=mix(.35,1.5707,smoothstep(8.,45.,tD));vec2 hz=dv.xz;float hl=length(hz);hz=hl>1e-4?hz/hl:vec2(0.,1.);
+ float tEl=clamp(asin(clamp(dv.y,-1.,1.)),0.,mE);vec3 dc=vec3(hz.x*cos(tEl),sin(tEl),hz.y*cos(tEl));
+ vec3 dh=normalize(dc+vec3(0.,1e-4,0.));vec3 o=dh/(abs(dh.x)+abs(dh.y)+abs(dh.z));
+ vec2 gp=clamp(vec2(o.x+o.z+1.,o.z-o.x+1.)*.5,0.,1.)*(tN-1.);vec2 f0=min(floor(gp),vec2(tN-2.));vec2 fr=gp-f0;
+ if(fr.x+fr.y<=1.){vF0=f0;vF1=f0+vec2(1.,0.);vF2=f0+vec2(0.,1.);vWt=vec3(1.-fr.x-fr.y,fr.x,fr.y);}else{vF0=f0+vec2(1.);vF1=f0+vec2(0.,1.);vF2=f0+vec2(1.,0.);vWt=vec3(fr.x+fr.y-1.,1.-fr.x,1.-fr.y);}
+ vWt=vWt*vWt*vWt;vWt/=max(vWt.x+vWt.y+vWt.z,1e-5);
+ vec3 bu=abs(dc.y)>.999?vec3(-1.,0.,0.):vec3(0.,1.,0.);vec3 br=normalize(cross(bu,dc));vec3 bup=cross(dc,br);
+ vec3 Pl=(position.x*br+position.y*bup)*tR;vU0=timpUV(Pl,vF0);vU1=timpUV(Pl,vF1);vU2=timpUV(Pl,vF2);
+ return Cw+R3*Pl;}
+#endif`;
+const TIMP_FS=`uniform sampler2D tAl,tNd;uniform float tN;varying vec2 vF0,vF1,vF2,vU0,vU1,vU2;varying vec3 vWt,vTint,vR0,vR1,vR2;varying float vYaw;
 vec4 timpS(sampler2D t,vec2 F,vec2 u){vec2 c=clamp(u,.004,.996);float ins=step(0.,u.x)*step(u.x,1.)*step(0.,u.y)*step(u.y,1.);vec4 v=texture2D(t,(F+c)/tN);v.a*=ins;return v;}
 vec4 timpAl(){return timpS(tAl,vF0,vU0)*vWt.x+timpS(tAl,vF1,vU1)*vWt.y+timpS(tAl,vF2,vU2)*vWt.z;}`;
 function timpU(k){const u=TIMP.u||(TIMP.u={});if(!u[k]){const M=TIMP.meta[k];u[k]={tN:{value:TIMP.N},tR:{value:M.R},tC:{value:new THREE.Vector3(...M.center)},tAl:{value:null},tNd:{value:null}}}
  const T=TIMP.tex[k];if(T){u[k].tAl.value=T.a;u[k].tNd.value=T.n}return u[k]}
-function timpPatch(sh,k,depth){Object.assign(sh.uniforms,timpU(k));
+function timpPatch(sh,k,depth,inst){Object.assign(sh.uniforms,timpU(k));if(!sh.uniforms.tK)sh.uniforms.tK={value:1};if(!sh.uniforms.tTint)sh.uniforms.tTint={value:new THREE.Vector3(1,1,1)};
  if(typeof windUniforms==='function')windUniforms(sh);else Object.assign(sh.uniforms,{wTime:{value:0},wAmp:{value:0},wDir:{value:new THREE.Vector2(1,0)}});
- sh.vertexShader=TIMP_VS+'\n'+sh.vertexShader.replace('#include <beginnormal_vertex>','vec3 objectNormal=vec3(0.,1.,0.);').replace('#include <begin_vertex>','vec3 transformed=timpPos();');
+ sh.vertexShader=TIMP_VS+'\n'+sh.vertexShader.replace('#include <beginnormal_vertex>','vec3 objectNormal=vec3(0.,1.,0.);').replace('#include <begin_vertex>',inst?'vec3 transformed=timpPosI();':'vec3 transformed=timpPos();');
+ if(inst)sh.vertexShader=sh.vertexShader.replace('#include <project_vertex>','vec4 mvPosition=modelViewMatrix*vec4(transformed,1.0);gl_Position=projectionMatrix*mvPosition;')
+  .replace('#include <worldpos_vertex>','vec4 worldPosition=modelMatrix*vec4(transformed,1.0);'); /* a posição já sai no mundo: sem aplicar instanceMatrix de novo */
  let fs=TIMP_FS+'\n'+sh.fragmentShader;
  if(depth)fs=fs.replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\n if(timpAl().a<.5)discard;');
  else fs=fs.replace('#include <map_fragment>',`vec4 tal=timpAl();if(tal.a<.5)discard;
@@ -69,15 +85,19 @@ function timpPatch(sh,k,depth){Object.assign(sh.uniforms,timpU(k));
    float tRim=pow(1.-clamp(abs(dot(normal,normalize(vViewPosition))),0.,1.),2.);
    reflectedLight.indirectDiffuse+=diffuseColor.rgb*tRim*.45*tLeaf;`)
   .replace('#include <normal_fragment_begin>',`float faceDirection=1.0;vec3 tn=(timpS(tNd,vF0,vU0).xyz*vWt.x+timpS(tNd,vF1,vU1).xyz*vWt.y+timpS(tNd,vF2,vU2).xyz*vWt.z)*2.-1.;
-   float tcy=cos(vYaw),tsy=sin(vYaw);vec3 tnw=vec3(tn.x*tcy+tn.z*tsy,tn.y,-tn.x*tsy+tn.z*tcy);vec3 normal=normalize((viewMatrix*vec4(normalize(tnw+vec3(0.,.15,0.)),0.)).xyz);vec3 nonPerturbedNormal=normal;`);
+   float tcy=cos(vYaw),tsy=sin(vYaw);vec3 tnw=${inst?'normalize(vR0*tn.x+vR1*tn.y+vR2*tn.z)':'vec3(tn.x*tcy+tn.z*tsy,tn.y,-tn.x*tsy+tn.z*tcy)'};vec3 normal=normalize((viewMatrix*vec4(normalize(tnw+vec3(0.,.15,0.)),0.)).xyz);vec3 nonPerturbedNormal=normal;`);
  sh.fragmentShader=fs}
 function timpMat(k){if(TIMP.mats[k])return TIMP.mats[k];const m=new THREE.MeshStandardMaterial({side:THREE.DoubleSide,roughness:.85,metalness:0});m.userData.cached=true;m.userData.timp=k; /* r108: PBR (antes Lambert) */
  m.onBeforeCompile=sh=>timpPatch(sh,k,false);m.customProgramCacheKey=()=>'timp2';return TIMP.mats[k]=m}
 function timpDepthMat(k){if(TIMP.dmats[k])return TIMP.dmats[k];const m=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking});m.userData.cached=true;
  m.onBeforeCompile=sh=>timpPatch(sh,k,true);m.customProgramCacheKey=()=>'timpD1';return TIMP.dmats[k]=m}
+/* milharal (js/59): material do impostor por instanceMatrix, com a cor por instância (instanceColor) do milharal */
+function timpCornMat(){if(TIMP.cornMat)return TIMP.cornMat;const m=new THREE.MeshStandardMaterial({side:THREE.DoubleSide,roughness:.8,metalness:0});m.userData.cached=true;
+ const U={tK:{value:2*2.33/TIMP.meta.milho.height}, /* José (r109): milho com o dobro da altura (~4,6 m) */tTint:{value:new THREE.Vector3(1,1,1)}};m.userData.cornU=U;
+ m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);timpPatch(sh,'milho',false,true)};m.customProgramCacheKey=()=>'timpI1';return TIMP.cornMat=m}
 /* quadrado base: vértices em ±1 (o shader multiplica pelo raio da foto) */
 function timpQuad(){if(TIMP.quad)return TIMP.quad;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));
- g.setAttribute('normal',new THREE.Float32BufferAttribute([0,0,1,0,0,1,0,0,1,0,0,1],3));g.setAttribute('uv',new THREE.Float32BufferAttribute([0,0,1,0,1,1,0,1],2));g.setIndex([0,1,2,0,2,3]);return TIMP.quad=g}
+ g.setAttribute('normal',new THREE.Float32BufferAttribute([0,0,1,0,0,1,0,0,1,0,0,1],3));g.setAttribute('uv',new THREE.Float32BufferAttribute([0,0,1,0,1,1,0,1],2));g.setIndex([0,1,2,0,2,3]);g.userData.cached=true;return TIMP.quad=g}
 function timpGeo(n){const g=new THREE.InstancedBufferGeometry(),b=timpQuad();for(const k in b.attributes)g.setAttribute(k,b.attributes[k]);g.setIndex(b.index);
  g.setAttribute('iP',new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1,n)*4),4));g.setAttribute('iT',new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1,n)*4),4));g.setAttribute('iV',new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1,n)).fill(1),1));g.instanceCount=n;return g}
 /* ---------- geração (chamado pelo treeRaw) ---------- */
@@ -126,7 +146,7 @@ function timpFallMesh(tr){const L=city.timp.lists[tr.imp.key],k=L.k,M=TIMP.meta[
   p.position.set(...M.center);p.scale.setScalar(M.R);if(face)p.rotation.y=Math.PI/2;p.castShadow=false;p.receiveShadow=L.cast;inner.add(p)}
  return grp}
 /* pré-compilação (miscPreload): uma instância de cada material e o cartão de queda */
-function timpPreMeshes(){const out=[];for(const k of TIMP.types){const g=timpGeo(1);g.attributes.iP.array.set([0,-500,0,1]);g.attributes.iT.array.set([0,1,1,1]);
+function timpPreMeshes(){const out=[];{const im=new THREE.InstancedMesh(timpQuad(),preKeep(timpCornMat()),1);im.setMatrixAt(0,new THREE.Matrix4().makeTranslation(0,-500,0));im.setColorAt(0,new THREE.Color(1,1,1));im.frustumCulled=false;im.receiveShadow=true;out.push(im)}for(const k of TIMP.types){const g=timpGeo(1);g.attributes.iP.array.set([0,-500,0,1]);g.attributes.iT.array.set([0,1,1,1]);
   const m=new THREE.Mesh(g,preKeep(timpMat(k)));m.customDepthMaterial=preKeep(timpDepthMat(k));m.castShadow=true;m.receiveShadow=true;m.frustumCulled=false;out.push(m);
   const f=new THREE.Mesh(timpFallGeo(0),preKeep(timpFallMat(k)));f.position.set(0,-500,0);f.castShadow=true;f.receiveShadow=true;out.push(f);
   /* esmaecimento do tronco caído (debrisTick → lodSoftBind: variante 'chunkDither' do mesmo material) */
