@@ -186,7 +186,7 @@ function sminK(a,b,k){if(k<=0)return Math.min(a,b);const h=clamp(.5+.5*(b-a)/k,0
 function mouthY(m,t,u){const dt=Math.abs(t-m.mid),fd=mouthFd(m,u),F=dt-m.hw-mouthF(m,u);
  if((u<m.u0||!m.beach)&&dt>m.hw+10)return null;
  const s=F/Math.sqrt(1+fd*fd),top=coastTop(u)+.03,cut=SEA_Y-.35+MOUTH.sl*s,k=u<m.u0||!m.beach?.04:.04+MOUTH.k*clamp((u-m.u0)/5,0,1);
- if(cut>=top+k)return null;return Math.max(mouthBed(u),sminK(top,cut,k))}
+ if(cut>=top+k)return null;const r=Math.max(mouthBed(u),sminK(top,cut,k)),W=m.hw+m.A+m.pad,e=m.beach?_sstep(W-36,W-2,dt):0;return e>0?r+(top-r)*e:r} /* v1 r83b (José: "ponta antes da curva"): na borda da foz (|t−meio|→W) a areia volta ao perfil da praia; antes a corneta já rebaixava ali e a linha d'água dava um degrau contra a praia reta */
 function mouthChannel(x,z,margin=0){const m=mouthGeo();if(!m)return false;const u=outDist(x,z);if(u<-RW/2-2||u>SHORE+3)return false;const t=city.coast<2?x:z;return Math.abs(t-m.mid)<=m.hw+mouthF(m,u)-margin}
 function mouthPierBlocked(x,z){const m=mouthGeo();if(!m)return false;const u=outDist(x,z),t=city.coast<2?x:z,w=m.hw+Math.max(24,m.A+8);return u>=-P&&u<=SHORE+60&&Math.abs(t-m.mid)<=w}
 /* área de influência da foz no chão (para objetos de praia): true = chão rebaixado/água */

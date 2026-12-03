@@ -119,8 +119,8 @@ function worldFoamTex(){if(WLD.foamTex)return WLD.foamTex;const c=cv(128,256),g=
  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return WLD.foamTex=t}
 function fq(mb,a,b,c,d,ta,tb,tc,td,ca,cb,cc,cd){const p0=mb.p.length;if(mb.idx){const b0=p0/3,i0=mb.idx.length;for(const[p,t,k] of [[a,ta,ca],[b,tb,cb],[c,tc,cc],[d,td,cd]]){mb.p.push(p[0],p[1],p[2]);mb.n.push(0,1,0);mb.u.push(t[0],t[1]);mb.c.push(k,k,k)}mb.idx.push(b0,b0+1,b0+2,b0,b0+2,b0+3);if(ZF.on)zfPost(mb.p,p0,true,mb.idx,i0);return}for(const[p,t,k] of [[a,ta,ca],[b,tb,cb],[c,tc,cc],[a,ta,ca],[c,tc,cc],[d,td,cd]]){mb.p.push(p[0],p[1],p[2]);mb.n.push(0,1,0);mb.u.push(t[0],t[1]);mb.c.push(k,k,k)}if(ZF.on)zfPost(mb.p,p0,true)}
 // faixa de espuma de A até B, indo na direção (dx,dz) por w metros; brilho 1 -> 0 para fora
-function worldFoamStrip(mb,ax,az,bx,bz,dx,dz,w,y){const L=Math.hypot(bx-ax,bz-az);if(L<.3)return;const ub=L/16,vv=w/6;
- fq(mb,[ax,y,az],[bx,y,bz],[bx+dx*w,y,bz+dz*w],[ax+dx*w,y,az+dz*w],[0,0],[ub,0],[ub,vv],[0,vv],1,1,0,0)}
+function worldFoamStrip(mb,ax,az,bx,bz,dx,dz,w,y,w2){const L=Math.hypot(bx-ax,bz-az);if(L<.3)return;const ub=L/16,vv=w/6;if(w2===undefined)w2=w; /* v1 r83b: w2 = largura na ponta b (afunilar) */
+ fq(mb,[ax,y,az],[bx,y,bz],[bx+dx*w2,y,bz+dz*w2],[ax+dx*w,y,az+dz*w],[0,0],[ub,0],[ub,w2/6],[0,vv],1,1,0,0)}
 function worldFoamBank(mb,A,B,nx,nz){worldFoamStrip(mb,A[0],A[2],B[0],B[2],-nx,-nz,1.9,RY+.035)}
 
 /* ---------- decisões na geração da cidade ---------- */

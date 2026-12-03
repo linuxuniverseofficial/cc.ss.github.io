@@ -744,10 +744,12 @@ function worldPolice(K){const{det,neon,hwin,walls,signs,night,F,W,D,f,doorAt,tre
 // Faixa de areia em rampa entre t0 e t1: do fim da grama até um pouco abaixo da água. Nas pontas reais
 // da praia (início/fim do trecho de areia) fecha a lateral até o nível do terreno vizinho.
 /* v3 r35: espuma da costa em pedaços de 3 m seguindo a linha d'água irregular (reto onde coastW = 0) */
-function foamCoast(fm,s,t0,t1,W,sd){if(t1-t0<.05)return;const tg=s<2?[1,0]:[0,1];let a=t0,pa=wTU(s,a,coastUr(a,W));
- while(a<t1-.01){let b=Math.min(t1,a+3);if(!coastW(a)&&!coastW(b)&&!coastW((a+b)/2)){let e=b;while(e<t1-.01&&!coastW(Math.min(t1,e+3)))e=Math.min(t1,e+3);b=e}
+/* v1 r83b (José: "ponta antes da curva"): a faixa de espuma da praia (11 m) acabava de uma vez na foz, onde a da curva tem 2,6 m;
+   agora afunila nos últimos 18 m de cada ponta do trecho (perto da foz/fim da praia) */
+function foamCoast(fm,s,t0,t1,W,sd){if(t1-t0<.05)return;const tg=s<2?[1,0]:[0,1],TP=18,wAt=t=>2.6+8.4*_sstep(0,TP,Math.min(t-t0,t1-t));let a=t0,pa=wTU(s,a,coastUr(a,W));
+ while(a<t1-.01){let b=Math.min(t1,a+3);if(a>=t0+TP&&b<=t1-TP&&!coastW(a)&&!coastW(b)&&!coastW((a+b)/2)){let e=b;while(e<t1-TP-.01&&!coastW(Math.min(t1-TP,e+3)))e=Math.min(t1-TP,e+3);b=e}
   const pb=wTU(s,b,coastUr(b,W)),dx=pb[0]-pa[0],dz=pb[1]-pa[1],L=Math.hypot(dx,dz)||1;let nx=dz/L,nz=-dx/L;if(nx*sd[0]+nz*sd[1]<0){nx=-nx;nz=-nz}
-  worldFoamStrip(fm,pa[0],pa[1],pb[0],pb[1],nx,nz,11,SEA_Y+.035);a=b;pa=pb}}
+  worldFoamStrip(fm,pa[0],pa[1],pb[0],pb[1],nx,nz,wAt(a),SEA_Y+.035,wAt(b));a=b;pa=pb}}
 function beachSand(mb,s,t0,t1,col){col=col.clone().multiplyScalar(SAND_TONE);const us=[SAND0,SAND_FLAT];for(let u=SAND_FLAT+1.5;u<SHORE+3;u+=1.5)us.push(u);us.push(SHORE+3);
  const P3=(t,u,y)=>{const q=wTU(s,t,coastUr(t,u));return[q[0],y,q[1]]},uv=start=>{for(let k=start.p;k<mb.p.length;k+=3){const i=k/3;mb.u[i*2]=mb.p[k]/9;mb.u[i*2+1]=mb.p[k+2]/9}};
  /* v3 r35: u aqui é o efetivo (perfil igual ao de antes); cada coluna de 4 m é empurrada para a borda irregular por coastUr */
