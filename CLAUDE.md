@@ -1,5 +1,7 @@
 # Coastal Chaos: Sunset Shores — guia rápido para edições
 
+**Migração para o three.js novo (r187, só WebGL2):** roteiro completo em [MIGRATE.md](MIGRATE.md) — ler antes de começar qualquer degrau.
+
 **Antes de gerar ou publicar uma build** — leia o [guia de publicação](RELEASES.md) para APK, EXE Windows, AppImage Linux e ZIP.
 
 **Chromium obrigatório nas builds desktop.** Todo EXE Windows e todo AppImage Linux deve incluir o Chromium via Electron e usá-lo ao abrir o jogo por padrão.
