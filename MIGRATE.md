@@ -113,6 +113,16 @@ npx esbuild tools/three-bundle/entry.js --bundle --minify --format=iife --target
 - **Builds desktop/APK:** o EXE/AppImage (Electron) e o APK carregam a pasta inteira, então o arquivo novo vai junto. Mesmo assim, conferir `sw.js`/`pwa.js` (lista de cache) e os scripts de `tools/desktop/` e `APK.md`. O `?v=` resolve o cache do navegador.
 - O mesmo caminho de bundle serve para **qualquer** versão intermediária (r136, r150, r151…). Use-o desde o degrau A, mudando só o número.
 
+### 3b. Tudo local, sem internet (pedido do José)
+- O three novo e **todos** os addons ficam dentro do jogo, em `lib/three/`. Nenhuma dependência de CDN ou de rede para rodar (web local, PWA offline, APK, EXE, AppImage).
+- Gerar com `sh tools/migrate/three-bundle.sh <versão npm>` (ferramenta da migração, guardada no repositório). Ela produz `lib/three/three.rNNN.js` (three + EffectComposer, RenderPass, ShaderPass, UnrealBloomPass, CopyShader, LuminosityHighPassShader, OutputPass) e `lib/three/gltf-exporter.rNNN.js`.
+- O `npm i` acontece só na hora de gerar o bundle (máquina de quem migra). O jogo entregue não baixa nada.
+
+### 3c. Exportador GLB (fundamental, não pode faltar)
+- **Onde:** `js/26-pocas-monitor-bench.js` (`glbLoadExporter`, `THREE.GLTFExporter().parse(root,…,{binary:true,onlyVisible…})`), botões **.GLB CIDADE / ÁREA / INTERIOR** no MONITOR. Ajustes próprios (r78: `emissiveFactor` limitado a 0..1; instâncias dos coletáveis `PKI` puladas).
+- **Na migração:** o exportador vem do bundle `lib/three/gltf-exporter.rNNN.js`, carregado sob demanda no 1º clique (como hoje), **local**. Ele usa as mesmas classes do `window.THREE` (o bundle troca `import 'three'` por `window.THREE`), senão o `instanceof` falha e o exportador ignora malhas.
+- **Teste em cada degrau:** exportar CIDADE, ÁREA e INTERIOR e abrir o `.glb` (Blender ou `npx gltf-validator`): geometria, cores, materiais emissivos e sem erro. O exportador novo grava `KHR_materials_*` e espaço de cor: conferir se o arquivo continua abrindo onde o José usa.
+
 ---
 
 ## 4. Fase 0: gabarito (antes de trocar qualquer coisa)
@@ -357,6 +367,26 @@ O código será relido arquivo por arquivo. Para não depender só de memória:
 
    Resultado em números. **Antes e depois têm que bater** (tolerância de ponto flutuante).
 5. Cada PARADA inclui: inventário sem perdas, planilha de arquivos em dia, teste de comportamento igual e o lado a lado visual.
+
+### 7g. Varredura do projeto inteiro (todas as pastas)
+Pedido do José: **todos os arquivos do projeto** revisados e adequados ao three novo, sem exceção. A planilha `migrate/arquivos.md` (7f) cobre:
+- `index.html`, `css/*.css`, `js/*.js` (todos os 79), `lib/three/*` (sai o r128, entra o bundle), `sw.js`/`pwa.js`/`manifest.webmanifest` (cache e offline);
+- `tools/` (todas as ferramentas que rodam o jogo: `tvcat-capture.js`, `zfight-detector.js`, `nova-build.sh`, `desktop/` (Electron: `main.cjs`, `preload.cjs`, `server.cjs`), benchmark e as próprias `tools/migrate/*`);
+- `online/` (`api.php`: não usa three, só conferir), `hospedagem/` (`index.php`), wrapper do APK (`APK.md`, `RELEASES.md`);
+- documentos que citam "three r128" (`CLAUDE.md`, armadilha 12, `CONTEXT.md`, `README.md`, `ITCHIO.txt`), atualizados no fim;
+- `locale_en_catalog.json`, `peds.json`, `tex/`, `radios/`, `appicons/`, `tvcat/`: sem código three, conferir só o que é carregado como textura/imagem (espaço de cor).
+
+Comando para não esquecer nada: `grep -rIl --exclude-dir=.git --exclude-dir=backup --exclude-dir=migrate -i "three\|THREE\.\|renderer\.\|onBeforeCompile\|ShaderMaterial" .`
+
+### 7h. Ferramentas da migração (guardadas no repositório)
+Tudo em `tools/migrate/`, para retomar se a sessão acabar ou algo quebrar no meio:
+- `three-bundle.sh`: gera o three local de qualquer versão;
+- `snap.cjs`: gabarito de prints + inventário + hash da seed + teste de comportamento (`node tools/migrate/snap.cjs <rótulo> views,worlds,inv,seed,beh`);
+- `diff.py`: lado a lado + % de diferença (`python3 tools/migrate/diff.py r128 r136`);
+- `remendos.cjs` → `remendos.md`: inventário dos 84 remendos de shader;
+- `PROGRESSO.md`: diário da migração (degrau atual, o que falta, decisões), **atualizado a cada etapa**.
+
+A cada etapa com algum arquivo pronto vai um zip para o José, **mesmo que o jogo ainda não abra**, como marco daquele ponto. O estável de referência é o **v1 r86** (`ccss-v1-r86-stable.zip`, commit `26b9761` no `main`).
 
 ---
 

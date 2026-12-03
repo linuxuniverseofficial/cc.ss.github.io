@@ -185,7 +185,7 @@ for(const ev of ['keyup','pointerdown','click'])$('#mTpIn').addEventListener(ev,
    Peso zero no jogo: o GLTFExporter (r128, mesmo CDN do three) só é baixado no 1º clique. Só geometria + cores/texturas:
    materiais viram MeshStandardMaterial simples, InstancedMesh vira malha mesclada, sprites/partículas/céu ficam de fora. */
 const GLB={busy:false};
-function glbLoadExporter(){if(THREE.GLTFExporter)return Promise.resolve();return new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='lib/three/exporters/GLTFExporter.js';sc.onload=()=>THREE.GLTFExporter?ok():no(new Error('GLTFExporter ausente'));sc.onerror=()=>no(new Error('sem rede para baixar o exportador'));document.head.appendChild(sc)})}
+function glbLoadExporter(){if(THREE.GLTFExporter)return Promise.resolve();return new Promise((ok,no)=>{const sc=document.createElement('script');sc.src=window.THREE_GLTF||'lib/three/exporters/GLTFExporter.js'; /* migração: exportador do bundle local (mesmas classes do THREE) */sc.onload=()=>THREE.GLTFExporter?ok():no(new Error('GLTFExporter ausente'));sc.onerror=()=>no(new Error('sem rede para baixar o exportador'));document.head.appendChild(sc)})}
 // Textures contain either an entire image or a repeating tile cut from a game atlas.
 // Rectangles are specified from the top of the artist's canvas. Data atlases store row 0 at the bottom.
 function glbTile(t,layout,tile,cache){
