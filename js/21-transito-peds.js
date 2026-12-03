@@ -472,6 +472,23 @@ function pedZoneK(){const now=simT||0;if(now-PEDZ.t<2)return PEDZ.k;PEDZ.t=now;c
 function pedTarget(){if(S.style==='inverted'||S.style==='haze')return 0;return Math.max(1,Math.round(S.peds*(50/75)*1.25*(1+(city.pedRatio||0))*pedZoneK()))}
 /* v3 r5: pedPointTmp = pedPoint sem alocar (devolve PEDPT reaproveitado; ler na hora). Usado no laço de updatePeds. */
 const PEDPT=[0,0,0,0];
+/* v1 r76 (José): pedestres espalhados na calçada. Antes todos andavam na linha do meio (perímetro a 2 m da borda do quarteirão =
+   meio da calçada de SW=4 m), em fila e atravessando uns aos outros. Agora cada um tem um desvio lateral próprio (p.lat, ±0,8 m:
+   fica entre 1,2 e 2,8 m da guia, longe do poste e da parede) que muda de alvo a cada 3–10 s (zigue-zague leve) e se afasta de
+   quem vem na frente a menos de 1,6 m (desvio, não colisão). Na quina o desvio troca de eixo: a posição segue o alvo com passo
+   limitado em vez de pular. Sem consumir R() da seed. */
+const PEDLAT={M:.8,_o:[0,0]};
+function pedLatPos(p,bx,bz,tx,tz,dt){const L=PEDLAT,M=L.M,nX=-tz,nZ=tx,walk=p.state==='walk';
+ if(p.lat===undefined){p.lat=(R2()-.5)*2*M*.9;p.latT=p.lat;p.latN=2+R2()*6}
+ if(walk){p.latN-=dt;if(p.latN<=0){p.latN=3+R2()*7;p.latT=(R2()-.5)*2*M*.95}
+  let push=0;const mx=p.mx,mz=p.mz;
+  for(const q of peds){if(q===p||q.fixed||!q.sp||!q.sp.visible)continue;const dx=q.x-p.x,dz=q.z-p.z;if(dx>1.7||dx<-1.7||dz>1.7||dz<-1.7)continue;
+   const al=dx*mx+dz*mz;if(al<-.25||al>1.7)continue;const sd=dx*nX+dz*nZ;if(sd>.95||sd<-.95)continue;
+   push+=(sd>=0?-1:1)*(1-Math.abs(sd)/.95)*(al<.6?1:1-(al-.6)/1.1)}
+  const want=clamp(p.latT+push*1.1,-M,M),k=push?1.1:.4;p.lat+=clamp(want-p.lat,-k*dt,k*dt)}
+ p.lat=clamp(p.lat,-M,M);const gx=bx+nX*p.lat,gz=bz+nZ*p.lat,o=L._o;
+ const dx=gx-p.x,dz=gz-p.z,d=Math.hypot(dx,dz),lim=(p.spd||1.2)*dt*(p.rainMode==='run'?3.4:2)+.015;
+ if(d>lim&&d<3&&walk){o[0]=p.x+dx/d*lim;o[1]=p.z+dz/d*lim}else{o[0]=gx;o[1]=gz}return o}
 function pedPointTmp(p){const o=PEDPT;if(!p.strip){const r=p.r,x0=r[0],z0=r[1],x1=r[2],z1=r[3],w=x1-x0,h=z1-z0,L=2*(w+h);let t=((p.t%L)+L)%L;
  if(t<w){o[0]=x0+t;o[1]=z0;o[2]=1;o[3]=0;return o}t-=w;if(t<h){o[0]=x1;o[1]=z0+t;o[2]=0;o[3]=1;return o}t-=h;if(t<w){o[0]=x1-t;o[1]=z1;o[2]=-1;o[3]=0;return o}t-=w;o[0]=x0;o[1]=z1-t;o[2]=0;o[3]=-1;return o}
  const q=p.strip,L=Math.hypot(q[2]-q[0],q[3]-q[1]);if(p.t>L){p.t=L;p.dir=-1}else if(p.t<0){p.t=0;p.dir=1}
@@ -565,7 +582,8 @@ function updatePeds(dt){try{ped3dJobTick()}catch(e){console.error(e);PED3JOB.cur
      if(ds&&ds.length){const L=2*((p.r[2]-p.r[0])+(p.r[3]-p.r[1])),a=((t0%L)+L)%L,stp=Math.abs(p.t-t0);
       for(const d of ds){const g=p.dir>0?((d.td-a)%L+L)%L:((a-d.td)%L+L)%L;if(g<=stp&&R2()<(p.rainMode?.5:d.house?.14:.1)){p.state='toDoor';p.wp=[[d.ox,d.oz],[d.x,d.z]];break}}}
      if(p.state==='walk'&&!run&&R2()<dt*.005&&city.info[p.ri]&&city.info[p.ri].kind==='bld'){const pt=pedPointTmp(p);p.state='gaze';p.timer=5+R2()*9;p.mx=-pt[3];p.mz=pt[2]}}}
-   if(p.state==='walk'||p.state==='idle'||p.state==='talk'||p.state==='gaze'){let pt=pedPointTmp(p);if(p.state==='walk'&&pedBlockAt(pt[0],pt[1])&&!pedBlockAt(p.x,p.z)){p.dir*=-1;p.t+=p.dir*.35;pt=pedPointTmp(p)} /* v4 r42: meia-volta antes de banca/metrô/caixa eletrônico */const nx=pt[0],nz=pt[1];if(p.state==='walk'){p.mx=pt[2]*p.dir;p.mz=pt[3]*p.dir}
+   if(p.state==='walk'||p.state==='idle'||p.state==='talk'||p.state==='gaze'){let pt=pedPointTmp(p);if(p.state==='walk'&&pedBlockAt(pt[0],pt[1])&&!pedBlockAt(p.x,p.z)){p.dir*=-1;p.t+=p.dir*.35;pt=pedPointTmp(p)} /* v4 r42: meia-volta antes de banca/metrô/caixa eletrônico */let nx=pt[0],nz=pt[1];if(p.state==='walk'){p.mx=pt[2]*p.dir;p.mz=pt[3]*p.dir}
+    if(!p.strip&&p.r&&!p.cop){const o=pedLatPos(p,nx,nz,pt[2],pt[3],dt);nx=o[0];nz=o[1]}
     p.x=nx;p.z=nz;p.vx=p.mx*p.spd;p.vz=p.mz*p.spd;if(p.state!=='walk'){p.vx=p.vz=0}}
   }else{
    p.timer-=dt;p.x+=p.vx*dt;p.z+=p.vz*dt;const f=(p.state==='down'||p.state==='dead')?Math.exp(-dt*3):1;p.vx*=f;p.vz*=f;

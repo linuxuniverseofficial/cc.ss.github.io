@@ -204,15 +204,15 @@ function riftFire(o,d){GUN.ammo=999;if(GUN.inv.portal)GUN.inv.portal.ammo=999;
 function riftRot(A,B){return Math.atan2(B.nz,B.nx)-Math.atan2(-A.nz,-A.nx)}
 function riftMap(A,B,x,z){const r=riftRot(A,B),c=Math.cos(r),s=Math.sin(r),rx=x-A.x,rz=z-A.z;return{r,c,s,x:B.x+rx*c-rz*s,z:B.z+rx*s+rz*c}}
 /* entidade dentro da boca de A? (parede: encostou; em pé: entrando pela frente) */
-function riftIn(A,x,z,y,R,vx,vz){if(y<A.y-1.2||y>A.y+PG_H-.3)return false;const rx=x-A.x,rz=z-A.z,al=rx*A.nx+rz*A.nz,lat=-rx*A.nz+rz*A.nx;if(Math.abs(lat)>PG_W)return false;
+function pgRiftIn(A,x,z,y,R,vx,vz){if(y<A.y-1.2||y>A.y+PG_H-.3)return false;const rx=x-A.x,rz=z-A.z,al=rx*A.nx+rz*A.nz,lat=-rx*A.nz+rz*A.nx;if(Math.abs(lat)>PG_W)return false;
  if(A.wall)return al<R+.3&&al>-1;return al<R+.15&&al>-.35&&(vx*A.nx+vz*A.nz)<-.3}
 /* posição de saída: mesma posição lateral, à frente de B (fora da zona de entrada) */
-function riftOut(A,B,x,z,R){const m=riftMap(A,B,x,z),lat=clamp(-(m.x-B.x)*B.nz+(m.z-B.z)*B.nx,-PG_W*.7,PG_W*.7),dist=R+.95;m.x=B.x-B.nz*lat+B.nx*dist;m.z=B.z+B.nx*lat+B.nz*dist;return m}
+function pgRiftOut(A,B,x,z,R){const m=riftMap(A,B,x,z),lat=clamp(-(m.x-B.x)*B.nz+(m.z-B.z)*B.nx,-PG_W*.7,PG_W*.7),dist=R+.95;m.x=B.x-B.nz*lat+B.nx*dist;m.z=B.z+B.nx*lat+B.nz*dist;return m}
 function riftVel(m,o,B,min){const vx=o.vx*m.c-o.vz*m.s,vz=o.vx*m.s+o.vz*m.c;o.vx=vx;o.vz=vz;const vn=vx*B.nx+vz*B.nz;if(vn<min){o.vx+=B.nx*(min-vn);o.vz+=B.nz*(min-vn)}}
 function riftFx(P,i){for(let k=0;k<10;k++)emit(P.x+P.nx*.3,P.y+.4+Math.random()*2,P.z+P.nz*.3,P.nx*3+(Math.random()-.5)*2,(Math.random()-.5)*2,P.nz*3+(Math.random()-.5)*2,.45,.2,.04,PGUN.col[i],true,1)}
 function riftPlayer(A,B,ia){const car=PL.car,o=car||PL,R=car?car.t.L/2:.4,y=car?(car.gy||0)+(car.airY||0):(PL.gy||0)+(PL.jy||0);
- if(!riftIn(A,o.x,o.z,y,R,o.vx||0,o.vz||0))return false;
- const ox=o.x,oz=o.z,m=riftOut(A,B,o.x,o.z,R);
+ if(!pgRiftIn(A,o.x,o.z,y,R,o.vx||0,o.vz||0))return false;
+ const ox=o.x,oz=o.z,m=pgRiftOut(A,B,o.x,o.z,R);
  if(car){if(car.mode==='rail')toPhys(car);car.x=m.x;car.z=m.z;car.a+=m.r;riftVel(m,car,B,4);car.sleep=false;riftDropCar(car,B);try{syncCar(car,0)}catch(e){}PL.x=car.x;PL.z=car.z;car._riftT=simT+.7}
  else{PL.x=m.x;PL.z=m.z;riftVel(m,PL,B,1.5);const f=PL.face||[1,0];PL.face=[f[0]*m.c-f[1]*m.s,f[0]*m.s+f[1]*m.c];const fx=-Math.sin(PL.yaw),fz=-Math.cos(PL.yaw);PL.yaw=Math.atan2(-(fx*m.c-fz*m.s),-(fx*m.s+fz*m.c));
   if(JP.ride){JP.y=Math.max(jpGround(PL.x,PL.z),JP.y-A.y+B.y);JP.lx=PL.x;JP.lz=PL.z}else{const g=jpGround(PL.x,PL.z);if(B.hi){PL.gy=g;PL.jy=Math.max(0,B.y+(PL.jy||0)-g);PL.jv=Math.min(PL.jv||0,0)}else PL.gy=B.y}}
@@ -224,12 +224,12 @@ function riftTick(dt){if(PGUN.fall.size)riftFallTick(dt);for(let i=0;i<2;i++){co
  for(let i=0;i<2;i++){const A=PGUN.p[i],B=PGUN.p[1-i];
   if(!PL.dead&&!PL.heli&&!PL.taxi&&(PL._riftT||0)<simT&&riftPlayer(A,B,i))break;
   for(const q of peds){if(!q||q.net||q.fixed||q.state==='inside'||q.inCar||q.hidden||!q.sp||(q._riftT||0)>simT)continue;if(Math.abs(q.x-A.x)>3||Math.abs(q.z-A.z)>3)continue;
-   if(!riftIn(A,q.x,q.z,(q.gy||0)+(q.jy||0),.35,q.vx||0,q.vz||0))continue;const m=riftOut(A,B,q.x,q.z,.35);q.x=m.x;q.z=m.z;riftVel(m,q,B,1);q._riftT=simT+.8;
+   if(!pgRiftIn(A,q.x,q.z,(q.gy||0)+(q.jy||0),.35,q.vx||0,q.vz||0))continue;const m=pgRiftOut(A,B,q.x,q.z,.35);q.x=m.x;q.z=m.z;riftVel(m,q,B,1);q._riftT=simT+.8;
    if(B.hi){q.gy=groundY(q.x,q.z);q.jy=Math.max(0,B.y-q.gy);q._pgV=0;PGUN.fall.add(q)}else{q.gy=B.y;q.jy=0}
    if(q.tx!==undefined){q.tx=q.x+B.nx*4;q.tz=q.z+B.nz*4}riftFx(B,1-i)}
   if(PL.inside)continue;
   for(const c of carsNearTmp(A.x,A.z,7)){if(!c||c===PL.car||c.net||!c.alive||c.t.boat||c.display||(c._riftT||0)>simT)continue;if(Math.hypot(c.vx,c.vz)<.8)continue;
-   if(!riftIn(A,c.x,c.z,(c.gy||0)+(c.airY||0),c.t.L/2,c.vx,c.vz))continue;if(c.mode==='rail')toPhys(c);const m=riftOut(A,B,c.x,c.z,c.t.L/2);c.x=m.x;c.z=m.z;c.a+=m.r;riftVel(m,c,B,4);c.sleep=false;c._riftT=simT+.8;riftDropCar(c,B);try{syncCar(c,0)}catch(e){}riftFx(B,1-i)}}}
+   if(!pgRiftIn(A,c.x,c.z,(c.gy||0)+(c.airY||0),c.t.L/2,c.vx,c.vz))continue;if(c.mode==='rail')toPhys(c);const m=pgRiftOut(A,B,c.x,c.z,c.t.L/2);c.x=m.x;c.z=m.z;c.a+=m.r;riftVel(m,c,B,4);c.sleep=false;c._riftT=simT+.8;riftDropCar(c,B);try{syncCar(c,0)}catch(e){}riftFx(B,1-i)}}}
 /* v1 r31: saída de portal alto: carro entra em voo balístico (airTick) e ped cai (jy) — batida forte derruba */
 function riftDropCar(c,B){c.gy=groundY(c.x,c.z);if(!B.hi){c.airY=0;return}c.airY=Math.max(.01,B.y-c.gy);c.airV=0;c.air={t:0,x0:c.x,z0:c.z,portal:true};c.rampY=0}
 function riftFallTick(dt){for(const q of PGUN.fall){if(!q||!peds.includes(q)||q.state==='dead'){PGUN.fall.delete(q);continue}
