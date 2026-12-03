@@ -32,7 +32,7 @@ const DBGK_DEF=[
 /* sistemas medidos (CPU, ms/quadro): função global → rótulo. 'k' = chave de sistema que ela pertence (mostra o ms na linha da chave) */
 const DBGK_PROF=[['update','Mundo (update total)','World (update total)'],['render','Render (envio p/ GPU)','Render (GPU submit)'],
  ['updatePlayer','Jogador','Player'],['updatePeds','Pedestres','Pedestrians','peds'],['populate','Nascimento do trânsito','Traffic spawn','carros'],
- ['writeInstances','Carros instanciados','Instanced cars','carros'],['updatePolice','Polícia','Police'],['aqTick','Água','Water','agua'],['riverBoatsTick','Lanchas do rio','River boats','agua'],
+ ['writeInstances','Carros instanciados','Instanced cars','carros'],['occIssue','Oclusão (pedidos à GPU)','Occlusion (GPU queries)'],['occPoll','Oclusão (respostas)','Occlusion (results)'],['updatePolice','Polícia','Police'],['aqTick','Água','Water','agua'],['riverBoatsTick','Lanchas do rio','River boats','agua'],
  ['updateWeather','Clima','Weather','clima'],['updateLightning','Raios','Lightning','clima'],['renderReflection','Reflexo das poças','Puddle reflection','clima'],['csTick','Nuvens','Clouds','nuvens'],
  ['updateDayNight','Dia/noite','Day/night'],['cullChunks','Chunks (LOD/culling)','Chunks (LOD/culling)'],['hlodTick','HLOD','HLOD','longe'],
  ['updatePickups','Coletáveis','Pickups','colet'],['animalsTick','Animais de rua','Street animals','bichos'],['petsTick','Pets','Pets','bichos'],['birdsTick','Aves','Birds','bichos'],
@@ -117,10 +117,38 @@ function dkInstall(){const KILL={
   if(dkAny()||DBGK.opened){try{dkSweep();CHEAT.used=true;syncSave()}catch(e){}}dkBadge();return r}} /* aberto no menu inicial também vale como cheat na partida */
 }
 dkInstall();
+/* ---------- v1 r75: RENDER POR DENTRO — de onde vêm os ms do "Render (envio p/ GPU)" ----------
+   sombras (shadowMap.render), cena principal (renderer.render da câmera do jogo, sem a sombra), outros passes (bloom, lente, reflexo...).
+   Chamadas GL (só com a seção aberta: embrulhar o contexto pesa um pouco): quantas e quanto tempo por tipo, esperas > 1 ms
+   (o processo da GPU travou a página: memória de vídeo cheia, driver) e "JS do three" = render − tempo dentro do GL. */
+const DKR={acc:{},ms:{},gc:{},gt:{},c:{},t:{},stall:0,stallN:0,stallMax:0,stallName:'',stallMs:0,stallMaxMs:0,stallNm:'',glOn:false,glInst:false};
+function dkrOn(){return MON.on||DBGK.open}
+function dkrAdd(k,v){DKR.acc[k]=(DKR.acc[k]||0)+v}
+(function dkrInstall(){try{
+ const sm=renderer.shadowMap,s0=sm.render;sm.render=function(){if(!dkrOn())return s0.apply(this,arguments);const t=performance.now();try{return s0.apply(this,arguments)}finally{dkrAdd('sombra',performance.now()-t)}};
+ const r0=renderer.render;renderer.render=function(sc,cam){if(!dkrOn())return r0.apply(this,arguments);const t=performance.now();try{return r0.apply(this,arguments)}finally{dkrAdd(sc===scene&&cam===camera?'cena':'outros',performance.now()-t)}};
+}catch(e){console.warn('[dbgk] render',e)}})();
+const DKR_CAT=n=>/^draw/.test(n)?'draw':n==='useProgram'?'prog':n==='bindTexture'||n==='activeTexture'?'tex':/^uniform/.test(n)?'unif':/^(tex(Sub)?Image|compressedTex|bufferData|bufferSubData|generateMipmap)/.test(n)?'up':/^(get|readPixels|clientWaitSync|finish|isQuery|checkFramebufferStatus)/.test(n)?'sync':'outro';
+function dkrGlInstall(){if(DKR.glInst)return;DKR.glInst=true;const gl=renderer.getContext();let p=Object.getPrototypeOf(gl);const seen=new Set();
+ while(p&&p!==Object.prototype){for(const nm of Object.getOwnPropertyNames(p)){if(seen.has(nm)||nm==='constructor')continue;seen.add(nm);let f;try{f=gl[nm]}catch(e){continue}if(typeof f!=='function')continue;const cat=DKR_CAT(nm);
+  gl[nm]=function(){if(!DKR.glOn)return f.apply(gl,arguments);const t=performance.now(),r=f.apply(gl,arguments),d=performance.now()-t;DKR.c[cat]=(DKR.c[cat]||0)+1;DKR.t[cat]=(DKR.t[cat]||0)+d;if(d>1){DKR.stall++;DKR.stallMs+=d;if(d>DKR.stallMaxMs){DKR.stallMaxMs=d;DKR.stallNm=nm}}return r}}
+  p=Object.getPrototypeOf(p)}}
+function dkrRoll(n){for(const k of ['sombra','cena','outros']){DKR.ms[k]=(DKR.acc[k]||0)/n;DKR.acc[k]=0}
+ for(const k in DKR.c){DKR.gc[k]=DKR.c[k]/n;DKR.gt[k]=DKR.t[k]/n;DKR.c[k]=0;DKR.t[k]=0}
+ DKR.stallN=DKR.stall/n;DKR.stallMax=DKR.stallMaxMs;DKR.stallName=DKR.stallNm;DKR.stallAvg=DKR.stallMs/n;DKR.stall=0;DKR.stallMs=0;DKR.stallMaxMs=0;DKR.stallNm=''}
+function dkrHtml(){const m=DKR.ms,f=v=>(v||0).toFixed(2),sh=m.sombra||0,ce=Math.max(0,(m.cena||0)-sh),ot=m.outros||0,rd=DBGK.prof.render?DBGK.prof.render.ms:0;
+ let h=`<span>${dkT('Sombras','Shadows')}</span><span>${f(sh)}</span><span>${dkT('Cena principal (sem sombra)','Main scene (no shadow)')}</span><span>${f(ce)}</span><span>${dkT('Outros passes (bloom, lente, reflexo)','Other passes (bloom, lens, reflection)')}</span><span>${f(ot)}</span><span>${dkT('Resto do render (culling, preparo)','Rest of render (culling, prep)')}</span><span>${f(Math.max(0,rd-(m.cena||0)-ot))}</span>`;
+ return h}
+function dkrGlHtml(){if(!DKR.glOn)return `<span>${dkT('abra para medir','open to measure')}</span><span></span>`;const L=[['draw',dkT('Desenhos','Draws')],['prog',dkT('Troca de shader','Shader switch')],['tex',dkT('Troca de textura','Texture bind')],['unif',dkT('Uniforms','Uniforms')],['up',dkT('Envio de textura/buffer','Texture/buffer upload')],['sync',dkT('Leituras que esperam a GPU','Reads that wait on GPU')],['outro',dkT('Outras (estado)','Other (state)')]];
+ let tot=0,h='';for(const [k,l] of L){const c=DKR.gc[k]||0,t=DKR.gt[k]||0;tot+=t;h+=`<span>${l} · ${Math.round(c)}</span><span>${t.toFixed(2)}</span>`}
+ const rd=DBGK.prof.render?DBGK.prof.render.ms:0;
+ h+=`<span><b>${dkT('Tempo dentro do GL','Time inside GL')}</b></span><span><b>${tot.toFixed(2)}</b></span><span><b>${dkT('JS do three + jogo (render − GL)','three + game JS (render − GL)')}</b></span><span><b>${Math.max(0,rd-tot).toFixed(2)}</b></span>`;
+ h+=`<span class="${DKR.stallN>.05?'hot':''}">${dkT('Esperas > 1 ms','Stalls > 1 ms')} · ${DKR.stallN.toFixed(2)}/${dkT('quadro','frame')}${DKR.stallMax?' · '+dkT('máx ','max ')+DKR.stallMax.toFixed(1)+' ms '+DKR.stallName:''}</span><span>${(DKR.stallAvg||0).toFixed(2)}</span>`;
+ return h}
 /* ---------- laço: varre a cada 0,5 s e fecha a média de ms ---------- */
 {const f0=myTick;myTick=function(dt){f0.apply(this,arguments);DBGK.frames++;DBGK.sweepT-=dt;if(DBGK.sweepT<=0){DBGK.sweepT=.5;if(dkAny()||DBGK.chOff.size)try{dkSweep()}catch(e){if(!DBGK.err){DBGK.err=1;console.error('[dbgk]',e)}}}}}
 function dkProfRoll(){const now=performance.now(),el=now-(DBGK.t0||now);if(el<500)return;const n=Math.max(1,DBGK.frames);
- for(const k in DBGK.prof){DBGK.prof[k].ms=(DBGK.acc[k]||0)/n;DBGK.acc[k]=0}DBGK.frames=0;DBGK.t0=now}
+ for(const k in DBGK.prof){DBGK.prof[k].ms=(DBGK.acc[k]||0)/n;DBGK.acc[k]=0}try{dkrRoll(n)}catch(e){}DBGK.frames=0;DBGK.t0=now}
 /* ---------- chave liga/desliga ---------- */
 function dkSet(key,off){DBGK.k[key]=!!off;dkSave();
  if(!off){dkRestore(key);
@@ -185,7 +213,7 @@ function dkCss(){if(document.getElementById('dbgkCss'))return;const s=document.c
 #dbgk input[type=checkbox]{width:18px;height:18px}#dbgk input[type=range]{width:46%}#dbgk select{max-width:46%;background:#141a26;color:#fff;border:1px solid #445;border-radius:4px}
 #dbgk .dkb{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}#dbgk .dkb button{flex:1;background:#1c2436;border:1px solid #3a4660;color:#fff;border-radius:5px;padding:7px 6px;font-weight:700;cursor:pointer;min-width:30%}
 #dbgk .dkb button.on{background:#2f6b3a;border-color:#4fae5e}#dbgk .dkb button.warn{background:#5a2a2a;border-color:#a44}
-#dbgk .dkp{display:grid;grid-template-columns:1fr auto;gap:1px 8px;font-variant-numeric:tabular-nums}#dbgk .dkp span:nth-child(even){text-align:right;color:#cfe0ff}
+#dbgk .dkp{display:grid;grid-template-columns:1fr auto;gap:1px 8px;font-variant-numeric:tabular-nums}#dbgk .dkp span:nth-child(even){text-align:right;color:#cfe0ff}#dbgk .dkp .hot{color:#ff8a8a;font-weight:700}
 #dbgk details{margin-top:4px}#dbgk summary{cursor:pointer;color:#8fb3ff;font-weight:700;font-size:11px;letter-spacing:.08em;margin:6px 0}
 #dbgk .dkn{color:#9fb0c8;font-size:11px;margin:4px 0}
 #dbgkBadge{position:fixed;left:50%;top:4px;transform:translateX(-50%);z-index:59;background:rgba(150,20,20,.85);color:#fff;font:700 11px system-ui,sans-serif;padding:3px 10px;border-radius:10px;pointer-events:none;letter-spacing:.05em}
@@ -202,6 +230,8 @@ function dkBuild(){if(DBGK.el)return DBGK.el;dkCss();const d=document.createElem
  h+=`<div class="dkb"><button type="button" data-a="all">${dkT('TUDO LIGADO','ALL ON')}</button><button type="button" data-a="reload" class="warn">${dkT('RECARREGAR CIDADE','RELOAD CITY')}</button></div>
  <div class="dkn">${dkT('As chaves ficam guardadas: no próximo loading os sistemas desligados pulam as etapas deles.','Switches are saved: on the next loading, systems that are off skip their steps.')}</div>
  <details open><summary>${dkT('CPU POR SISTEMA (ms/quadro)','CPU PER SYSTEM (ms/frame)')}</summary><div class="dkp" id="dkProf"></div></details>
+ <details open><summary>${dkT('RENDER POR DENTRO (ms/quadro)','RENDER BREAKDOWN (ms/frame)')}</summary><div class="dkp" id="dkRnd"></div></details>
+ <details id="dkGlD"><summary>${dkT('CHAMADAS GL (aberto = medindo, pesa um pouco)','GL CALLS (open = measuring, costs a bit)')}</summary><div class="dkp" id="dkGl"></div></details>
  <details><summary>CHUNKS</summary><div class="dkn">${dkT('Ações de uma vez (não acompanham você andando). De longe, o HLOD pode continuar desenhando a área.','One-off actions (they do not follow you). From far away, HLOD may still draw the area.')}</div>
  <div class="dkb"><button type="button" data-a="chMine">${dkT('DESLIGAR O MEU','TURN MINE OFF')}</button><button type="button" data-a="chAround">${dkT('DESLIGAR VIZINHOS','TURN NEIGHBORS OFF')}</button><button type="button" data-a="chOthers">${dkT('SÓ O MEU LIGADO','ONLY MINE ON')}</button><button type="button" data-a="chAll">${dkT('DESLIGAR TODOS','TURN ALL OFF')}</button><button type="button" data-a="chOn">${dkT('LIGAR TODOS','TURN ALL ON')}</button><button type="button" data-a="chMeasure">${dkT('MEDIR CHUNKS','MEASURE CHUNKS')}</button></div>
  <div id="dkChunks"></div></details>
@@ -238,6 +268,8 @@ function dkLive(){const d=DBGK.el;if(!d||d.hidden)return;dkProfRoll();
  for(const e of d.querySelectorAll('[data-ms]')){const v=byK[e.dataset.ms];const s=v==null?'':v.toFixed(2)+' ms';if(e.textContent!==s){e.textContent=s;e.classList.toggle('w',v>1);e.classList.toggle('b',v>3)}}
  const L=Object.values(DBGK.prof).filter(P=>P.ms>.005).sort((a,b)=>b.ms-a.ms).slice(0,16);
  const hh=L.map(P=>`<span>${dkT(P.label[0],P.label[1])}</span><span>${P.ms.toFixed(2)}</span>`).join('');const pr=document.getElementById('dkProf');if(pr&&pr.dataset.h!==hh){pr.dataset.h=hh;pr.innerHTML=hh}
+ {const gd=document.getElementById('dkGlD'),on=!!(gd&&gd.open);if(on&&!DKR.glInst)try{dkrGlInstall()}catch(e){console.warn('[dbgk] gl',e)}DKR.glOn=on&&DKR.glInst;
+  for(const [id,fn] of [['dkRnd',dkrHtml],['dkGl',dkrGlHtml]]){const e=document.getElementById(id);if(!e)continue;const x=fn();if(e.dataset.h!==x){e.dataset.h=x;e.innerHTML=x}}}
  dkGfxSync()}
 setInterval(()=>{try{dkLive()}catch(e){}},500);
 /* v1 r57: painel flutuante e arrastável pela barra do título (posição em ccss_dbgk_pos; duplo clique volta ao canto) */
