@@ -332,6 +332,12 @@ async function generateCity(){GENP.steps=[];GENP.on=true;GENP.cur='início (limp
      if(!ok){for(const k of added)city.riv.delete(k);for(const k of off)city.segOff.delete(k);continue}
      city.bridges=city.bridges.filter(q=>!segs.some(s=>K(s)===K(q))||K(q)===K(bridge));if(!city.bridges.some(q=>K(q)===K(bridge)))city.bridges.push(bridge);
      city.isle={i,j,bridge};break}}
+   /* v1 r105 (José: "ponte incompleta", seed 909308): a micro-ilha desliga trechos água-água em volta dela e podia deixar a ponte
+      vizinha da mesma travessia terminando num cruzamento no MEIO do rio (os 4 quarteirões em volta são água) sem rua do outro lado.
+      Ponte com ponta solta dentro d'água sai (vira água); repete porque a anterior pode ficar solta também. Sem R(): só muda as seeds com o defeito. */
+   {const K2=q=>q[0]==='h'?'h'+q[1]+','+q[2]:'v'+q[1]+','+q[2],wetNode=(x,z)=>isRiv(x-1,z-1)&&isRiv(x,z-1)&&isRiv(x-1,z)&&isRiv(x,z);
+    for(let it=0;it<6;it++){let ch=false;city.bridges=city.bridges.filter(q=>{if(!segExists(q[1],q[2],q[0]==='h'?0:1))return true;const ends=q[0]==='h'?[[q[1],q[2]],[q[1]+1,q[2]]]:[[q[1],q[2]],[q[1],q[2]+1]];
+      if(ends.some(([x,z])=>x>0&&z>0&&x<N&&z<N&&nodeDeg(x,z)===1&&wetNode(x,z))){city.segOff.add(K2(q));ch=true;return false}return true});if(!ch)break}}
    const o=RW/2,W=city.water;for(const kk of city.riv){const i=Math.floor(kk/1000),j=kk%1000;W.push([i*P+o,j*P+o,(i+1)*P-o,(j+1)*P-o])}
    for(let i=0;i<N;i++)for(let kz=0;kz<=N;kz++)if(iswH(i,kz)&&!segExists(i,kz,0))W.push([i*P+o,kz*P-o,(i+1)*P-o,kz*P+o]);
    for(let kx=0;kx<=N;kx++)for(let j=0;j<N;j++)if(iswV(kx,j)&&!segExists(kx,j,1))W.push([kx*P-o,j*P+o,kx*P+o,(j+1)*P-o]);

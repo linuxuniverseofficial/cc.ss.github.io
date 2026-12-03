@@ -1,6 +1,12 @@
 <!-- Parte do contexto do Coastal Chaos (dividido do antigo CONTEXT.md, linhas 495–822). Mapa: CONTEXT-MAP.md -->
 ## 9. Registro recente (v79 r1–r49 → v1)
 
+### v1 r105 — ponte incompleta (terminava no meio do rio)
+- **Relato:** José, seed 909308 (perto de 844, 152): ponte que acaba dentro d'água.
+- **Causa:** rio de 2 quarteirões de largura nessa travessia (h8,2 e h9,2 são pontes da mesma linha). A micro-ilha (generateCity, js/10) desliga os trechos água-água em volta dela e tirou o h9,2 das pontes, mas o h8,2 continuou ponte e passou a terminar no cruzamento (9,2), cercado de água e sem rua do outro lado.
+- **O que mudou:** `js/10-cidade-geracao.js`: depois da micro-ilha, ponte com uma ponta num cruzamento de grau 1 cercado de rio (os 4 quarteirões em volta são água) é desligada e vira água; repete até 6 vezes (a anterior pode ficar solta). Sem `R()`: só muda as seeds que tinham o defeito.
+- **Testado:** seed 909308: h8,2 desligado e coberto de água, h10,2 (rua da margem leste) segue normal; print de cima. **Não testado:** varredura em muitas seeds procurando outras pontas soltas.
+
 ### v1 r104 — mato denso, mais árvores, folhas no chão, algas e musgo
 - **Pedido:** mato denso misturando árvores e arbustos (difícil de enxergar dentro), mais árvores na cidade, folhas no chão perto das árvores (respeitando o degrau calçada/rua), algas no mar e nos rios, musgo na piscina suja do motel.
 - **O que mudou:** novo `js/79-mato.js`, chamado no fim do `preloadCityRegions` (js/12): `matoBuild` (árvores e arbustos extras), `algaBuild` (algas e musgo), `timpFinish`, `leafBuild` (folhas). Sorteios próprios da seed (sem `R()`), iguais em todo aparelho (só os arbustos, sem colisor, caem pela metade no celular/leve).
