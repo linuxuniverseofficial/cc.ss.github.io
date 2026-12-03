@@ -9,7 +9,7 @@
    Uso: tools/arvores/bake.cjs (Playwright) abre tools/arvores/index.html e chama window.ARV.gerar(tipo). */
 (function(){
 const T=THREE;T.ColorManagement.enabled=false;
-const ARV={N:12,SIZE:2048,NSIZE:1024};
+const ARV={N:10,SIZE:4096,NSIZE:1024}; /* v1 r101: 10×10 fotos de ~410 px (antes 12×12 de 170 px: embaçava de perto) */
 const mulberry=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 const lerp=(a,b,t)=>a+(b-a)*t,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const hex=h=>new T.Color(h);
