@@ -1781,6 +1781,7 @@ function buildChunk(ci,cj){const key=ci+','+cj;if(city.chunks.has(key))return;if
    forestShadowPatch(bx0+1,bz0+1,bx1-1,bz1-1,info.seed);
    const cx=(bx0+bx1)/2,cz=(bz0+bz1)/2,areaT=(bx1-bx0)*(bz1-bz0);
    const nT=Math.min(95,Math.round(areaT/36)),placed=[];/* r36: igual em todo aparelho (mexer aqui muda a cidade da seed) */
+   (city.matoKeep||(city.matoKeep=[])).push([cx,cz,bx0]); /* v1 r104: clareira e trilha oeste ficam livres do mato extra (js/79) */
    for(let k=0,t=0;k<nT&&t<nT*11;t++){
     const x=rr(bx0+3.5,bx1-3.5),z=rr(bz0+3.5,bz1-3.5);
     if(Math.hypot(x-cx,z-cz)<8.7||x<cx&&Math.abs(z-cz)<2.7||placed.some(q=>(q[0]-x)**2+(q[1]-z)**2<6.25))continue;

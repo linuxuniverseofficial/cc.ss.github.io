@@ -9,7 +9,7 @@
    Uso: tools/arvores/bake.cjs (Playwright) abre tools/arvores/index.html e chama window.ARV.gerar(tipo). */
 (function(){
 const T=THREE;T.ColorManagement.enabled=false;
-const ARV={N:10,SIZE:4096,NSIZE:1024}; /* v1 r101: 10×10 fotos de ~410 px (antes 12×12 de 170 px: embaçava de perto) */
+const ARV={N:10,SIZE:4096,NSIZE:1024,SIZES:{alga:2048,arbusto:2048}}; /* alga e arbusto ficam pequenos na tela: atlas 2048² */ /* v1 r101: 10×10 fotos de ~410 px (antes 12×12 de 170 px: embaçava de perto) */
 const mulberry=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 const lerp=(a,b,t)=>a+(b-a)*t,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const hex=h=>new T.Color(h);
@@ -73,6 +73,13 @@ function texCasca(kind,seed){return canvasTex(256,256,(g,w,h)=>{const r=mulberry
  for(let i=0;i<30;i++){g.fillStyle='rgba(190,175,140,'+(.12+r()*.15)+')';g.fillRect(r()*w,r()*h,2+r()*5,6+r()*14)}
  for(let i=0;i<10;i++){g.fillStyle='rgba(120,140,70,'+(.12+r()*.12)+')';g.beginPath();g.arc(r()*w,r()*h,3+r()*7,0,Math.PI*2);g.fill()}})}
 function casca(kind,seed){const t=texCasca(kind,seed);t.wrapS=t.wrapT=T.RepeatWrapping;return t}
+
+/* alga: fita comprida com nervura e borda rasgada (v = comprimento) */
+function texAlga(seed){return canvasTex(64,256,(g,w,h)=>{const r=mulberry(seed);g.clearRect(0,0,w,h);
+ for(let y=0;y<h;y++){const t=y/h,half=w*.5*(.55+.45*Math.sin(t*Math.PI))*(.8+r()*.2),cut=r()<.06?r()*.5:0;const C=hex(['#5e6a28','#4f5c22','#6a7430','#45501c'][(y>>4)%4]).multiplyScalar(.8+.4*t);
+  g.fillStyle='#'+C.getHexString();g.fillRect(w/2-half*(1-cut),y,half*2*(1-cut),1)}
+ g.strokeStyle='rgba(30,40,10,.6)';g.lineWidth=2;g.beginPath();g.moveTo(w/2,0);g.lineTo(w/2,h);g.stroke();
+ for(let i=0;i<40;i++){g.fillStyle='rgba(200,210,120,.15)';g.fillRect(r()*w,r()*h,2,4+r()*8)}})}
 
 /* ---------------- montagem ---------------- */
 class GB{constructor(){this.p=[];this.n=[];this.u=[];this.c=[];this.i=[]}
@@ -153,6 +160,14 @@ const MODELS={
     card(leaf,p,rad*1.05+.6,new T.Vector3(-.5-r()*.4,-a+Math.PI/2,(r()-.5)*.5),crownC,crownR,hex('#ffffff').multiplyScalar(.95),r)}}
   card(leaf,new T.Vector3(0,H-.1,0),.9,new T.Vector3(0,0,0),crownC,crownR,hex('#ffffff'),r);card(leaf,new T.Vector3(0,H-.1,0),.9,new T.Vector3(0,Math.PI/2,0),crownC,crownR,hex('#ffffff'),r);
   return {parts:[{gb:trunk,map:casca('pinho',seed),bark:1},{gb:leaf,map:texAgulha(seed*5+3),side:T.DoubleSide}],height:H+.4}},
+ alga(seed){const r=mulberry(seed),leaf=new GB();
+  /* moita de algas do fundo do mar/rio: ~16 fitas que sobem ondulando, duas faces */
+  for(let f=0;f<16;f++){const a=r()*Math.PI*2,base=new T.Vector3(Math.cos(a)*r()*.5,0,Math.sin(a)*r()*.5),L=1.2+r()*1.4,W=.14+r()*.08,ph=r()*6,lean=new T.Vector3(Math.cos(a),0,Math.sin(a)).multiplyScalar(.25+r()*.3);
+   const side=new T.Vector3(-Math.sin(a+1.2),0,Math.cos(a+1.2)),seg=10,P=[];for(let i=0;i<=seg;i++){const t=i/seg;P.push(base.clone().addScaledVector(lean,t*L*.6).add(new T.Vector3(Math.sin(t*5+ph)*.18,t*L,Math.cos(t*4+ph)*.12)))}
+   for(let i=0;i<seg;i++){const t0=i/seg,t1=(i+1)/seg,w0=W*(1-t0*.4),w1=W*(1-t1*.4),A=P[i].clone().addScaledVector(side,-w0),B=P[i].clone().addScaledVector(side,w0),C=P[i+1].clone().addScaledVector(side,w1),D=P[i+1].clone().addScaledVector(side,-w1);
+    const n=new T.Vector3().subVectors(B,A).cross(new T.Vector3().subVectors(D,A)).normalize();if(n.y<0)n.negate();n.add(new T.Vector3(0,.5,0)).normalize();
+    leaf.quad(A,B,C,D,n,hex('#ffffff').multiplyScalar(.75+.3*t0),[[0,t0],[1,t0],[1,t1],[0,t1]])}}
+  return {parts:[{gb:leaf,map:texAlga(seed*13+7),side:T.DoubleSide}],height:2.7}},
  arbusto(seed){const r=mulberry(seed),leaf=new GB(),trunk=new GB();const crownC=new T.Vector3(0,.85,0),RX=1.35,RY=.95,crownR=1.35;const tints=['#4e8a30','#5a9636','#467d2b','#66a03c'];
   for(let b=0;b<6;b++){const az=r()*Math.PI*2,end=new T.Vector3(Math.cos(az)*.8,1.1+r()*.4,Math.sin(az)*.8);tube(trunk,[new T.Vector3(0,0,0),end.clone().multiplyScalar(.5),end],.06,.02,5,()=>hex('#ffffff'),1,1)}
   for(let j=0;j<120;j++){const v=r()*1.6-.6,ph=r()*Math.PI*2,rr=Math.cbrt(r())*.95,p=crownC.clone().add(new T.Vector3(Math.sqrt(1-v*v)*Math.cos(ph)*rr*RX,v*rr*RY,Math.sqrt(1-v*v)*Math.sin(ph)*rr*RX));
@@ -177,7 +192,7 @@ void main(){vec4 t=useMap>.5?texture(map,vUv):vec4(1.0);if(t.a<.5)discard;
   float hh=dot(t.rgb,vec3(.3,.59,.11))*.05;vec3 sx=dFdx(vP),sy=dFdy(vP),r1=cross(sy,n),r2=cross(n,sx);float det=dot(sx,r1);
   vec3 gr=sign(det)*(dFdx(hh)*r1+dFdy(hh)*r2);n=normalize(abs(det)*n-gr);}o=vec4(n*.5+.5,clamp((vZ-R)/(2.0*R),0.0,1.0));}}`;
 function hemiDir(gx,gy,out){out.set(gx-gy,0,-1+gx+gy);out.y=1-Math.abs(out.x)-Math.abs(out.z);return out.normalize()}
-ARV.fotografar=function(renderer,grupo){const N=ARV.N,SZ=ARV.SIZE;grupo.updateMatrixWorld(true);
+ARV.fotografar=function(renderer,grupo,SZ0){const N=ARV.N,SZ=SZ0||ARV.SIZE;grupo.updateMatrixWorld(true);
  const box=new T.Box3().setFromObject(grupo),sph=box.getBoundingSphere(new T.Sphere());
  /* esfera justa: maior distância de vértice ao centro */
  let R=0;grupo.traverse(o=>{if(!o.isMesh)return;const P=o.geometry.attributes.position;for(let i=0;i<P.count;i++)R=Math.max(R,Math.hypot(P.getX(i)-sph.center.x,P.getY(i)-sph.center.y,P.getZ(i)-sph.center.z))});
@@ -212,9 +227,9 @@ ARV.png=function(buf,SZ,out){const c=document.createElement('canvas');c.width=c.
  const tg=t.getContext('2d'),im=tg.createImageData(SZ,SZ);for(let y=0;y<SZ;y++)im.data.set(buf.subarray((SZ-1-y)*SZ*4,(SZ-y)*SZ*4),y*SZ*4);tg.putImageData(im,0,0);
  g.imageSmoothingQuality='high';g.drawImage(t,0,0,c.width,c.height);return c.toDataURL('image/png')};
 ARV.gerar=function(tipo,seed){const renderer=ARV.renderer||(ARV.renderer=new T.WebGLRenderer({antialias:false,alpha:true,preserveDrawingBuffer:true}));
- const g=ARV.modelo(tipo,seed);const f=ARV.fotografar(renderer,g);
+ const g=ARV.modelo(tipo,seed);const f=ARV.fotografar(renderer,g,(ARV.SIZES||{})[tipo]);
  let tris=0;g.traverse(o=>{if(o.isMesh)tris+=o.geometry.index.count/3});
- return {tipo,tris,height:g.userData.height,R:f.R,center:f.center,N:f.N,albedo:ARV.png(f.al,f.size),normalDepth:ARV.png(f.nd,f.size,ARV.NSIZE)}};
+ return {tipo,tris,height:g.userData.height,R:f.R,center:f.center,N:f.N,albedo:ARV.png(f.al,f.size),normalDepth:ARV.png(f.nd,f.size,Math.min(ARV.NSIZE,f.size))}};
 /* prévia: modelo iluminado de 4 ângulos */
 ARV.previa=function(tipo,seed){const W=1024,H=384,renderer=ARV.prevR||(ARV.prevR=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true}));renderer.setSize(W,H);
  const sc=new T.Scene();sc.background=new T.Color('#9fc4e8');sc.add(new T.HemisphereLight(0xdfefff,0x5a5040,1.1));const sun=new T.DirectionalLight(0xfff2d8,2.2);sun.position.set(5,9,4);sc.add(sun);

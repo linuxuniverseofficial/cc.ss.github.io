@@ -13,16 +13,16 @@
      instância depois. Vento: o topo balança com o mesmo WIND das plantas.
    - Pré-carga: texturas carregadas no loading (timpFinish, aguardado pelo preloadCityRegions), programas compilados por timpPreMeshes
      (miscPreload). DEBUG: entram na chave 'veg'. Desligar e voltar às árvores antigas: TIMP.on=false antes de gerar a cidade. */
-const TIMP={on:true,N:10,types:['copa','outono','coqueiro','pinheiro'],meta:null,tex:{},ready:null,mats:{},dmats:{},fall:{},U:{tm:{value:0}},
+const TIMP={on:true,N:10,types:['copa','outono','coqueiro','pinheiro','arbusto','alga'],meta:null,tex:{},ready:null,mats:{},dmats:{},fall:{},U:{tm:{value:0}},
  leaf:{copa:0x4d8a34,outono:0xd9822e,pinheiro:0x2f5a3a,coqueiro:null}};
 TIMP.meta={copa:{R:4.8677,center:[-.1754,4.5962,.1634],height:9.251,wr:3.3},outono:{R:4.8677,center:[-.1754,4.5962,.1634],height:9.251,wr:3.3},
  coqueiro:{R:5.5551,center:[-.6313,4.8876,-.0362],height:8.702,trunk:7.1,wr:4.5},pinheiro:{R:5.6682,center:[.0564,3.7884,-.0128],height:8.841,wr:2.8},
- arbusto:{R:1.8776,center:[-.1091,.8778,-.0406],height:1.9,wr:1.7}}; /* = tex/arvores/arvores.json (gerado pelo tools/arvores/bake.cjs) */
+ arbusto:{R:1.8776,center:[-.1091,.8778,-.0406],height:1.9,wr:1.7},alga:{R:1.5939,center:[.2244,1.2867,-.1704],height:2.7,wr:1}}; /* = tex/arvores/arvores.json (gerado pelo tools/arvores/bake.cjs) */
 function timpLoad(){if(TIMP.ready)return TIMP.ready;const mob=typeof IS_MOBILE!=='undefined'&&IS_MOBILE;
  const one=(url,size)=>new Promise(res=>{const im=new Image();im.onload=()=>{let src=im;if(size&&im.width>size){const c=document.createElement('canvas');c.width=c.height=size;const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(im,0,0,size,size);src=c}
   const t=new THREE.Texture(src);t.colorSpace=THREE.NoColorSpace;t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.anisotropy=4;t.needsUpdate=true;res(t)};
   im.onerror=()=>{console.warn('[arvores] faltou',url);res(null)};im.src=url+'?v='+(typeof BUILD_TAG!=='undefined'?BUILD_TAG:'')});
- TIMP.ready=Promise.all(TIMP.types.map(k=>Promise.all([one('tex/arvores/'+k+'_cor.webp',mob?1024:(typeof MOB_LITE!=='undefined'&&MOB_LITE?2048:0)),one('tex/arvores/'+k+'_normal.webp',mob?512:0)]).then(([a,n])=>{TIMP.tex[k]={a,n};timpU(k)})));
+ TIMP.ready=Promise.all(TIMP.types.map(k=>Promise.all([one('tex/arvores/'+k+'_cor.webp',mob?(k==='arbusto'||k==='alga'?512:1024):(k==='arbusto'||k==='alga'||(typeof MOB_LITE!=='undefined'&&MOB_LITE)?2048:0)),one('tex/arvores/'+k+'_normal.webp',mob?512:0)]).then(([a,n])=>{TIMP.tex[k]={a,n};timpU(k)})));
  return TIMP.ready}
 try{timpLoad()}catch(e){console.warn('[arvores]',e)}
 /* ---------- shader ---------- */
@@ -87,6 +87,12 @@ function timpAdd(tr,opt){const T=timpStore(),h=mulberry32(((Math.round(tr.x*10)*
  const tint=night?[.42,.78,.86]:[.92+v*.16,.92+v*.16,.9+v*.12];if(rural&&!night&&k==='copa'&&v<.5){tint[0]*=.86;tint[2]*=.86}
  const key=k+(tr.forest?'_f':'');const L=T.lists[key]||(T.lists[key]={k,cast:!tr.forest,p:[],t:[],v:[],trees:[]});
  tr.imp={key,i:L.trees.length,sc,sv};L.p.push(tr.x,tr.y0,tr.z,sc);L.v.push(sv);L.t.push(yaw,...tint);L.trees.push(tr);tr.leaf=TIMP.leaf[k];tr.timpK=k;T.dirty=true}
+/* arbusto do mato (js/79): sem registro de árvore nem colisor (atravessável) */
+function timpAddBush(x,y,z,h,u,rural,night){const T=timpStore(),M=TIMP.meta.arbusto,key='arbusto'+(rural?'_f':''),L=T.lists[key]||(T.lists[key]={k:'arbusto',cast:!rural,p:[],t:[],v:[],trees:[]});
+ const sv=h*1.9/M.height,sc=sv*(.9+u*.35),tint=night?[.42,.78,.86]:[.9+u*.15,.92+u*.12,.88];L.p.push(x,y,z,sc);L.v.push(sv);L.t.push(u*6.2832*7%6.2832,...tint);L.trees.push({broken:false});T.dirty=true}
+/* enfeite sem registro de árvore (alga do mar/rio, musgo da piscina): tipo, posição, largura, altura, giro e cor */
+function timpAddProp(k,x,y,z,sc,sv,yaw,tint,cast){const T=timpStore(),key=k+(cast?'':'_f'),L=T.lists[key]||(T.lists[key]={k,cast,p:[],t:[],v:[],trees:[]});
+ L.p.push(x,y,z,sc);L.v.push(sv);L.t.push(yaw,...tint);L.trees.push({broken:false});T.dirty=true}
 /* monta/atualiza as malhas (fim do loading e quando entra árvore nova) */
 function timpBuild(){const T=city&&city.timp;if(!T||!T.dirty)return;T.dirty=false;for(const m of T.meshes){if(m.parent)m.parent.remove(m);m.geometry.dispose()}T.meshes.length=0;
  for(const key in T.lists){const L=T.lists[key],n=L.trees.length;if(!n)continue;const g=timpGeo(n);g.attributes.iP.array.set(L.p);g.attributes.iT.array.set(L.t);g.attributes.iV.array.set(L.v);

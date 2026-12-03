@@ -70,6 +70,7 @@ function dkSweep(){if(!city||!city.chunks)return;
  if(dkOn('longe')&&typeof HLOD!=='undefined'&&HLOD.group)dkHide('longe',HLOD.group);
  if(dkOn('grama')&&typeof GRASS!=='undefined'&&GRASS.mesh)dkHide('grama',GRASS.mesh);
  if(dkOn('veg')&&city.timp)for(const m of city.timp.meshes)dkHide('veg',m); /* v1 r100: árvores-impostor */
+ if(dkOn('veg')&&typeof MATO!=='undefined'&&MATO.leafMesh)dkHide('veg',MATO.leafMesh); /* v1 r104: folhas no chão */
  if(dkOn('ceu'))dkHide('ceu',sky);
  if(dkOn('clima')){dkHide('clima',rain);if(typeof WET!=='undefined'){if(WET.mesh)dkHide('clima',WET.mesh);if(WET.mesh2)dkHide('clima',WET.mesh2)}}
  if(dkOn('part')){dkHide('part',PART_NORM_IM);dkHide('part',PART_ADD_IM)}
