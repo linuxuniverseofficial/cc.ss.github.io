@@ -7,6 +7,7 @@ const {chromium}=require('playwright');const sleep=ms=>new Promise(r=>setTimeout
  const p=await b.newPage({viewport:{width:960,height:540}});const errs=[];p.on('pageerror',e=>errs.push('PAGE '+(e.stack||e.message).slice(0,500)));
  p.on('console',m=>{const t=m.text();if(/THREE\.WebGLProgram|Shader Error|ERROR:/.test(t))errs.push(t.slice(0,1500))});
  await p.addInitScript(()=>{const MISS=window.__SHMISS=new Map();const isSh=s=>s.length>300&&(s.includes('#include <')||s.includes('gl_Position')||s.includes('gl_FragColor')||s.includes('void main'));
+  {const sp=String.prototype.split;String.prototype.split=function(a,l){const r=sp.call(this,a,l);if(typeof a==='string'&&a.length>3&&r.length===1&&isSh(this)){const st=(new Error().stack||'').split('\n').slice(2,4).map(x=>(x.match(/js\/[^?:]+\.js[^:]*:\d+/)||[''])[0].replace(/\?v=[^:]*/,'')).filter(Boolean).join(' < ');if(st){const k='split '+a.slice(0,90)+' @ '+st;MISS.set(k,(MISS.get(k)||0)+1)}}return r}}
   for(const nm of ['replace','replaceAll']){const f=String.prototype[nm];String.prototype[nm]=function(a,bb){const r=f.call(this,a,bb);
     if(r===this.valueOf()&&typeof a!=='undefined'&&isSh(this)){const st=(new Error().stack||'').split('\n').slice(2,4).map(l=>(l.match(/js\/[^?:]+\.js[^:]*:\d+/)||[''])[0].replace(/\?v=[^:]*/,'')).filter(Boolean).join(' < ');
      const k=String(a).slice(0,90)+' @ '+st;MISS.set(k,(MISS.get(k)||0)+1)}return r}}});

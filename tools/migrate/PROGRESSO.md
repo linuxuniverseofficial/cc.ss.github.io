@@ -5,10 +5,10 @@ Roteiro: `MIGRATE.md`. Estável de volta: **v1 r86** (`ccss-v1-r86-stable.zip`, 
 ## Estado
 - [x] Fase 0: ferramentas (`tools/migrate/`) e gabarito r128 (`migrate/r128/`, fora do git; cópia em `entregas/`)
 - [x] Degrau A: r136 (bundle local; lado a lado r128×r136: diferenças só de atores andando, sombra e nuvens; inventário igual)
-- [~] Degrau B: r151 (jogo abre sem erro de shader; `js/00-three-compat.js` liga vUv→vMapUv e tira mapTexelToLinear; `js/07` fachadas normalizam vMapUv)
-- [ ] Degrau C: r152 (cor travada)
-- [ ] Degrau D: r155 (luz física)
-- [ ] Degrau E: r160–r163
+- [x] Degrau B: r151 (jogo abre sem erro de shader; `js/00-three-compat.js` liga vUv→vMapUv e tira mapTexelToLinear; `js/07` fachadas normalizam vMapUv)
+- [x] Degrau C: r152 (cor travada: ColorManagement off, saída linear, `encoding`↔`colorSpace` no compat)
+- [~] Degrau D: r155 (luz LEGADA ligada até a r164; conversão real no degrau F)
+- [x] Degrau E: r162 (bundle já resolve a falta de UMD; `geometry.normal` → `geometryNormal` no compat)
 - [ ] Degrau F: r164–r181
 - [ ] Degrau G: r182 (sombras)
 - [ ] Degrau H: r183–r187
@@ -23,3 +23,5 @@ Roteiro: `MIGRATE.md`. Estável de volta: **v1 r86** (`ccss-v1-r86-stable.zip`, 
   - Teste de carro do `snap.cjs` fraco: o carro quase não anda no passo manual. Melhorar no degrau A.
 - **Degrau A (r136):** `index.html` troca as 7 tags do r128 pelo bundle; `THREE_GLTF` aponta o exportador local (`js/26`). Snap r136 + diff ok.
 - **Degrau B (r151):** `tools/migrate/shadercheck.cjs` (acha `.replace` que não achou o alvo + erros de compilação) numa cópia em :8778. Erros: `vUv` não declarado (remendos em shader embutido) e `mapTexelToLinear` removido. Correção central: `js/00-three-compat.js` (acessor em `Material.prototype.onBeforeCompile` que pós-processa o shader; idempotente para remendo encadeado). `js/07-agua.js`: fachada expande `map_fragment`/`emissivemap_fragment` e trocava `texture2D( map, vUv )` por `fwTex` (com r151 vira `vMapUv` → split falhava calado e as janelas saíam erradas); normaliza `vMapUv`/`vEmissiveMapUv` → `vUv`. Smoke r151: 0 erro de shader.
+- **Degraus C/D/E (r152→r162), testados numa cópia em :8778 antes de ir para a pasta principal:** compat ganhou cor travada (`ColorManagement.enabled=false`, `outputColorSpace=Linear` via `ccRendererCompat` em `js/02`), `useLegacyLights=true` (r155–r164), acessores `texture.encoding`/`renderer.outputEncoding` → colorSpace, e `geometry.normal|position|viewDir` → `geometryNormal…` (r159+; usado no remendo das luzes de carro `js/17`). `shadercheck` ganhou detecção de `.split` que não acha o alvo; as 5 faltas que aparecem já existiam no r128 (variações de grafia em `js/07`/`js/64`), não são regressão. Diff r128×r151: diferenças de atores/câmera (lancha aleatória), sombra e janelas um pouco diferentes; "parecido".
+- **Achado do agente que dividiu o CONTEXT:** o `three.min.js` r128 tinha 2 remendos locais da v3 r5 (cache de uniforms `$ucache` em Float64Array e funções do `bindingStates.setup` fora do laço `$vaoA..D`) contra lixo por quadro. O bundle novo não tem: medir GC no degrau H/Fase 9 e refazer se preciso.

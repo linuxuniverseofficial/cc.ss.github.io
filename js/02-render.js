@@ -3,7 +3,7 @@
    Script clássico (não é módulo): todos os js/NN-*.js dividem o mesmo escopo global e entram na ordem do index.html. */
 /* ================= RENDERER ================= */
 const canvas=$('#gl');
-const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});try{ccRendererCompat(renderer)}catch(e){} /* migração: cor e luz como no r128 (js/00-three-compat) */
 // v77: perda de contexto da GPU não derruba a aba; avisa e recarrega quando o navegador devolver o contexto.
 let GL_LOST=false; /* r27: com o contexto perdido/recém-restaurado, consultas de GPU antigas viram centenas de INVALID_OPERATION */
 /* r27: o navegador nem sempre devolve o contexto (ficava preso em "Recarregando…"). Agora: salva na hora, recarrega sozinho em 3 s
