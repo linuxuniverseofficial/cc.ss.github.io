@@ -426,7 +426,7 @@ function glbCollect(mode){const scn=new THREE.Scene(),root=new THREE.Group();scn
    const m=nearMaterial.get(c)||c.material;if(!m)return;
    if(c.geometry&&!c.geometry.boundingSphere)c.geometry.computeBoundingSphere();
    if(mode!=='city'){const bs=c.geometry&&c.geometry.boundingSphere;if(!bs)return;tmp.copy(bs.center).applyMatrix4(c.matrixWorld);const rr=mode==='inside'?90:R;if(!c.isInstancedMesh&&(Math.hypot(tmp.x-pc.x,tmp.z-pc.z)>rr+bs.radius||(mode==='inside'&&bs.radius>300)))return}
-   let geo=null;try{geo=c.isInstancedMesh?glbMergeInst(c,mode==='city'?null:{x:pc.x,z:pc.z,r:mode==='inside'?90:R}):glbGeo(c.geometry,c.matrixWorld)}catch(e){return}geo=glbClean(geo);if(!geo||!geo.attributes.position||!geo.attributes.position.count)return;
+   let geo=null;try{geo=c.isInstancedMesh?glbMergeInst(c,mode==='city'?null:{x:pc.x,z:pc.z,r:mode==='inside'?90:R}):glbGeo(c.geometry,c.matrixWorld)}catch(e){if(c.userData&&c.userData.geoDrop)GLB.dropped=(GLB.dropped||0)+1;return}geo=glbClean(geo);if(!geo||!geo.attributes.position||!geo.attributes.position.count)return;
    const mat=glbPrepare(geo,m,cache,mode==='inside');if(!mat){geo.dispose();return}
    if(c.isInstancedMesh&&c.instanceColor){for(const item of Array.isArray(mat)?mat:[mat])item.vertexColors=true}
    if(mode==='inside'&&mat.isMeshBasicMaterial&&mat.vertexColors&&!mat.transparent&&geo.attributes.color&&!c.isLine&&!c.isLineSegments){ /* halos (aditivos/transparentes) ficam unlit */const sp=glbSplitNeon(geo);for(const b of sp.bars){const em=new THREE.MeshStandardMaterial({color:new THREE.Color(.02,.02,.02),emissive:b.color,roughness:.5,metalness:0});em.name='neon_'+b.color.getHexString();em.userData={emissiveStrength:+(GLB_NEON_STRENGTH*b.br).toFixed(2)};const mm=new THREE.Mesh(b.geo,em);mm.name='neon';root.add(mm);n++}
@@ -439,7 +439,7 @@ function glbCollect(mode){const scn=new THREE.Scene(),root=new THREE.Group();scn
  const nl=glbLights(mode,pc,root,R);
  return {root:scn,n,nl}}
 async function glbExport(mode,btn){if(GLB.busy)return;if(mode==='inside'&&!PL.inside){toast('ENTRE NUM INTERIOR PARA EXPORTAR');return}GLB.busy=true;const t0=btn?btn.textContent:'';if(btn)btn.textContent='…';
- try{await glbLoadExporter();await new Promise(r=>setTimeout(r,30));const {root,n,nl}=glbCollect(mode);if(!n){toast('NADA PARA EXPORTAR');return}
+ try{await glbLoadExporter();await new Promise(r=>setTimeout(r,30));GLB.dropped=0;const {root,n,nl}=glbCollect(mode);if(GLB.dropped)try{toast(translatePlain('No celular, os detalhes da cidade ficam só na GPU e não entram no .GLB'))}catch(_){}if(!n){toast('NADA PARA EXPORTAR');return}
   const data=await new Promise((ok,no)=>{try{const ex=new THREE.GLTFExporter(),op={binary:true,onlyVisible:false,truncateDrawRange:true};if(ex.parse.length>=4)ex.parse(root,ok,no,op);else ex.parse(root,ok,op)}catch(e){no(e)}}); /* migração: no exportador novo o 3º argumento é onError e as opções vão em 4º (antes as opções caíam no lugar errado e saía JSON, não .glb) */
   const blob=new Blob([glbPatchEmissive(data)],{type:'model/gltf-binary'}),a=document.createElement('a'),nm=mode==='inside'?String(PL.inside===true?'casa':PL.inside):mode;a.href=URL.createObjectURL(blob);a.download='coastal-chaos_seed'+(S.seed>>>0)+'_'+nm+'.glb';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);
   root.traverse(o=>{if(o.geometry)o.geometry.dispose()});toast('.GLB EXPORTADO · '+n+' '+translatePlain('malhas')+(nl?' · '+nl+' '+translatePlain('luzes'):'')+' · '+(blob.size/1048576).toFixed(1)+' MB')}

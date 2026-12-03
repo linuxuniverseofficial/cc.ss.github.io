@@ -2928,6 +2928,8 @@ function buildChunk(ci,cj){const key=ci+','+cj;if(city.chunks.has(key))return;if
   .filter(o=>o&&o.isMesh&&o.geometry?.attributes?.position));
  ch.ringGeometry=ringGeometry;
  for(const o of ch.group.children)if(o.isMesh&&!o.isInstancedMesh&&o.geometry&&o.geometry.userData.mb)mbCompact(o.geometry); /* v1 r91: vértice menor (js/03 MBC) */
+ /* v1 r93: celular solta a cópia em JS destas depois do envio à GPU (js/03 GEODROP); a borda de cabos (fitRingUnderCables) roda antes, na geração */
+ for(const o of [ch.lodNearMesh,ch.lodMidMesh,ch.detMesh,ch.roofDetMesh])geoDropAfterUpload(o);
  for(const entry of ringGeometry)for(const range of entry.ranges){
   range.mesh=ringBatches.get(range.builder);
   delete range.builder;

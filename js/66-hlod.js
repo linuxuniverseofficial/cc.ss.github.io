@@ -69,7 +69,7 @@ function hlodBuild(){const t0=performance.now();hlodClear();if(!city.chunks||!ci
     const m=L.atlas?AT.mats[L.atlas]:L.m,mesh=new THREE.Mesh(geo,m);mesh.matrixAutoUpdate=false;mesh.castShadow=false;mesh.receiveShadow=(bake||L.atlas)?true:src.receiveShadow;mesh.layers.mask=layers;mesh.renderOrder=src.renderOrder;mesh.name='hlod';
     cl.group.add(mesh);cl.meshes.push(mesh);tris+=(geo.index?geo.index.count:geo.attributes.position.count)/3;for(const k in geo.attributes)bytes+=geo.attributes[k].array.byteLength;if(geo.index)bytes+=geo.index.array.byteLength}}
   delete cl.parts;cl.group.visible=false;cl.group.matrixAutoUpdate=false;grp.add(cl.group);HLOD.clusters.push(cl)}
- grp.updateMatrixWorld(true);HLOD.tris=tris;HLOD.bytes=bytes;HLOD.atlasN=AT.n;HLOD.ms=performance.now()-t0}
+ grp.updateMatrixWorld(true);for(const cl of HLOD.clusters)for(const m of cl.meshes)geoDropAfterUpload(m); /* v1 r93: celular solta a cópia em JS (js/03 GEODROP) */HLOD.tris=tris;HLOD.bytes=bytes;HLOD.atlasN=AT.n;HLOD.ms=performance.now()-t0}
 /* Atlas das placas: malha pequena (≤ 24 triângulos) com MeshBasic/MeshLambert + mapa de imagem/canvas, opaca, sem emissão,
    sem shader próprio e com UV dentro da imagem (sem repetir). Tipo = basic|lambert + lado (frente/dupla). */
 function hlodAtlasKind(o){const m=o.material,g=o.geometry;if(!m||!(m.isMeshBasicMaterial||m.isMeshLambertMaterial)||!m.map||m.transparent&&!(m.alphaTest>0)||m.alphaMap||m.emissiveMap||m.vertexColors&&!g.attributes.color)return null;

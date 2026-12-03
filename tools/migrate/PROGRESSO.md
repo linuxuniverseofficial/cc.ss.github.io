@@ -47,3 +47,4 @@ Roteiro: `MIGRATE.md`. Estável de volta: **v1 r86** (`ccss-v1-r86-stable.zip`, 
 - **Build r90:** opção MSAA (bordas lisas com bloom), ALTO manual/benchmark, fora do AUTO.
 - **Build r91:** vértice menor (normal Int8, cor Uint8) nos lotes dos chunks: 47 MB → 12 MB na seed 716540.
 - **Build r92:** perda de contexto restaurada no lugar (`glRestoreInPlace`, js/02); linha AUTO no fim do bloco CENA do MONITOR, com quebra de linha.
+- **Build r93:** celular solta a cópia JS de detalhes perto/meio, mobília, telhado e HLOD depois do upload (−113 MB de heap na seed 716540).

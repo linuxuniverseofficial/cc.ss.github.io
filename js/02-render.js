@@ -23,6 +23,7 @@ canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();GL_LOST=true;t
    clearTimeout(window._glWaitT);window._glWaitT=setTimeout(()=>{if(GL_LOST)glHardReload()},8000)}}catch(_){glHardReload()}},false);
 canvas.addEventListener('webglcontextrestored',()=>{try{const G=MON.gpu;G.q=[];G.act=null;G.tried=false;G.ext=null}catch(_){}try{if(typeof SHADOW_CACHE!=='undefined'){SHADOW_CACHE.rt=null;SHADOW_CACHE.key='';SHADOW_CACHE.gen=(SHADOW_CACHE.gen+1)|0}}catch(_){}
  const el=document.getElementById('glLost');if(el&&/várias|several/.test(el.textContent))return;clearTimeout(window._glWaitT);
+ if(typeof GEODROP!=='undefined'&&GEODROP.n){glHardReload();return} /* v1 r93: no celular a cópia das malhas foi solta (js/03): não dá para subir de novo → recarrega com o jogo salvo */
  glRestoreInPlace().catch(e=>{console.error('[gl] restauração falhou',e);glHardReload()})},false);
 /* v1 r91: o three refaz o próprio estado no 'webglcontextrestored' (buffers e texturas sobem de novo das cópias em JS/canvas,
    alvos de render são recriados vazios, shaders recompilam). Aqui: o que é do jogo e mora na GPU fora do three —

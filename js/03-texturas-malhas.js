@@ -253,6 +253,16 @@ const MBW={on:true,v0:0,v1:0};
    em 0..1 (cor acima de 1 = brilho: fica float). O shader lê igual (o WebGL converte para float); getX/setXYZ do three
    convertem sozinhos. Quem lê .array cru de normal/cor de malha de chunk precisa olhar `normalized` (ex.: glbGeo já olha).
    Desligar: MBC.on=false antes de gerar a cidade. */
+/* Fase 9 item 7 (v1 r93): no CELULAR, a cópia em JS das malhas grandes que ninguém lê depois (detalhes perto/meio,
+   mobília de rua, detalhes de telhado, HLOD) é solta logo depois de subir para a GPU (onUpload). Ganho medido (seed 716540):
+   ~118 MB de RAM. Consequências (só no celular): raio de altura de telhado ignora essas malhas (raycast vazio), o .GLB sai sem
+   elas e a perda de contexto volta a recarregar a página (não dá para subir de novo o que foi solto). Desligar: GEODROP.on=false. */
+const GEODROP={on:null,n:0,bytes:0};
+function geoDropOn(){if(GEODROP.on===null){try{GEODROP.on=window.__GEODROP===true||!!IS_MOBILE}catch(_){GEODROP.on=false}}return GEODROP.on}
+function geoDropAfterUpload(mesh){if(!mesh||!mesh.geometry||mesh.userData.geoDrop||!geoDropOn())return;const g=mesh.geometry;mesh.userData.geoDrop=true;GEODROP.n++;
+ const drop=function(){if(this.array){GEODROP.bytes+=this.array.byteLength;this.array=null}};
+ for(const k in g.attributes)g.attributes[k].onUpload(drop);if(g.index)g.index.onUpload(drop);
+ if(!g.boundingSphere)g.computeBoundingSphere();mesh.raycast=function(){}}
 const MBC={on:true,n:window.__MBCn,c:window.__MBCc,bytes0:0,bytes1:0,colKeep:0};
 function mbCompact(g){if(!MBC.on||!g||g.userData.mbc)return;g.userData.mbc=true;const n=g.attributes.normal,c=g.attributes.color;
  if(MBC.n!==false&&n&&n.array instanceof Float32Array&&n.itemSize===3){const a=n.array,o=new Int8Array(a.length);for(let i=0;i<a.length;i++){const v=a[i];o[i]=Math.round((v>1?1:v<-1?-1:v)*127)}g.setAttribute('normal',new THREE.BufferAttribute(o,3,true));MBC.bytes0+=a.length*4;MBC.bytes1+=a.length}
