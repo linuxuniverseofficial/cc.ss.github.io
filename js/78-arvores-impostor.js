@@ -57,12 +57,22 @@ function timpPatch(sh,k,depth){Object.assign(sh.uniforms,timpU(k));
  sh.vertexShader=TIMP_VS+'\n'+sh.vertexShader.replace('#include <beginnormal_vertex>','vec3 objectNormal=vec3(0.,1.,0.);').replace('#include <begin_vertex>','vec3 transformed=timpPos();');
  let fs=TIMP_FS+'\n'+sh.fragmentShader;
  if(depth)fs=fs.replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\n if(timpAl().a<.5)discard;');
- else fs=fs.replace('#include <map_fragment>','vec4 tal=timpAl();if(tal.a<.5)discard;diffuseColor.rgb*=tal.rgb*vTint;')
+ else fs=fs.replace('#include <map_fragment>',`vec4 tal=timpAl();if(tal.a<.5)discard;
+   /* r108 PBR: folha × tronco pela cor da foto; oclusão pela profundidade gravada no atlas (miolo/fundo da copa mais escuro) */
+   float tLeaf=clamp((tal.g-max(tal.r,tal.b))*7.,0.,1.);
+   float tDep=timpS(tNd,vF0,vU0).a*vWt.x+timpS(tNd,vF1,vU1).a*vWt.y+timpS(tNd,vF2,vU2).a*vWt.z;
+   float tAO=1.-.42*smoothstep(.38,.78,tDep);
+   diffuseColor.rgb*=tal.rgb*vTint*tAO;`)
+  .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n roughnessFactor=mix(.94,.6,tLeaf);')
+  .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+   /* contraluz barato: borda da folha clareia com a luz ambiente (luz atravessando a folha) */
+   float tRim=pow(1.-clamp(abs(dot(normal,normalize(vViewPosition))),0.,1.),2.);
+   reflectedLight.indirectDiffuse+=diffuseColor.rgb*tRim*.45*tLeaf;`)
   .replace('#include <normal_fragment_begin>',`float faceDirection=1.0;vec3 tn=(timpS(tNd,vF0,vU0).xyz*vWt.x+timpS(tNd,vF1,vU1).xyz*vWt.y+timpS(tNd,vF2,vU2).xyz*vWt.z)*2.-1.;
    float tcy=cos(vYaw),tsy=sin(vYaw);vec3 tnw=vec3(tn.x*tcy+tn.z*tsy,tn.y,-tn.x*tsy+tn.z*tcy);vec3 normal=normalize((viewMatrix*vec4(normalize(tnw+vec3(0.,.15,0.)),0.)).xyz);vec3 nonPerturbedNormal=normal;`);
  sh.fragmentShader=fs}
-function timpMat(k){if(TIMP.mats[k])return TIMP.mats[k];const m=new THREE.MeshLambertMaterial({side:THREE.DoubleSide});m.userData.cached=true;m.userData.timp=k;
- m.onBeforeCompile=sh=>timpPatch(sh,k,false);m.customProgramCacheKey=()=>'timp1';return TIMP.mats[k]=m}
+function timpMat(k){if(TIMP.mats[k])return TIMP.mats[k];const m=new THREE.MeshStandardMaterial({side:THREE.DoubleSide,roughness:.85,metalness:0});m.userData.cached=true;m.userData.timp=k; /* r108: PBR (antes Lambert) */
+ m.onBeforeCompile=sh=>timpPatch(sh,k,false);m.customProgramCacheKey=()=>'timp2';return TIMP.mats[k]=m}
 function timpDepthMat(k){if(TIMP.dmats[k])return TIMP.dmats[k];const m=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking});m.userData.cached=true;
  m.onBeforeCompile=sh=>timpPatch(sh,k,true);m.customProgramCacheKey=()=>'timpD1';return TIMP.dmats[k]=m}
 /* quadrado base: vértices em ±1 (o shader multiplica pelo raio da foto) */

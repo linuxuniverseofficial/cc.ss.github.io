@@ -1,6 +1,11 @@
 <!-- Parte do contexto do Coastal Chaos (dividido do antigo CONTEXT.md, linhas 495–822). Mapa: CONTEXT-MAP.md -->
 ## 9. Registro recente (v79 r1–r49 → v1)
 
+### v1 r108 — PBR nas árvores-impostor
+- **Pedido:** José pediu PBR nas folhas das árvores.
+- **O que mudou:** `js/78-arvores-impostor.js`: material do impostor passa de Lambert para `MeshStandardMaterial` (chave `timp2`), com o mesmo atlas (nenhuma textura nova): rugosidade por pixel pela cor da foto (folha 0,6 / tronco 0,94); oclusão pela profundidade já gravada no alfa do atlas de normal (miolo e fundo da copa até 42% mais escuros); contraluz barato (borda da folha clareia com a luz ambiente, só em folha). Sombra (depth) igual.
+- **Testado:** prints coqueiro, copa e pinheiro de perto, outono e mata de cima; nenhum programa das árvores compilado no meio do jogo (pré-carga cobre a chave nova). **Não testado:** custo na GPU de verdade (Standard é mais caro por pixel que Lambert; dentro da mata densa é onde pesa), noite.
+
 ### v1 r107 — grama num tom só
 - **Causa:** José viu a grama "em dois tons" (tufos bem mais escuros que o chão). Medido por prints com/sem tufos: (1) o cartão é de duas faces com normal para cima e o three inverte a normal no verso (`DOUBLE_SIDED` no `normal_fragment_begin`) → metade dos tufos era acesa "por baixo" (quase preta); (2) o canvas guarda preto nos pixels transparentes e o mipmap escurecia as bordas; (3) base das folhas pintada bem escura.
 - **O que mudou:** `js/77-grama.js`: `normal_fragment_begin` trocado (normal sempre para cima, sem inverter no verso; chave `grama2`); `cardTexFromCanvas` (pixels transparentes recebem a cor média das folhas, alfa 0 mantido; `DataTexture` com as linhas viradas) usado na grama e nas folhas do chão (`js/79`); textura das folhas com tom mais uniforme (base 0,8 → ponta 0,95).
