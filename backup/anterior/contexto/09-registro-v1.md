@@ -1,6 +1,17 @@
 <!-- Parte do contexto do Coastal Chaos (dividido do antigo CONTEXT.md, linhas 495–822). Mapa: CONTEXT-MAP.md -->
 ## 9. Registro recente (v79 r1–r49 → v1)
 
+### v1 r111 — efeito de velocidade novo: cor seletiva (José)
+- **Pedido:** tirar a lente de alta velocidade ("é ruim") e pôr um efeito no estilo do print de GTA VI: o jogo fica preto e branco e só algumas coisas continuam coloridas, entrando rápido a partir de 100 km/h (ou ao soltar o nitro) e no auge a 110 km/h.
+- **O que mudou:**
+  - `js/02-render.js`: o `lensPass` (mesmo slot, já compilado no loading/`warmCityGPU`) ganhou outro shader. Luma → cinza com curva de contraste e tom levemente frio. Máscara `keep` = brilho alto × saturação alta (mais um pouco para luz quase branca): lanternas, neon, janelas acesas e chama do nitro seguem coloridos. Vinheta leve; `mix(cor, efeito, k)`. Saíram o barril, o borrão radial, a aberração cromática e o empurrão de FOV.
+  - `js/60-lente.js`: reescrito. `lensTarget` = smoothstep de 100→110 km/h; com nitro (acima de 15 km/h) vai direto a 1. Entrada rápida (taxa 5, ou 7 com nitro) e saída mais suave (2,2). Não mexe mais em `camera.fov`. As mesmas exclusões de antes: vista de cima, interiores/palco, foto, menu, barco, hover, helicóptero.
+  - `index.html`/`js/41-lang-en.js`: o rótulo da opção virou "Efeito de velocidade (preto e branco acima de 100 km/h)" (+ EN).
+  - `js/68-debug-sistemas.js`: rótulo do `fxLens`.
+  - §2b atualizada.
+- **Testado:** prints com k=0 e k=1 de dia e de noite (seed 716540, carro esportivo); 0 erros. As lanternas ficam vermelhas e as janelas acesas quentes; carro e prédios em P&B.
+- **NÃO testado:** a rampa em tempo real dirigindo de verdade (forçado por `lensTarget`) e o custo em GPU real (1 amostra por pixel, mais leve que a lente antiga com 18).
+
 ### v1 r110 — peças de cenário-impostor (pedras, restos de mata, rio, roça, cidade, lixo), mundos seco/Haze, grama PBR
 - **Pedido:** pedras, troncos/tocos/galhos, juncos/taboas/aguapés, capim/flores, canteiros/vasos/sebes, lixo amontoado; trocar as "bolinhas" verdes, as sebes de caixa e os matinhos dos gramados; árvores mortas do Invertido e da Point Haze como impostor + mais densidade na Haze (pedras, musgo); grama com PBR e mais contraste; conferir Synthwave.
 - **O que mudou:**
