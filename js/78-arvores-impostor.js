@@ -133,7 +133,7 @@ function timpAdd(tr,opt){const T=timpStore(),h=mulberry32(((Math.round(tr.x*10)*
  else if(k==='seca'){sv=5.4*tr.s/M.height;sc=2.3*tr.s/M.wr}
  else{sv=(k==='pinheiro'?6.2:5.3)*tr.s/M.height;sc=2.2*tr.s/M.wr}
  const tint=opt.tint?opt.tint.slice():night?[.26,.55,.66]:[.92+v*.16,.92+v*.16,.9+v*.12];if(k==='coqueiro'&&!night){tint[0]*=.76;tint[1]*=.78;tint[2]*=.74} /* r106: coqueiro estava claro demais (folha clara na foto) */if(rural&&!night&&k==='copa'&&v<.5){tint[0]*=.86;tint[2]*=.86}
- if(!night&&!opt.tint&&typeof vegMul==='function'){const w=h();if(k==='outono'){const f=1-.25*(1-vAu);const T=w<.55?[.8,.66,.52]:[.98,.7,.6];for(let q=0;q<3;q++)tint[q]*=T[q]*f}
+ if(!night&&!opt.tint&&typeof vegMul==='function'){const w=h();if(k==='outono'){const f=1-.25*(1-vAu);const T=autRamp(w,true);for(let q=0;q<3;q++)tint[q]*=T[q]*f}
   else if(k!=='seca'){const m=vegMul(tr.x,tr.z,!!(rural||tr.forest),w);if(m)for(let q=0;q<3;q++)tint[q]*=m[q]}}
  const key=k+(tr.forest?'_f':'');const L=T.lists[key]||(T.lists[key]={k,cast:!tr.forest,p:[],t:[],v:[],trees:[]});
  tr.imp={key,i:L.trees.length,sc,sv};L.p.push(tr.x,tr.y0,tr.z,sc);L.v.push(sv);L.t.push(yaw,...tint);L.trees.push(tr);tr.leaf=TIMP.leaf[k];tr.timpK=k;T.dirty=true}

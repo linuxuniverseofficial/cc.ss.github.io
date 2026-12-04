@@ -98,14 +98,14 @@ function cornFlatten(L,c,dirx,dirz,ch){const t=c.t||{L:4.4,W:1.9},hl=t.L/2+.1,hw
  for(let i=i0;i<=i1;i++){const[s,e]=L.rows[i];for(let j=s;j<e;j++){const p=L.pts[j],pu=L.along?p.x:p.z;if(pu<cu-rad)continue;if(pu>cu+rad)break;
   const dx=p.x-c.x,dz=p.z-c.z,lx=dx*ca+dz*sa,lz=-dx*sa+dz*ca;if(Math.abs(lx)>hl||Math.abs(lz)>hw)continue;
   const o=L.flat.get(j);if(o&&o.k>.98){o.t0=simT;continue}
-  const n={fx:dirx*CORN_FLAT,fz:dirz*CORN_FLAT,t0:simT,k:1};L.flat.set(j,n);L.act.delete(j);cornMatrix(p,n.fx,n.fz);L.mesh.setMatrixAt(j,CORN.tmpM);if(j<ch.lo)ch.lo=j;if(j>ch.hi)ch.hi=j}}}
+  const n={fx:dirx*CORN_FLAT,fz:dirz*CORN_FLAT,t0:simT,k:1};L.flat.set(j,n);L.act.delete(j);cornMatrix(p,n.fx,n.fz);L.mesh.setMatrixAt(j,CORN.tmpM);ch.ix.push(j)}}}
 function cornTick(dt){if(!CORN.lots.length)return;dt=Math.min(dt,.05);
  const cam=camera,K=CORN;K.pm.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);K.fr.setFromProjectionMatrix(K.pm);
  const pc=PL.car||PL,inv=S.style==='inverted',far2=CORN_FAR*CORN_FAR,show=!PL.inside;
  for(const L of K.lots){const cx=Math.max(L.x0,Math.min(L.x1,cam.position.x)),cz=Math.max(L.z0,Math.min(L.z1,cam.position.z)),dd=(cx-cam.position.x)**2+(cz-cam.position.z)**2;
   K.box.min.set(L.x0,0,L.z0);K.box.max.set(L.x1,3,L.z1);L.mesh.visible=show&&dd<far2&&K.fr.intersectsBox(K.box);
   {const lite=typeof MOB_LITE!=='undefined'&&MOB_LITE,d=Math.sqrt(dd);L.mesh.count=d<(lite?45:75)?L.pts.length:d<(lite?95:150)?L.lod[0]:L.lod[1]}
-  const CH={lo:1e9,hi:-1};
+  const CH={ix:[]};
   const near=Math.hypot(pc.x-(L.x0+L.x1)/2,pc.z-(L.z0+L.z1)/2)<Math.max(L.x1-L.x0,L.z1-L.z0)*.75+20;
   if(near&&show){/* jogador a pé */
    if(!PL.car&&!PL.dead){const sp=Math.hypot(PL.vx||0,PL.vz||0);if(pc.x>L.x0&&pc.x<L.x1&&pc.z>L.z0&&pc.z<L.z1)cornPush(L,pc.x,pc.z,.9,clamp(.25+sp*.08,0,.6)*dt*6)}
@@ -116,13 +116,18 @@ function cornTick(dt){if(!CORN.lots.length)return;dt=Math.min(dt,.05);
     {const v=Math.hypot(c.vx||0,c.vz||0),dx=v>.3?c.vx/v:Math.cos(c.a)*Math.sign(c.fwd||1),dz=v>.3?c.vz/v:Math.sin(c.a)*Math.sign(c.fwd||1);cornFlatten(L,c,dx,dz,CH)}}}
   /* amassados: varre os timers a cada .5 s; levantando = interpola até o prumo */
   if(L.flat.size&&((L.fScan-=dt)<=0||L.rising)){L.fScan=.5;let rising=0;for(const [j,o] of L.flat){const age=simT-o.t0;if(age<CORN_HOLD)continue;const k=1-Math.min(1,(age-CORN_HOLD)/CORN_RISE),e=k*k*(3-2*k);
-    if(k<=0){L.flat.delete(j);cornMatrix(L.pts[j],0,0)}else{rising++;o.k=k;cornMatrix(L.pts[j],o.fx*e,o.fz*e)}L.mesh.setMatrixAt(j,K.tmpM);if(j<CH.lo)CH.lo=j;if(j>CH.hi)CH.hi=j}L.rising=rising}
-  if(!L.act.size){if(CH.hi>=0){const u=L.mesh.instanceMatrix;u.updateRange.offset=CH.lo*16;u.updateRange.count=(CH.hi-CH.lo+1)*16;u.needsUpdate=true}continue}
+    if(k<=0){L.flat.delete(j);cornMatrix(L.pts[j],0,0)}else{rising++;o.k=k;cornMatrix(L.pts[j],o.fx*e,o.fz*e)}L.mesh.setMatrixAt(j,K.tmpM);CH.ix.push(j)}L.rising=rising}
+  if(!L.act.size){cornFlush(L,CH.ix);continue}
   /* mola: volta ao prumo; teto de inclinação ~35° (não quebra) */
-  let lo=CH.lo,hi=CH.hi;for(const [j,a] of L.act){if(L.flat.has(j)){L.act.delete(j);continue}a.vx-=a.tx*26*dt;a.vz-=a.tz*26*dt;const dm=Math.exp(-4.2*dt);a.vx*=dm;a.vz*=dm;a.tx+=a.vx*dt;a.tz+=a.vz*dt;
+  for(const [j,a] of L.act){if(L.flat.has(j)){L.act.delete(j);continue}a.vx-=a.tx*26*dt;a.vz-=a.tz*26*dt;const dm=Math.exp(-4.2*dt);a.vx*=dm;a.vz*=dm;a.tx+=a.vx*dt;a.tz+=a.vz*dt;
    const t=Math.hypot(a.tx,a.tz);if(t>.6){a.tx*=.6/t;a.tz*=.6/t}
    if(t<.002&&Math.abs(a.vx)+Math.abs(a.vz)<.01){a.tx=a.tz=0;L.act.delete(j)}
-   cornMatrix(L.pts[j],a.tx,a.tz);L.mesh.setMatrixAt(j,K.tmpM);if(j<lo)lo=j;if(j>hi)hi=j}
-  if(hi>=0){const u=L.mesh.instanceMatrix;u.updateRange.offset=lo*16;u.updateRange.count=(hi-lo+1)*16;u.needsUpdate=true}}}
+   cornMatrix(L.pts[j],a.tx,a.tz);L.mesh.setMatrixAt(j,K.tmpM);CH.ix.push(j)}
+  cornFlush(L,CH.ix)}}
+/* v1 r118: reenvio só dos pés mexidos, em faixas. Antes ia UMA faixa do menor ao maior índice mexido; como as fileiras vizinhas ficam em
+   grupos de LOD diferentes (0,4,8… / 2,6… / ímpares), a faixa pegava quase o lote inteiro (~1 MB por quadro andando no milharal). */
+function cornFlush(L,ix){if(!ix.length)return;ix.sort((a,b)=>a-b);const u=L.mesh.instanceMatrix;u.clearUpdateRanges();let s=ix[0],e=s,n=0;
+ for(let k=1;k<=ix.length;k++){const j=k<ix.length?ix[k]:-1;if(j>=0&&j<=e+6){if(j>e)e=j;continue}u.addUpdateRange(s*16,(e-s+1)*16);n++;if(j<0)break;s=e=j}
+ if(n>160){u.clearUpdateRanges();u.addUpdateRange(ix[0]*16,(ix[ix.length-1]-ix[0]+1)*16)}u.needsUpdate=true}
 {const f0=generateCity;generateCity=async function(){cornClear();const r=await f0.apply(this,arguments);try{cornBuildAll()}catch(e){console.error('[milharal]',e)}return r}}
 {const f0=update;update=function(dt){const r=f0.apply(this,arguments);try{cornTick(dt)}catch(e){if(!CORN.err){CORN.err=1;console.error('[milharal]',e)}}return r}}

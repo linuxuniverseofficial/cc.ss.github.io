@@ -58,7 +58,7 @@ function c3Paint(g,ox,oy,p0){const p={...p0};const bare=!p.shirt;if(bare){p.shir
  sq('hair',p.cap||hair);sq('skin',p.skin);sq('sole',c3Shade(p.shoes,.55));sq('shoe',p.shoes);sq('shirt',sh);sq('pants',p0.swim?p0.swim:p.pants);sq('hand',c3Shade((p0.maskSuit&&p0.handSkin)||p.skin,.92));sq('hairL',hair);{const [qx,qy,qw,qh]=C3RG.hairL,hL=c3Shade(hair,1.3);R(qx,qy,qw,qh,hair);for(let x=0;x<qw;x+=3)R(qx+x,qy,1,qh,hD);for(let x=1;x<qw;x+=7)R(qx+x,qy,1,qh-2,hL);R(qx,qy+qh-1,qw,1,hD)} /* r47: fios do cabelo comprido */
  if(p0.burnt){g.globalCompositeOperation='multiply';g.fillStyle='#3a3430';g.fillRect(ox,oy,T,T);g.globalCompositeOperation='source-over';R(ex-5,hy+10,3,2,'#d8d0c0');R(ex+2,hy+10,3,2,'#d8d0c0')}}
 /* ---------- atlas: um quadro por roupa; o que não é usado há tempo é reaproveitado ---------- */
-function c3Atlas(){if(!C3.cv){C3.cv=cv(C3.AW,C3.AH);C3.g=C3.cv.getContext('2d');C3.g.imageSmoothingEnabled=false;
+function c3Atlas(){if(!C3.cv){C3.cv=cv(C3.AW,C3.AH);C3.g=C3.cv.getContext('2d',{willReadFrequently:true}); /* r118: c3PbSlot lê de volta */C3.g.imageSmoothingEnabled=false;
   const t=new THREE.CanvasTexture(C3.cv);t.magFilter=t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;C3.tex=t;
   /* v1 r22 · PBR do boneco: relevo/oclusão por quadro, feitos junto com a pintura (c3Slot → c3PbSlot), mesmo arranjo do atlas */
   const pd=new Uint8Array(C3.AW*C3.AH*4);for(let i=0;i<pd.length;i+=4){pd[i]=pd[i+1]=128;pd[i+2]=255;pd[i+3]=128}

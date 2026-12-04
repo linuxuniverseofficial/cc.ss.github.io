@@ -92,7 +92,7 @@ function timpPatch(sh,k,depth,inst){Object.assign(sh.uniforms,timpU(k));if(!sh.u
       virada para fora (um pouco menos áspera). Antes: folha quase lisa (.6) = brilho de sol espalhado em pontinhos/riscos. */
    float tLum=dot(tal.rgb,vec3(.3,.59,.11));tAO*=mix(.72,1.,smoothstep(.04,.3,tLum));
    /* r114: tom "de outono" (vermelho > verde) tinge a FOLHA de verdade: a foto verde vira cinza claro antes de levar o tom */
-   float tAu=clamp((vTint.r/max(vTint.g,.01)-1.32)*1.6,0.,1.)*tLeaf;vec3 tBase=mix(tal.rgb,vec3(tLum*1.45),tAu);
+   ${inst?'float tAu=clamp((vColor.r/max(vColor.g,.01)-1.)*4.,0.,1.)*tLeaf; /* milho: tom pela cor da instância */':'float tAu=clamp((vTint.r/max(vTint.g,.01)-1.32)*1.6,0.,1.)*tLeaf;'}vec3 tBase=mix(tal.rgb,vec3(tLum*1.45),tAu);
    diffuseColor.rgb*=tBase*vTint*tAO;`)
   .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n roughnessFactor=mix(.96,mix(.92,.8,smoothstep(.15,.45,tLum)),tLeaf);')
   .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>

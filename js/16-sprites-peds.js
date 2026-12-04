@@ -118,7 +118,7 @@ function charGrade(o,B,W,H,R,feet,blk){if(!CHAR_GRADE.on)return;const G=CHAR_GRA
    r+=(l-r)*G.desat;g+=(l-g)*G.desat;b+=(l-b)*G.desat;
    const gx=(x/px)|0,gy=(y/px)|0,h=((gx*73856093)^(gy*19349663)^(gx*gy*83492791))>>>0,nz=1+((h%1000)/1000-.5)*2*G.grain,f=nz*ft;
    o[i]=r*f;o[i+1]=g*f;o[i+2]=b*f}}}
-function makeAtlas(p){const at=cv(128,192),ag=at.getContext('2d');
+function makeAtlas(p){const at=cv(128,192),ag=at.getContext('2d',{willReadFrequently:true}); /* r118: lido de volta no pixelScale2x */
  for(let d=0;d<4;d++)for(let f=0;f<4;f++){const t=cv(32,48),tg=t.getContext('2d',{willReadFrequently:true});drawCharFrame(tg,0,0,d===3?2:d,f,p);
   const id=tg.getImageData(0,0,32,48),a=id.data,o=new Uint8ClampedArray(a);
   for(let y=0;y<48;y++)for(let x=0;x<32;x++){const i=(y*32+x)*4;if(a[i+3])continue;
@@ -464,7 +464,7 @@ const atlasCacheV=new WeakMap();
 /* v2 r2.1: o cache de relevo era por OBJETO de paleta; PLAYER_PAL é o mesmo objeto para Nathan e Claire (troca por Object.assign) →
    os lados com relevo ficavam com o corpo do personagem anterior e, girando a câmera, o sprite alternava entre os dois. Agora vale só
    enquanto o atlas base (atlasCache, que applyPlayerLook apaga) for o mesmo. */
-function makeAtlasV(p,side){let base=atlasCache.get(p);if(!base){base=makeAtlas(p);atlasCache.set(p,base)}let e=atlasCacheV.get(p);if(!e||e.src!==base)atlasCacheV.set(p,e={src:base});if(e[side])return e[side];const c=cv(base.width,base.height);c.getContext('2d').drawImage(base,0,0);e[side]=charRelief(c,32,side);return e[side]}
+function makeAtlasV(p,side){let base=atlasCache.get(p);if(!base){base=makeAtlas(p);atlasCache.set(p,base)}let e=atlasCacheV.get(p);if(!e||e.src!==base)atlasCacheV.set(p,e={src:base});if(e[side])return e[side];const c=cv(base.width,base.height);c.getContext('2d',{willReadFrequently:true}).drawImage(base,0,0);e[side]=charRelief(c,32,side);return e[side]}
 function reliefTex(c){const t=new THREE.CanvasTexture(c);t.magFilter=THREE.NearestFilter;t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;t.repeat.set(32/128,48/192);t.isChar=true;t.isRelief=true;return t}
 function playerReliefSync(){const sp=PL.sp;if(!sp)return;const old=sp.userData.reliefV;if(old)for(let i=1;i<old.length;i++)if(old[i]&&old[i]!==PL.tex)old[i].dispose();
  if(!RELIEF.on||!PL.tex){sp.userData.reliefV=null;return}

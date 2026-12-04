@@ -330,7 +330,7 @@ function gadLabTick(dt){if(PL.inside!=='lab'||!LAB.grp)return;
 
 /* ---------------- pré-carga (js/56 chama): modelos e portais compilados no loading (mundo e palcos) ---------------- */
 function gadPreMeshes(){if(gadPreMeshes.list)return gadPreMeshes.list;const L=[];for(const k of['jetpack','portal']){const g=weaponModel(k);g.position.set(0,-9999,0);L.push(g)}
- for(let i=0;i<2;i++){const g=riftVisual(i);const c=g.clone();c.visible=true;c.position.set(0,-9999,0);c.traverse(o=>{o.frustumCulled=false;o.visible=true});L.push(c)}
+ for(let i=0;i<2;i++){const g=riftVisual(i);const ud=[];g.traverse(o=>{ud.push([o,o.userData]);o.userData={}});const c=g.clone();for(const[o,u] of ud)o.userData=u; /* r118: o clone copia userData por JSON (tinha textura dentro → aviso "Unable to serialize Texture") */c.visible=true;c.position.set(0,-9999,0);c.traverse(o=>{o.frustumCulled=false;o.visible=true});L.push(c)}
  return gadPreMeshes.list=L}
 
 /* ---------------- ganchos ---------------- */

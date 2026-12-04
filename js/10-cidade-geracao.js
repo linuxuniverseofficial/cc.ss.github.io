@@ -366,7 +366,7 @@ async function generateCity(){GENP.steps=[];GENP.on=true;GENP.cur='início (limp
  const reg=[];for(let i=0;i<N;i++){reg[i]=[];for(let j=0;j<N;j++)reg[i][j]=[[i,j]]}
  const lRnd=mulberry32((S.seed^0x5a17c3e9)>>>0);
  /* v79r47: CEMITÉRIO = SEMPRE 2 quarteirões fundidos num CANTO do fundo do mapa (oposto à praia). Funde antes dos sorteios de fusão; sem canto válido (rio etc.) cai na escolha antiga. */
- city.cemCells=null;{const cr=mulberry32((S.seed^0x3c1e7a55)>>>0),cs=city.coast,J=N-1,far=cs===0?[[0,J],[J,J]]:cs===1?[[0,0],[J,0]]:cs===2?[[J,0],[J,J]]:[[0,0],[0,J]];if(cr()<.5)far.reverse();
+ city.cemCells=null;if(false){ /* v1 r118 (José): cemitério sem canto fixo (era o bloco de 2 quarteirões no canto do fundo) */const cr=mulberry32((S.seed^0x3c1e7a55)>>>0),cs=city.coast,J=N-1,far=cs===0?[[0,J],[J,J]]:cs===1?[[0,0],[J,0]]:cs===2?[[J,0],[J,J]]:[[0,0],[0,J]];if(cr()<.5)far.reverse();
   const tries=[];for(const c of far){const ax=cs<2?[c[0]===0?1:-1,0]:[0,c[1]===0?1:-1],pp=cs<2?[0,c[1]===0?1:-1]:[c[0]===0?1:-1,0];tries.push([c,ax],[c,pp])}
   for(const[c,dv] of tries){const b=[c[0]+dv[0],c[1]+dv[1]];if(b[0]<0||b[1]<0||b[0]>=N||b[1]>=N)continue;const cells=[c,b];
    if(cells.some(q=>city.riv.has(q[0]*1000+q[1])))continue;if(city.isle&&cells.some(q=>q[0]===city.isle.i&&q[1]===city.isle.j))continue;if(city.bankCell&&cells.some(q=>q[0]===city.bankCell.i&&q[1]===city.bankCell.j))continue;
@@ -566,8 +566,11 @@ async function generateCity(){GENP.steps=[];GENP.on=true;GENP.cur='início (limp
   // mesmo quando a quadra ainda esta classificada como 'houses' no Mobile;
   // o zoneamento rural definitivo acontece apenas apos reservar os marcos.
   // A torre de 16.9m nunca pode entrar no cone do aeroporto.
-  pick('cem',(f,r)=>!beachEdge(r)&&['rural','houses','bld','lot','park'].includes(f.kind)&&area(r)>BS*BS*.7&&airportHeightLimitForRect(city.air,r)>=18,
-    (f,r)=>f.d*110+Math.min(area(r),9500)/(BS*BS)*1.4+far(r,P*3)*.9+(city.cemCells&&city.cemCells.every(q=>{const cx=(q[0]+.5)*P,cz=(q[1]+.5)*P;return cx>r[0]&&cx<r[2]&&cz>r[1]&&cz<r[3]})?1e5:0)); /* v79r47: o bloco reservado do canto */
+  /* v1 r118 (José): cemitério em QUALQUER quarteirão da roça (fundo, laterais, meio da faixa), sorteado (gerador próprio). Sem roça
+     (7×7): a faixa mais externa. Antes: o mais longe do centro = sempre um canto do fundo, colado na indústria. */
+  {const cmr=mulberry32((S.seed^0x51ce3e77)>>>0),cemOk=(f,r)=>!beachEdge(r)&&['rural','houses','bld','lot','park'].includes(f.kind)&&area(r)>BS*BS*.7&&airportHeightLimitForRect(city.air,r)>=18;
+   const ruralBand=city.info.some((f,i)=>f.d>=ZONE.houses&&cemOk(f,city.rects[i])),dMax=Math.max(...city.info.map(f=>f.d));
+   pick('cem',(f,r)=>cemOk(f,r)&&(ruralBand?f.d>=ZONE.houses:f.d>=dMax-.12),(f,r)=>cmr()*3+far(r,P*3)*.6+Math.min(area(r),9500)/(BS*BS)*.2)}
   pick('univ',(f,r)=>ok(f,r)&&f.d>.22&&f.d<.56,(f,r)=>far(r,P*3)+area(r)/(BS*BS)*.8);
   pick('stad',(f,r)=>ok(f,r)&&f.d>.28&&f.d<.6,(f,r)=>far(r,P*3)+area(r)/(BS*BS)*1.4-Math.abs(Math.log((r[2]-r[0])/(r[3]-r[1])))*.8);
   const parks=city.info.map((f,i)=>f.kind==='park'?i:-1).filter(i=>i>=0);const nearPark=r=>{let m=1e9,bi=-1;const c=ctrOf(r);for(const i of parks){const q=ctrOf(city.rects[i]);const d=Math.hypot(q[0]-c[0],q[1]-c[1]);if(d<m){m=d;bi=i}}return[m,bi]};
@@ -625,9 +628,11 @@ async function generateCity(){GENP.steps=[];GENP.on=true;GENP.cur='início (limp
     // v77: o 2º posto fica LONGE do 1º; prefere um posto isolado na zona rural (longe do cemitério).
     if(m===1&&city.deals[0]){const g0=city.deals[0],cem=city.lms.find(l=>l.name==='cem'),cq=cem&&city.rects[cem.ri];let best=-1,bs=-1e9;
      /* v79r47: o 2º posto (borracharia + AMOnições) vai SEMPRE pro fundo do mapa, oposto à praia (antes caía nas laterais e esvaziava a roça) */
-     for(const mb of [.66,.5,0]){city.info.forEach((f,i)=>{if(!free(i,50,50))return;const r=city.rects[i];if(beachEdge(r)||!(f.d>=ZONE.houses))return;const bk=backOf(r);if(bk<mb)return;const cx=(r[0]+r[2])/2,cz=(r[1]+r[3])/2,dg=Math.hypot(cx-g0.cx,cz-g0.cz);if(dg<P*3)return;
-      if(cq&&Math.hypot(cx-(cq[0]+cq[2])/2,cz-(cq[1]+cq[3])/2)<P*2.6)return;if(city.air&&airportHeightLimitForRect(city.air,r)<10)return;
-      const sc=bk*2.5-Math.abs(f.d-(ZONE.houses+.06))*1.2+Math.min(dg,P*6)/(P*6)+(area(r)<=BS*BS*1.18?.5:-100)+dr()*.3;if(sc>bs){bs=sc;best=i}});if(best>=0)break} /* v79: posto+borracharia só em quarteirão simples (grande só se não houver outro) */
+     /* v1 r118 (José): sorteado na roça TODA (sem preferir o fundo), longe do 1º posto e do cemitério */
+     const g2r=mulberry32((S.seed^0x6a57e2c1)>>>0);
+     for(const mc of [2.6,1.6,0]){city.info.forEach((f,i)=>{if(!free(i,50,50))return;const r=city.rects[i];if(beachEdge(r)||!(f.d>=ZONE.houses))return;const cx=(r[0]+r[2])/2,cz=(r[1]+r[3])/2,dg=Math.hypot(cx-g0.cx,cz-g0.cz);if(dg<P*3)return;
+      const dcem=cq?Math.hypot(cx-(cq[0]+cq[2])/2,cz-(cq[1]+cq[3])/2):P*9;if(dcem<P*mc)return;if(city.air&&airportHeightLimitForRect(city.air,r)<10)return;
+      const sc=Math.min(dcem,P*5)/(P*5)*1.2+Math.min(dg,P*6)/(P*6)*.5+(area(r)<=BS*BS*1.18?.5:-100)+g2r()*2.2;if(sc>bs){bs=sc;best=i}});if(best>=0)break} /* v79: posto+borracharia só em quarteirão simples (grande só se não houver outro) */
      if(best>=0){selected.add(best);const f=city.info[best],r=city.rects[best];f.reservedSpecial='gas';f.kind='lm';f.lm='gas';f.plaza=false;city.lms.push({name:'gas',ri:best,x:(r[0]+r[2])/2,z:(r[1]+r[3])/2,rural:true});continue}}
     const far0=m&&city.deals[0]?(f,r)=>Math.min(Math.hypot((r[0]+r[2])/2-city.deals[0].cx,(r[1]+r[3])/2-city.deals[0].cz),P*6)/(P*6)*3:()=>0;
     const ri=choose('dealgas',56,56,(f,r)=>-Math.abs(f.d-.34)*2+Math.min(area(r),3600)/3600+far0(f,r),dr),f=city.info[ri],r=city.rects[ri];
@@ -645,8 +650,10 @@ async function generateCity(){GENP.steps=[];GENP.on=true;GENP.cur='início (limp
       Quarteirão simples, sem corredor aéreo alto demais, fora da praia. 7×7 (sem roça): a faixa mais externa de casas. */
    {const mr=mulberry32((S.seed^0x2d7e91b3)>>>0);let best=-1,bs=-1e9;
     for(const pass of [0,1,2])if(best<0)city.info.forEach((f,i)=>{const r=city.rects[i];const air=f.airRestricted&&!(city.air&&airportHeightLimitForRect(city.air,r)>=6);if(selected.has(i)||f.isle||f.beachReserve||f.reservedSpecial||air||f.kind==='lm'||f.forest||r[2]-r[0]<40||r[3]-r[1]<40||beachEdge(r))return;
-     if(area(r)>BS*BS*1.18&&pass<2)return;const bk=backOf(r),rural=f.kind==='rural'||f.d>=ZONE.houses;if(pass===0&&!(rural&&bk>=.45))return;if(pass===1&&!(rural||bk>=.6))return;
-     const sc=bk*1.2+mr()*2.2-(area(r)>BS*BS*1.18?50:0);if(sc>bs){bs=sc;best=i}});
+     if(area(r)>BS*BS*1.18&&pass<2)return;const bk=backOf(r),rural=f.kind==='rural'||f.d>=ZONE.houses;if(pass===0&&!rural)return;if(pass===1&&!(rural||bk>=.6))return;
+     /* v1 r118 (José): roça toda, sorteado, longe do cemitério e do 2º posto (espalhados) */
+     const c=ctrOf(r);let dm=P*6;for(const L of city.lms)if(L.name==='cem'||L.rural)dm=Math.min(dm,Math.hypot(c[0]-L.x,c[1]-L.z));
+     const sc=Math.min(dm,P*5)/(P*5)*2.2-(dm<P*1.6?3:0)+mr()*2.2-(area(r)>BS*BS*1.18?50:0);if(sc>bs){bs=sc;best=i}});
     if(best>=0){selected.add(best);const f=city.info[best];f.kind='lot';f.motelLot=true;f.reservedSpecial='motel';city.motelRi=best}}}
   {const ri=choose('tune',50,50,(f,r)=>-Math.abs(f.d-.28)*3+((f.kind==='bld')?.8:0),tr),f=city.info[ri];f.kind='bld';f.low=false;f.tune=true;city.tuneRi=ri;city.tuneSpot=null;try{neonRoadPlan(ri);if(city.neonRoad)f.neon=true}catch(e){console.error('[neon road]',e);city.neonRoad=null}}
   // Casa segura reservada antes de indústria, sem sacrificar qualquer marco.
@@ -669,8 +676,15 @@ async function generateCity(){GENP.steps=[];GENP.on=true;GENP.cur='início (limp
   const available=(f,r)=>!f.isle&&!f.beachReserve&&f.kind!=='lm'&&!f.reservedSpecial&&!f.airRestricted&&!f.safe&&!f.para&&!f.tune&&!f.deal&&!f.airport&&!f.casino&&!f.club&&!f.garage&&!f.tour&&!beachEdge(r);
   /* v79r47: indústria fica na DIVISA casas→roça (ou fim da cidade→roça), longe do centro: as casas vêm antes, a indústria depois. */
   const indMin=ZONE.houses-.07;
-  for(const needRiver of [true,false]){if(best>=0)break; /* v79r47: SEMPRE no pé de um rio (água poluída); sem rio na divisa, cai no critério antigo */
-  city.info.forEach((f,i)=>{const r=city.rects[i];if(!available(f,r)||f.d<indMin)return;const c=ctrOf(r),a=Math.atan2(c[1]-city.core.z,c[0]-city.core.x);let da=Math.abs(a-ang);da=Math.min(da,6.283-da);let wd=1e9;for(const w of city.water||[]){const dx=Math.max(w[0]-c[0],0,c[0]-w[2]),dz=Math.max(w[1]-c[1],0,c[1]-w[3]);wd=Math.min(wd,Math.hypot(dx,dz))}if(needRiver&&!(wd<P*.75))return;const sc=da*.8+Math.abs(f.d-(ZONE.houses+.03))*6+(1-backOf(r))*2.2-(byRiver&&wd<P*.9?1.2:0)+wd/P*.8;if(sc<bs){bs=sc;best=i}})}
+  /* v1 r118 (José): indústria sorteada na faixa casas→roça (canto, meio ou lateral: direção sorteada em volta do centro, sem preferir o
+     fundo), de preferência do lado oposto ao cemitério e longe dos marcos da roça (motel, 2º posto). Rio: basta estar a ~1 quadra
+     (água pelo menos um pouco marrom); sem rio assim perto, vale qualquer lugar da faixa. */
+  const cemL=city.lms.find(l=>l.name==='cem'),cemA=cemL?Math.atan2(cemL.z-city.core.z,cemL.x-city.core.x):null,ruralL=city.lms.filter(l=>l.name==='cem'||l.rural).map(l=>[l.x,l.z]);
+  if(city.motelRi!=null&&city.rects[city.motelRi])ruralL.push(ctrOf(city.rects[city.motelRi]));
+  for(const needRiver of [true,false]){if(best>=0)break;
+  city.info.forEach((f,i)=>{const r=city.rects[i];if(!available(f,r)||f.d<indMin)return;const c=ctrOf(r),a=Math.atan2(c[1]-city.core.z,c[0]-city.core.x);let da=Math.abs(a-ang);da=Math.min(da,6.283-da);let wd=1e9;for(const w of city.water||[]){const dx=Math.max(w[0]-c[0],0,c[0]-w[2]),dz=Math.max(w[1]-c[1],0,c[1]-w[3]);wd=Math.min(wd,Math.hypot(dx,dz))}if(needRiver&&!(wd<P*1.1))return;
+   let dc=0;if(cemA!=null){dc=Math.abs(a-cemA);dc=Math.min(dc,6.283-dc)}let dm=P*6;for(const q of ruralL)dm=Math.min(dm,Math.hypot(c[0]-q[0],c[1]-q[1]));
+   const sc=da*.7+Math.abs(f.d-(ZONE.houses+.03))*6+(cemA!=null?(1-dc/3.1416)*1.6:0)-Math.min(dm,P*4)/(P*4)*1.4+(dm<P*1.5?3:0)+wd/P*.2;if(sc<bs){bs=sc;best=i}})}
   if(best<0)city.info.forEach((f,i)=>{if(best<0&&available(f,city.rects[i]))best=i});
   if(best>=0){const c0=ctrOf(city.rects[best]);const cl=city.info.map((f,i)=>[i,Math.hypot(ctrOf(city.rects[i])[0]-c0[0],ctrOf(city.rects[i])[1]-c0[1])]).filter(([i,d])=>d<P*1.7&&available(city.info[i],city.rects[i])&&city.info[i].d>=indMin).sort((a,b)=>a[1]-b[1]).slice(0,N===7?2:4);
    let rr2=0;for(const[i,d] of cl){city.info[i].kind='industrial';city.info[i].plaza=false;rr2=Math.max(rr2,d+Math.max(city.rects[i][2]-city.rects[i][0],city.rects[i][3]-city.rects[i][1])/2)}
@@ -706,7 +720,8 @@ async function generateCity(){GENP.steps=[];GENP.on=true;GENP.cur='início (limp
   const candidates=ruralLots.length?ruralLots:lots.filter(q=>q.f.kind==='houses'&&freeRural(q)&&!beachEdge(q.r));
   let best=null,score=-Infinity;
   for(const q of candidates){const x=(q.r[0]+q.r[2])/2,z=(q.r[1]+q.r[3])/2;
-   const dc=cem?Math.hypot(x-cem.x,z-cem.z)/P:9,sc=backOf(q.r)*3+q.f.d*1.5+Math.min((q.r[2]-q.r[0])*(q.r[3]-q.r[1])/(BS*BS),3)*.15+Math.min(dc,4)*.35-(dc<1.6?2.5:0)+fr()*.6; /* v79r47: fundo do mapa, mas não colada no cemitério */
+   let dmL=9;for(const L of city.lms)if(L.name==='cem'||L.rural)dmL=Math.min(dmL,Math.hypot(x-L.x,z-L.z)/P);if(city.ind)dmL=Math.min(dmL,Math.max(0,Math.hypot(x-city.ind.x,z-city.ind.z)-city.ind.r)/P);
+   const dc=cem?Math.hypot(x-cem.x,z-cem.z)/P:9,sc=Math.min(dmL,4)*.6+fr()*1.6+q.f.d*.8+ /* v1 r118: mata longe dos outros marcos (antes: fundo do mapa) */Math.min((q.r[2]-q.r[0])*(q.r[3]-q.r[1])/(BS*BS),3)*.15+Math.min(dc,4)*.35-(dc<1.6?2.5:0)+fr()*.6; /* v79r47: fundo do mapa, mas não colada no cemitério */
    if(sc>score){score=sc;best=q}}
   city.forest=best?{ri:best.i,x:(best.r[0]+best.r[2])/2,z:(best.r[1]+best.r[3])/2,
    lootId:'forestLoot_'+S.seed,enemyId:'forestDemo_'+S.seed,loot:['remote','magnum','smg','grenade'][Math.floor(fr()*4)]}:null;

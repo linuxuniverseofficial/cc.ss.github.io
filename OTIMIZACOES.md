@@ -206,3 +206,9 @@ Cada pé de milho é uma foto num quadrado bem maior que o pé (quase tudo trans
 - **Onde:** `timpPosI`/`tCrop` em `js/78-arvores-impostor.js`; `cornMatrix` em `js/59-milharal.js`.
 - **Ganho medido:** milharal todo deitado em volta da câmera 11,6 → 6,6 s por quadro no teste por software (≈ −43%); fica mais leve que o milharal em pé.
 
+### Milharal: reenviar só os pés mexidos
+Quando um carro passa pelo milharal, só uns 300 pés mudam por quadro, mas o jogo reenviava à placa de vídeo uma faixa contínua do menor ao maior pé mexido. Como as fileiras vizinhas ficam em pontos diferentes da lista, essa faixa virava quase o lote inteiro. Agora vão só os trechos mexidos.
+- **Por que ajuda:** muito menos dados por quadro indo para a placa de vídeo, que era o que pesava ao andar e derrapar no milho.
+- **Onde:** `cornFlush` em `js/59-milharal.js`.
+- **Ganho medido:** carro fazendo curva dentro do milharal: ~713 KB → ~1,7 KB por quadro.
+

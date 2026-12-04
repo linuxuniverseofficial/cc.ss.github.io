@@ -1,6 +1,19 @@
 <!-- Parte do contexto do Coastal Chaos (dividido do antigo CONTEXT.md, linhas 495–822). Mapa: CONTEXT-MAP.md -->
 ## 9. Registro recente (v79 r1–r49 → v1)
 
+### v1 r118 — roça espalhada, folhagem de outono variada, milharal leve andando, avisos do console (José)
+- **Roça mais diversa** (`js/10-cidade-geracao.js`; regra em `contexto/08`): o cemitério, o 2º posto, o motel, a indústria e a mata são sorteados na roça toda e longe uns dos outros. Antes todos puxavam para o fundo do mapa (o cemitério num canto fixo de 2 quarteirões, a indústria colada nele). A indústria fica a até ~1 quadra de um rio quando dá (a água fica pelo menos um pouco marrom). **Muda o mapa de todas as seeds** (o José liberou).
+- **Folhagem de outono** (`autRamp` em `js/04`, usado por `vegMul` e pelo `timpAdd` no `js/78`): cada árvore sorteia um tom do marrom quase preto ao laranja claro (nunca amarelo, que é da cidade). Antes eram 2 tons avermelhados.
+- **Milharal pesado andando** (`js/59-milharal.js` `cornFlush`): o reenvio das matrizes ia numa faixa só, do menor ao maior pé mexido. Como as fileiras vizinhas estão em grupos de LOD diferentes, a faixa pegava quase o lote inteiro. Agora vai em faixas só dos pés mexidos. Medido (seed 18003, carro a 50 km/h fazendo curva, 60 quadros): **713 KB → 1,7 KB por quadro**. Parado já era leve, porque nada é reenviado.
+- **Avisos do console:**
+  - "Canvas2D readback": `willReadFrequently` no atlas dos sprites (`makeAtlas`/`makeAtlasV`, `js/16`) e no atlas 3D (`c3Atlas`, `js/49`).
+  - "Unable to serialize Texture" (14×): `gadPreMeshes` (`js/65`) clonava o portal com textura no `userData`, e o `clone()` do three copia o `userData` por JSON. Agora o `userData` fica de fora no clone da pré-carga.
+  - "toNonIndexed: already non-indexed": `js/00-three-compat.js` devolve a própria geometria sem aviso.
+  - Medido no teste: 16 → 0 avisos desses tipos.
+  - Ficaram (não são do jogo): o aviso do banner de instalação (PWA) e o "outputs zeroes due to CORS" da rádio azura (o servidor da rádio não manda CORS, então o analisador de som recebe zero; o som toca normal).
+- **Testado:** 7 seeds de referência geradas sem erro (716540, 473195072, 4242, 99, 635537, 509166, 18003); mapa com os marcos (todas com rio poluído); print do outono; 0 erros.
+- **NÃO testado:** jogar as missões que passam pelo motel, pelo 2º posto e pelo cemitério nos lugares novos; o 7×7 do celular; GPU real.
+
 ### v1 r117 — milho seco perto da indústria (José)
 - **Pedido:** o milho também acompanha a "contaminação" e fica amarelo seco, como a grama.
 - **O que mudou:**

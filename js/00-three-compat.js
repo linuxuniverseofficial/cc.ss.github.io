@@ -82,3 +82,6 @@ async function ccProgramsReady(maxMs){const r=renderer,gl=r.getContext(),t0=perf
  let pend=0;if(ext){for(;;){pend=0;for(const p of progs)if(p.program&&!gl.getProgramParameter(p.program,ext.COMPLETION_STATUS_KHR))pend++;if(!pend||performance.now()-t0>maxMs)break;await new Promise(res=>setTimeout(res,8))}}
  const tw=performance.now();for(const p of progs){try{p.getUniforms();p.getAttributes()}catch(e){}}
  return{n:progs.length,ext:!!ext,pend,wait:Math.round(tw-t0),first:Math.round(performance.now()-tw)}}
+/* v1 r118: toNonIndexed() em geometria que já não tem índice só avisava no console (r187) e devolvia ela mesma: agora devolve sem aviso. */
+if(THREE.BufferGeometry&&THREE.BufferGeometry.prototype.toNonIndexed){const f0=THREE.BufferGeometry.prototype.toNonIndexed;THREE.BufferGeometry.prototype.toNonIndexed=function(){return this.index===null?this:f0.apply(this,arguments)}}
+
