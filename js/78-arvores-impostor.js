@@ -13,16 +13,23 @@
      instância depois. Vento: o topo balança com o mesmo WIND das plantas.
    - Pré-carga: texturas carregadas no loading (timpFinish, aguardado pelo preloadCityRegions), programas compilados por timpPreMeshes
      (miscPreload). DEBUG: entram na chave 'veg'. Desligar e voltar às árvores antigas: TIMP.on=false antes de gerar a cidade. */
-const TIMP={on:true,N:10,types:['copa','outono','coqueiro','pinheiro','arbusto','alga','milho'],meta:null,tex:{},ready:null,mats:{},dmats:{},fall:{},U:{tm:{value:0}},
+const TIMP={on:true,N:10,types:['copa','outono','coqueiro','pinheiro','arbusto','alga','milho','pedra','rocha','tronco','toco','galhos','junco','aguape','capim','flores','sebe','lixo','seca','vaso'],meta:null,tex:{},ready:null,mats:{},dmats:{},fall:{},U:{tm:{value:0}},
  leaf:{copa:0x4d8a34,outono:0xd9822e,pinheiro:0x2f5a3a,coqueiro:null}};
 TIMP.meta={copa:{R:4.8677,center:[-.1754,4.5962,.1634],height:9.251,wr:3.3},outono:{R:4.8677,center:[-.1754,4.5962,.1634],height:9.251,wr:3.3},
  coqueiro:{R:5.5551,center:[-.6313,4.8876,-.0362],height:8.702,trunk:7.1,wr:4.5},pinheiro:{R:5.6682,center:[.0564,3.7884,-.0128],height:8.841,wr:2.8},
- arbusto:{R:1.8776,center:[-.1091,.8778,-.0406],height:1.9,wr:1.7},alga:{R:1.5939,center:[.2244,1.2867,-.1704],height:2.7,wr:1},milho:{R:1.5367,center:[-.084,1.2647,.0322],height:2.55,wr:.9}}; /* = tex/arvores/arvores.json (gerado pelo tools/arvores/bake.cjs) */
+ arbusto:{R:1.8776,center:[-.1091,.8778,-.0406],height:1.9,wr:1.7},alga:{R:1.5939,center:[.2244,1.2867,-.1704],height:2.7,wr:1},milho:{R:1.5367,center:[-.084,1.2647,.0322],height:2.55,wr:.9},
+ /* v1 r110: peças de cenário (wr = raio horizontal do modelo) */
+ pedra:{R:.5829,center:[-.025,.081,.03],height:.65,wr:.55},rocha:{R:1.8185,center:[.267,.202,.084],height:1.6,wr:1.6},tronco:{R:1.661,center:[.002,.413,.066],height:.9,wr:1.65},
+ toco:{R:.8471,center:[.02,.241,.036],height:.75,wr:.75},galhos:{R:1.2181,center:[.059,.042,0],height:.45,wr:.9},junco:{R:1.2007,center:[-.079,.898,.065],height:2.1,wr:.45},
+ aguape:{R:.5513,center:[.019,.123,.007],height:.5,wr:.45},capim:{R:1.0247,center:[.101,.483,-.109],height:1.3,wr:.6},flores:{R:.6661,center:[.037,.235,.017],height:.55,wr:.45},
+ sebe:{R:1.0802,center:[.028,.531,-.017],height:1.1,wr:.8},lixo:{R:1.3458,center:[.044,.38,.02],height:1,wr:.9},seca:{R:3.6249,center:[.104,2.627,.527],height:6.076,wr:2.6},
+ vaso:{R:.7145,center:[.036,.671,.028],height:1.3,wr:.35}}
+TIMP.SMALL=new Set(['pedra','rocha','tronco','toco','galhos','junco','aguape','capim','flores','sebe','lixo','vaso']); /* atlas 1024² (normal 512²) */; /* = tex/arvores/arvores.json (gerado pelo tools/arvores/bake.cjs) */
 function timpLoad(){if(TIMP.ready)return TIMP.ready;const mob=typeof IS_MOBILE!=='undefined'&&IS_MOBILE;
  const one=(url,size)=>new Promise(res=>{const im=new Image();im.onload=()=>{let src=im;if(size&&im.width>size){const c=document.createElement('canvas');c.width=c.height=size;const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(im,0,0,size,size);src=c}
   const t=new THREE.Texture(src);t.colorSpace=THREE.NoColorSpace;t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.anisotropy=4;t.needsUpdate=true;res(t)};
   im.onerror=()=>{console.warn('[arvores] faltou',url);res(null)};im.src=url+'?v='+(typeof BUILD_TAG!=='undefined'?BUILD_TAG:'')});
- TIMP.ready=Promise.all(TIMP.types.map(k=>Promise.all([one('tex/arvores/'+k+'_cor.webp',mob?(k==='arbusto'||k==='alga'||k==='milho'?512:1024):(k==='arbusto'||k==='alga'||k==='milho'||(typeof MOB_LITE!=='undefined'&&MOB_LITE)?2048:0)),one('tex/arvores/'+k+'_normal.webp',mob?512:0)]).then(([a,n])=>{TIMP.tex[k]={a,n};timpU(k)})));
+ TIMP.ready=Promise.all(TIMP.types.map(k=>Promise.all([one('tex/arvores/'+k+'_cor.webp',TIMP.SMALL.has(k)?(mob?512:0):mob?(k==='arbusto'||k==='alga'||k==='milho'||k==='seca'?512:1024):(k==='arbusto'||k==='alga'||k==='milho'||k==='seca'||(typeof MOB_LITE!=='undefined'&&MOB_LITE)?2048:0)),one('tex/arvores/'+k+'_normal.webp',mob?(TIMP.SMALL.has(k)?256:512):0)]).then(([a,n])=>{TIMP.tex[k]={a,n};timpU(k)})));
  return TIMP.ready}
 try{timpLoad()}catch(e){console.warn('[arvores]',e)}
 /* ---------- shader ---------- */
@@ -105,7 +112,7 @@ function timpStore(){if(!city.timp)city.timp={lists:{},meshes:[],dirty:false};re
 /* tipo, tamanho e cor de uma árvore: sorteio próprio pela posição (não mexe no R()) */
 function timpAdd(tr,opt){const T=timpStore(),h=mulberry32(((Math.round(tr.x*10)*73856093)^(Math.round(tr.z*10)*19349663)^S.seed^0x51a7e)>>>0),u=h(),v=h(),yaw=h()*6.2832;
  const rural=opt.rural,night=opt.night;let k;
- if(opt.palm)k='coqueiro';
+ if(opt.k)k=opt.k;else if(opt.palm)k='coqueiro';
  else if(rural||tr.forest)k=u<.3?'pinheiro':'copa';
  else{const cx=Math.floor(tr.x/110),cz=Math.floor(tr.z/110),hc=mulberry32(((cx*92821)^(cz*68917)^S.seed^0xa07)>>>0)();k=(!night&&hc<.24)?'outono':'copa'}
  /* tamanho = o da árvore antiga (r99), largura e altura medidas separadamente (sh = largura, sv = altura):
@@ -113,16 +120,21 @@ function timpAdd(tr,opt){const T=timpStore(),h=mulberry32(((Math.round(tr.x*10)*
     O pinheiro ocupa o lugar de uma copa e fica um pouco mais alto (6,2·S), com a mesma largura. */
  const M=TIMP.meta[k];let sc,sv;
  if(k==='coqueiro'){const hgt=Math.max(2,opt.crown-tr.y0)+.9*tr.s;sv=hgt/M.height;sc=2.5*tr.s/M.wr}
+ else if(k==='seca'){sv=5.4*tr.s/M.height;sc=2.3*tr.s/M.wr}
  else{sv=(k==='pinheiro'?6.2:5.3)*tr.s/M.height;sc=2.2*tr.s/M.wr}
- const tint=night?[.42,.78,.86]:[.92+v*.16,.92+v*.16,.9+v*.12];if(k==='coqueiro'&&!night){tint[0]*=.76;tint[1]*=.78;tint[2]*=.74} /* r106: coqueiro estava claro demais (folha clara na foto) */if(rural&&!night&&k==='copa'&&v<.5){tint[0]*=.86;tint[2]*=.86}
+ const tint=opt.tint?opt.tint.slice():night?[.26,.55,.66]:[.92+v*.16,.92+v*.16,.9+v*.12];if(k==='coqueiro'&&!night){tint[0]*=.76;tint[1]*=.78;tint[2]*=.74} /* r106: coqueiro estava claro demais (folha clara na foto) */if(rural&&!night&&k==='copa'&&v<.5){tint[0]*=.86;tint[2]*=.86}
  const key=k+(tr.forest?'_f':'');const L=T.lists[key]||(T.lists[key]={k,cast:!tr.forest,p:[],t:[],v:[],trees:[]});
  tr.imp={key,i:L.trees.length,sc,sv};L.p.push(tr.x,tr.y0,tr.z,sc);L.v.push(sv);L.t.push(yaw,...tint);L.trees.push(tr);tr.leaf=TIMP.leaf[k];tr.timpK=k;T.dirty=true}
 /* arbusto do mato (js/79): sem registro de árvore nem colisor (atravessável) */
 function timpAddBush(x,y,z,h,u,rural,night){const T=timpStore(),M=TIMP.meta.arbusto,key='arbusto'+(rural?'_f':''),L=T.lists[key]||(T.lists[key]={k:'arbusto',cast:!rural,p:[],t:[],v:[],trees:[]});
- const sv=h*1.9/M.height,sc=sv*(.9+u*.35),tint=night?[.42,.78,.86]:[.9+u*.15,.92+u*.12,.88];L.p.push(x,y,z,sc);L.v.push(sv);L.t.push(u*6.2832*7%6.2832,...tint);L.trees.push({broken:false});T.dirty=true}
+ const sv=h*1.9/M.height,sc=sv*(.9+u*.35),tint=night?[.26,.55,.66]:[.9+u*.15,.92+u*.12,.88];L.p.push(x,y,z,sc);L.v.push(sv);L.t.push(u*6.2832*7%6.2832,...tint);L.trees.push({broken:false});T.dirty=true}
 /* enfeite sem registro de árvore (alga do mar/rio, musgo da piscina): tipo, posição, largura, altura, giro e cor */
 function timpAddProp(k,x,y,z,sc,sv,yaw,tint,cast){const T=timpStore(),key=k+(cast?'':'_f'),L=T.lists[key]||(T.lists[key]={k,cast,p:[],t:[],v:[],trees:[]});
  L.p.push(x,y,z,sc);L.v.push(sv);L.t.push(yaw,...tint);L.trees.push({broken:false});T.dirty=true}
+/* peça pelo tamanho real: h = altura, w = raio horizontal (m) */
+function timpProp(k,x,y,z,h,w,yaw,tint,cast){const M=TIMP.meta[k];timpAddProp(k,x,y,z,w/M.wr,h/M.height,yaw,tint||[1,1,1],cast)}
+/* tom relativo a uma cor de referência (Synthwave/Invertido saem sozinhos pela cor do lote) */
+function timpTintOf(col,ref){const R=new THREE.Color(ref);return [Math.max(.25,Math.min(1.8,col.r/R.r)),Math.max(.25,Math.min(1.8,col.g/R.g)),Math.max(.25,Math.min(1.8,col.b/R.b))]}
 /* monta/atualiza as malhas (fim do loading e quando entra árvore nova) */
 function timpBuild(){const T=city&&city.timp;if(!T||!T.dirty)return;T.dirty=false;for(const m of T.meshes){if(m.parent)m.parent.remove(m);m.geometry.dispose()}T.meshes.length=0;
  for(const key in T.lists){const L=T.lists[key],n=L.trees.length;if(!n)continue;const g=timpGeo(n);g.attributes.iP.array.set(L.p);g.attributes.iT.array.set(L.t);g.attributes.iV.array.set(L.v);

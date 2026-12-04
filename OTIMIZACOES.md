@@ -69,6 +69,9 @@ Cada árvore e coqueiro virou um "impostor": um quadrado de 2 triângulos sempre
 ### Mato denso barato (r104)
 O mato extra (+7,5 mil árvores, +14 mil arbustos, ~2,4 mil algas na seed 716540) entra nas MESMAS malhas de impostor das árvores: cada um é só mais uma instância de 2 triângulos, sem desenho novo (9 desenhos para toda a vegetação). As folhas no chão são uma única malha instanciada (~11 mil manchas). Arbusto não tem colisor (não pesa na física) e, no celular/perfil leve, entra pela metade. Custo que fica: pixels recortados sobrepostos dentro da mata (GPU). **Onde:** `js/79-mato.js`. **Como desligar:** `MATO.on=false`, `MATO.leaf=false`, `MATO.alga=false` antes de gerar a cidade.
 
+### Cenário-impostor (r110)
+Pedras, rochas, troncos, tocos, galhos, juncos, aguapés, capim, flores, sebes, vasos, lixo e árvores secas são instâncias de 2 triângulos nas mesmas malhas de impostor (um desenho por tipo, para o mapa todo). As bolinhas verdes e as pedras lisas que viraram impostor saíram dos lotes da cidade. **Custo:** ~120 MB a mais de VRAM no PC (13 atlas 1024² + a árvore seca 2048²; no celular 4× menos) e pixels recortados. **Onde:** `js/80-enfeites.js`, `js/11-buildChunk.js`. **Como desligar:** `ENF.on=false`.
+
 ### Milharal impostor (r109)
 Cada pé de milho era um modelo de 24 triângulos; agora é um quadrado com as fotos de um pé detalhado, que segue a inclinação de cada pé (balança, amassa). Com o dobro de pés (pedido do José), o milharal foi de ~770 mil para ~128 mil triângulos na seed 716540. **Onde:** `js/59-milharal.js` + `timpPosI` no `js/78`. **Custo:** recorte sobreposto dentro do milharal (GPU).
 

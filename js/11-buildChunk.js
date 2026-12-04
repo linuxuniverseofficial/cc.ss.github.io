@@ -279,6 +279,11 @@ function buildChunk(ci,cj){const key=ci+','+cj;if(city.chunks.has(key))return;if
   }
   // Textura de pequenas laminas em grupos, sem objetos/meshes individuais.
   const tufts=Math.min(105,Math.floor(w*d/34*density));
+  if(ch&&foliageMB===plants)(ch.lawns||(ch.lawns=[])).push([x0,z0,x1,z1,y]); /* r110: quintais/gramados para as sebes (js/80) */
+  /* v1 r110: os matinhos de quadradinho viram flores do campo, arbustos baixos e (na mata) capim alto — impostores; o tufo de grama (js/77) cobre o resto */
+  if(typeof TIMP!=='undefined'&&TIMP.on&&S.style!=='inverted'){const forest=foliageMB!==plants,n=Math.floor(tufts/6),tb=timpTintOf(base,'#5f8b40');
+   for(let i=0;i<n;i++){const x=rand(x0+.65,x1-.65),z=rand(z0+.65,z1-.65),u=r(),k=u<.4?'flores':forest&&u<.75?'capim':'arbusto',h=k==='flores'?rand(.35,.5):k==='capim'?rand(.6,1):rand(.3,.55);
+    timpProp(k,x,y,z,h,h*(k==='capim'?.55:.85),r()*6.283,k==='flores'?(night?[.5,.8,.9]:[1,1,1]):tb,k==='arbusto')}return}
   for(let i=0;i<tufts;i++){
    const x=rand(x0+.65,x1-.65),z=rand(z0+.65,z1-.65),h=rand(.12,.38),a=rand(0,6.283),sz=rand(.07,.14),c=base.clone().multiplyScalar(rand(.84,1.22));
    const ux=Math.cos(a)*sz,uz=Math.sin(a)*sz;
@@ -310,7 +315,7 @@ function buildChunk(ci,cj){const key=ci+','+cj;if(city.chunks.has(key))return;if
   let crown=y0+4.1*s*T,leafHex=null;
   /* v1 r100: árvores-impostor (js/78). O tronco/copa antigo é montado num lote DESCARTÁVEL só para consumir o R() igual (mesma cidade);
      quem aparece é a instância do impostor (timpAdd). Mundo Invertido segue com a árvore morta. */
-  const IMP=typeof TIMP!=='undefined'&&TIMP.on&&S.style!=='inverted',vegMB=IMP?new MB(false):plantMB;
+  const IMP=typeof TIMP!=='undefined'&&TIMP.on&&(S.style!=='inverted'||!palmy),vegMB=IMP?new MB(false):plantMB; /* r110: Invertido também (árvore seca 'seca'); coqueiro morto do Invertido segue o antigo */
   if(palmy){ // palm
    const PLm=IMP&&typeof PALM_LIGHTS!=='undefined'?PALM_LIGHTS.mb:null;if(PLm)PALM_LIGHTS.mb=null; /* luzinhas do tronco antigo: sem tronco antigo, sem luz */
    try{crown=palmBuild(vegMB,x,y0,z,s,night,()=>rr(0,1))}finally{if(PLm)PALM_LIGHTS.mb=PLm}
@@ -318,7 +323,7 @@ function buildChunk(ci,cj){const key=ci+','+cj;if(city.chunks.has(key))return;if
    só para consumir o R() igual ao Sunset Shores (mesma cidade); a morta usa gerador próprio pela posição. */
    const S2=s*T,junk=new MB(false),g=COL(pick(['#3f7a2e','#4d8a34','#356b2a','#5a9440']));junk.geo(GEO.crown,mtx(x,y0,z,1,1,1,rr(0,3),rr(0,3),0),g);junk.geo(GEO.crownSmall,mtx(x+rr(-.6,.6),y0,z+rr(-.6,.6),1,1,1,rr(0,3),rr(0,3),0),g);
    const R0=R;R=mulberry32(((Math.round(x*10)*73856093)^(Math.round(z*10)*19349663)^S.seed)>>>0);
-   try{const m0=plantMB.p.length;worldDeadTree(plantMB,x,z,S2*1.05,COL(pick(['#2c2629','#332b2c','#262224'])),true);if(y0)for(let k=m0+1;k<plantMB.p.length;k+=3)plantMB.p[k]+=y0}finally{R=R0}
+   try{const m0=vegMB.p.length;worldDeadTree(vegMB,x,z,S2*1.05,COL(pick(['#2c2629','#332b2c','#262224'])),true);if(y0)for(let k=m0+1;k<vegMB.p.length;k+=3)vegMB.p[k]+=y0}finally{R=R0}
    crown=y0+5.2*S2;
   }else{
    const tw=.22*s*(T>1?1.5:1),S2=s*T;vegMB.geo(GEO.cyl,mtx(x,y0+1.1*S2,z,tw,2.2*S2,tw),COL(night?'#3a2a35':'#5a4030'));
@@ -327,7 +332,7 @@ function buildChunk(ci,cj){const key=ci+','+cj;if(city.chunks.has(key))return;if
    vegMB.geo(GEO.crownSmall,mtx(x+rr(-.6,.6)*S2,y0+4.1*S2,z+rr(-.6,.6)*S2,1.3*S2,1.2*S2,1.3*S2,rr(0,3),rr(0,3),0),shade(g.getHexString&&('#'+g.getHexString()),1.15));
   }
   const tr={x,z,y0,s:s*T,big:T>1,v0,v1:plantMB.p.length/3,night:palmy,ch,crown,forest:forestOnly,leaf:leafHex};ch.trees=ch.trees||[];ch.trees.push(tr);
-  if(IMP)timpAdd(tr,{palm:palmy,rural:isRural(x,z),night,crown});
+  if(IMP)timpAdd(tr,S.style==='inverted'?{k:'seca',night:false,crown,tint:[.42,.38,.4]}:{palm:palmy,rural:isRural(x,z),night,crown});
   if(noCol)return;const tc=addCol(x-.3,z-.3,x+.3,z+.3,'tree');tc.tree=tr;
  };
  const tree=(x,z,y0,...a)=>{const d=MB_DROP;if(d){const r=mbDropY(x,z,y0,y0+.01);if(r)y0=r[0];MB_DROP=null}try{return treeRaw(x,z,y0,...a)}finally{MB_DROP=d}};
@@ -402,7 +407,17 @@ function buildChunk(ci,cj){const key=ci+','+cj;if(city.chunks.has(key))return;if
     const w=Math.min(3.4,(a.u2b-a.u2a)*.7),hh=w/2,y=clamp(Math.min((a.top||9)-hh/2-.8,3.4+hh/2),2.6+hh/2,20),um2=a.u2a+(a.u2b-a.u2a)*qr(.35,.65),p=Wp(um2,a.fv+a.s3*.07),n=Wp(0,a.s3);
     signPlane(ch.group,mat,p[0],y,p[1],w,hh,Math.atan2(n[0],n[1]));const fr=COL('#2a2430');bxU(det,um2-w/2-.1,um2+w/2+.1,Math.min(a.fv,a.fv+a.s3*.05),Math.max(a.fv,a.fv+a.s3*.05),y-hh/2-.1,y+hh/2+.1,fr)}}
   NR.built=true};
- const rock=(x,z,s,col)=>{const c=COL(col||(night?'#4a4458':'#8a8680')).multiplyScalar(rr(.85,1.1));det.geo(GEO.ico,mtx(x,s*.35,z,s*rr(.9,1.3),s*rr(.55,.85),s*rr(.9,1.3),rr(0,3),rr(0,3),rr(0,.4)),c)};
+ /* v1 r110: impostores de cenário (js/78). Os sorteios R() continuam iguais (mesma cidade); só o desenho muda. */
+ const IMPV=typeof TIMP!=='undefined'&&TIMP.on;
+ const bushImp=(x,cy,z,rx,ry,rz,col)=>{if(!IMPV)return false;timpProp('arbusto',x,cy-ry*.9,z,ry*2.3,Math.max(rx,rz)*1.15,(x*7.13+z*3.31)%6.283,timpTintOf(col,'#4e8a30'),true);return true};
+ const rockImp=(x,y,z,sx,sy,sz,c,big)=>{timpProp(big||Math.max(sx,sz)>1.1?'rocha':'pedra',x,y,z,sy*2,Math.max(sx,sz)*1.05,(x*5.7+z*2.9)%6.283,timpTintOf(c,'#8a8680'),true)};
+ /* sebe: o colisor sai do F.box (num lote descartável) e o desenho vira trechos de sebe-impostor ao longo do lado comprido */
+ const hedgeF=(F,a0,a1,v0,v1,y0,y1,col,mb,kind)=>{if(!IMPV){F.box(a0,a1,v0,v1,y0,y1,col,mb,kind);return}if(kind)F.box(a0,a1,v0,v1,y0,y1,col,new MB(false),kind);
+  const la=a1-a0,lv=v1-v0,alongA=la>=lv,L=alongA?la:lv,n=Math.max(1,Math.ceil(L/1.5)),M=TIMP.meta.sebe,tint=timpTintOf(col,'#4a8a36');
+  for(let i=0;i<n;i++){const a=alongA?a0+(i+.5)*la/n:(a0+a1)/2,v=alongA?(v0+v1)/2:v0+(i+.5)*lv/n,p=F.pt(a,v),q=alongA?F.pt(a+1,v):F.pt(a,v+1),yaw=Math.atan2(-(q[1]-p[1]),q[0]-p[0]);
+   timpAddProp('sebe',p[0],y0,p[1],(L/n/2+.08)/M.wr,(y1-y0+.08)/M.height,yaw,tint,true)}};
+ const rock=(x,z,s,col)=>{const c=COL(col||(night?'#4a4458':'#8a8680')).multiplyScalar(rr(.85,1.1));const sx=s*rr(.9,1.3),sy=s*rr(.55,.85),sz=s*rr(.9,1.3),a1=rr(0,3),a2=rr(0,3),a3=rr(0,.4);
+  if(IMPV){rockImp(x,s*.35-sy*.8,z,sx,sy,sz,c);return}det.geo(GEO.ico,mtx(x,s*.35,z,sx,sy,sz,a1,a2,a3),c)};
  /* v4 r28 · decoração da mata da borda (chamada com R trocado por gerador próprio): grupos de pedra assentados + árvores (mais densas na borda de fora) */
  const wildEdgeDecor=(x0,z0,x1,z1,face)=>{const W=x1-x0,D=z1-z0,area=W*D,hz=face==='s'||face==='n',lo=face==='s'||face==='e',
    out=(x,z)=>hz?(lo?(z1-z)/D:(z-z0)/D):(lo?(x1-x)/W:(x-x0)/W), /* 0 = lado da cidade, 1 = fim do mapa */
@@ -1148,7 +1163,7 @@ function buildChunk(ci,cj){const key=ci+','+cj;if(city.chunks.has(key))return;if
    walls.quad([sx+nx*d,ya,sz+nz*d],[qx+nx*d,ya,qz+nz*d],[qx+nx*d,yb,qz+nz*d],[sx+nx*d,yb,sz+nz*d],nx,0,nz,uv,c,landmarkStreetFaces(Math.min(xa,xb),Math.min(za,zb),Math.max(xa,xb),Math.max(za,zb)).includes(nx?(nx>0?'e':'w'):(nz>0?'s':'n')))}
   for(let k=0;k<nb;k++){const t=(k+.5)*bw,hw=Math.min(1.1,bw*.28);
    if(o.door&&k===Math.floor(nb/2)){B(t-.65,t+.65,0,.05,y0,y0+2.3,P.door);B(t-.85,t+.85,0,.6,y0+2.42,y0+2.54,P.trim2);continue}
-   if(o.plants!==false&&k%3===1){B(t-hw,t+hw,.08,.55,y0,y0+.45,P.planter);const p=[xa+tx*t+nx*.32,za+tz*t+nz*.32];M.geo(GEO.ico,mtx(p[0],y0+.66,p[1],hw*.75,.3,.3,k,0,0),P.leaf)}}};
+   if(o.plants!==false&&k%3===1){B(t-hw,t+hw,.08,.55,y0,y0+.45,P.planter);const p=[xa+tx*t+nx*.32,za+tz*t+nz*.32];if(!bushImp(p[0],y0+.66,p[1],Math.min(hw*.75,.6),.32,.32,P.leaf))M.geo(GEO.ico,mtx(p[0],y0+.66,p[1],hw*.75,.3,.3,k,0,0),P.leaf)}}};
  // caixa alinhada aos eixos: veste as 3 faces que não são a frente (nx,nz = normal da frente)
  const dressBox=(x0,z0,x1,z1,H,fx,fz,P,o={})=>{const F4=[[x0,z0,x1,z0,0,-1],[x1,z0,x1,z1,1,0],[x1,z1,x0,z1,0,1],[x0,z1,x0,z0,-1,0]];
   for(const [a,b,c,d,nx,nz] of F4){if(nx===fx&&nz===fz)continue;dressWall(a,b,c,d,nx,nz,H,P,{...o,door:o.door!==false&&nx===-fx&&nz===-fz})}
@@ -1512,7 +1527,7 @@ function buildChunk(ci,cj){const key=ci+','+cj;if(city.chunks.has(key))return;if
     // terraços: guarda-corpo na borda + condensadoras + canteiros (sem sombra)
     for(let i=0;i<tiers.length-1;i++){const hO=hb*tiers[i][0],hI=hb*tiers[i+1][0],y=tiers[i][2];if(hO-hI<1.2)continue;
      for(const[x0,z0,x1,z1] of [[cx-hO,cz-hO,cx+hO,cz-hO+.08],[cx-hO,cz+hO-.08,cx+hO,cz+hO],[cx-hO,cz-hO,cx-hO+.08,cz+hO],[cx+hO-.08,cz-hO,cx+hO,cz+hO]]){roofD.box(x0,y+1,z0,x1,y+1.08,z1,metal);roofD.box(x0,y,z0,x1,y+.15,z1,dmetal)}
-     const m=(hO+hI)/2;for(const[dx,dz] of [[-1,-1],[1,-1],[1,1],[-1,1]]){const x=cx+dx*m,z=cz+dz*m;roofD.box(x-.5,y,z-.5,x+.5,y+.6,z+.5,pot);roofD.geo(GEO.ico,mtx(x,y+1.1,z,.7,.6,.7),leaf)}
+     const m=(hO+hI)/2;for(const[dx,dz] of [[-1,-1],[1,-1],[1,1],[-1,1]]){const x=cx+dx*m,z=cz+dz*m;roofD.box(x-.5,y,z-.5,x+.5,y+.6,z+.5,pot);if(!bushImp(x,y+1.1,z,.7,.6,.7,leaf))roofD.geo(GEO.ico,mtx(x,y+1.1,z,.7,.6,.7),leaf)}
      for(let k=0;k<3;k++){const x=cx-hI+2+k*((2*hI-4)/2),z=cz+(hI+hO)/2;roofD.box(x-.6,y,z-.4,x+.6,y+.8,z+.4,metal)}}
     // coroa em treliça no topo + faixa de LED
     {const h=hb*tiers[tiers.length-1][0],y=109;for(const[dx,dz] of [[-1,-1],[1,-1],[1,1],[-1,1]])roofD.box(cx+dx*h-.15,y,cz+dz*h-.15,cx+dx*h+.15,y+6,cz+dz*h+.15,pier);
@@ -1525,7 +1540,7 @@ function buildChunk(ci,cj){const key=ci+','+cj;if(city.chunks.has(key))return;if
     {const h=hb*tiers[1][0],p=F.p3(W/2+h*.35,44,(D-2*h)/2-.7);det.box(p[0]-2,p[1],p[2]-.4,p[0]+2,p[1]+.9,p[2]+.4,COL(night?'#8a8a40':'#e8c020'));for(const dx of[-1.9,1.9])det.box(p[0]+dx-.02,p[1]+.9,p[2]-.02,p[0]+dx+.02,58,p[2]+.02,dmetal)}
     // entrada: marquise maior, canteiros, mastros com bandeiras e frades
     {const v=(D-2*hb)/2;F.box(W/2-5,W/2+5,v-2.6,v,3.8,4.05,dmetal,det);F.box(W/2-5,W/2+5,v-2.65,v-2.55,3.6,4.1,glass,det);
-     for(const s2 of[-1,1]){F.box(W/2+s2*7-1,W/2+s2*7+1,v-1.6,v-.2,.26,.8,COL(night?'#6a6470':'#bcb4a8'),det,'rock');const q=F.pt(W/2+s2*7,v-.9);det.geo(GEO.ico,mtx(q[0],1.3,q[1],.9,.6,.6),leaf);
+     for(const s2 of[-1,1]){F.box(W/2+s2*7-1,W/2+s2*7+1,v-1.6,v-.2,.26,.8,COL(night?'#6a6470':'#bcb4a8'),det,'rock');const q=F.pt(W/2+s2*7,v-.9);if(!bushImp(q[0],1.3,q[1],.9,.6,.6,leaf))det.geo(GEO.ico,mtx(q[0],1.3,q[1],.9,.6,.6),leaf);
       const fp=F.pt(W/2+s2*9.5,v-1.4);det.box(fp[0]-.06,.26,fp[1]-.06,fp[0]+.06,9,fp[1]+.06,metal);F.box(W/2+s2*9.5+.06*s2,W/2+s2*9.5+s2*1.9,v-1.42,v-1.38,7.6,8.8,s2<0?COL('#2a5ab0'):COL('#d8282a'),det)}
      for(let u=W/2-4.5;u<=W/2+4.5;u+=1.5){const q=F.pt(u,v-3.4);det.geo(GEO.cyl,mtx(q[0],.65,q[1],.12,.8,.12),metal)}}}
   }
@@ -1543,9 +1558,9 @@ function buildChunk(ci,cj){const key=ci+','+cj;if(city.chunks.has(key))return;if
    {const ry=Math.atan2(F.nrm[0],F.nrm[1]),hedge=COL(night?'#244a30':'#3a7a40'),water=COL(night?'#3a6a8a':'#6ab0d0'),lamp=COL('#2a2a30');
     /* nome: já existe a placa 'PREFEITURA DE SUNSET SHORES' (civic) */
     for(const s2 of[-1,1]){const a0=s2<0?w0:po1+2,a1=s2<0?po0-2:w1;if(a1-a0<5)continue;
-     F.box(a0,a1,3.5,4,.26,1.05,hedge,det,'rock');F.box(a0,a0+.5,4,v0-1,.26,1.05,hedge,det);F.box(a1-.5,a1,4,v0-1,.26,1.05,hedge,det);
+     hedgeF(F,a0,a1,3.5,4,.26,1.05,hedge,det,'rock');hedgeF(F,a0,a0+.5,4,v0-1,.26,1.05,hedge,det);hedgeF(F,a1-.5,a1,4,v0-1,.26,1.05,hedge,det);
      const gc=(a0+a1)/2,gv=(4+v0)/2;if(s2<0){const p=F.pt(gc,gv);det.geo(GEO.cyl16,mtx(p[0],.55,p[1],2.4,.6,2.4),st3);det.geo(GEO.cyl16,mtx(p[0],.82,p[1],2.15,.05,2.15),water);det.geo(GEO.cyl,mtx(p[0],1.4,p[1],.35,1.4,.35),st2);det.geo(GEO.cyl16,mtx(p[0],2.15,p[1],1,.15,1),st3);det.geo(GEO.ico,mtx(p[0],2.45,p[1],.28,.28,.28),water);addCol(p[0]-2.4,p[1]-2.4,p[0]+2.4,p[1]+2.4,'rock')}
-     else for(let k=0;k<3;k++){const p=F.pt(a0+1.5+k*((a1-a0-3)/2),gv);det.geo(GEO.ico,mtx(p[0],1,p[1],.9,.8,.9),hedge)}}
+     else for(let k=0;k<3;k++){const p=F.pt(a0+1.5+k*((a1-a0-3)/2),gv);if(!bushImp(p[0],1,p[1],.9,.8,.9,hedge))det.geo(GEO.ico,mtx(p[0],1,p[1],.9,.8,.9),hedge)}}
     for(const u of[po0-1.8,po1+1.8]){const p=F.pt(u,5);det.geo(GEO.cyl,mtx(p[0],1.9,p[1],.08,3.3,.08),lamp);for(const d of[-.45,.45]){det.geo(GEO.sph,mtx(p[0]+d,3.6,p[1],.22,.22,.22),COL(night?'#fff2c8':'#e8e8e0'));if(night)neon.box(p[0]+d-.12,3.48,p[1]-.12,p[0]+d+.12,3.72,p[1]+.12,COL('#fff2c8'))}det.box(p[0]-.5,3.45,p[1]-.04,p[0]+.5,3.5,p[1]+.04,lamp)}}
    doorAt(F,W/2,v0);if(night)glow.flat(cx-16,cz-16,cx+16,cz+16,.3,COL('#ffd9a0').multiplyScalar(.3))}
   else if(kind==='hosp'){const wc=COL(night?'#9a98b8':'#f2f2ee'),wc2=COL(night?'#8a88a8':'#e6e8ea'),tl=COL(night?'#3ad6c8':'#2a9a9a'),red=COL('#e01e2a'),v0=13,v1=D-4,H=rr(27,32),Hw=13,tu0=W*.33,tu1=W*.67;
@@ -1733,7 +1748,8 @@ function buildChunk(ci,cj){const key=ci+','+cj;if(city.chunks.has(key))return;if
   if(info.kind==='haze'){ // v78: sem laje/gramado por lote — o chão da ilha é um terreno único (hazeTerrain)
    const hzMB=[side,det,plants,hazeCastle,lodNear,marks,glow,roofD,neonDN],hzL=hzMB.map(m=>m.p.length),hzLift=()=>{hzMB.forEach((m,k)=>{const p=m.p;for(let j=hzL[k];j<p.length;j+=3)p[j+1]+=hazeH(p[j],p[j+2])})}; // v78: tudo do lote acompanha o relevo
    const bark=COL('#4a3f36'),cx0=(bx0+bx1)/2,cz0=(bz0+bz1)/2,keep=info.safe?[cx0-19,cz0-17,cx0+19,bz1]:null,free=(x,z,m)=>!keep||x<keep[0]-m||x>keep[2]+m||z<keep[1]-m||z>keep[3]+m;
-   const boulder=(x,z,sc)=>{det.geo(GEO.ico,mtx(x,.1+sc*.3,z,sc*rr(1,1.5),sc*rr(.55,.95),sc*rr(1,1.5),rr(0,3),rr(0,6),rr(0,3)),COL(pick(['#8a8a8e','#6e6e72','#a2a09a'])).multiplyScalar(rr(.85,1.05)));addCol(x-sc*.95,z-sc*.95,x+sc*.95,z+sc*.95,'rock')};
+   const boulder=(x,z,sc)=>{const bx=sc*rr(1,1.5),by=sc*rr(.55,.95),bz=sc*rr(1,1.5),b1=rr(0,3),b2=rr(0,6),b3=rr(0,3),bc=COL(pick(['#8a8a8e','#6e6e72','#a2a09a'])).multiplyScalar(rr(.85,1.05));
+    if(IMPV)rockImp(x,.1+sc*.3-by*.8,z,bx,by,bz,bc,true);else det.geo(GEO.ico,mtx(x,.1+sc*.3,z,bx,by,bz,b1,b2,b3),bc);addCol(x-sc*.95,z-sc*.95,x+sc*.95,z+sc*.95,'rock')};
    if(info.safe){// castelo em ruínas: torre de menagem (a casa segura), 4 torres e muralha caída com portão ao sul
     const st1=COL('#a09684'),st2=COL('#8a8274'),st3=COL('#726b60'),dk=COL('#2a2724'),kx0=cx0-7,kx1=cx0+7,kz0=cz0-6,kz1=cz0+6;
     const kH=[10,10,7.2,9.2];[[kx0,kz0,cx0,cz0],[cx0,kz0,kx1,cz0],[kx0,cz0,cx0,kz1],[cx0,cz0,kx1,kz1]].forEach((q,i)=>{hazeCastle.box(q[0],.2,q[1],q[2],kH[i],q[3],i%2?st1:st1.clone().multiplyScalar(.96));
@@ -1959,7 +1975,7 @@ function buildChunk(ci,cj){const key=ci+','+cj;if(city.chunks.has(key))return;if
     det.box(mx-pw,0,pz0,mx+pw,.3,clZ0,terr2);
     for(const sd of[-1,1]){const x=mx+sd*pw;
      det.box(Math.min(x,x-sd*.35),.3,pz0,Math.max(x,x-sd*.35),.95,clZ0,pink);addCol(Math.min(x,x-sd*.35),pz0,Math.max(x,x-sd*.35),clZ0,'rock');
-     for(let z=pz0+.6;z<clZ0-.4;z+=1.2)det.geo(GEO.ico,mtx(x-sd*.7,1.15,z+.3,.55,.45,.55),bush);
+     for(let z=pz0+.6;z<clZ0-.4;z+=1.2){if(!bushImp(x-sd*.7,1.15,z+.3,.55,.45,.55,bush))det.geo(GEO.ico,mtx(x-sd*.7,1.15,z+.3,.55,.45,.55),bush)}
      det.box(Math.min(x-sd*1.3,x-sd*.35),.3,pz0,Math.max(x-sd*1.3,x-sd*.35),.75,clZ0,pink.clone().multiplyScalar(.85));
      // pilares da marquise
      det.box(x-sd*1.6-.2,.3,pz0+.15,x-sd*1.6+.2,3.45,pz0+.55,stone);addCol(x-sd*1.6-.2,pz0+.15,x-sd*1.6+.2,pz0+.55,'rock')}
@@ -2523,8 +2539,9 @@ function buildChunk(ci,cj){const key=ci+','+cj;if(city.chunks.has(key))return;if
  const TU=(s,t,u)=>s===0?[t,-u]:s===1?[t,E+u]:s===2?[-u,t]:[E+u,t];
  const rTU=(s,t0,t1,u0,u1)=>{const a=TU(s,t0,u0),b=TU(s,t1,u1);return[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1])]};
   if(city.haze){const bark=COL('#4a3f36'),cm=city.hazeCalm;for(let k=0;k<70;k++){const a=R()*6.2832,u=SAND0-6+R()*(SHORE+2-SAND0+6),p=hazeRay(a,u);if(!own(clamp(p[0],0,E-1),clamp(p[1],0,E-1)))continue;if(cm&&Math.hypot(p[0]-cm[0],p[1]-cm[1])<16)continue;
-    if(u<SAND0-1&&R()<.5){worldDeadTree(plants,p[0],p[1],rr(1,1.6),bark,true);addCol(p[0]-.35,p[1]-.35,p[0]+.35,p[1]+.35,'rock');continue}
-    const sc=rr(1.3,3.6),y=groundY(p[0],p[1]);det.geo(GEO.ico,mtx(p[0],y-.15+sc*.3,p[1],sc*rr(1,1.5),sc*rr(.55,.95),sc*rr(1,1.5),rr(0,3),rr(0,6),rr(0,3)),COL(pick(['#8a8a8e','#6e6e72','#a2a09a'])).multiplyScalar(rr(.8,1)));addCol(p[0]-sc*.95,p[1]-sc*.95,p[0]+sc*.95,p[1]+sc*.95,'rock')}}
+    if(u<SAND0-1&&R()<.5){const s2=rr(1,1.6);worldDeadTree(IMPV?new MB(false):plants,p[0],p[1],s2,bark,true);if(IMPV)timpProp('seca',p[0],groundY(p[0],p[1]),p[1],3.6*s2,1.7*s2,(p[0]*3.1+p[1]*1.7)%6.283,[.66,.62,.58],true);addCol(p[0]-.35,p[1]-.35,p[0]+.35,p[1]+.35,'rock');continue}
+    const sc=rr(1.3,3.6),y=groundY(p[0],p[1]),hx=sc*rr(1,1.5),hy=sc*rr(.55,.95),hz=sc*rr(1,1.5),h1=rr(0,3),h2=rr(0,6),h3=rr(0,3),hc=COL(pick(['#8a8a8e','#6e6e72','#a2a09a'])).multiplyScalar(rr(.8,1));
+    if(IMPV)rockImp(p[0],y-.15+sc*.3-hy*.8,p[1],hx,hy,hz,hc,true);else det.geo(GEO.ico,mtx(p[0],y-.15+sc*.3,p[1],hx,hy,hz,h1,h2,h3),hc);addCol(p[0]-sc*.95,p[1]-sc*.95,p[0]+sc*.95,p[1]+sc*.95,'rock')}}
  for(let s=0;s<4;s++){const onEdge=s===0?cj===0:s===1?cj===NC-1:s===2?ci===0:ci===NC-1;if(!onEdge||city.haze)continue;
   const idx=s<2?ci:cj;const ta=idx===0?-o-SW:idx*CS*P,tb=idx===NC-1?E+o+SW:(idx+1)*CS*P;
   const bx=(t0,t1,u0,u1,y0,y1,col,mb)=>{const r=rTU(s,t0,t1,u0,u1);(mb||side).box(r[0],y0,r[1],r[2],y1,r[3],col,{})};
