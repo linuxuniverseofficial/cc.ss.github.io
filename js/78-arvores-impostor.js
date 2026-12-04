@@ -109,7 +109,7 @@ function timpDepthMat(k){if(TIMP.dmats[k])return TIMP.dmats[k];const m=new THREE
 /* milharal (js/59): material do impostor por instanceMatrix, com a cor por instância (instanceColor) do milharal */
 function timpCornMat(){if(TIMP.cornMat)return TIMP.cornMat;const m=new THREE.MeshStandardMaterial({side:THREE.DoubleSide,roughness:.8,metalness:0});m.userData.cached=true;
  const U={tK:{value:2*2.33/TIMP.meta.milho.height}, /* José (r109): milho com o dobro da altura (~4,6 m) */tTint:{value:new THREE.Vector3(1,1,1)},
-  tCrop:{value:(()=>{const M=TIMP.meta.milho;return new THREE.Vector2(Math.min(1,(M.wr+Math.hypot(M.center[0],M.center[2]))*1.05/M.R),Math.min(1,Math.max(M.center[1],M.height-M.center[1])*1.04/M.R))})()}};m.userData.cornU=U;
+  tCrop:{value:(()=>{const M=TIMP.meta.milho;return new THREE.Vector2(Math.min(1,(M.wr*.8+Math.hypot(M.center[0],M.center[2]))*1.02/M.R), /* r121: recorte mais justo */Math.min(1,Math.max(M.center[1],M.height-M.center[1])*1.04/M.R))})()}};m.userData.cornU=U;
  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);timpPatch(sh,'milho',false,true)};m.customProgramCacheKey=()=>'timpI1';return TIMP.cornMat=m}
 /* quadrado base: vértices em ±1 (o shader multiplica pelo raio da foto) */
 function timpQuad(){if(TIMP.quad)return TIMP.quad;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));

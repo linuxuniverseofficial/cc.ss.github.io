@@ -1,6 +1,16 @@
 <!-- Parte do contexto do Coastal Chaos (dividido do antigo CONTEXT.md, linhas 495–822). Mapa: CONTEXT-MAP.md -->
 ## 9. Registro recente (v79 r1–r49 → v1)
 
+### v1 r120 — transição do outono pelas árvores (José)
+- **Pedido:** as árvores vão esverdeando com a distância (e amarronzando no sentido da indústria); o degradê passa pelas árvores, e não uma linha seca de "vermelho | verde".
+- **Causa:** acima de `vegAut` 0,55 toda árvore virava o atlas `outono` e abaixo ficava verde; o tom intermediário quase não aparecia (a folha só perdia o verde com r/g > 1,32).
+- **O que mudou** (`js/78-arvores-impostor.js` `timpAdd`):
+  - Cada árvore tem o seu grau `vS` (0 = verde … 1 = outono): a distância à indústria manda, com um sorteio leve pela posição para misturar.
+  - O atlas `outono` só aparece acima de 0,86. No meio, a copa verde vai levando o tom de `autRamp` aos poucos (verde → oliva/amarelada → marrom).
+  - A folha começa a perder o verde mais cedo (r/g > 1,12).
+  - `vegMul(..., noAut)` dá o verde-base sem o outono, que agora é aplicado pelo `vS`.
+- **Testado:** prints na faixa de transição (seed 716540) olhando para a indústria; 0 erros. **NÃO testado:** GPU real.
+
 ### v1 r119 — pedágios seguidos na mesma rua (José, seed 389011)
 - **Causa:** `tollChoose` (`js/36-municao-cadeia.js`) punha pedágio em todo trecho de ponte a até ±1 célula do eixo do rio da roça. Num rio largo, a mesma rua cruza dois trechos seguidos, e saíam 2 guaritas em fila.
 - **O que mudou:** um pedágio por rua (`ln` = a rua que cruza): fica o trecho mais perto do eixo do rio. Ruas vizinhas continuam com o seu (nada de caminho grátis).

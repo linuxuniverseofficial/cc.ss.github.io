@@ -53,7 +53,7 @@ function cornBuildAll(){cornClear();if(city.haze||!city.cornLots||!city.cornLots
  const IMPC=typeof timpCornMat==='function'&&typeof TIMP!=='undefined'&&TIMP.on&&TIMP.tex.milho&&TIMP.tex.milho.a;
  if(IMPC){CORN.mat=timpCornMat();const tt=CORN.mat.userData.cornU.tTint.value;if(S.style==='inverted')tt.set(.62,.56,.42);else if(STYLES[S.style]&&STYLES[S.style].synth)tt.set(.45,.8,.85);else tt.set(.95,.95,.92)}
  else if(!CORN.mat||CORN.mat.userData.cornU){CORN.mat=CORN.matOld||(CORN.matOld=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.FrontSide,map:cornTex()}));CORN.mat.userData.cached=true} /* v5 r14: + textura (nervuras/grãos) */
- const lite=typeof MOB_LITE!=='undefined'&&MOB_LITE,step=(lite?.95:.72)/(IMPC?2:1); /* r109 (José): impostor → o dobro de pés por fileira */
+ const lite=typeof MOB_LITE!=='undefined'&&MOB_LITE,step=(lite?.95:.72); /* r121 (José): volta à densidade de antes do r109 (metade): olhando o milharal de lado caía a ~10 fps */
  for(const ri of city.cornLots){const f=city.info[ri],r=city.rects[ri];if(!f||!f.corn||!r)continue;
   const rng=mulberry32((f.seed^0x0c0a11)>>>0),bx0=r[0],bz0=r[1],bx1=r[2],bz1=r[3],along=(bx1-bx0)>=(bz1-bz0),m=CORN_M;
   const a0=(along?bx0:bz0)+m+.3,a1=(along?bx1:bz1)-m-.3,c0=(along?bz0:bx0)+m,c1=(along?bz1:bx1)-m;
@@ -104,7 +104,7 @@ function cornTick(dt){if(!CORN.lots.length)return;dt=Math.min(dt,.05);
  const pc=PL.car||PL,inv=S.style==='inverted',far2=CORN_FAR*CORN_FAR,show=!PL.inside;
  for(const L of K.lots){const cx=Math.max(L.x0,Math.min(L.x1,cam.position.x)),cz=Math.max(L.z0,Math.min(L.z1,cam.position.z)),dd=(cx-cam.position.x)**2+(cz-cam.position.z)**2;
   K.box.min.set(L.x0,0,L.z0);K.box.max.set(L.x1,3,L.z1);L.mesh.visible=show&&dd<far2&&K.fr.intersectsBox(K.box);
-  {const lite=typeof MOB_LITE!=='undefined'&&MOB_LITE,d=Math.sqrt(dd);L.mesh.count=d<(lite?45:75)?L.pts.length:d<(lite?95:150)?L.lod[0]:L.lod[1]}
+  {const lite=typeof MOB_LITE!=='undefined'&&MOB_LITE,d=Math.sqrt(dd);L.mesh.count=d<(lite?35:50)?L.pts.length:d<(lite?85:120)?L.lod[0]:L.lod[1]} /* r121: LOD mais cedo (antes 75/150) */
   const CH={ix:[]};
   const near=Math.hypot(pc.x-(L.x0+L.x1)/2,pc.z-(L.z0+L.z1)/2)<Math.max(L.x1-L.x0,L.z1-L.z0)*.75+20;
   if(near&&show){/* jogador a pé */

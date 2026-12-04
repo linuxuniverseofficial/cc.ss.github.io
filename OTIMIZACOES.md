@@ -212,3 +212,9 @@ Quando um carro passa pelo milharal, só uns 300 pés mudam por quadro, mas o jo
 - **Onde:** `cornFlush` em `js/59-milharal.js`.
 - **Ganho medido:** carro fazendo curva dentro do milharal: ~713 KB → ~1,7 KB por quadro.
 
+### Milharal com metade dos pés e LOD mais cedo
+Olhando o milharal de lado, cada pixel ficava atrás de dezenas de quadrados quase todo transparentes (a foto de um pé fino). A densidade voltou à de antes do impostor (metade), o quadrado de cada pé ficou mais justo e o milharal começa a rarear mais perto (todos os pés até 50 m, metade até 120 m).
+- **Onde:** `step` e `L.mesh.count` em `js/59-milharal.js`; `tCrop` em `js/78-arvores-impostor.js`.
+- **Ganho medido:** ao lado do milharal −37% no tempo do quadro; de cima −27% (teste por software).
+- **Testado e descartado:** trocar o milharal distante por um "tapete" (caixa com a foto). Ganha de cima, mas fica feio.
+
