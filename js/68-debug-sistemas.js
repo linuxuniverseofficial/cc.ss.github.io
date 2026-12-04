@@ -54,7 +54,7 @@ function dkRestore(key){const S2=DBGK.hid[key];if(!S2)return;const others=Object
 function dkMatSet(key){const M=city.M||{},s=new Set();const add=(...a)=>{for(const m of a)if(m)s.add(m)};
  if(key==='agua')add(M.water,M.wave,M.foam);
  else if(key==='predios')add(M.wall,M.abWall,M.surface2,M.hwin,M.hwinSoft);
- else if(key==='detalhes')add(M.sign,M.signB,M.neon,M.neonSt,M.neonDN,M.glow,M.fence,M.cloth,M.signal,M.tl);
+ else if(key==='detalhes')add(M.sign,M.signB,M.neon,M.neonSt,M.neonDN,M.glow,M.fence,M.cloth,M.signal,M.tl);if(typeof TIMP!=='undefined')add(TIMP.ledMat);
  else if(key==='veg'){add(M.plant);if(typeof CORN!=='undefined')add(CORN.mat)}
  else if(key==='chao')add(M.surface,M.mark,M.sand,M.bed,city.groundMat);
  return s}

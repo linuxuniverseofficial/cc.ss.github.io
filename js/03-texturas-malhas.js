@@ -61,13 +61,15 @@ function surfaceAtlasShader(sh){sh.uniforms.grOn=GRASSU.on;sh.uniforms.grDark=GR
  #endif
  `)}
 function prepareSurfaceMesh(mesh,mode,st){if(!mesh)return mesh;const g=mesh.geometry,p=g.attributes.position,n=g.attributes.normal,c=g.attributes.color,u=g.attributes.uv,kinds=new Float32Array(p.count),grass=COL(st.grass),pave=COL(st.side);
- const err=(i,col)=>{const r=c.getX(i)-col.r,g=c.getY(i)-col.g,b=c.getZ(i)-col.b;return(r*r+g*g+b*b)/Math.max(.0001,col.r*col.r+col.g*col.g+col.b*col.b)};
+ const VGT=mode==='ground'&&typeof vegMul==='function'&&S.style==='modern'&&!city.haze&&c;const err=(i,col)=>{const r=c.getX(i)-col.r,g=c.getY(i)-col.g,b=c.getZ(i)-col.b;return(r*r+g*g+b*b)/Math.max(.0001,col.r*col.r+col.g*col.g+col.b*col.b)};
  for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),nx=n.getX(i),ny=n.getY(i),nz=n.getZ(i);let kind=0,ux=x/2,vy=z/2;
   if(mode==='ground'){const eg=err(i,grass),ep=err(i,pave);const green=S.style==='modern'&&!city.haze?c.getY(i)>c.getX(i)*1.08&&c.getY(i)>c.getZ(i)*.87:eg<.03; /* v4 r77: nos outros mundos a grama (cor exata do estilo) também vira tile 1 para ganhar as manchas */kind=green&&eg<.14&&eg<ep?1:ep<.16?2:0;if(kind===2){ux=x/4;vy=z/4;if(Math.abs(ny)<.4){ux=(Math.abs(nx)>.5?z:x)/4;vy=y/4}}}
   else if(mode==='flatRoof'){kind=2;ux=x/4;vy=z/4}
   else if(Math.abs(ny)>.15){kind=3;const L=Math.hypot(nx,nz);if(L>.001){ux=(x*nz/L-z*nx/L)/2.4;vy=(-x*ny*nx/L+y*L-z*ny*nz/L)/1.2}else{ux=x/2.4;vy=z/1.2}}
   kinds[i]=kind;u.setXY(i,ux,vy)
- }g.setAttribute('surfaceKind',new THREE.BufferAttribute(kinds,1));return mesh}
+  if(kind===1&&VGT){const m=vegMul(x,z,isRural(x,z),.5);if(m){const a=vegAut(x,z),k=1-.55*a;c.setXYZ(i,Math.min(1,c.getX(i)*(1+(m[0]-1)*k)),Math.min(1,c.getY(i)*(1+(m[1]-1)*k)),Math.min(1,c.getZ(i)*(1+(m[2]-1)*k)));
+   if(a>0){const r0=c.getX(i),g0=c.getY(i),b0=c.getZ(i),L=(r0*.3+g0*.59+b0*.11),A=a*.85;c.setXYZ(i,r0+(Math.min(1,L*1.75)-r0)*A,g0+(L*1.12-g0)*A,b0+(L*.62-b0)*A)}}} /* v1 r114: outono da indústria e tons do gramado */
+ }if(VGT)c.needsUpdate=true;g.setAttribute('surfaceKind',new THREE.BufferAttribute(kinds,1));return mesh}
 function buildIndustrialGate(F,u0,u1,ch){
  const a=F.pt(u0,0),b=F.pt(u1,0),len=Math.hypot(b[0]-a[0],b[1]-a[1]),dx=(b[0]-a[0])/len,dz=(b[1]-a[1])/len;
  const root=new THREE.Group(),pivot=new THREE.Group();root.position.set(a[0],1.15,a[1]);root.rotation.y=-Math.atan2(dz,dx);root.add(pivot);

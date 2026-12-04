@@ -333,6 +333,7 @@ function buildChunk(ci,cj){const key=ci+','+cj;if(city.chunks.has(key))return;if
   }
   const tr={x,z,y0,s:s*T,big:T>1,v0,v1:plantMB.p.length/3,night:palmy,ch,crown,forest:forestOnly,leaf:leafHex};ch.trees=ch.trees||[];ch.trees.push(tr);
   if(IMP)timpAdd(tr,S.style==='inverted'?{k:'seca',night:false,crown,tint:[.42,.38,.4]}:{palm:palmy,rural:isRural(x,z),night,crown});
+  if(IMP&&palmy&&PALM_LIGHTS.mb&&S.style!=='inverted'&&typeof timpPalmLeds==='function')timpPalmLeds(ch.palmLeds||(ch.palmLeds=[]),tr,PALM_LIGHTS.col); /* v1 r114: luzinhas no coqueiro-impostor */
   if(noCol)return;const tc=addCol(x-.3,z-.3,x+.3,z+.3,'tree');tc.tree=tr;
  };
  const tree=(x,z,y0,...a)=>{const d=MB_DROP;if(d){const r=mbDropY(x,z,y0,y0+.01);if(r)y0=r[0];MB_DROP=null}try{return treeRaw(x,z,y0,...a)}finally{MB_DROP=d}};
@@ -2946,7 +2947,7 @@ function buildChunk(ci,cj){const key=ci+','+cj;if(city.chunks.has(key))return;if
  // a copa original fica visível e segue o LOD. Fora da lista de castShadow.
  ch.forestTreeMesh=add(forestPlants,M.plant,false,false);
  prepareSurfaceMesh(add(forestFloor,M.surface,false,false),'ground',st);
- ch.neonMesh=add(neon,M.neon,false,false);ch.neonStMesh=add(neonSt,M.neonSt||M.neon,false,false);if(ch.ads&&ch.ads.length&&!city.haze){ch.adMesh=adsMesh(ch.ads);if(ch.adMesh)ch.group.add(ch.adMesh)}if(ch.graf&&ch.graf.length){ch.grafMesh=grafMesh(ch.graf);if(ch.grafMesh)ch.group.add(ch.grafMesh)}if(ch.mags&&ch.mags.length){ch.magMesh=magsMesh(ch.mags);if(ch.magMesh)ch.group.add(ch.magMesh)}ch.neonDNMesh=add(neonDN,M.neonDN,false,false);ch.glowMesh=st.noLamps?null:add(glow,M.glow,false,false,2);
+ if(ch.palmLeds&&ch.palmLeds.length&&typeof timpLedMesh==='function'){const lm=timpLedMesh(ch.palmLeds,night);if(lm){ch.group.add(lm);ch.palmLedMesh=lm}ch.palmLeds=null}ch.neonMesh=add(neon,M.neon,false,false);ch.neonStMesh=add(neonSt,M.neonSt||M.neon,false,false);if(ch.ads&&ch.ads.length&&!city.haze){ch.adMesh=adsMesh(ch.ads);if(ch.adMesh)ch.group.add(ch.adMesh)}if(ch.graf&&ch.graf.length){ch.grafMesh=grafMesh(ch.graf);if(ch.grafMesh)ch.group.add(ch.grafMesh)}if(ch.mags&&ch.mags.length){ch.magMesh=magsMesh(ch.mags);if(ch.magMesh)ch.group.add(ch.magMesh)}ch.neonDNMesh=add(neonDN,M.neonDN,false,false);ch.glowMesh=st.noLamps?null:add(glow,M.glow,false,false,2);
  // v264: registrar a geometria estrutural de oclusao dos atores NA GERACAO.
  // O SHADOW DISTANCE (v259) altera castShadow dinamicamente; se o raycaster
  // montar o cache DEPOIS dessa alteracao, paredes de prédios largos e em L

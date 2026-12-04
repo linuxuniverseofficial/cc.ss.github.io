@@ -1,6 +1,14 @@
 <!-- Parte do contexto do Coastal Chaos (dividido do antigo CONTEXT.md, linhas 495–822). Mapa: CONTEXT-MAP.md -->
 ## 9. Registro recente (v79 r1–r49 → v1)
 
+### v1 r113 — milharal deitado leve na GPU (José)
+- **Causa:** cada pé do milharal é um quadrado de impostor do tamanho da esfera do modelo (~5,6 m com a altura dobrada), quase todo transparente. Em pé, os da frente tapam os de trás (o teste de profundidade corta). Deitado, o quadrado fica rente ao chão e dezenas deles se empilham no mesmo pixel sem nada na frente: o shader PBR roda em todos (GPU a 97% no print do José).
+- **O que mudou:**
+  - `js/78-arvores-impostor.js` `timpPosI` (só a variante por `instanceMatrix`, ou seja, o milho): o quadrado é recortado no tamanho real do pé quando visto de lado (uniform `tCrop`: largura = `wr`+desvio do centro, altura = metade do modelo; volta ao quadrado inteiro olhando de cima). Área ≈ 55%.
+  - `js/59-milharal.js` `cornMatrix`: deitado além de 63°, 1 pé em cada 2 encolhe até sumir (entre 63° e 80°); volta igual ao levantar.
+- **Medido (swiftshader, seed 18003, 17.359 pés todos deitados em volta da câmera, render da cena inteira):** em pé 9,2 s/quadro; deitado antes 11,6 s; deitado agora 6,6 s (≈ −43% vs antes). Prints iguais a olho.
+- **NÃO testado:** GPU real (o José mede no monitor).
+
 ### v1 r112 — milharal amassado demora 5 min para levantar (José)
 - **Pedido:** 1 minuto até o milho voltar era pouco.
 - **O que mudou:** `js/59-milharal.js` `CORN_HOLD` 60 → 300 s (tempo deitado antes de começar a levantar; o levantar em si continua `CORN_RISE`=24 s).

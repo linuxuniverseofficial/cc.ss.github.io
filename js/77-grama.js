@@ -38,7 +38,7 @@ function grassMat(){if(GRASS.mat)return GRASS.mat;const U={gT:{value:0},gR:{valu
     float gc=cos(gA),gs=sin(gA);vec3 transformed=vec3(position.x*gc-position.z*gs,position.y,position.x*gs+position.z*gc)*gS*gK;
     float gh=position.y*position.y*gK;transformed.x+=gh*.22*sin(gT*1.6+gP.x*.31+gP.z*.17);transformed.z+=gh*.16*cos(gT*1.25+gP.z*.29-gP.x*.11);
     transformed+=gP.xyz;`);
-  sh.fragmentShader='varying vec3 vGC;\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n diffuseColor.rgb*=vGC;')
+  sh.fragmentShader='varying vec3 vGC;\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n float gAu=clamp((vGC.r/max(vGC.g,.001)-1.1)*2.2,0.,1.);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.3,.59,.11))*1.7),gAu);diffuseColor.rgb*=vGC;')
    /* r107: cartão de duas faces com normal para cima: o three invertia a normal no verso (DOUBLE_SIDED) = metade dos tufos acesa por baixo (escura) */
    .replace('#include <normal_fragment_begin>','float faceDirection=1.0;vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;')};
  m.customProgramCacheKey=()=>'grama3';return GRASS.mat=m}

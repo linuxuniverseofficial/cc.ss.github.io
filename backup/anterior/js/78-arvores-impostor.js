@@ -34,7 +34,7 @@ function timpLoad(){if(TIMP.ready)return TIMP.ready;const mob=typeof IS_MOBILE!=
 try{timpLoad()}catch(e){console.warn('[arvores]',e)}
 /* ---------- shader ---------- */
 const TIMP_VS=`attribute vec4 iP;attribute vec4 iT;attribute float iV;uniform float tN,tR,wTime,wAmp;uniform vec3 tC;uniform vec2 wDir;
-varying vec2 vF0,vF1,vF2,vU0,vU1,vU2;varying vec3 vWt,vTint,vR0,vR1,vR2;varying float vYaw;uniform float tK;uniform vec3 tTint;
+varying vec2 vF0,vF1,vF2,vU0,vU1,vU2;varying vec3 vWt,vTint,vR0,vR1,vR2;varying float vYaw;uniform float tK;uniform vec3 tTint;uniform vec2 tCrop;
 vec3 timpHemi(vec2 g){vec3 d=vec3(g.x-g.y,0.,-1.+g.x+g.y);d.y=1.-abs(d.x)-abs(d.z);return normalize(d);}
 vec2 timpUV(vec3 P,vec2 F){vec3 d=timpHemi(F/(tN-1.));vec3 up=d.y>.999?vec3(-1.,0.,0.):vec3(0.,1.,0.);vec3 r=normalize(cross(up,d));vec3 u=cross(d,r);return vec2(dot(P,r),dot(P,u))/(2.*tR)+.5;}
 vec3 timpPos(){float sc=iP.w,sv=iV*step(1e-4,sc),cy=cos(iT.x),sy=sin(iT.x);vYaw=iT.x;vTint=iT.yzw;
@@ -65,7 +65,9 @@ vec3 timpPosI(){mat3 R3=mat3(instanceMatrix)*tK;vec3 O=instanceMatrix[3].xyz;vec
  if(fr.x+fr.y<=1.){vF0=f0;vF1=f0+vec2(1.,0.);vF2=f0+vec2(0.,1.);vWt=vec3(1.-fr.x-fr.y,fr.x,fr.y);}else{vF0=f0+vec2(1.);vF1=f0+vec2(0.,1.);vF2=f0+vec2(1.,0.);vWt=vec3(fr.x+fr.y-1.,1.-fr.x,1.-fr.y);}
  vWt=vWt*vWt*vWt;vWt/=max(vWt.x+vWt.y+vWt.z,1e-5);
  vec3 bu=abs(dc.y)>.999?vec3(-1.,0.,0.):vec3(0.,1.,0.);vec3 br=normalize(cross(bu,dc));vec3 bup=cross(dc,br);
- vec3 Pl=(position.x*br+position.y*bup)*tR;vU0=timpUV(Pl,vF0);vU1=timpUV(Pl,vF1);vU2=timpUV(Pl,vF2);
+ /* v1 r113: quadrado recortado no tamanho do pé (largura tCrop.x, altura tCrop.y do raio) quando visto de lado: o pé deitado
+    no chão cobria um quadrado de ~5,6 m quase todo transparente, e dezenas deles se empilhavam no mesmo pixel (GPU). */
+ float tCr=sin(tEl);vec3 Pl=(position.x*mix(tCrop.x,1.,tCr)*br+position.y*mix(tCrop.y,1.,tCr)*bup)*tR;vU0=timpUV(Pl,vF0);vU1=timpUV(Pl,vF1);vU2=timpUV(Pl,vF2);
  return Cw+R3*Pl;}
 #endif`;
 const TIMP_FS=`uniform sampler2D tAl,tNd;uniform float tN;varying vec2 vF0,vF1,vF2,vU0,vU1,vU2;varying vec3 vWt,vTint,vR0,vR1,vR2;varying float vYaw;
@@ -73,7 +75,7 @@ vec4 timpS(sampler2D t,vec2 F,vec2 u){vec2 c=clamp(u,.004,.996);float ins=step(0
 vec4 timpAl(){return timpS(tAl,vF0,vU0)*vWt.x+timpS(tAl,vF1,vU1)*vWt.y+timpS(tAl,vF2,vU2)*vWt.z;}`;
 function timpU(k){const u=TIMP.u||(TIMP.u={});if(!u[k]){const M=TIMP.meta[k];u[k]={tN:{value:TIMP.N},tR:{value:M.R},tC:{value:new THREE.Vector3(...M.center)},tAl:{value:null},tNd:{value:null}}}
  const T=TIMP.tex[k];if(T){u[k].tAl.value=T.a;u[k].tNd.value=T.n}return u[k]}
-function timpPatch(sh,k,depth,inst){Object.assign(sh.uniforms,timpU(k));if(!sh.uniforms.tK)sh.uniforms.tK={value:1};if(!sh.uniforms.tTint)sh.uniforms.tTint={value:new THREE.Vector3(1,1,1)};
+function timpPatch(sh,k,depth,inst){Object.assign(sh.uniforms,timpU(k));if(!sh.uniforms.tK)sh.uniforms.tK={value:1};if(!sh.uniforms.tTint)sh.uniforms.tTint={value:new THREE.Vector3(1,1,1)};if(!sh.uniforms.tCrop)sh.uniforms.tCrop={value:new THREE.Vector2(1,1)};
  if(typeof windUniforms==='function')windUniforms(sh);else Object.assign(sh.uniforms,{wTime:{value:0},wAmp:{value:0},wDir:{value:new THREE.Vector2(1,0)}});
  sh.vertexShader=TIMP_VS+'\n'+sh.vertexShader.replace('#include <beginnormal_vertex>','vec3 objectNormal=vec3(0.,1.,0.);').replace('#include <begin_vertex>',inst?'vec3 transformed=timpPosI();':'vec3 transformed=timpPos();');
  if(inst)sh.vertexShader=sh.vertexShader.replace('#include <project_vertex>','vec4 mvPosition=modelViewMatrix*vec4(transformed,1.0);gl_Position=projectionMatrix*mvPosition;')
@@ -100,7 +102,8 @@ function timpDepthMat(k){if(TIMP.dmats[k])return TIMP.dmats[k];const m=new THREE
  m.onBeforeCompile=sh=>timpPatch(sh,k,true);m.customProgramCacheKey=()=>'timpD1';return TIMP.dmats[k]=m}
 /* milharal (js/59): material do impostor por instanceMatrix, com a cor por instância (instanceColor) do milharal */
 function timpCornMat(){if(TIMP.cornMat)return TIMP.cornMat;const m=new THREE.MeshStandardMaterial({side:THREE.DoubleSide,roughness:.8,metalness:0});m.userData.cached=true;
- const U={tK:{value:2*2.33/TIMP.meta.milho.height}, /* José (r109): milho com o dobro da altura (~4,6 m) */tTint:{value:new THREE.Vector3(1,1,1)}};m.userData.cornU=U;
+ const U={tK:{value:2*2.33/TIMP.meta.milho.height}, /* José (r109): milho com o dobro da altura (~4,6 m) */tTint:{value:new THREE.Vector3(1,1,1)},
+  tCrop:{value:(()=>{const M=TIMP.meta.milho;return new THREE.Vector2(Math.min(1,(M.wr+Math.hypot(M.center[0],M.center[2]))*1.05/M.R),Math.min(1,Math.max(M.center[1],M.height-M.center[1])*1.04/M.R))})()}};m.userData.cornU=U;
  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);timpPatch(sh,'milho',false,true)};m.customProgramCacheKey=()=>'timpI1';return TIMP.cornMat=m}
 /* quadrado base: vértices em ±1 (o shader multiplica pelo raio da foto) */
 function timpQuad(){if(TIMP.quad)return TIMP.quad;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));

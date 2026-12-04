@@ -260,6 +260,21 @@ function isRural(x,z){if(city.haze)return true;const edge=city.coast===0?z:city.
 function pollAt(x,z){const p=city.poll;if(!p)return 0;const dx=x-p.x,dz=z-p.z,d=Math.hypot(dx,dz),t=Math.atan2(dz,dx),h=p.ph;
  const r=p.R*(1+.22*Math.sin(3*t+h[0])+.14*Math.sin(5*t+h[1])+.08*Math.sin(9*t+h[2]))*(1+.06*Math.sin(x*.05+h[3])*Math.cos(z*.043));return 1-clamp((d-r*.55)/(r*.45),0,1)}
 function waterCol(x,z,base,night){const p=pollAt(x,z);if(p<=0)return base;return base.clone().lerp(COL(night?'#4a3418':'#9a6e30'),p*.95)}
+/* v1 r114 (José): OUTONO DA INDÚSTRIA — toda vegetação em volta das indústrias fica marrom/avermelhada e vai ficando verde com a
+   distância (borda orgânica, como a mancha da água poluída). Longe dela: na cidade o verde oscila para o amarelo; na roça/mato, do
+   verde claro ao escuro. Nunca marrom-vermelho na cidade fora da indústria. Só no Sunset Shores (modern); Synthwave/Invertido/
+   Point Haze mantêm a paleta própria. Sem R(): fase pela seed (determinismo). */
+function vegPh(){const s=S.seed|0;if(city._vegPhS!==s){city._vegPhS=s;const h=mulberry32((s^0x0a07e)>>>0);city._vegPh=[h()*6.28,h()*6.28,h()*6.28,h()*6.28,h()*6.28]}return city._vegPh}
+function vegAut(x,z){const I=city.ind;if(!I||city.haze||S.style!=='modern')return 0;const ph=vegPh(),dx=x-I.x,dz=z-I.z,d=Math.hypot(dx,dz),t=Math.atan2(dz,dx);
+ const r=(I.r+55)*(1+.2*Math.sin(3*t+ph[0])+.12*Math.sin(5*t+ph[1])+.07*Math.sin(9*t+ph[2]))+14*Math.sin(x*.045+ph[3])*Math.cos(z*.04);
+ const k=clamp(1-(d-r)/190,0,1);return k*k*(3-2*k)}
+/* multiplicador de cor da vegetação ([r,g,b], verde = ~1) ou null fora do Sunset Shores. rural: roça/mato; h: sorteio 0..1 da planta */
+function vegMul(x,z,rural,h){if(city.haze||S.style!=='modern')return null;const ph=vegPh();
+ const n=.5+.5*(.65*Math.sin(x*.019+ph[3])*Math.cos(z*.016+ph[4])+.35*Math.sin((x-z)*.043+ph[0]));let m;
+ if(rural){const k=.8+.36*n+.08*(h-.5);m=[k*.95,k,k*.9]}
+ else{const y=clamp(n*1.15-.1+.15*(h-.5),0,1);m=[1+.34*y,1+.07*y,1-.2*y]}
+ const a=vegAut(x,z);if(a>0){const T=h<.55?[1.7,.92,.62]:[2.0,.76,.56];for(let i=0;i<3;i++)m[i]+=(T[i]-m[i])*a}return m}
+function vegMulArr(t,x,z,rural,h){const m=vegMul(x,z,rural,h==null?((Math.abs(x*12.9898+z*78.233)*43.7)%1):h);if(!m)return t;return [t[0]*m[0],t[1]*m[1],t[2]*m[2]]}
 function indAt(x,z){const I=city.ind;if(!I)return 0;return clamp(1-(Math.hypot(x-I.x,z-I.z)-I.r)/140,0,1)}
 const CR=3.5;
 // Esquinas suaves. A malha original de calçadas é retangular (groundY0); aqui viramos curvas:

@@ -72,6 +72,7 @@ vec3 timpPosI(){mat3 R3=mat3(instanceMatrix)*tK;vec3 O=instanceMatrix[3].xyz;vec
 #endif`;
 const TIMP_FS=`uniform sampler2D tAl,tNd;uniform float tN;varying vec2 vF0,vF1,vF2,vU0,vU1,vU2;varying vec3 vWt,vTint,vR0,vR1,vR2;varying float vYaw;
 vec4 timpS(sampler2D t,vec2 F,vec2 u){vec2 c=clamp(u,.004,.996);float ins=step(0.,u.x)*step(u.x,1.)*step(0.,u.y)*step(u.y,1.);vec4 v=texture2D(t,(F+c)/tN);v.a*=ins;return v;}
+vec4 timpSB(sampler2D t,vec2 F,vec2 u,float b){vec2 c=clamp(u,.004,.996);return texture2D(t,(F+c)/tN,b);}
 vec4 timpAl(){return timpS(tAl,vF0,vU0)*vWt.x+timpS(tAl,vF1,vU1)*vWt.y+timpS(tAl,vF2,vU2)*vWt.z;}`;
 function timpU(k){const u=TIMP.u||(TIMP.u={});if(!u[k]){const M=TIMP.meta[k];u[k]={tN:{value:TIMP.N},tR:{value:M.R},tC:{value:new THREE.Vector3(...M.center)},tAl:{value:null},tNd:{value:null}}}
  const T=TIMP.tex[k];if(T){u[k].tAl.value=T.a;u[k].tNd.value=T.n}return u[k]}
@@ -87,13 +88,18 @@ function timpPatch(sh,k,depth,inst){Object.assign(sh.uniforms,timpU(k));if(!sh.u
    float tLeaf=clamp((tal.g-max(tal.r,tal.b))*7.,0.,1.);
    float tDep=timpS(tNd,vF0,vU0).a*vWt.x+timpS(tNd,vF1,vU1).a*vWt.y+timpS(tNd,vF2,vU2).a*vWt.z;
    float tAO=1.-.42*smoothstep(.38,.78,tDep);
-   diffuseColor.rgb*=tal.rgb*vTint*tAO;`)
-  .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n roughnessFactor=mix(.94,.6,tLeaf);')
+   /* v1 r114: PBR tirado da própria foto da folha — o pixel escuro da foto é vão entre folhas (oclusão extra) e o claro é folha
+      virada para fora (um pouco menos áspera). Antes: folha quase lisa (.6) = brilho de sol espalhado em pontinhos/riscos. */
+   float tLum=dot(tal.rgb,vec3(.3,.59,.11));tAO*=mix(.72,1.,smoothstep(.04,.3,tLum));
+   /* r114: tom "de outono" (vermelho > verde) tinge a FOLHA de verdade: a foto verde vira cinza claro antes de levar o tom */
+   float tAu=clamp((vTint.r/max(vTint.g,.01)-1.32)*1.6,0.,1.)*tLeaf;vec3 tBase=mix(tal.rgb,vec3(tLum*1.45),tAu);
+   diffuseColor.rgb*=tBase*vTint*tAO;`)
+  .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n roughnessFactor=mix(.96,mix(.92,.8,smoothstep(.15,.45,tLum)),tLeaf);')
   .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
    /* contraluz barato: borda da folha clareia com a luz ambiente (luz atravessando a folha) */
    float tRim=pow(1.-clamp(abs(dot(normal,normalize(vViewPosition))),0.,1.),2.);
    reflectedLight.indirectDiffuse+=diffuseColor.rgb*tRim*.45*tLeaf;`)
-  .replace('#include <normal_fragment_begin>',`float faceDirection=1.0;vec3 tn=(timpS(tNd,vF0,vU0).xyz*vWt.x+timpS(tNd,vF1,vU1).xyz*vWt.y+timpS(tNd,vF2,vU2).xyz*vWt.z)*2.-1.;
+  .replace('#include <normal_fragment_begin>',`float faceDirection=1.0;vec3 tn=(timpSB(tNd,vF0,vU0,1.2).xyz*vWt.x+timpSB(tNd,vF1,vU1,1.2).xyz*vWt.y+timpSB(tNd,vF2,vU2,1.2).xyz*vWt.z)*2.-1.; /* r114: normal um nível de mip mais suave (sem pontilhado) */
    float tcy=cos(vYaw),tsy=sin(vYaw);vec3 tnw=${inst?'normalize(vR0*tn.x+vR1*tn.y+vR2*tn.z)':'vec3(tn.x*tcy+tn.z*tsy,tn.y,-tn.x*tsy+tn.z*tcy)'};vec3 normal=normalize((viewMatrix*vec4(normalize(tnw+vec3(0.,.15,0.)),0.)).xyz);vec3 nonPerturbedNormal=normal;`);
  sh.fragmentShader=fs}
 function timpMat(k){if(TIMP.mats[k])return TIMP.mats[k];const m=new THREE.MeshStandardMaterial({side:THREE.DoubleSide,roughness:.85,metalness:0});m.userData.cached=true;m.userData.timp=k; /* r108: PBR (antes Lambert) */
@@ -117,7 +123,8 @@ function timpAdd(tr,opt){const T=timpStore(),h=mulberry32(((Math.round(tr.x*10)*
  const rural=opt.rural,night=opt.night;let k;
  if(opt.k)k=opt.k;else if(opt.palm)k='coqueiro';
  else if(rural||tr.forest)k=u<.3?'pinheiro':'copa';
- else{const cx=Math.floor(tr.x/110),cz=Math.floor(tr.z/110),hc=mulberry32(((cx*92821)^(cz*68917)^S.seed^0xa07)>>>0)();k=(!night&&hc<.24)?'outono':'copa'}
+ else k='copa'; /* r114: outono só perto da indústria (abaixo); antes ~24% das ruas da cidade */
+ const vAu=(!night&&typeof vegAut==='function')?vegAut(tr.x,tr.z):0;if(vAu>.55&&(k==='copa'||k==='pinheiro'))k='outono';
  /* tamanho = o da árvore antiga (r99), largura e altura medidas separadamente (sh = largura, sv = altura):
     coqueiro antigo: altura = tronco + 0,9·s (folhas de cima), raio da copa ≈ 2,5·s; copa antiga: altura 5,3·S, raio ≈ 2,2·S.
     O pinheiro ocupa o lugar de uma copa e fica um pouco mais alto (6,2·S), com a mesma largura. */
@@ -126,13 +133,17 @@ function timpAdd(tr,opt){const T=timpStore(),h=mulberry32(((Math.round(tr.x*10)*
  else if(k==='seca'){sv=5.4*tr.s/M.height;sc=2.3*tr.s/M.wr}
  else{sv=(k==='pinheiro'?6.2:5.3)*tr.s/M.height;sc=2.2*tr.s/M.wr}
  const tint=opt.tint?opt.tint.slice():night?[.26,.55,.66]:[.92+v*.16,.92+v*.16,.9+v*.12];if(k==='coqueiro'&&!night){tint[0]*=.76;tint[1]*=.78;tint[2]*=.74} /* r106: coqueiro estava claro demais (folha clara na foto) */if(rural&&!night&&k==='copa'&&v<.5){tint[0]*=.86;tint[2]*=.86}
+ if(!night&&!opt.tint&&typeof vegMul==='function'){const w=h();if(k==='outono'){const f=1-.25*(1-vAu);const T=w<.55?[.8,.66,.52]:[.98,.7,.6];for(let q=0;q<3;q++)tint[q]*=T[q]*f}
+  else if(k!=='seca'){const m=vegMul(tr.x,tr.z,!!(rural||tr.forest),w);if(m)for(let q=0;q<3;q++)tint[q]*=m[q]}}
  const key=k+(tr.forest?'_f':'');const L=T.lists[key]||(T.lists[key]={k,cast:!tr.forest,p:[],t:[],v:[],trees:[]});
  tr.imp={key,i:L.trees.length,sc,sv};L.p.push(tr.x,tr.y0,tr.z,sc);L.v.push(sv);L.t.push(yaw,...tint);L.trees.push(tr);tr.leaf=TIMP.leaf[k];tr.timpK=k;T.dirty=true}
 /* arbusto do mato (js/79): sem registro de árvore nem colisor (atravessável) */
 function timpAddBush(x,y,z,h,u,rural,night){const T=timpStore(),M=TIMP.meta.arbusto,key='arbusto'+(rural?'_f':''),L=T.lists[key]||(T.lists[key]={k:'arbusto',cast:!rural,p:[],t:[],v:[],trees:[]});
- const sv=h*1.9/M.height,sc=sv*(.9+u*.35),tint=night?[.26,.55,.66]:[.9+u*.15,.92+u*.12,.88];L.p.push(x,y,z,sc);L.v.push(sv);L.t.push(u*6.2832*7%6.2832,...tint);L.trees.push({broken:false});T.dirty=true}
+ const sv=h*1.9/M.height,sc=sv*(.9+u*.35);let tint=night?[.26,.55,.66]:[.9+u*.15,.92+u*.12,.88];if(!night&&typeof vegMulArr==='function')tint=vegMulArr(tint,x,z,rural,u);L.p.push(x,y,z,sc);L.v.push(sv);L.t.push(u*6.2832*7%6.2832,...tint);L.trees.push({broken:false});T.dirty=true}
 /* enfeite sem registro de árvore (alga do mar/rio, musgo da piscina): tipo, posição, largura, altura, giro e cor */
+const TIMP_VEG={arbusto:1,capim:1,sebe:1,junco:1,aguape:1,copa:1,pinheiro:1};
 function timpAddProp(k,x,y,z,sc,sv,yaw,tint,cast){const T=timpStore(),key=k+(cast?'':'_f'),L=T.lists[key]||(T.lists[key]={k,cast,p:[],t:[],v:[],trees:[]});
+ if(TIMP_VEG[k]&&typeof vegMulArr==='function'&&tint&&tint[1]>.45&&!STYLES[S.style].night)tint=vegMulArr(tint,x,z,typeof isRural==='function'&&isRural(x,z)); /* r114: outono da indústria / tons */
  L.p.push(x,y,z,sc);L.v.push(sv);L.t.push(yaw,...tint);L.trees.push({broken:false});T.dirty=true}
 /* peça pelo tamanho real: h = altura, w = raio horizontal (m) */
 function timpProp(k,x,y,z,h,w,yaw,tint,cast){const M=TIMP.meta[k];timpAddProp(k,x,y,z,w/M.wr,h/M.height,yaw,tint||[1,1,1],cast)}
@@ -161,9 +172,48 @@ function timpFallMesh(tr){const L=city.timp.lists[tr.imp.key],k=L.k,M=TIMP.meta[
   p.position.set(...M.center);p.scale.setScalar(M.R);if(face)p.rotation.y=Math.PI/2;p.castShadow=false;p.receiveShadow=L.cast;inner.add(p)}
  return grp}
 /* pré-compilação (miscPreload): uma instância de cada material e o cartão de queda */
-function timpPreMeshes(){const out=[];{const im=new THREE.InstancedMesh(timpQuad(),preKeep(timpCornMat()),1);im.setMatrixAt(0,new THREE.Matrix4().makeTranslation(0,-500,0));im.setColorAt(0,new THREE.Color(1,1,1));im.frustumCulled=false;im.receiveShadow=true;out.push(im)}for(const k of TIMP.types){const g=timpGeo(1);g.attributes.iP.array.set([0,-500,0,1]);g.attributes.iT.array.set([0,1,1,1]);
+function timpPreMeshes(){const out=[];{const a=[0,-500,0,0,1,1,1,1];const m=timpLedMesh(a,true);m.material=preKeep(timpLedMat());m.frustumCulled=false;m.layers.set(0);out.push(m)}{const im=new THREE.InstancedMesh(timpQuad(),preKeep(timpCornMat()),1);im.setMatrixAt(0,new THREE.Matrix4().makeTranslation(0,-500,0));im.setColorAt(0,new THREE.Color(1,1,1));im.frustumCulled=false;im.receiveShadow=true;out.push(im)}for(const k of TIMP.types){const g=timpGeo(1);g.attributes.iP.array.set([0,-500,0,1]);g.attributes.iT.array.set([0,1,1,1]);
   const m=new THREE.Mesh(g,preKeep(timpMat(k)));m.customDepthMaterial=preKeep(timpDepthMat(k));m.castShadow=true;m.receiveShadow=true;m.frustumCulled=false;out.push(m);
   const f=new THREE.Mesh(timpFallGeo(0),preKeep(timpFallMat(k)));f.position.set(0,-500,0);f.castShadow=true;f.receiveShadow=true;out.push(f);
   /* esmaecimento do tronco caído (debrisTick → lodSoftBind: variante 'chunkDither' do mesmo material) */
   if(k===TIMP.types[0]&&typeof lodSoftBind==='function'){const f2=new THREE.Mesh(f.geometry,timpFallMat(k).clone());f2.position.set(0,-500,0);f2.receiveShadow=true;try{const r=lodSoftBind(f2,.5);f2.material=r.ditherMat;f2.visible=true;const i=city.mats.lastIndexOf(r.ditherMat);if(i>=0)city.mats.splice(i,1);preKeep(r.ditherMat)}catch(e){}out.push(f2)}}return out}
 {const f0=render;render=function(){try{if(city&&city.timp&&city.timp.dirty&&played)timpBuild()}catch(e){console.warn('[arvores]',e)}return f0.apply(this,arguments)}}
+/* ---------- v1 r114 (José): luzinhas de LED no tronco do coqueiro-impostor (voltam as da v4 r55) ----------
+   Espiral de pontos em volta do tronco do MODELO do atlas (coqueiro seed 1 do tools/arvores: altura 7,10, curva bend .601 no
+   ângulo 3,314, raio .36→.30), girada/escalada igual à instância do impostor. Cada ponto é um quadradinho virado para a câmera
+   (1 desenho por chunk, ShaderMaterial próprio pré-compilado). Truques: o ponto do lado de trás do tronco some (normal radial
+   vs câmera) e o da frente é puxado 0,7 m para a câmera ao longo do raio de visão — o impostor é um plano que passa pelo
+   centro da copa, então sem isso metade das luzes da frente ficava atrás da foto. Cor: lote neonDN (acende ao anoitecer)
+   no Sunset Shores; no Synthwave fica sempre acesa. Desligar: DEBUG › detalhes (material TIMP.ledMat). */
+const TIMP_PALM={H:7.102,bx:-.5924,bz:-.1029,r0:.36,r1:.30};
+function timpLedMat(){if(TIMP.ledMat)return TIMP.ledMat;
+ const U=THREE.UniformsUtils.merge([THREE.UniformsLib.fog,{uSz:{value:.045}}]);U.uCol={value:new THREE.Color(1,1,1)};
+ const m=new THREE.ShaderMaterial({uniforms:U,vertexColors:true,fog:true,
+  vertexShader:`uniform float uSz;varying vec3 vC;varying vec2 vU;
+#include <fog_pars_vertex>
+void main(){vec4 wp=modelMatrix*vec4(position,1.);vec3 toC=cameraPosition-wp.xyz;float d=max(length(toC),.01);float f=dot(normal,toC/d);vC=color;vU=uv*2.-1.;
+ vec4 mvPosition=viewMatrix*wp;mvPosition.xyz*=max(.05,1.-.7/d);mvPosition.xy+=vU*uSz*(1.+d*.02);gl_Position=projectionMatrix*mvPosition;if(f<-.12)gl_Position=vec4(0.,0.,2.,1.);
+#include <fog_vertex>
+}`,
+  fragmentShader:`uniform vec3 uCol;varying vec3 vC;varying vec2 vU;
+#include <fog_pars_fragment>
+void main(){float r=dot(vU,vU);if(r>1.)discard;gl_FragColor=vec4(vC*uCol*(1.5-.7*r),1.);
+#include <tonemapping_fragment>
+#include <colorspace_fragment>
+#include <fog_fragment>
+}`});
+ m.userData.cached=true;return TIMP.ledMat=m}
+/* pontos de um coqueiro: arr recebe x,y,z,nx,nz,r,g,b por luz */
+function timpPalmLeds(arr,tr,col){if(!tr.imp)return;const L=city.timp.lists[tr.imp.key];if(!L)return;const i=tr.imp.i,sc=tr.imp.sc,sv=tr.imp.sv,yaw=L.t[i*4],cy=Math.cos(yaw),sy=Math.sin(yaw),P=TIMP_PALM;
+ const c1=col.clone().multiplyScalar(.62),N=46,ph=(tr.x*3.7+tr.z*1.3)%6.283;
+ for(let k=0;k<N;k++){const t=.06+.80*k/N,an=ph+k*2.39,rad=P.r0+(P.r1-P.r0)*t+.02,ca=Math.cos(an),sa=Math.sin(an);
+  const mx=P.bx*t*t+ca*rad,mz=P.bz*t*t+sa*rad,c=k%3?col:c1;
+  arr.push(tr.x+(mx*cy+mz*sy)*sc,tr.y0+t*P.H*sv,tr.z+(-mx*sy+mz*cy)*sc,ca*cy+sa*sy,-ca*sy+sa*cy,c.r,c.g,c.b)}}
+function timpLedMesh(arr,night){const n=arr.length/8;if(!n)return null;const P=new Float32Array(n*12),Nn=new Float32Array(n*12),C=new Float32Array(n*12),Uv=new Float32Array(n*8),I=new Uint32Array(n*6);
+ const uv=[0,0,1,0,1,1,0,1];for(let i=0;i<n;i++){const a=i*8;for(let v=0;v<4;v++){const o=(i*4+v)*3;P[o]=arr[a];P[o+1]=arr[a+1];P[o+2]=arr[a+2];Nn[o]=arr[a+3];Nn[o+1]=0;Nn[o+2]=arr[a+4];C[o]=arr[a+5];C[o+1]=arr[a+6];C[o+2]=arr[a+7];Uv[(i*4+v)*2]=uv[v*2];Uv[(i*4+v)*2+1]=uv[v*2+1]}
+  const b=i*4;I.set([b,b+1,b+2,b,b+2,b+3],i*6)}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(Nn,3));g.setAttribute('color',new THREE.BufferAttribute(C,3));g.setAttribute('uv',new THREE.BufferAttribute(Uv,2));g.setIndex(new THREE.BufferAttribute(I,1));g.computeBoundingSphere();
+ const m=timpLedMat();m.uniforms.uCol.value=(!night&&city.M&&city.M.neonDN&&city.M.neonDN.color)||new THREE.Color(1,1,1);
+ const mesh=new THREE.Mesh(g,m);mesh.matrixAutoUpdate=false;mesh.castShadow=mesh.receiveShadow=false;mesh.layers.set(1);mesh.name='palmLeds';mesh.onBeforeRender=function(){}; /* fora do HLOD */
+ return mesh}
+
