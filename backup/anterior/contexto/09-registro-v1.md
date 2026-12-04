@@ -1,6 +1,19 @@
 <!-- Parte do contexto do Coastal Chaos (dividido do antigo CONTEXT.md, linhas 495–822). Mapa: CONTEXT-MAP.md -->
 ## 9. Registro recente (v79 r1–r49 → v1)
 
+### v1 r110 — peças de cenário-impostor (pedras, restos de mata, rio, roça, cidade, lixo), mundos seco/Haze, grama PBR
+- **Pedido:** pedras, troncos/tocos/galhos, juncos/taboas/aguapés, capim/flores, canteiros/vasos/sebes, lixo amontoado; trocar as "bolinhas" verdes, as sebes de caixa e os matinhos dos gramados; árvores mortas do Invertido e da Point Haze como impostor + mais densidade na Haze (pedras, musgo); grama com PBR e mais contraste; conferir Synthwave.
+- **O que mudou:**
+  - `tools/arvores/gerador.js`: 13 modelos novos — `pedra`, `rocha` (3 blocos com musgo), `tronco` (caído, com musgo), `toco`, `galhos`, `junco` (junco + taboa), `aguape`, `capim`, `flores`, `sebe`, `lixo` (sacos + caixas + papéis), `seca` (árvore morta retorcida), `vaso`. Atlas 1024² (normal 512²) nas peças pequenas, 2048² na `seca`.
+  - `js/78-arvores-impostor.js`: tipos e medidas novos; `timpProp(k,x,y,z,altura,raio,giro,tom,sombra)` e `timpTintOf(cor,ref)`; `timpAdd` aceita `opt.k`/`opt.tint` (árvore seca).
+  - `js/11-buildChunk.js` (sem mudar o `R()`: os sorteios continuam na mesma ordem, só o desenho muda): `rock()`, `boulder` e rochas da Haze → `pedra`/`rocha`; arbustos "bolinha" (prefeitura, centro de lazer, floreiras compridas, canteiros, vasos de telhado) → `arbusto` (`bushImp`); sebes da prefeitura → trechos de `sebe` (colisor mantido, `hedgeF`); matinhos de quadradinho do `lawn()` → flores do campo, arbustos baixos e (na mata) capim alto; árvore morta do Mundo Invertido e da Point Haze → `seca`; `lawn()` registra `ch.lawns`.
+  - `js/79-mato.js`: mato extra também no Invertido (árvore seca; arbustos viram galhos/tocos); `ch.pave` passa a ser solto no js/80.
+  - Novo `js/80-enfeites.js` (`enfBuild`, chamado no `preloadCityRegions`): praia (pedrinhas, galhos da maré), roça/mata (capim, flores, pedras, rochas com colisor, troncos caídos e tocos com colisor baixo, galhos — os restos só perto de árvore), rios limpos (juncos na beira, aguapés em grupos), cidade (flores nos parques, vasos encostados nas fachadas com colisor baixo, sebe nos fundos de quintais — lado oposto à rua, passável), terrenos baldios (pilhas de lixo + entulho), Point Haze (`enfHaze`: +260 árvores secas com colisor, 90 rochas, tocos, galhos, pedras e musgo). Synthwave/Invertido com tom próprio (sem flor no Invertido).
+  - `js/77-grama.js`: grama em `MeshStandardMaterial` (PBR, chave `grama3`) e contraste de tom (por tufo e manchas largas) + folhas da textura com mais variação.
+  - Synthwave: vegetação com verde-azulado mais escuro (antes ficava verde claro).
+- **Números (seed 716540):** +1.244 pedras, 1.357 flores, 2.979 capins, 607 galhos, 72 rochas, 408 tocos, 131 troncos, 368 juncos, 876 aguapés, 11 vasos, 10 pilhas de lixo (fora as substituições); Haze: 260 secas, 90 rochas, 70 tocos, 110 galhos, 320 pedras, 420 musgos. `enfBuild` ~100 ms no loading.
+- **Testado:** prints na cidade, roça, rio, prefeitura, terreno baldio, Synthwave, Invertido e Point Haze (pela troca oficial `hazeShift`); nenhum programa das peças/grama compilado no meio do jogo (os que aparecem não são impostor). **Não testado:** coqueiros do shopping (ficaram no modelo antigo: interior com luz de palco, risco de compilar na 1ª entrada), GPU de verdade (muitas instâncias recortadas), celular, sebe de quintal na seed 716540 (0 colocadas: lado da rua não achado; em outras seeds não conferido).
+
 ### v1 r109 — milharal vira impostor (PBR), 2× mais alto e 2× mais denso; regra "impostor sempre com PBR"
 - **Pedido:** José: "Milharal não é impostor… faça!", depois "todo impostor criado tem que ter PBR, anote no contexto" e "aumentar a altura do milharal no dobro e dobrar a densidade".
 - **O que mudou:**

@@ -68,12 +68,17 @@ try{ if(THREE.EffectComposer&&THREE.UnrealBloomPass&&THREE.RenderPass){
   bloomPass=new THREE.UnrealBloomPass(new THREE.Vector2(Math.max(1,Math.round(innerWidth*renderer.getPixelRatio()*.5)),Math.max(1,Math.round(innerHeight*renderer.getPixelRatio()*.5))),0.95,0.55,0.5);
   composer.addPass(bloomPass);bloomResFit();
   /* v5 r15 (José): lente de velocidade acima de 100 km/h (NFS MW/ProStreet, GTA V/SA): borda puxada (barril), borrão radial, leve aberração cromática e vinheta. Só liga com LENS.k>0 (js/60-lente.js); compilado no loading (warmCityGPU). Desligar: S.fxLens=false */
+  /* v1 r111 (José): a lente antiga (FOV, barril, borrão radial, aberração) saiu. Novo efeito de velocidade = COR SELETIVA (ref. GTA VI):
+     a imagem vai para preto e branco com contraste e um pouco de vinheta, e só o que é claro E saturado continua colorido (lanternas,
+     faróis, neon, postes acesos, chama do nitro). k 0→1 (js/60-lente.js). Mesmo pass/slot (lensPass), compilado no loading. Desligar: S.fxLens=false */
   lensPass=new THREE.ShaderPass({uniforms:{tDiffuse:{value:null},k:{value:0},asp:{value:1}},
    vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
-   fragmentShader:'uniform sampler2D tDiffuse;uniform float k,asp;varying vec2 vUv;void main(){vec2 d=vUv-.5;vec2 da=vec2(d.x*asp,d.y);float r2=dot(da,da),r=sqrt(r2);'+
-    'vec2 uv=.5+d*(1.-k*.09*r2);float bl=k*.05*smoothstep(.12,.75,r);vec2 st=(uv-.5)*bl/6.;float ca=k*.006*r;vec3 c=vec3(0.);float jt=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453);'+
-    'for(int i=0;i<6;i++){vec2 q=uv-st*(float(i)+jt);c.r+=texture2D(tDiffuse,q+d*ca).r;c.g+=texture2D(tDiffuse,q).g;c.b+=texture2D(tDiffuse,q-d*ca).b;}c/=6.;'+
-    'c*=1.-k*.22*smoothstep(.35,1.,r);gl_FragColor=vec4(c,1.);}'});
+   fragmentShader:'uniform sampler2D tDiffuse;uniform float k,asp;varying vec2 vUv;void main(){vec3 c=texture2D(tDiffuse,vUv).rgb;'+
+    'float lum=dot(c,vec3(.299,.587,.114)),mx=max(c.r,max(c.g,c.b)),mn=min(c.r,min(c.g,c.b)),sat=(mx-mn)/max(mx,1e-3);'+
+    'float keep=clamp(smoothstep(.42,.8,mx)*smoothstep(.3,.65,sat)+smoothstep(.88,1.,lum)*.6,0.,1.);'+
+    'float g=clamp((lum-.5)*1.18+.47,0.,1.);g=g*g*(3.-2.*g)*.85+g*.15;vec3 bw=vec3(g*.97,g*.99,g*1.03);'+
+    'vec3 o=mix(bw,c*1.06,keep);vec2 d=vUv-.5;float r=length(vec2(d.x*asp,d.y));o*=1.-.28*smoothstep(.45,1.05,r);'+
+    'gl_FragColor=vec4(mix(c,o,k),1.);}'});
   lensPass.enabled=false;composer.addPass(lensPass);
 }}catch(e){composer=null;console.warn('bloom off',e)}
 addEventListener('resize',()=>{applyRenderScale()});

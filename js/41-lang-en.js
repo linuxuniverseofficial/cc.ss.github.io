@@ -489,3 +489,4 @@ Object.assign(LANG_EN,{"Volta áudio e controle ao padrão e os gráficos ao AUT
 Object.assign(LANG_EN,{"Restaurando os gráficos…": "Restoring graphics…","Gráficos restaurados": "Graphics restored"});
 Object.assign(LANG_EN,{"No celular, os detalhes da cidade ficam só na GPU e não entram no .GLB": "On phones, city details live only on the GPU and are left out of the .GLB"});
 Object.assign(LANG_EN,{"GRAMA": "GRASS", "Tufos de capim nos gramados, perto da câmera.": "Grass tufts on lawns, near the camera."});
+Object.assign(LANG_EN,{"Efeito de velocidade (preto e branco acima de 100 km/h)": "Speed effect (black and white above 100 km/h)"});
