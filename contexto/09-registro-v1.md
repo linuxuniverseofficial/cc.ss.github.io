@@ -1,6 +1,14 @@
 <!-- Parte do contexto do Coastal Chaos (dividido do antigo CONTEXT.md, linhas 495–822). Mapa: CONTEXT-MAP.md -->
 ## 9. Registro recente (v79 r1–r49 → v1)
 
+### v1 r116 — grama de outono marrom (palha), acompanhando as árvores (José)
+- **Pedido:** onde a árvore é de outono, a grama (o chão e os tufos) fica amarronzada, não avermelhada, e faz o mesmo degradê.
+- **O que mudou:**
+  - `js/04-cidade-costa.js` `vegMul(...,grass)`: o capim e o gramado têm alvo de outono marrom de palha (sem vermelho). `vegMulArr` repassa o parâmetro; o `timpAddProp` usa para o `capim`.
+  - `js/03-texturas-malhas.js` `prepareSurfaceMesh`: o gramado vai ao marrom na mesma curva das árvores (cheio onde elas já são de outono, `a/0,6`). No `GRASS_GLSL`, as manchas escuras do gramado eram de um verde fixo (`grDark`); no gramado de outono agora usam o próprio tom, mais escuro.
+  - `js/77-grama.js`: o tufo com tom de outono vira palha de verdade (limiar r/g 1,0 em vez de 1,1; brilho 1,32).
+- **Testado:** prints de perto (seed 716540) no quintal em volta da indústria e na transição; 0 erros. **NÃO testado:** GPU real.
+
 ### v1 r115 — outono da indústria com degradê mais longo; milharal no mapa (José)
 - **Degradê:** `js/04-cidade-costa.js` `vegAut`: a transição para o verde passou de 190 m para 460 m, caindo devagar no começo (potência 1,6 em vez de smoothstep). A ondulação larga da borda também aumentou. O mapa usa a mesma função; os ladrilhos da mancha passaram de 8 m para 5 m (degrau menos visível).
 - **Milharal no mapa:** `js/15-mapa.js`: o lote do milharal (`f.corn`) é verde com pontilhado amarelo em fileiras (pendões vistos de cima). Fica fora da mancha de outono (o milho não muda de cor no 3D).

@@ -269,12 +269,12 @@ function vegAut(x,z){const I=city.ind;if(!I||city.haze||S.style!=='modern')retur
  const r=(I.r+55)*(1+.2*Math.sin(3*t+ph[0])+.12*Math.sin(5*t+ph[1])+.07*Math.sin(9*t+ph[2]))+22*Math.sin(x*.03+ph[3])*Math.cos(z*.027);
  const k=clamp(1-(d-r)/460,0,1);return Math.pow(k,1.6)} /* r115: degradê mais longo (190 → 460 m) e caindo devagar no começo */
 /* multiplicador de cor da vegetação ([r,g,b], verde = ~1) ou null fora do Sunset Shores. rural: roça/mato; h: sorteio 0..1 da planta */
-function vegMul(x,z,rural,h){if(city.haze||S.style!=='modern')return null;const ph=vegPh();
+function vegMul(x,z,rural,h,grass){ /* grass: capim/gramado — outono MARROM (palha), sem vermelho (r116) */if(city.haze||S.style!=='modern')return null;const ph=vegPh();
  const n=.5+.5*(.65*Math.sin(x*.019+ph[3])*Math.cos(z*.016+ph[4])+.35*Math.sin((x-z)*.043+ph[0]));let m;
  if(rural){const k=.8+.36*n+.08*(h-.5);m=[k*.95,k,k*.9]}
  else{const y=clamp(n*1.15-.1+.15*(h-.5),0,1);m=[1+.34*y,1+.07*y,1-.2*y]}
- const a=vegAut(x,z);if(a>0){const T=h<.55?[1.7,.92,.62]:[2.0,.76,.56];for(let i=0;i<3;i++)m[i]+=(T[i]-m[i])*a}return m}
-function vegMulArr(t,x,z,rural,h){const m=vegMul(x,z,rural,h==null?((Math.abs(x*12.9898+z*78.233)*43.7)%1):h);if(!m)return t;return [t[0]*m[0],t[1]*m[1],t[2]*m[2]]}
+ const a=vegAut(x,z);if(a>0){const T=grass?(h<.5?[1.15,.88,.56]:[1.25,.86,.52]):h<.55?[1.7,.92,.62]:[2.0,.76,.56];for(let i=0;i<3;i++)m[i]+=(T[i]-m[i])*a}return m}
+function vegMulArr(t,x,z,rural,h,grass){const m=vegMul(x,z,rural,h==null?((Math.abs(x*12.9898+z*78.233)*43.7)%1):h,grass);if(!m)return t;return [t[0]*m[0],t[1]*m[1],t[2]*m[2]]}
 function indAt(x,z){const I=city.ind;if(!I)return 0;return clamp(1-(Math.hypot(x-I.x,z-I.z)-I.r)/140,0,1)}
 const CR=3.5;
 // Esquinas suaves. A malha original de calçadas é retangular (groundY0); aqui viramos curvas:

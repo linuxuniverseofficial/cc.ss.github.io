@@ -53,7 +53,8 @@ function surfaceAtlasShader(sh){sh.uniforms.grOn=GRASSU.on;sh.uniforms.grDark=GR
   float worn=max((1.-smoothstep(.7,1.5,td))*seg*(1.-dk)*.9,smoothstep(.58,.66,dn)*(1.-dk)*.3)*(1.-dirt);
   float lum=dot(surfaceTexel.rgb,vec3(.333));
   vec3 c=diffuseColor.rgb*(.94+.12*grN(q*.11));
-  c=mix(c,grDark*lum*(.9+.2*grN(q*.3)),dk*.9);
+  float grAu=clamp((c.r/max(c.g,.001)-.95)*4.,0.,1.);vec3 grDk=mix(grDark*lum,c*.62,grAu); /* r116: gramado de outono (marrom) → manchas escuras no mesmo tom, sem verde */
+  c=mix(c,grDk*(.9+.2*grN(q*.3)),dk*.9);
   c=mix(c,mix(c,grDirt*lum,.45),worn*.7);
   c=mix(c,grDirt*lum*(.88+.24*grN(q*1.7)),dirt);
   diffuseColor.rgb=c;
@@ -67,8 +68,8 @@ function prepareSurfaceMesh(mesh,mode,st){if(!mesh)return mesh;const g=mesh.geom
   else if(mode==='flatRoof'){kind=2;ux=x/4;vy=z/4}
   else if(Math.abs(ny)>.15){kind=3;const L=Math.hypot(nx,nz);if(L>.001){ux=(x*nz/L-z*nx/L)/2.4;vy=(-x*ny*nx/L+y*L-z*ny*nz/L)/1.2}else{ux=x/2.4;vy=z/1.2}}
   kinds[i]=kind;u.setXY(i,ux,vy)
-  if(kind===1&&VGT){const m=vegMul(x,z,isRural(x,z),.5);if(m){const a=vegAut(x,z),k=1-.55*a;c.setXYZ(i,Math.min(1,c.getX(i)*(1+(m[0]-1)*k)),Math.min(1,c.getY(i)*(1+(m[1]-1)*k)),Math.min(1,c.getZ(i)*(1+(m[2]-1)*k)));
-   if(a>0){const r0=c.getX(i),g0=c.getY(i),b0=c.getZ(i),L=(r0*.3+g0*.59+b0*.11),A=a*.85;c.setXYZ(i,r0+(Math.min(1,L*1.75)-r0)*A,g0+(L*1.12-g0)*A,b0+(L*.62-b0)*A)}}} /* v1 r114: outono da indústria e tons do gramado */
+  if(kind===1&&VGT){const m=vegMul(x,z,isRural(x,z),.5,true);if(m){const a=vegAut(x,z),k=1-.55*a;c.setXYZ(i,Math.min(1,c.getX(i)*(1+(m[0]-1)*k)),Math.min(1,c.getY(i)*(1+(m[1]-1)*k)),Math.min(1,c.getZ(i)*(1+(m[2]-1)*k)));
+   if(a>0){const r0=c.getX(i),g0=c.getY(i),b0=c.getZ(i),L=(r0*.3+g0*.59+b0*.11),A=Math.min(1,a/.6)*.9;c.setXYZ(i,r0+(Math.min(1,L*1.28)-r0)*A,g0+(L*.98-g0)*A,b0+(L*.6-b0)*A) /* r116: marrom de palha, sem vermelho */}}} /* v1 r114: outono da indústria e tons do gramado */
  }if(VGT)c.needsUpdate=true;g.setAttribute('surfaceKind',new THREE.BufferAttribute(kinds,1));return mesh}
 function buildIndustrialGate(F,u0,u1,ch){
  const a=F.pt(u0,0),b=F.pt(u1,0),len=Math.hypot(b[0]-a[0],b[1]-a[1]),dx=(b[0]-a[0])/len,dz=(b[1]-a[1])/len;
