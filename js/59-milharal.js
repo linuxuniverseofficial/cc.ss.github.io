@@ -9,6 +9,8 @@
    - Corte manual: lote longe (>CORN_FAR) ou fora da tela fica invisível. Point Haze: sem milho. */
 const CORN={lots:[],mat:null,matKey:'',tmpM:new THREE.Matrix4(),tmpQ:new THREE.Quaternion(),tmpQ2:new THREE.Quaternion(),tmpP:new THREE.Vector3(),tmpS:new THREE.Vector3(1,1,1),up:new THREE.Vector3(0,1,0),ax:new THREE.Vector3(),fr:new THREE.Frustum(),pm:new THREE.Matrix4(),box:new THREE.Box3()};
 const CORN_FAR=230;
+/* r122 (José): fileira de pés a cada 2 sulcos da terra arada (CORN_ROW do js/10) — milharal espaçado, de baixa densidade */
+const CORN_ROWP=CORN_ROW*2;
 function cornPalette(){const st=S.style;
  if(st==='inverted')return{stalk:'#4e4a3a',leaf:'#5a5440',leaf2:'#4a4434',husk:'#6a6248',ear:'#7a6a44',tas:'#6e6450'};
  if(STYLES[st]&&STYLES[st].synth)return{stalk:'#2a6a5e',leaf:'#2f7d6a',leaf2:'#25604f',husk:'#4f8a5a',ear:'#e0a43a',tas:'#c99a6a'};
@@ -53,12 +55,12 @@ function cornBuildAll(){cornClear();if(city.haze||!city.cornLots||!city.cornLots
  const IMPC=typeof timpCornMat==='function'&&typeof TIMP!=='undefined'&&TIMP.on&&TIMP.tex.milho&&TIMP.tex.milho.a;
  if(IMPC){CORN.mat=timpCornMat();const tt=CORN.mat.userData.cornU.tTint.value;if(S.style==='inverted')tt.set(.62,.56,.42);else if(STYLES[S.style]&&STYLES[S.style].synth)tt.set(.45,.8,.85);else tt.set(.95,.95,.92)}
  else if(!CORN.mat||CORN.mat.userData.cornU){CORN.mat=CORN.matOld||(CORN.matOld=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.FrontSide,map:cornTex()}));CORN.mat.userData.cached=true} /* v5 r14: + textura (nervuras/grãos) */
- const lite=typeof MOB_LITE!=='undefined'&&MOB_LITE,step=(lite?.95:.72); /* r121 (José): volta à densidade de antes do r109 (metade): olhando o milharal de lado caía a ~10 fps */
+ const lite=typeof MOB_LITE!=='undefined'&&MOB_LITE,step=(lite?1.2:.95); /* r122 (José): bem espaçado (r121: .72; r109: .36) — continuava pesado */
  for(const ri of city.cornLots){const f=city.info[ri],r=city.rects[ri];if(!f||!f.corn||!r)continue;
   const rng=mulberry32((f.seed^0x0c0a11)>>>0),bx0=r[0],bz0=r[1],bx1=r[2],bz1=r[3],along=(bx1-bx0)>=(bz1-bz0),m=CORN_M;
   const a0=(along?bx0:bz0)+m+.3,a1=(along?bx1:bz1)-m-.3,c0=(along?bz0:bx0)+m,c1=(along?bz1:bx1)-m;
   const byRow=[];let row=0;
-  for(let v=c0+CORN_ROW/2;v<c1;v+=CORN_ROW,row++){const pts=[];byRow.push(pts);
+  for(let v=c0+CORN_ROW*1.5;v<c1;v+=CORN_ROWP,row++){const pts=[];byRow.push(pts);
    for(let u=a0+rng()*step;u<a1;u+=step*(.85+rng()*.3)){const x=along?u:v+(rng()-.5)*.18,z=along?v+(rng()-.5)*.18:u;
     if(f.cornScare&&Math.hypot(x-f.cornScare[0],z-f.cornScare[1])<1.3){rng();rng();continue}
     let hit=false;for(const c of query(x,z,2)){if(c.dead)continue;if(x>c.x0-.25&&x<c.x1+.25&&z>c.z0-.25&&z<c.z1+.25){hit=true;break}}
@@ -81,10 +83,10 @@ function cornMatrix(p,tx,tz){const K=CORN,t=Math.hypot(tx,tz);K.tmpQ.setFromAxis
  if(t>1e-4){K.ax.set(tz/t,0,-tx/t);K.tmpQ2.setFromAxisAngle(K.ax,-t);K.tmpQ.premultiply(K.tmpQ2)}
  /* v1 r113: deitado, 1 pé em cada 2 some aos poucos (encolhe entre 63° e 80°): o tapete de pés deitados se sobrepunha demais (GPU) */
  let sk=1;if(t>1.1&&((p.yaw*997)%2)<1)sk=1-.999*Math.min(1,(t-1.1)/.3);
- K.tmpP.set(p.x,.24,p.z);K.tmpS.set(p.s*sk,p.s*sk*(.92+.16*((p.yaw*7)%1)),p.s*sk);K.tmpM.compose(K.tmpP,K.tmpQ,K.tmpS);return K.tmpM}
+ K.tmpP.set(p.x,.24,p.z);K.tmpS.set(p.s*sk*.75,p.s*sk*(.92+.16*((p.yaw*7)%1)),p.s*sk*.75); /* r122: pé mais esbelto (largura 75%): quadrado menor na tela */K.tmpM.compose(K.tmpP,K.tmpQ,K.tmpS);return K.tmpM}
 /* empurrão: pés num raio rad em volta de (x,z) inclinam para longe, força k (0..1) */
 function cornPush(L,x,z,rad,k){const r2=rad*rad,cv=L.along?z:x,cu=L.along?x:z;
- const i0=Math.max(0,Math.floor((cv-rad-L.c0)/CORN_ROW-.5)),i1=Math.min(L.rows.length-1,Math.ceil((cv+rad-L.c0)/CORN_ROW));
+ const i0=Math.max(0,Math.floor((cv-rad-L.c0-CORN_ROW*1.5)/CORN_ROWP)),i1=Math.min(L.rows.length-1,Math.ceil((cv+rad-L.c0-CORN_ROW*1.5)/CORN_ROWP));
  for(let i=i0;i<=i1;i++){const[s,e]=L.rows[i];for(let j=s;j<e;j++){const p=L.pts[j],pu=L.along?p.x:p.z;if(pu<cu-rad)continue;if(pu>cu+rad)break;
   const dx=p.x-x,dz=p.z-z,d2=dx*dx+dz*dz;if(d2>r2)continue;if(L.flat.has(j))continue;const d=Math.sqrt(d2)||.01,f=(1-d/rad)*k;
   let a=L.act.get(j);if(!a){a={tx:0,tz:0,vx:0,vz:0};L.act.set(j,a)}a.vx+=dx/d*f*9;a.vz+=dz/d*f*9}}}
@@ -94,7 +96,7 @@ function cornPush(L,x,z,rad,k){const r2=rad*rad,cv=L.along?z:x,cu=L.along?x:z;
    (só uma varredura dos timers a cada .5 s); só os pés amassando agora ou levantando reenviam matriz. */
 const CORN_FLAT=1.47,CORN_HOLD=300,CORN_RISE=24;
 function cornFlatten(L,c,dirx,dirz,ch){const t=c.t||{L:4.4,W:1.9},hl=t.L/2+.1,hw=t.W/2+.12,rad=Math.hypot(hl,hw),ca=Math.cos(c.a),sa=Math.sin(c.a),cv=L.along?c.z:c.x,cu=L.along?c.x:c.z;
- const i0=Math.max(0,Math.floor((cv-rad-L.c0)/CORN_ROW-.5)),i1=Math.min(L.rows.length-1,Math.ceil((cv+rad-L.c0)/CORN_ROW));
+ const i0=Math.max(0,Math.floor((cv-rad-L.c0-CORN_ROW*1.5)/CORN_ROWP)),i1=Math.min(L.rows.length-1,Math.ceil((cv+rad-L.c0-CORN_ROW*1.5)/CORN_ROWP));
  for(let i=i0;i<=i1;i++){const[s,e]=L.rows[i];for(let j=s;j<e;j++){const p=L.pts[j],pu=L.along?p.x:p.z;if(pu<cu-rad)continue;if(pu>cu+rad)break;
   const dx=p.x-c.x,dz=p.z-c.z,lx=dx*ca+dz*sa,lz=-dx*sa+dz*ca;if(Math.abs(lx)>hl||Math.abs(lz)>hw)continue;
   const o=L.flat.get(j);if(o&&o.k>.98){o.t0=simT;continue}

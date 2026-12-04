@@ -1,6 +1,15 @@
 <!-- Parte do contexto do Coastal Chaos (dividido do antigo CONTEXT.md, linhas 495–822). Mapa: CONTEXT-MAP.md -->
 ## 9. Registro recente (v79 r1–r49 → v1)
 
+### v1 r121 — milharal mais leve: metade da densidade, recorte mais justo, LOD mais cedo (José)
+- **Causa:** olhando o milharal de lado caía a ~10 fps. São ~74 mil pés (seed 18003), cada um num quadrado quase todo transparente; na linha de visão, dezenas desses quadrados se empilham por pixel (a mata não: a copa é cheia e tapa a de trás).
+- **Testado e descartado:** o "tapete" ao longe (caixa com a foto do milharal e pés reais só num raio de 30 m). Ganha de cima (−57%), mas de cima vira uma caixa.
+- **O que mudou:**
+  - `js/59-milharal.js`: passo por fileira volta ao de antes do r109 (metade dos pés); LOD com todos os pés até 50 m (antes 75) e metade até 120 m (antes 150); no celular, 35/85.
+  - `js/78-arvores-impostor.js` `tCrop`: largura do recorte = 80% do `wr` do modelo.
+- **Medido** (swiftshader, seed 18003, maior milharal, render da cena inteira): ao lado do milharal 5,4 → 3,4 s/quadro (−37%); de cima 3,2 → 2,3 s (−27%). Prints iguais a olho, sem folha cortada.
+- **NÃO testado:** GPU real (o José mede no monitor).
+
 ### v1 r120 — transição do outono pelas árvores (José)
 - **Pedido:** as árvores vão esverdeando com a distância (e amarronzando no sentido da indústria); o degradê passa pelas árvores, e não uma linha seca de "vermelho | verde".
 - **Causa:** acima de `vegAut` 0,55 toda árvore virava o atlas `outono` e abaixo ficava verde; o tom intermediário quase não aparecia (a folha só perdia o verde com r/g > 1,32).
