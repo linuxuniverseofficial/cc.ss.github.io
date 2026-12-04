@@ -38,7 +38,7 @@ function fishSpot(){const L=fishLake();if(!L||!FISH.rod||PL.dead||PL.inside||PL.
  if((typeof JP!=='undefined'&&JP.ride)||(typeof SKATE!=='undefined'&&SKATE.ride))return null;
  const px=PL.x,pz=PL.z;if(!fishInLot(px,pz)||lakeWet(px,pz,.1))return null;
  const qx=clamp(px,L.cx-L.hx+1,L.cx+L.hx-1),qz=clamp(pz,L.cz-L.hz+1,L.cz+L.hz-1);let dx=qx-px,dz=qz-pz,d=Math.hypot(dx,dz);if(d<.01){dx=L.cx-px;dz=L.cz-pz;d=Math.hypot(dx,dz)||1}dx/=d;dz/=d;
- let ok=false;for(let s=1;s<=12;s+=.5)if(lakeWet(px+dx*s,pz+dz*s,.3)){ok=true;break}if(!ok)return null;
+ let ok=false;for(let s=1;s<=14;s+=.5)if(lakeWet(px+dx*s,pz+dz*s,.05)){ok=true;break}if(!ok)return null;
  return{x:px,z:pz,y:groundY(px,pz)+1.05,dir:[dx,dz],boat:false}}
 /* ---------- modelos (materiais PBR compartilhados) ---------- */
 function fishMeshes(){if(FISH.meshes)return FISH.meshes;
@@ -106,7 +106,7 @@ function fishStart(sp){if(FISH.bag.length>=FISH_BAG){toast(fishT('SACOLA CHEIA',
 function fishStop(silent){const M=FISH.meshes;FISH.st='off';FISH.fish=null;FISH.ch=-1;if(M){M.rod.visible=M.reel.visible=M.bob.visible=M.held.visible=false;for(const s of M.seg)s.visible=false}if(FISH.hud)fishHudSet(null);if(!silent)fishSnd('reel')}
 function fishCastDir(){const a=FISH.aim,d=FISH.dir,c=Math.cos(a),s=Math.sin(a);return[d[0]*c-d[1]*s,d[0]*s+d[1]*c]}
 function fishCast(){const sp=FISH.sp,dist=3+FISH.p*13,cd=fishCastDir();let x=null,z=null;
- for(let s=dist;s>=1.5;s-=.4){const qx=sp.x+cd[0]*s,qz=sp.z+cd[1]*s;if(lakeWet(qx,qz,.3)){x=qx;z=qz;break}}
+ for(let s=dist;s>=1.5;s-=.4){const qx=sp.x+cd[0]*s,qz=sp.z+cd[1]*s;if(lakeWet(qx,qz,.1)){x=qx;z=qz;break}}
  if(x===null){FISH.st='ready';FISH.msg='LONGE DEMAIS DA ÁGUA';FISH.msgT=simT+1.6;return}
  FISH.st='cast';FISH.t=0;FISH.from=fishTip();FISH.tgt={x,z};FISH.bob={x:FISH.from.x,z:FISH.from.z,y:FISH.from.y};fishSnd('tug',.7)}
 function fishTip(){const sp=FISH.sp,st=FISH.st,cd=fishCastDir(),sd=st==='fight'?FISH.side*.55:0,c=Math.cos(sd),s=Math.sin(sd),d=[cd[0]*c-cd[1]*s,cd[0]*s+cd[1]*c];
@@ -119,7 +119,7 @@ function fishHook(){FISH.fish=fishPick();FISH.st='fight';FISH.ten=.2;FISH.stam=1
  const sp=FISH.sp,b=FISH.bob;FISH.dist=Math.max(2,Math.hypot(b.x-sp.x,b.z-sp.z));const cd=fishCastDir();FISH.ang=Math.atan2(b.z-sp.z,b.x-sp.x)-Math.atan2(cd[1],cd[0]);fishSnd('splash');fishRing(b.x,b.z,true);try{rumble(.3,.3,120)}catch(e){}}
 function fishLand(){const f=FISH.fish;FISH.st='show';FISH.show=2;FISH.ch=-1;const M=fishMeshes();fishSnd('catch');
  if(f.junk){toast(fishT(f.n[0],f.n[1])+'<br><small style="font-size:11px;color:#fff">'+fishT('lixo da lagoa · jogado fora','pond trash · thrown away')+'</small>');M.fishM.color.set('#5a5a52');M.held.scale.setScalar(.55);return}
- FISH.bag.push({id:f.s[0],kg:Math.round(f.kg*100)/100,v:f.v,dirty:f.dirty});M.fishM.color.set(f.s[10]);if(f.dirty)M.fishM.color.multiplyScalar(.75);M.held.scale.setScalar(clamp(.45+f.kg*.12,.45,1.6));
+ STATS.fish=(STATS.fish||0)+1;FISH.bag.push({id:f.s[0],kg:Math.round(f.kg*100)/100,v:f.v,dirty:f.dirty});M.fishM.color.set(f.s[10]);if(f.dirty)M.fishM.color.multiplyScalar(.75);M.held.scale.setScalar(clamp(.45+f.kg*.12,.45,1.6));
  const kgT=(S.lang==='en'?f.kg.toFixed(2):f.kg.toFixed(2).replace('.',','))+' kg';toast(fishT(f.s[1],f.s[2])+' · '+kgT+' · $'+f.v+'<br><small style="font-size:11px;color:#fff">'+fishT('sacola','bag')+' '+FISH.bag.length+'/'+FISH_BAG+(f.dirty?' · '+fishT('da lagoa suja','from the dirty pond'):'')+'</small>');try{syncSave()}catch(e){}}
 function fishLose(msg,en,snap){FISH.ch=-1;FISH.fish=null;FISH.st='ready';FISH.msg=msg;FISH.msgT=simT+2.2;toast(fishT(msg,en));if(snap){fishSnd('snap');try{rumble(.6,.6,200)}catch(e){}}}
 /* ---------- quadro ---------- */
@@ -131,7 +131,7 @@ function fishTick(dt){if(!played)return;const L=fishLake();
  buyersTick(dt,false);
  if(FISH.st==='off'){fishCarry();fishHudSet(FISH.msgT>simT&&FISH.msg?FISH.msg:null,null);return}
  const sp=fishSpot();if(!sp||(!FISH.boat&&PL.car)||(FISH.boat&&!PL.car)){fishStop(true);return}
- if(!FISH.boat&&Math.hypot(sp.x-FISH.sp.x,sp.z-FISH.sp.z)>1.2){fishStop();return}
+ if(!FISH.sp)FISH.sp=sp;if(!FISH.boat&&Math.hypot(sp.x-FISH.sp.x,sp.z-FISH.sp.z)>1.2){fishStop();return}
  if(fishWalkIn()&&FISH.st!=='show'){fishStop();return}
  if(FISH.boat)FISH.dir=sp.dir;FISH.sp=sp;FISH.t+=dt;
  /* ação: segurar/soltar */
@@ -177,7 +177,7 @@ function fishFight(dt,pressed){const f=FISH.fish,s=f.str||0;FISH.phT-=dt;
  const thr=FISH.ph==='thrash',cn=Math.max(0,-FISH.fsd*FISH.side),reel=pressed||(FISH.down&&FISH.holdT>.25);
  if(thr){const pow=(.42+.4*s)*(.35+.65*FISH.stam);FISH.ten=Math.max(0,FISH.ten+(pow*(1-cn)-cn*.25)*dt);if(cn>.5){FISH.stam=Math.max(0,FISH.stam-cn*.22*(1-.3*s)*dt);FISH.idle=0}FISH.dist=Math.min(26,FISH.dist+(.5+1.1*s)*(.4+.6*FISH.stam)*(1-cn*.7)*dt)}
  else{FISH.ten=Math.max(0,FISH.ten-.3*dt);FISH.stam=Math.min(1,FISH.stam+.02*dt)}
- if(reel){const step=pressed?.55:.9*dt;FISH.dist=Math.max(0,FISH.dist-(thr?step*.3:step));FISH.ten+=thr?(pressed?.22:.5*dt):(pressed?.04+.04*s:.12*dt);FISH.idle=0;if(pressed||(FISH.rT=(FISH.rT||0)-dt)<=0){FISH.rT=.09;fishSnd('reel')}}
+ if(reel){const step=pressed?.42:.75*dt;FISH.dist=Math.max(0,FISH.dist-(thr?step*.3:step));FISH.ten+=thr?(pressed?.22:.5*dt):(pressed?.04+.04*s:.12*dt);FISH.idle=0;if(pressed||(FISH.rT=(FISH.rT||0)-dt)<=0){FISH.rT=.09;fishSnd('reel')}}
  FISH.idle+=dt;if(FISH.ten>=1){FISH.ten=1;fishLose('A LINHA ARREBENTOU','THE LINE SNAPPED',true);return}
  if(FISH.ph==='calm'&&FISH.idle>7){fishLose('O PEIXE ESCAPOU','THE FISH GOT AWAY');return}
  if(FISH.dist<=1.4){fishLand();return}
@@ -216,7 +216,7 @@ function fishSwim(dt,L){const M=fishMeshes(),n=L.dirty?3:7,F=FISH.fishS;if(FISH.
   else if(i===FISH.ch&&b&&(FISH.st==='float'||FISH.st==='nibble'||FISH.st==='bite')){const dx=b.x-f.x,dz=b.z-f.z,d=Math.hypot(dx,dz);f.a=Math.atan2(dz,dx);v=d<.5?0:Math.min(.8,d)}
   else f.a+=Math.sin(f.t*.7+i)*.6*dt;
   if(FISH.st==='fight'&&i===0&&b){f.x=b.x;f.z=b.z;f.a=Math.atan2(FISH.sp.z-b.z,FISH.sp.x-b.x)+Math.PI+FISH.fsd*.6;v=0}
-  const nx=f.x+Math.cos(f.a)*v*dt,nz=f.z+Math.sin(f.a)*v*dt;if(lakeWet(nx,nz,.5)){f.x=nx;f.z=nz}else if(v>0)f.a+=Math.PI*.7;
+  const nx=f.x+Math.cos(f.a)*v*dt,nz=f.z+Math.sin(f.a)*v*dt,chase=i===FISH.ch;if(lakeWet(nx,nz,chase?.02:.5)){f.x=nx;f.z=nz}else if(v>0)f.a+=Math.PI*.7;
   _fe.set(0,-f.a,Math.sin(f.t*(v>1?14:6))*.06);_fqq.setFromEuler(_fe);_fp.set(f.x,LAKE_Y-.45,f.z);_fs.set(f.s,f.s,f.s+Math.sin(f.t*8)*.03);_fm.compose(_fp,_fqq,_fs);M.im.setMatrixAt(k++,_fm)}
  M.im.count=k;M.im.instanceMatrix.needsUpdate=true}
 /* ---------- compradores na porta das casas da roça ---------- */
@@ -241,3 +241,6 @@ buildSave=(f=>function(){const d=f.apply(this,arguments);try{if(d)d.fish={rod:FI
 applySave=(f=>function(d){const r=f.apply(this,arguments);try{const q=d&&d.fish;FISH.rod=!!(q&&q.rod);FISH.bag=q&&Array.isArray(q.bag)?q.bag.filter(x=>x&&Number.isFinite(+x.v)).slice(0,FISH_BAG).map(x=>({id:String(x.id||''),kg:+x.kg||0,v:Math.max(0,Math.round(+x.v)),dirty:!!x.dirty})):[];FISH.seed=S.seed;FISH.loaded=true;fishStop(true)}catch(e){console.error(e)}return r})(applySave);
 /* por quadro: junto do myTick (js/20) */
 myTick=(f=>function(dt){const r=f.apply(this,arguments);try{fishTick(dt)}catch(e){console.error('[pesca]',e)}return r})(myTick);
+/* estatísticas: peixes pegos (STATS vai inteiro no save) */
+STATS.fish=STATS.fish||0;
+statsHtml=(f=>function(){const en=S.lang==='en';return f.apply(this,arguments)+'<div class="records-stat" style="margin-top:6px">'+(en?'Fish caught':'Peixes pegos')+': <strong>'+(STATS.fish||0)+'</strong></div>'})(statsHtml);
