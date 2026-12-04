@@ -84,4 +84,7 @@ async function ccProgramsReady(maxMs){const r=renderer,gl=r.getContext(),t0=perf
  return{n:progs.length,ext:!!ext,pend,wait:Math.round(tw-t0),first:Math.round(performance.now()-tw)}}
 /* v1 r118: toNonIndexed() em geometria que já não tem índice só avisava no console (r187) e devolvia ela mesma: agora devolve sem aviso. */
 if(THREE.BufferGeometry&&THREE.BufferGeometry.prototype.toNonIndexed){const f0=THREE.BufferGeometry.prototype.toNonIndexed;THREE.BufferGeometry.prototype.toNonIndexed=function(){return this.index===null?this:f0.apply(this,arguments)}}
-
+/* v1 r127: copyFramebufferToTexture mudou de (posição, textura) no r128 para (textura, posição, nível) no r187. No r187 o método é criado
+   por instância (this.x=function), então o conserto é por instância: ccFixCopyFB(renderer) logo depois de criar o renderer (js/02).
+   Sem isso o modo 2.5D (preset MÉDIO) dava "reading 'width'" a cada quadro e o jogo parecia congelado. */
+function ccFixCopyFB(r){const f0=r&&r.copyFramebufferToTexture;if(!f0||f0._cc)return r;const f=function(a,b,c){if(a&&a.isVector2&&b&&b.isTexture)return f0.call(this,b,a,c);return f0.call(this,a,b,c)};f._cc=true;r.copyFramebufferToTexture=f;return r}
