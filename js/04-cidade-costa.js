@@ -266,8 +266,8 @@ function waterCol(x,z,base,night){const p=pollAt(x,z);if(p<=0)return base;return
    Point Haze mantêm a paleta própria. Sem R(): fase pela seed (determinismo). */
 function vegPh(){const s=S.seed|0;if(city._vegPhS!==s){city._vegPhS=s;const h=mulberry32((s^0x0a07e)>>>0);city._vegPh=[h()*6.28,h()*6.28,h()*6.28,h()*6.28,h()*6.28]}return city._vegPh}
 function vegAut(x,z){const I=city.ind;if(!I||city.haze||S.style!=='modern')return 0;const ph=vegPh(),dx=x-I.x,dz=z-I.z,d=Math.hypot(dx,dz),t=Math.atan2(dz,dx);
- const r=(I.r+55)*(1+.2*Math.sin(3*t+ph[0])+.12*Math.sin(5*t+ph[1])+.07*Math.sin(9*t+ph[2]))+14*Math.sin(x*.045+ph[3])*Math.cos(z*.04);
- const k=clamp(1-(d-r)/190,0,1);return k*k*(3-2*k)}
+ const r=(I.r+55)*(1+.2*Math.sin(3*t+ph[0])+.12*Math.sin(5*t+ph[1])+.07*Math.sin(9*t+ph[2]))+22*Math.sin(x*.03+ph[3])*Math.cos(z*.027);
+ const k=clamp(1-(d-r)/460,0,1);return Math.pow(k,1.6)} /* r115: degradê mais longo (190 → 460 m) e caindo devagar no começo */
 /* multiplicador de cor da vegetação ([r,g,b], verde = ~1) ou null fora do Sunset Shores. rural: roça/mato; h: sorteio 0..1 da planta */
 function vegMul(x,z,rural,h){if(city.haze||S.style!=='modern')return null;const ph=vegPh();
  const n=.5+.5*(.65*Math.sin(x*.019+ph[3])*Math.cos(z*.016+ph[4])+.35*Math.sin((x-z)*.043+ph[0]));let m;

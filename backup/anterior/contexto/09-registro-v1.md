@@ -1,6 +1,18 @@
 <!-- Parte do contexto do Coastal Chaos (dividido do antigo CONTEXT.md, linhas 495–822). Mapa: CONTEXT-MAP.md -->
 ## 9. Registro recente (v79 r1–r49 → v1)
 
+### v1 r114 — luzinhas no coqueiro-impostor, PBR das folhas pela própria foto, outono em volta da indústria (José)
+- **Luzinhas (LED) nos coqueiros da orla:** tinham sumido com o impostor (r100). `js/78-arvores-impostor.js` `timpPalmLeds`/`timpLedMesh`/`timpLedMat`: espiral de 46 pontos em volta do tronco do modelo do atlas (coqueiro seed 1: altura 7,10, curva, raio .36→.30), girada e escalada igual à instância. São quadradinhos virados para a câmera, 1 desenho por chunk, com `ShaderMaterial` próprio (pré-compilado em `timpPreMeshes`). O ponto de trás do tronco some, e o da frente é puxado 0,7 m para a câmera (o impostor é um plano pelo centro da copa). Cor: a mesma regra de antes (`PALM_LIGHTS`), acendendo ao anoitecer pela cor do `neonDN`. `js/11-buildChunk.js` junta os pontos em `ch.palmLeds` e monta a malha no fim do chunk. DEBUG › detalhes inclui `TIMP.ledMat`.
+- **PBR das folhas:** o sol fazia um brilho em pontinhos/riscos (folha quase lisa, rugosidade .6, e normal da foto com ruído fino). Agora a rugosidade vem da foto (.8–.96), o pixel escuro da foto vira oclusão extra (vão entre folhas) e a normal é lida um nível de mip mais suave (`timpSB`).
+- **Outono da indústria:** `js/04-cidade-costa.js` `vegAut`/`vegMul`/`vegMulArr`. Em volta de `city.ind`, com borda orgânica, a vegetação fica marrom-avermelhada no auge (até ~raio+55 m) e vai voltando ao verde em ~190 m. Fora dali: na cidade o verde oscila para o amarelo, na roça/mato do verde claro ao escuro.
+  - O atlas `outono` só aparece perto da indústria; antes eram ~24% das ruas da cidade.
+  - Aplicado em: árvores (`timpAdd`), arbustos (`timpAddBush`), peças vegetais (`timpAddProp`: arbusto, capim, sebe, junco, aguapé), chão de grama (`prepareSurfaceMesh`, cor do vértice) e, por ele, os tufos (`js/77`).
+  - Tom avermelhado em folha (impostor e tufo) passa a tingir de verdade: a foto verde vira cinza antes de levar o tom.
+  - Mapa (`js/15-mapa.js`): os quarteirões verdes ganham a mancha marrom-avermelhada em degradê, como a água poluída.
+  - Só no Sunset Shores (Synthwave/Invertido/Point Haze mantêm a paleta própria). Sem `R()` (fase pela seed).
+- **Testado:** prints (seed 716540): luzinhas de noite e de dia, árvore de perto antes/depois com céu limpo, indústria vista de cima de dois lados, centro da cidade e mapa. 0 erros.
+- **NÃO testado:** GPU real; contagem de programas no meio do jogo (o material novo entra no `timpPreMeshes`, igual aos outros impostores); milharal perto da indústria (não recebe o tom).
+
 ### v1 r113 — milharal deitado leve na GPU (José)
 - **Causa:** cada pé do milharal é um quadrado de impostor do tamanho da esfera do modelo (~5,6 m com a altura dobrada), quase todo transparente. Em pé, os da frente tapam os de trás (o teste de profundidade corta). Deitado, o quadrado fica rente ao chão e dezenas deles se empilham no mesmo pixel sem nada na frente: o shader PBR roda em todos (GPU a 97% no print do José).
 - **O que mudou:**

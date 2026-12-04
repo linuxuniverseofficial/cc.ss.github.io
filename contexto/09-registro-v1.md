@@ -1,6 +1,11 @@
 <!-- Parte do contexto do Coastal Chaos (dividido do antigo CONTEXT.md, linhas 495–822). Mapa: CONTEXT-MAP.md -->
 ## 9. Registro recente (v79 r1–r49 → v1)
 
+### v1 r115 — outono da indústria com degradê mais longo; milharal no mapa (José)
+- **Degradê:** `js/04-cidade-costa.js` `vegAut`: a transição para o verde passou de 190 m para 460 m, caindo devagar no começo (potência 1,6 em vez de smoothstep). A ondulação larga da borda também aumentou. O mapa usa a mesma função; os ladrilhos da mancha passaram de 8 m para 5 m (degrau menos visível).
+- **Milharal no mapa:** `js/15-mapa.js`: o lote do milharal (`f.corn`) é verde com pontilhado amarelo em fileiras (pendões vistos de cima). Fica fora da mancha de outono (o milho não muda de cor no 3D).
+- **Testado:** prints (seed 716540): indústria vista de cima e mapa. 0 erros. **NÃO testado:** GPU real (só cores mudaram).
+
 ### v1 r114 — luzinhas no coqueiro-impostor, PBR das folhas pela própria foto, outono em volta da indústria (José)
 - **Luzinhas (LED) nos coqueiros da orla:** tinham sumido com o impostor (r100). `js/78-arvores-impostor.js` `timpPalmLeds`/`timpLedMesh`/`timpLedMat`: espiral de 46 pontos em volta do tronco do modelo do atlas (coqueiro seed 1: altura 7,10, curva, raio .36→.30), girada e escalada igual à instância. São quadradinhos virados para a câmera, 1 desenho por chunk, com `ShaderMaterial` próprio (pré-compilado em `timpPreMeshes`). O ponto de trás do tronco some, e o da frente é puxado 0,7 m para a câmera (o impostor é um plano pelo centro da copa). Cor: a mesma regra de antes (`PALM_LIGHTS`), acendendo ao anoitecer pela cor do `neonDN`. `js/11-buildChunk.js` junta os pontos em `ch.palmLeds` e monta a malha no fim do chunk. DEBUG › detalhes inclui `TIMP.ledMat`.
 - **PBR das folhas:** o sol fazia um brilho em pontinhos/riscos (folha quase lisa, rugosidade .6, e normal da foto com ruído fino). Agora a rugosidade vem da foto (.8–.96), o pixel escuro da foto vira oclusão extra (vão entre folhas) e a normal é lida um nível de mip mais suave (`timpSB`).
