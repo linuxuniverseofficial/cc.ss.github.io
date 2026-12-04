@@ -1,6 +1,17 @@
 <!-- Parte do contexto do Coastal Chaos (dividido do antigo CONTEXT.md, linhas 495–822). Mapa: CONTEXT-MAP.md -->
 ## 9. Registro recente (v79 r1–r49 → v1)
 
+### v1 r124 — milho 3D com PBR (regra v1 r28)
+- **Causa:** no r123 o pé 3D voltou com o `MeshLambertMaterial` antigo, contra a regra "todo objeto com PBR" (v1 r28, `contexto/00`).
+- **O que mudou** (`js/59-milharal.js` `cornPbrMat`):
+  - `MeshStandardMaterial` com a textura de nervuras.
+  - Relevo, oclusão e aspereza tirados da própria textura (`pbrFromCanvas` + `mapPbrPatch` do `js/64`, chave `sfOn`).
+  - Oclusão pela altura no pé (base e miolo mais escuros).
+  - Folha fosca (0,62–0,95 pela cor).
+  - Chave de programa `cornStd1`; compila no loading com a cidade.
+- **Testado:** material ativo (`mapPb`), prints de fora, de cima e de dentro; 0 erros. Entraram 2 programas `depth` no meio do teste: são de sombra, o milho não projeta sombra, e o teste desenhou só o milharal com o resto escondido, então é provável artefato do teste.
+- **Só o milharal** (software): de lado 818–851 ms, de cima 597, de dentro 1066 (o Lambert dava 598/399/766). **NÃO testado:** GPU real.
+
 ### v1 r123 — milho de volta ao modelo 3D: dobro da altura, mais folhas e maiores (José)
 - **Causa:** o impostor não serve para milho. O pé é fino e o milharal é vazado, então cada pixel atravessa dezenas de quadrados transparentes (3 leituras da foto em cada um antes de descartar). A mata não sofre porque a copa é cheia.
 - **Medido** (swiftshader, seed 18003, só o maior milharal, ms por quadro):

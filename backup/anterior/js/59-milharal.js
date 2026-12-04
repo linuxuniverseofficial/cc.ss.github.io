@@ -10,7 +10,8 @@
 const CORN={lots:[],mat:null,matKey:'',tmpM:new THREE.Matrix4(),tmpQ:new THREE.Quaternion(),tmpQ2:new THREE.Quaternion(),tmpP:new THREE.Vector3(),tmpS:new THREE.Vector3(1,1,1),up:new THREE.Vector3(0,1,0),ax:new THREE.Vector3(),fr:new THREE.Frustum(),pm:new THREE.Matrix4(),box:new THREE.Box3()};
 const CORN_FAR=230;
 /* r122 (José): fileira de pés a cada 2 sulcos da terra arada (CORN_ROW do js/10) — milharal espaçado, de baixa densidade */
-const CORN_ROWP=CORN_ROW*2;
+const CORN_ROWP=CORN_ROW; /* r123: de volta a 1 fileira por sulco (r122: 2 sulcos) */
+const CORN_IMP=false; /* r123: true = pé-impostor (js/78; ~4,5× mais pesado na GPU) */
 function cornPalette(){const st=S.style;
  if(st==='inverted')return{stalk:'#4e4a3a',leaf:'#5a5440',leaf2:'#4a4434',husk:'#6a6248',ear:'#7a6a44',tas:'#6e6450'};
  if(STYLES[st]&&STYLES[st].synth)return{stalk:'#2a6a5e',leaf:'#2f7d6a',leaf2:'#25604f',husk:'#4f8a5a',ear:'#e0a43a',tas:'#c99a6a'};
@@ -26,24 +27,26 @@ function cornTex(){if(CORN.tex)return CORN.tex;const W=64,H=128,c=cv(W,H),g=c.ge
   v=Math.max(0,Math.min(1,v));const i=(y*W+x)*4;d[i]=d[i+1]=d[i+2]=Math.round(v*255);d[i+3]=255}
  g.putImageData(im,0,0);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.anisotropy=2;CORN.tex=t;return t}
 function cornGeo(pal){const P=[],C=[],UV=[],UVOF=new Map(),col=h=>new THREE.Color(h);
- const tri=(a,b,c,k)=>{P.push(...a,...b,...c);for(const q of [a,b,c]){const m=UVOF.get(q);if(m)UV.push(m[0],m[1]);else UV.push(.04+.42*((Math.atan2(q[2],q[0])/6.2832+1)%1),Math.min(1,q[1]/2.4))}for(let i=0;i<3;i++)C.push(k.r,k.g,k.b)};
+ const tri=(a,b,c,k)=>{P.push(...a,...b,...c);for(const q of [a,b,c]){const m=UVOF.get(q);if(m)UV.push(m[0],m[1]);else UV.push(.04+.42*((Math.atan2(q[2],q[0])/6.2832+1)%1),Math.min(1,q[1]/4.8))}for(let i=0;i<3;i++)C.push(k.r,k.g,k.b)};
  const quad=(a,b,c,d,k)=>{tri(a,b,c,k);tri(a,c,d,k)},tri2=(a,b,c,k)=>{tri(a,b,c,k);tri(a,c,b,k)},quad2=(a,b,c,d,k)=>{tri2(a,b,c,k);tri2(a,c,d,k)}; /* folha fina: as 2 faces, com a mesma normal 'para cima' (material de uma face só = mesmo programa dos caixas eletrônicos) */
  const cs=col(pal.stalk),cl=col(pal.leaf),cl2=col(pal.leaf2),ch=col(pal.husk),ce=col(pal.ear),ct=col(pal.tas);
  /* caule: prisma de 3 faces afinando */
- const H=2.05,r0=.045,r1=.022;for(let i=0;i<3;i++){const a0=i/3*6.2832,a1=(i+1)/3*6.2832;
+ /* v1 r123 (José): de volta ao modelo 3D (o impostor do milho pesava ~4,5× mais: pé fino e vazado = dezenas de quadrados
+    transparentes por pixel). Agora com o DOBRO da altura e folhas maiores e em maior número, para fechar a visão dentro do milharal. */
+ const H=4.1,r0=.07,r1=.03;for(let i=0;i<3;i++){const a0=i/3*6.2832,a1=(i+1)/3*6.2832;
   quad([Math.cos(a0)*r0,0,Math.sin(a0)*r0],[Math.cos(a1)*r0,0,Math.sin(a1)*r0],[Math.cos(a1)*r1,H,Math.sin(a1)*r1],[Math.cos(a0)*r1,H,Math.sin(a0)*r1],cs)}
  /* folhas: tiras arqueadas (2 triângulos cada + ponta) saindo do caule em alturas e direções diferentes */
- const leaf=(y,ang,len,k)=>{const dx=Math.cos(ang),dz=Math.sin(ang),px=-dz*.07,pz=dx*.07;
-  const a=[px,y,pz],b=[-px,y,-pz],m1=[dx*len*.55+px*.8,y+.32,dz*len*.55+pz*.8],m2=[dx*len*.55-px*.8,y+.32,dz*len*.55-pz*.8],tip=[dx*len,y+.12,dz*len];
+ const leaf=(y,ang,len,k)=>{const dx=Math.cos(ang),dz=Math.sin(ang),px=-dz*.13,pz=dx*.13;
+  const a=[px,y,pz],b=[-px,y,-pz],m1=[dx*len*.55+px*.9,y+.5,dz*len*.55+pz*.9],m2=[dx*len*.55-px*.9,y+.5,dz*len*.55-pz*.9],tip=[dx*len,y+.05,dz*len];
   UVOF.set(a,[.03,.02]);UVOF.set(b,[.47,.02]);UVOF.set(m1,[.05,.6]);UVOF.set(m2,[.45,.6]);UVOF.set(tip,[.25,.99]);
   quad2(a,b,m2,m1,k);tri2(m1,m2,tip,k)};
- leaf(.55,.3,.75,cl);leaf(1.0,2.4,.8,cl2);leaf(1.45,4.3,.65,cl);
+ leaf(.5,.3,1.35,cl);leaf(.95,2.4,1.45,cl2);leaf(1.45,4.3,1.4,cl);leaf(1.95,1.2,1.3,cl2);leaf(2.45,3.3,1.2,cl);leaf(2.95,5.3,1.0,cl2);leaf(3.4,.2,.8,cl);
  /* espiga: 2 cones de base oposta (losango de 4 lados), inclinada para fora */
- const ey=1.15,ex=.08,eh=.16,er=.05;const top=[ex+.05,ey+eh,0],bot=[ex-.02,ey-eh,0];
+ const ey=2.1,ex=.12,eh=.26,er=.08;const top=[ex+.05,ey+eh,0],bot=[ex-.02,ey-eh,0];
  for(let i=0;i<4;i++){const a0=i/4*6.2832,a1=(i+1)/4*6.2832,m0=[ex+Math.cos(a0)*er,ey,Math.sin(a0)*er],m1=[ex+Math.cos(a1)*er,ey,Math.sin(a1)*er];UVOF.set(m0,[.52+i*.12,.5]);UVOF.set(m1,[.64+i*.12,.5]);UVOF.set(top,[.76,.98]);UVOF.set(bot,[.76,.02]);
   tri(m0,m1,top,i%2?ce:ch);tri(m1,m0,bot,ch)}
  /* pendão: 3 hastes finas abertas no topo */
- for(let i=0;i<3;i++){const a=i/3*6.2832+.4,dx=Math.cos(a)*.16,dz=Math.sin(a)*.16;tri2([-.012,H,0],[.012,H,0],[dx,H+.28,dz],ct)}
+ for(let i=0;i<3;i++){const a=i/3*6.2832+.4,dx=Math.cos(a)*.3,dz=Math.sin(a)*.3;tri2([-.02,H,0],[.02,H,0],[dx,H+.5,dz],ct)}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(UV,2));g.computeVertexNormals();
  /* normais "para cima" suavizadas: folha fina iluminada igual dos dois lados (sem preto no verso) */
  const n=g.attributes.normal;for(let i=0;i<n.count;i++){const y=n.getY(i);n.setXYZ(i,n.getX(i)*.45,Math.abs(y)*.4+.75,n.getZ(i)*.45)}g.computeBoundingSphere();return g}
@@ -52,15 +55,15 @@ function cornBuildAll(){cornClear();if(city.haze||!city.cornLots||!city.cornLots
  const pal=cornPalette(),key=S.style;
  /* v1 r109: pé de milho = impostor (foto de um pé detalhado do tools/arvores, js/78) no lugar do modelo de 24 triângulos; mesma física
     (balança, amassa e levanta: a rotação completa vem da instanceMatrix). Sem atlas carregado: volta ao modelo antigo. */
- const IMPC=typeof timpCornMat==='function'&&typeof TIMP!=='undefined'&&TIMP.on&&TIMP.tex.milho&&TIMP.tex.milho.a;
- if(IMPC){CORN.mat=timpCornMat();const tt=CORN.mat.userData.cornU.tTint.value;if(S.style==='inverted')tt.set(.62,.56,.42);else if(STYLES[S.style]&&STYLES[S.style].synth)tt.set(.45,.8,.85);else tt.set(.95,.95,.92)}
+ const IMPC=CORN_IMP&&typeof timpCornMat==='function'&&typeof TIMP!=='undefined'&&TIMP.on&&TIMP.tex.milho&&TIMP.tex.milho.a;
+ CORN.imp=!!IMPC;if(IMPC){CORN.mat=timpCornMat();const tt=CORN.mat.userData.cornU.tTint.value;if(S.style==='inverted')tt.set(.62,.56,.42);else if(STYLES[S.style]&&STYLES[S.style].synth)tt.set(.45,.8,.85);else tt.set(.95,.95,.92)}
  else if(!CORN.mat||CORN.mat.userData.cornU){CORN.mat=CORN.matOld||(CORN.matOld=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.FrontSide,map:cornTex()}));CORN.mat.userData.cached=true} /* v5 r14: + textura (nervuras/grãos) */
- const lite=typeof MOB_LITE!=='undefined'&&MOB_LITE,step=(lite?1.2:.95); /* r122 (José): bem espaçado (r121: .72; r109: .36) — continuava pesado */
+ const lite=typeof MOB_LITE!=='undefined'&&MOB_LITE,step=(lite?.95:.72); /* r123: densidade de antes do impostor (modelo 3D é leve) */
  for(const ri of city.cornLots){const f=city.info[ri],r=city.rects[ri];if(!f||!f.corn||!r)continue;
   const rng=mulberry32((f.seed^0x0c0a11)>>>0),bx0=r[0],bz0=r[1],bx1=r[2],bz1=r[3],along=(bx1-bx0)>=(bz1-bz0),m=CORN_M;
   const a0=(along?bx0:bz0)+m+.3,a1=(along?bx1:bz1)-m-.3,c0=(along?bz0:bx0)+m,c1=(along?bz1:bx1)-m;
   const byRow=[];let row=0;
-  for(let v=c0+CORN_ROW*1.5;v<c1;v+=CORN_ROWP,row++){const pts=[];byRow.push(pts);
+  for(let v=c0+CORN_ROWP/2;v<c1;v+=CORN_ROWP,row++){const pts=[];byRow.push(pts);
    for(let u=a0+rng()*step;u<a1;u+=step*(.85+rng()*.3)){const x=along?u:v+(rng()-.5)*.18,z=along?v+(rng()-.5)*.18:u;
     if(f.cornScare&&Math.hypot(x-f.cornScare[0],z-f.cornScare[1])<1.3){rng();rng();continue}
     let hit=false;for(const c of query(x,z,2)){if(c.dead)continue;if(x>c.x0-.25&&x<c.x1+.25&&z>c.z0-.25&&z<c.z1+.25){hit=true;break}}
@@ -71,7 +74,7 @@ function cornBuildAll(){cornClear();if(city.haze||!city.cornLots||!city.cornLots
   {let n=0;for(let i=0;i<byRow.length;i+=4)n+=byRow[i].length;lod[1]=n;for(let i=2;i<byRow.length;i+=4)n+=byRow[i].length;lod[0]=n}
   if(!pts.length)continue;
   const mesh=new THREE.InstancedMesh(IMPC?timpQuad():cornGeo(pal),CORN.mat,pts.length);if(IMPC)mesh.userData.cornImp=true;mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-  const col=new THREE.Color(),VA=IMPC&&typeof vegAut==='function';for(let i=0;i<pts.length;i++){const p=pts[i];cornMatrix(p,0,0);mesh.setMatrixAt(i,CORN.tmpM);col.setScalar(p.br);
+  const col=new THREE.Color(),VA=typeof vegAut==='function';for(let i=0;i<pts.length;i++){const p=pts[i];cornMatrix(p,0,0);mesh.setMatrixAt(i,CORN.tmpM);col.setScalar(p.br);
    if(VA){const A=Math.min(1,vegAut(p.x,p.z)/.6);if(A>0){const d=(p.yaw*3.7)%1;col.r*=1+(.3+.08*d)*A;col.g*=1-.04*A;col.b*=1-(.5+.06*d)*A}} /* v1 r117: milho seco (amarelo palha) perto da indústria, no degradê da grama */
    mesh.setColorAt(i,col)}
   mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
@@ -82,11 +85,11 @@ function cornBuildAll(){cornClear();if(city.haze||!city.cornLots||!city.cornLots
 function cornMatrix(p,tx,tz){const K=CORN,t=Math.hypot(tx,tz);K.tmpQ.setFromAxisAngle(K.up,p.yaw);
  if(t>1e-4){K.ax.set(tz/t,0,-tx/t);K.tmpQ2.setFromAxisAngle(K.ax,-t);K.tmpQ.premultiply(K.tmpQ2)}
  /* v1 r113: deitado, 1 pé em cada 2 some aos poucos (encolhe entre 63° e 80°): o tapete de pés deitados se sobrepunha demais (GPU) */
- let sk=1;if(t>1.1&&((p.yaw*997)%2)<1)sk=1-.999*Math.min(1,(t-1.1)/.3);
- K.tmpP.set(p.x,.24,p.z);K.tmpS.set(p.s*sk*.75,p.s*sk*(.92+.16*((p.yaw*7)%1)),p.s*sk*.75); /* r122: pé mais esbelto (largura 75%): quadrado menor na tela */K.tmpM.compose(K.tmpP,K.tmpQ,K.tmpS);return K.tmpM}
+ let sk=1;const wq=K.imp?.75:1;if(K.imp&&t>1.1&&((p.yaw*997)%2)<1)sk=1-.999*Math.min(1,(t-1.1)/.3);
+ K.tmpP.set(p.x,.24,p.z);K.tmpS.set(p.s*sk*wq,p.s*sk*(.92+.16*((p.yaw*7)%1)),p.s*sk*wq); /* r122: pé mais esbelto (largura 75%): quadrado menor na tela */K.tmpM.compose(K.tmpP,K.tmpQ,K.tmpS);return K.tmpM}
 /* empurrão: pés num raio rad em volta de (x,z) inclinam para longe, força k (0..1) */
 function cornPush(L,x,z,rad,k){const r2=rad*rad,cv=L.along?z:x,cu=L.along?x:z;
- const i0=Math.max(0,Math.floor((cv-rad-L.c0-CORN_ROW*1.5)/CORN_ROWP)),i1=Math.min(L.rows.length-1,Math.ceil((cv+rad-L.c0-CORN_ROW*1.5)/CORN_ROWP));
+ const i0=Math.max(0,Math.floor((cv-rad-L.c0)/CORN_ROWP-.5)),i1=Math.min(L.rows.length-1,Math.ceil((cv+rad-L.c0)/CORN_ROWP));
  for(let i=i0;i<=i1;i++){const[s,e]=L.rows[i];for(let j=s;j<e;j++){const p=L.pts[j],pu=L.along?p.x:p.z;if(pu<cu-rad)continue;if(pu>cu+rad)break;
   const dx=p.x-x,dz=p.z-z,d2=dx*dx+dz*dz;if(d2>r2)continue;if(L.flat.has(j))continue;const d=Math.sqrt(d2)||.01,f=(1-d/rad)*k;
   let a=L.act.get(j);if(!a){a={tx:0,tz:0,vx:0,vz:0};L.act.set(j,a)}a.vx+=dx/d*f*9;a.vz+=dz/d*f*9}}}
@@ -96,7 +99,7 @@ function cornPush(L,x,z,rad,k){const r2=rad*rad,cv=L.along?z:x,cu=L.along?x:z;
    (só uma varredura dos timers a cada .5 s); só os pés amassando agora ou levantando reenviam matriz. */
 const CORN_FLAT=1.47,CORN_HOLD=300,CORN_RISE=24;
 function cornFlatten(L,c,dirx,dirz,ch){const t=c.t||{L:4.4,W:1.9},hl=t.L/2+.1,hw=t.W/2+.12,rad=Math.hypot(hl,hw),ca=Math.cos(c.a),sa=Math.sin(c.a),cv=L.along?c.z:c.x,cu=L.along?c.x:c.z;
- const i0=Math.max(0,Math.floor((cv-rad-L.c0-CORN_ROW*1.5)/CORN_ROWP)),i1=Math.min(L.rows.length-1,Math.ceil((cv+rad-L.c0-CORN_ROW*1.5)/CORN_ROWP));
+ const i0=Math.max(0,Math.floor((cv-rad-L.c0)/CORN_ROWP-.5)),i1=Math.min(L.rows.length-1,Math.ceil((cv+rad-L.c0)/CORN_ROWP));
  for(let i=i0;i<=i1;i++){const[s,e]=L.rows[i];for(let j=s;j<e;j++){const p=L.pts[j],pu=L.along?p.x:p.z;if(pu<cu-rad)continue;if(pu>cu+rad)break;
   const dx=p.x-c.x,dz=p.z-c.z,lx=dx*ca+dz*sa,lz=-dx*sa+dz*ca;if(Math.abs(lx)>hl||Math.abs(lz)>hw)continue;
   const o=L.flat.get(j);if(o&&o.k>.98){o.t0=simT;continue}

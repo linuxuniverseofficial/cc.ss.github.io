@@ -1,6 +1,22 @@
 <!-- Parte do contexto do Coastal Chaos (dividido do antigo CONTEXT.md, linhas 495–822). Mapa: CONTEXT-MAP.md -->
 ## 9. Registro recente (v79 r1–r49 → v1)
 
+### v1 r123 — milho de volta ao modelo 3D: dobro da altura, mais folhas e maiores (José)
+- **Causa:** o impostor não serve para milho. O pé é fino e o milharal é vazado, então cada pixel atravessa dezenas de quadrados transparentes (3 leituras da foto em cada um antes de descartar). A mata não sofre porque a copa é cheia.
+- **Medido** (swiftshader, seed 18003, só o maior milharal, ms por quadro):
+  - impostor (3.299 pés) 686–789;
+  - modelo 3D antigo na mesma quantidade 98, com o dobro da altura 154;
+  - 3D denso (8.506) 315;
+  - híbrido 3D denso + ¼/½/todos os impostores 642/732/1004 (descartado: quem pesa são os impostores).
+- **O que mudou** (`js/59-milharal.js`):
+  - `CORN_IMP=false` (o pé-impostor continua no código; true volta a ele).
+  - `cornGeo`: altura 2,05 → 4,1 m, caule mais grosso, 7 folhas (antes 3), mais compridas (1,0–1,45 m) e mais largas, espiga e pendão na escala.
+  - Densidade de antes do impostor: fileira em todo sulco, passo 0,72 m (celular 0,95).
+  - O milho seco perto da indústria vale também no 3D (cor da instância).
+  - A metade de pés deitados que sumia e o afinamento só valem no impostor.
+- **Testado:** prints de fora, de cima e de dentro (a visão fica fechada); amassar com o carro (58 pés); 0 erros. Só o milharal: de lado 598 ms, de cima 399, de dentro 766 (8.689 pés, folhas bem maiores).
+- **NÃO testado:** GPU real. Na placa de verdade a folha opaca (teste de profundidade normal) deve render bem melhor que no teste por software, que conta área pintada.
+
 ### v1 r122 — milharal espaçado (baixa densidade), pé mais esbelto (José)
 - **Pedido:** continuava muito pesado. Quer o milharal bem separado e de baixa densidade, mas mantendo o pé-impostor alto e detalhado.
 - **O que mudou** (`js/59-milharal.js`):

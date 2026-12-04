@@ -50,6 +50,16 @@ function cornGeo(pal){const P=[],C=[],UV=[],UVOF=new Map(),col=h=>new THREE.Colo
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(UV,2));g.computeVertexNormals();
  /* normais "para cima" suavizadas: folha fina iluminada igual dos dois lados (sem preto no verso) */
  const n=g.attributes.normal;for(let i=0;i<n.count;i++){const y=n.getY(i);n.setXYZ(i,n.getX(i)*.45,Math.abs(y)*.4+.75,n.getZ(i)*.45)}g.computeBoundingSphere();return g}
+/* v1 r124 (José — regra v1 r28: todo objeto com PBR): pé 3D em MeshStandard. Rugosidade/relevo/oclusão da própria textura de nervuras
+   (pbrFromCanvas + mapPbrPatch do js/64, mesma chave sfOn das superfícies); oclusão pela altura no pé (base e miolo da touceira mais
+   escuros) e folha fosca. Compila no loading junto com a cidade (o milharal entra no city.group). */
+function cornPbrMat(){const m=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.FrontSide,map:cornTex(),roughness:.84,metalness:0});
+ m.onBeforeCompile=sh=>{sh.vertexShader='varying float vCy;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vCy=position.y/4.1;');
+  sh.fragmentShader='varying float vCy;\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n diffuseColor.rgb*=mix(.5,1.,smoothstep(.0,.55,vCy));')
+   .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n roughnessFactor=clamp(roughnessFactor+(.5-dot(diffuseColor.rgb,vec3(.3,.59,.11)))*.25,.62,.95);')};
+ m.customProgramCacheKey=()=>'cornStd1';
+ try{if(typeof pbrFromCanvas==='function'&&typeof mapPbrPatch==='function'){const pb=pbrFromCanvas(cornTex().image,{height:pbrLumHeight,mx:.01,my:.02,depth:.03,soft:1,wrap:true,occ:.7});mapPbrPatch(m,{value:pb})}}catch(e){console.warn('PBR milho',e)}
+ return m}
 function cornClear(){for(const L of CORN.lots){if(L.mesh){if(L.mesh.parent)L.mesh.parent.remove(L.mesh);if(!L.mesh.userData.cornImp)L.mesh.geometry.dispose()}}CORN.lots.length=0} /* o quadrado do impostor é compartilhado */
 function cornBuildAll(){cornClear();if(city.haze||!city.cornLots||!city.cornLots.length||!city.group)return;
  const pal=cornPalette(),key=S.style;
@@ -57,7 +67,7 @@ function cornBuildAll(){cornClear();if(city.haze||!city.cornLots||!city.cornLots
     (balança, amassa e levanta: a rotação completa vem da instanceMatrix). Sem atlas carregado: volta ao modelo antigo. */
  const IMPC=CORN_IMP&&typeof timpCornMat==='function'&&typeof TIMP!=='undefined'&&TIMP.on&&TIMP.tex.milho&&TIMP.tex.milho.a;
  CORN.imp=!!IMPC;if(IMPC){CORN.mat=timpCornMat();const tt=CORN.mat.userData.cornU.tTint.value;if(S.style==='inverted')tt.set(.62,.56,.42);else if(STYLES[S.style]&&STYLES[S.style].synth)tt.set(.45,.8,.85);else tt.set(.95,.95,.92)}
- else if(!CORN.mat||CORN.mat.userData.cornU){CORN.mat=CORN.matOld||(CORN.matOld=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.FrontSide,map:cornTex()}));CORN.mat.userData.cached=true} /* v5 r14: + textura (nervuras/grãos) */
+ else if(!CORN.mat||CORN.mat.userData.cornU){CORN.mat=CORN.matOld||(CORN.matOld=cornPbrMat());CORN.mat.userData.cached=true} /* v1 r124: PBR (regra v1 r28) */
  const lite=typeof MOB_LITE!=='undefined'&&MOB_LITE,step=(lite?.95:.72); /* r123: densidade de antes do impostor (modelo 3D é leve) */
  for(const ri of city.cornLots){const f=city.info[ri],r=city.rects[ri];if(!f||!f.corn||!r)continue;
   const rng=mulberry32((f.seed^0x0c0a11)>>>0),bx0=r[0],bz0=r[1],bx1=r[2],bz1=r[3],along=(bx1-bx0)>=(bz1-bz0),m=CORN_M;
