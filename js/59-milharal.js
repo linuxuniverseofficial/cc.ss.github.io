@@ -69,7 +69,9 @@ function cornBuildAll(){cornClear();if(city.haze||!city.cornLots||!city.cornLots
   {let n=0;for(let i=0;i<byRow.length;i+=4)n+=byRow[i].length;lod[1]=n;for(let i=2;i<byRow.length;i+=4)n+=byRow[i].length;lod[0]=n}
   if(!pts.length)continue;
   const mesh=new THREE.InstancedMesh(IMPC?timpQuad():cornGeo(pal),CORN.mat,pts.length);if(IMPC)mesh.userData.cornImp=true;mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-  const col=new THREE.Color();for(let i=0;i<pts.length;i++){const p=pts[i];cornMatrix(p,0,0);mesh.setMatrixAt(i,CORN.tmpM);col.setScalar(p.br);mesh.setColorAt(i,col)}
+  const col=new THREE.Color(),VA=IMPC&&typeof vegAut==='function';for(let i=0;i<pts.length;i++){const p=pts[i];cornMatrix(p,0,0);mesh.setMatrixAt(i,CORN.tmpM);col.setScalar(p.br);
+   if(VA){const A=Math.min(1,vegAut(p.x,p.z)/.6);if(A>0){const d=(p.yaw*3.7)%1;col.r*=1+(.3+.08*d)*A;col.g*=1-.04*A;col.b*=1-(.5+.06*d)*A}} /* v1 r117: milho seco (amarelo palha) perto da indústria, no degradê da grama */
+   mesh.setColorAt(i,col)}
   mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
   mesh.frustumCulled=false;mesh.matrixAutoUpdate=false;mesh.castShadow=false;mesh.receiveShadow=true;mesh.name='cornField';
   city.group.add(mesh);

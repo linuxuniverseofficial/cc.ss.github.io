@@ -1,6 +1,14 @@
 <!-- Parte do contexto do Coastal Chaos (dividido do antigo CONTEXT.md, linhas 495–822). Mapa: CONTEXT-MAP.md -->
 ## 9. Registro recente (v79 r1–r49 → v1)
 
+### v1 r117 — milho seco perto da indústria (José)
+- **Pedido:** o milho também acompanha a "contaminação" e fica amarelo seco, como a grama.
+- **O que mudou:**
+  - `js/59-milharal.js`: a cor por instância de cada pé leva o tom de palha conforme `vegAut` (mesma curva da grama, cheio em `a/0,6`).
+  - `js/78-arvores-impostor.js`: na variante por instância (milho), o tom de outono é lido da cor da instância (`vColor`): a folha verde da foto vira cinza antes de levar o tom (amarelo de verdade, não verde-oliva).
+  - `js/15-mapa.js`: a mancha de outono do mapa volta a cobrir o milharal.
+- **Testado:** print do milharal mais perto da indústria (seed 716540, a=0,89): amarelo palha; 0 erros. **NÃO testado:** GPU real.
+
 ### v1 r116 — grama de outono marrom (palha), acompanhando as árvores (José)
 - **Pedido:** onde a árvore é de outono, a grama (o chão e os tufos) fica amarronzada, não avermelhada, e faz o mesmo degradê.
 - **O que mudou:**

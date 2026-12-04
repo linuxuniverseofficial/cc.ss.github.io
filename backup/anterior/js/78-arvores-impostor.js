@@ -143,7 +143,7 @@ function timpAddBush(x,y,z,h,u,rural,night){const T=timpStore(),M=TIMP.meta.arbu
 /* enfeite sem registro de árvore (alga do mar/rio, musgo da piscina): tipo, posição, largura, altura, giro e cor */
 const TIMP_VEG={arbusto:1,capim:1,sebe:1,junco:1,aguape:1,copa:1,pinheiro:1};
 function timpAddProp(k,x,y,z,sc,sv,yaw,tint,cast){const T=timpStore(),key=k+(cast?'':'_f'),L=T.lists[key]||(T.lists[key]={k,cast,p:[],t:[],v:[],trees:[]});
- if(TIMP_VEG[k]&&typeof vegMulArr==='function'&&tint&&tint[1]>.45&&!STYLES[S.style].night)tint=vegMulArr(tint,x,z,typeof isRural==='function'&&isRural(x,z)); /* r114: outono da indústria / tons */
+ if(TIMP_VEG[k]&&typeof vegMulArr==='function'&&tint&&tint[1]>.45&&!STYLES[S.style].night)tint=vegMulArr(tint,x,z,typeof isRural==='function'&&isRural(x,z),null,k==='capim'); /* r114: outono da indústria / tons */
  L.p.push(x,y,z,sc);L.v.push(sv);L.t.push(yaw,...tint);L.trees.push({broken:false});T.dirty=true}
 /* peça pelo tamanho real: h = altura, w = raio horizontal (m) */
 function timpProp(k,x,y,z,h,w,yaw,tint,cast){const M=TIMP.meta[k];timpAddProp(k,x,y,z,w/M.wr,h/M.height,yaw,tint||[1,1,1],cast)}
