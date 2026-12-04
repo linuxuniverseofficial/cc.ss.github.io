@@ -92,7 +92,7 @@ function timpPatch(sh,k,depth,inst){Object.assign(sh.uniforms,timpU(k));if(!sh.u
       virada para fora (um pouco menos áspera). Antes: folha quase lisa (.6) = brilho de sol espalhado em pontinhos/riscos. */
    float tLum=dot(tal.rgb,vec3(.3,.59,.11));tAO*=mix(.72,1.,smoothstep(.04,.3,tLum));
    /* r114: tom "de outono" (vermelho > verde) tinge a FOLHA de verdade: a foto verde vira cinza claro antes de levar o tom */
-   ${inst?'float tAu=clamp((vColor.r/max(vColor.g,.01)-1.)*4.,0.,1.)*tLeaf; /* milho: tom pela cor da instância */':'float tAu=clamp((vTint.r/max(vTint.g,.01)-1.32)*1.6,0.,1.)*tLeaf;'}vec3 tBase=mix(tal.rgb,vec3(tLum*1.45),tAu);
+   ${inst?'float tAu=clamp((vColor.r/max(vColor.g,.01)-1.)*4.,0.,1.)*tLeaf; /* milho: tom pela cor da instância */':'float tAu=clamp((vTint.r/max(vTint.g,.01)-1.12)*2.2,0.,1.)*tLeaf;'}vec3 tBase=mix(tal.rgb,vec3(tLum*1.45),tAu);
    diffuseColor.rgb*=tBase*vTint*tAO;`)
   .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n roughnessFactor=mix(.96,mix(.92,.8,smoothstep(.15,.45,tLum)),tLeaf);')
   .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
@@ -124,7 +124,10 @@ function timpAdd(tr,opt){const T=timpStore(),h=mulberry32(((Math.round(tr.x*10)*
  if(opt.k)k=opt.k;else if(opt.palm)k='coqueiro';
  else if(rural||tr.forest)k=u<.3?'pinheiro':'copa';
  else k='copa'; /* r114: outono só perto da indústria (abaixo); antes ~24% das ruas da cidade */
- const vAu=(!night&&typeof vegAut==='function')?vegAut(tr.x,tr.z):0;if(vAu>.55&&(k==='copa'||k==='pinheiro'))k='outono';
+ const vAu=(!night&&typeof vegAut==='function')?vegAut(tr.x,tr.z):0;
+ /* r120 (José): a transição passa PELAS árvores — cada uma tem o seu limiar (sorteio pela posição): perto da indústria quase todas viraram,
+    longe quase nenhuma, e no meio há verdes, amareladas-oliva, marrons e de outono misturadas. vS 0 = verde … 1 = outono cheio. */
+ const vTh=Math.abs(Math.sin(tr.x*12.9898+tr.z*78.233)*43758.5453)%1,vS=Math.max(0,Math.min(1,(vAu+(vTh-.5)*.3-.08)/.55));if(vS>.86&&(k==='copa'||k==='pinheiro'))k='outono';
  /* tamanho = o da árvore antiga (r99), largura e altura medidas separadamente (sh = largura, sv = altura):
     coqueiro antigo: altura = tronco + 0,9·s (folhas de cima), raio da copa ≈ 2,5·s; copa antiga: altura 5,3·S, raio ≈ 2,2·S.
     O pinheiro ocupa o lugar de uma copa e fica um pouco mais alto (6,2·S), com a mesma largura. */
@@ -134,7 +137,7 @@ function timpAdd(tr,opt){const T=timpStore(),h=mulberry32(((Math.round(tr.x*10)*
  else{sv=(k==='pinheiro'?6.2:5.3)*tr.s/M.height;sc=2.2*tr.s/M.wr}
  const tint=opt.tint?opt.tint.slice():night?[.26,.55,.66]:[.92+v*.16,.92+v*.16,.9+v*.12];if(k==='coqueiro'&&!night){tint[0]*=.76;tint[1]*=.78;tint[2]*=.74} /* r106: coqueiro estava claro demais (folha clara na foto) */if(rural&&!night&&k==='copa'&&v<.5){tint[0]*=.86;tint[2]*=.86}
  if(!night&&!opt.tint&&typeof vegMul==='function'){const w=h();if(k==='outono'){const f=1-.25*(1-vAu);const T=autRamp(w,true);for(let q=0;q<3;q++)tint[q]*=T[q]*f}
-  else if(k!=='seca'){const m=vegMul(tr.x,tr.z,!!(rural||tr.forest),w);if(m)for(let q=0;q<3;q++)tint[q]*=m[q]}}
+  else if(k!=='seca'){const m=vegMul(tr.x,tr.z,!!(rural||tr.forest),w,false,true);if(m){if(vS>0){const T=autRamp(w,false);for(let q=0;q<3;q++)m[q]+=(T[q]-m[q])*vS}for(let q=0;q<3;q++)tint[q]*=m[q]}}}
  const key=k+(tr.forest?'_f':'');const L=T.lists[key]||(T.lists[key]={k,cast:!tr.forest,p:[],t:[],v:[],trees:[]});
  tr.imp={key,i:L.trees.length,sc,sv};L.p.push(tr.x,tr.y0,tr.z,sc);L.v.push(sv);L.t.push(yaw,...tint);L.trees.push(tr);tr.leaf=TIMP.leaf[k];tr.timpK=k;T.dirty=true}
 /* arbusto do mato (js/79): sem registro de árvore nem colisor (atravessável) */

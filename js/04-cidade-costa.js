@@ -273,11 +273,11 @@ function vegAut(x,z){const I=city.ind;if(!I||city.haze||S.style!=='modern')retur
    atlas=true: multiplicador sobre a foto 'outono' (já avermelhada); false: tom final da folha verde (o shader a deixa cinza antes). */
 function autRamp(w,atlas){const K=atlas?[[.36,.26,.22],[.72,.5,.4],[1.02,.72,.48],[1.22,.86,.5]]:[[.5,.34,.26],[.95,.62,.42],[1.42,.88,.46],[1.62,1.04,.5]];
  const t=Math.max(0,Math.min(.999,w))*3,i=Math.floor(t),u=t-i,A=K[i],B=K[i+1];return [A[0]+(B[0]-A[0])*u,A[1]+(B[1]-A[1])*u,A[2]+(B[2]-A[2])*u]}
-function vegMul(x,z,rural,h,grass){ /* grass: capim/gramado — outono MARROM (palha), sem vermelho (r116) */if(city.haze||S.style!=='modern')return null;const ph=vegPh();
+function vegMul(x,z,rural,h,grass,noAut){ /* grass: capim/gramado — outono MARROM (palha), sem vermelho (r116) */if(city.haze||S.style!=='modern')return null;const ph=vegPh();
  const n=.5+.5*(.65*Math.sin(x*.019+ph[3])*Math.cos(z*.016+ph[4])+.35*Math.sin((x-z)*.043+ph[0]));let m;
  if(rural){const k=.8+.36*n+.08*(h-.5);m=[k*.95,k,k*.9]}
  else{const y=clamp(n*1.15-.1+.15*(h-.5),0,1);m=[1+.34*y,1+.07*y,1-.2*y]}
- const a=vegAut(x,z);if(a>0){const T=grass?(h<.5?[1.15,.88,.56]:[1.25,.86,.52]):autRamp(h,false);for(let i=0;i<3;i++)m[i]+=(T[i]-m[i])*a}return m}
+ const a=noAut?0:vegAut(x,z);if(a>0){const T=grass?(h<.5?[1.15,.88,.56]:[1.25,.86,.52]):autRamp(h,false);for(let i=0;i<3;i++)m[i]+=(T[i]-m[i])*a}return m}
 function vegMulArr(t,x,z,rural,h,grass){const m=vegMul(x,z,rural,h==null?((Math.abs(x*12.9898+z*78.233)*43.7)%1):h,grass);if(!m)return t;return [t[0]*m[0],t[1]*m[1],t[2]*m[2]]}
 function indAt(x,z){const I=city.ind;if(!I)return 0;return clamp(1-(Math.hypot(x-I.x,z-I.z)-I.r)/140,0,1)}
 const CR=3.5;

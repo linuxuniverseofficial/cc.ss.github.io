@@ -1,6 +1,12 @@
 <!-- Parte do contexto do Coastal Chaos (dividido do antigo CONTEXT.md, linhas 495–822). Mapa: CONTEXT-MAP.md -->
 ## 9. Registro recente (v79 r1–r49 → v1)
 
+### v1 r119 — pedágios seguidos na mesma rua (José, seed 389011)
+- **Causa:** `tollChoose` (`js/36-municao-cadeia.js`) punha pedágio em todo trecho de ponte a até ±1 célula do eixo do rio da roça. Num rio largo, a mesma rua cruza dois trechos seguidos, e saíam 2 guaritas em fila.
+- **O que mudou:** um pedágio por rua (`ln` = a rua que cruza): fica o trecho mais perto do eixo do rio. Ruas vizinhas continuam com o seu (nada de caminho grátis).
+- **Testado** (pedágios por seed): 389011 = 4, 716540 = 2, 4242 = 4, 99 = 5, 509166 = 4; todas com 2 levadiças; 0 erros.
+- **NÃO testado:** print/jogo no local do relato; 7×7.
+
 ### v1 r118 — roça espalhada, folhagem de outono variada, milharal leve andando, avisos do console (José)
 - **Roça mais diversa** (`js/10-cidade-geracao.js`; regra em `contexto/08`): o cemitério, o 2º posto, o motel, a indústria e a mata são sorteados na roça toda e longe uns dos outros. Antes todos puxavam para o fundo do mapa (o cemitério num canto fixo de 2 quarteirões, a indústria colada nele). A indústria fica a até ~1 quadra de um rio quando dá (a água fica pelo menos um pouco marrom). **Muda o mapa de todas as seeds** (o José liberou).
 - **Folhagem de outono** (`autRamp` em `js/04`, usado por `vegMul` e pelo `timpAdd` no `js/78`): cada árvore sorteia um tom do marrom quase preto ao laranja claro (nunca amarelo, que é da cidade). Antes eram 2 tons avermelhados.
