@@ -1,6 +1,17 @@
 <!-- Parte do contexto do Coastal Chaos (dividido do antigo CONTEXT.md, linhas 495–822). Mapa: CONTEXT-MAP.md -->
 ## 9. Registro recente (v79 r1–r49 → v1)
 
+### v1 r128 — LOD de bonecos, postes e torres; esferas pequenas; caminho até a torre no milharal (José)
+- **Levantamento** (seed 716540): ~2,7 mi de triângulos na cena. Os maiores por objeto: bonecos 3D (1.446 × 96), postes de luz (118 × 1.135; no debate eu os chamei por engano de "carro estacionado"), milharal, torres (1.572 × 19). Faces duplicadas: só o milho tinha (r125). Os impostores já são 1 quadrado.
+- **O que mudou:**
+  - **Boneco 3D de longe** (`js/49-personagens-3d.js`): `c3GeoBuild(LO)` monta a mesma malha com menos lados e cabelo comprido de casca única (1.446 → 582 triângulos). `c3Place` troca a geometria acima de 28 m (volta a 24 m); o jogador fica sempre com a de perto. Mesmo material e atributos: nenhum programa novo. No teste, 91 dos 98 bonecos estavam longe.
+  - **Poste de luz de longe** (`js/10` `M.poleGeoLo`, `js/13` `lampLodTick`): coluna e braço de 4 lados, braço em 2 trechos, sem tampas escondidas, cúpula baixa. A troca é por chunk, a cada 0,4 s (entra a 90 m, volta a 75 m).
+  - **Torre de alta tensão de longe** (`js/13` `pylonGeom(night,lo)`, `pylonLodTick`): barras sem as tampas das pontas, uma diagonal por face em cada andar e 1 disco de isolador. 1.048 → 568 triângulos. Lote `imLo` além de 70 m (volta a 60); de perto a torre é a mesma.
+  - **Esferas pequenas:** menos lados nas lâmpadas, bolinhas e luzes de 3 a 30 cm (`js/11`, `13`, `18`, `31`, `32`, `34`, `43`, `53`, `65`).
+  - **Milharal com torre** (`js/59` `cornBuildAll`): clareira de ~7 m em volta da base e um caminho sem milho de 2,6 m da torre até um dos 4 lados do quarteirão, sorteado pela seed do lote e pela posição da torre (rng próprio).
+- **Testado:** seed 18003 com prints da torre perto e longe (antes = malha completa, depois = malha simples; longe ficam iguais) e da torre no milharal com o caminho; boneco perto × malha simples a ~8 m (iguais); 0 erros. Programas novos no meio do jogo: só os 2 `depth`/`ccNoop` de sombra, que já apareciam antes desta versão.
+- **NÃO testado:** GPU real; Synthwave e Invertido (a torre usa a mesma função com `night`).
+
 ### v1 r127 — preset MÉDIO congelava / "erro ao carregar cidade: width" (José)
 - **Causa (migração r187):** `ped3Copy` (`js/16-sprites-peds.js`, bonecos 2.5D = modo do MÉDIO) chamava `renderer.copyFramebufferToTexture(posição, textura)`, a ordem do r128. No r187 a ordem é (textura, posição, nível), e a chamada antiga quebrava com "Cannot read properties of undefined (reading 'width')".
   - Trocar de AUTO para MÉDIO no meio do jogo: o erro saía a cada quadro, e o jogo parecia congelado (no menu de pausa ele seguia desenhando).

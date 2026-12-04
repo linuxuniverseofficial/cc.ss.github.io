@@ -29,8 +29,8 @@ wpnParts=(f=>function(kind){
   /* x = lados, y = altura (0 = cintura), −z = para trás. Dois cilindros nas costas (como o tanque do lança-chamas) e duas turbinas nos ombros */
   return [['poly',wpnBox(.36,.56,.05),0,.3,-.15],
    ...[-1,1].map(s=>['chrome',wpnCylO(.1,.1,.46,14),s*.11,.3,-.27]),
-   ...[-1,1].map(s=>['steel',new THREE.SphereGeometry(.1,14,3,0,Math.PI*2,0,Math.PI/2),s*.11,.53,-.27]),
-   ...[-1,1].map(s=>['steel',new THREE.SphereGeometry(.1,14,3,0,Math.PI*2,Math.PI/2,Math.PI/2),s*.11,.07,-.27]),
+   ...[-1,1].map(s=>['steel',new THREE.SphereGeometry(.1,8,3,0,Math.PI*2,0,Math.PI/2),s*.11,.53,-.27]),
+   ...[-1,1].map(s=>['steel',new THREE.SphereGeometry(.1,8,3,0,Math.PI*2,Math.PI/2,Math.PI/2),s*.11,.07,-.27]),
    ...[.16,.44].map(y=>['edge',wpnCylO(.215,.215,.03,16),0,y,-.27,0,0,0,1,1,.6]),
    ...[-1,1].map(s=>['red',wpnCylO(.102,.102,.06,14),s*.11,.36,-.27]),
    /* turbinas nos ombros: corpo, faixa vermelha, entrada de ar em cima, bocal que abre para baixo, brilho dentro do bocal */

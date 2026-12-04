@@ -81,7 +81,11 @@ function c3Grade(g,ox,oy){if(typeof CHAR_GRADE==='undefined'||!CHAR_GRADE.on)ret
   o[i]=r*f;o[i+1]=gg*f;o[i+2]=b*f}
  g.putImageData(id,ox,oy)}
 /* ---------- geometria (formato compacto, ~380 triângulos, peças rígidas) ---------- */
-function c3Geo(){if(C3.geo)return C3.geo;const P=[],N=[],U=[],K=[],I=[];let vi=0;const TW=C3.AW,TH=C3.AH;
+function c3Geo(){return C3.geo||(C3.geo=c3GeoBuild(false))}
+/* v1 r128 (José): boneco de LONGE (pedestre a mais de ~26 m da câmera): a mesma malha com menos lados (≈1/3 dos triângulos), cabelo
+   comprido com casca única. Mesmos atributos (position, normal, uv, part) e mesmo material = mesmo programa (troca sem compilar). */
+function c3GeoLo(){return C3.geoLo||(C3.geoLo=c3GeoBuild(true))}
+function c3GeoBuild(LO){const P=[],N=[],U=[],K=[],I=[];let vi=0;const TW=C3.AW,TH=C3.AH,sg=n=>LO?Math.max(4,Math.round(n*.55)):n;
  const cl=(a,lo,hi)=>a<lo?lo:a>hi?hi:a,uvAt=(r,u,v)=>[cl(r[0]+u*r[2],r[0]+.5,r[0]+r[2]-.5)/TW,1-cl(r[1]+v*r[3],r[1]+.5,r[1]+r[3]-.5)/TH] /* v4 r1: meio texel para dentro nas bordas (a emenda de trás pegava a coluna do quadro vizinho = risco fino) */,sw=k=>[(C3SW[k][0]+1.5)/TW,1-(C3SW[k][1]+2.5)/TH];
  /* u por ângulo: a frente (90°..270°) ganha 70% da largura da tira (mais pixels para rosto e estampa) */
  const uw=j=>{const t=j*360;return t<90?.15*t/90:t<270?.15+.7*(t-90)/180:.85+.15*(t-270)/90};
@@ -102,34 +106,34 @@ function c3Geo(){if(C3.geo)return C3.geo;const P=[],N=[],U=[],K=[],I=[];let vi=0
  /* peças: 0 quadril 1 tronco 2 cabeça 3/4 braço/antebraço esq. 5/6 dir. 7/8 coxa/canela esq. 9/10 dir. */
  /* r46: juntas (esferas baixas no pivô de cada articulação, da cor do tecido naquela altura): giram em volta do próprio centro,
     então fecham o vão de ombro, cotovelo, quadril e joelho em qualquer pose sem mexer no shader */
- function ball(part,x,y,z,R,Ry,rect,v,mx){const S0=6,c=uvAt(rect,.5,v),rs=[.42,1.05,1.5708,2.09,2.72].map(a=>({y:y+Ry*Math.cos(a),rx:R*Math.sin(a),rz:R*Math.sin(a)*.96,cx:x,cz:z,v}));prism(part,S0,rs,rect,c,c,mx,0)}
- prism(2,10,[{y:1.73,rx:.09,rz:.085,cz:-.005,v:0},{y:1.70,rx:.155,rz:.15,cz:-.005,v:.12},{y:1.58,rx:.165,rz:.16,v:.45},{y:1.46,rx:.155,rz:.152,cz:.006,v:.72},{y:1.39,rx:.105,rz:.11,cz:.012,v:.92},{y:1.32,rx:.065,rz:.065,v:1}],C3RG.head,sw('hair'),null,1,0,true);
- prism(1,8,[{y:1.36,rx:.15,rz:.09,v:0},{y:1.31,rx:.225,rz:.125,v:.12},{y:1.1,rx:.21,rz:.13,cz:.008,v:.45},{y:.9,rx:.19,rz:.118,v:.85},{y:.8,rx:.195,rz:.12,v:1},{y:.785,rx:.176,rz:.104,v:1},{y:.71,rx:.168,rz:.098,v:1}],C3RG.torso,sw('shirt'),uvAt(C3RG.torso,.5,1),1,0,true); /* r46: saia de 9 cm dentro do quadril (giro/inclinação do tronco não abre a cintura) */
- prism(0,8,[{y:.82,rx:.197,rz:.122,v:0},{y:.7,rx:.2,rz:.125,v:.1}],C3RG.leg,null,sw('pants'));
+ function ball(part,x,y,z,R,Ry,rect,v,mx){const S0=LO?4:6,c=uvAt(rect,.5,v),rs=(LO?[.6,1.5708,2.54]:[.42,1.05,1.5708,2.09,2.72]).map(a=>({y:y+Ry*Math.cos(a),rx:R*Math.sin(a),rz:R*Math.sin(a)*.96,cx:x,cz:z,v}));prism(part,S0,rs,rect,c,c,mx,0)}
+ prism(2,sg(10),[{y:1.73,rx:.09,rz:.085,cz:-.005,v:0},{y:1.70,rx:.155,rz:.15,cz:-.005,v:.12},{y:1.58,rx:.165,rz:.16,v:.45},{y:1.46,rx:.155,rz:.152,cz:.006,v:.72},{y:1.39,rx:.105,rz:.11,cz:.012,v:.92},{y:1.32,rx:.065,rz:.065,v:1}],C3RG.head,sw('hair'),null,1,0,true);
+ prism(1,sg(8),[{y:1.36,rx:.15,rz:.09,v:0},{y:1.31,rx:.225,rz:.125,v:.12},{y:1.1,rx:.21,rz:.13,cz:.008,v:.45},{y:.9,rx:.19,rz:.118,v:.85},{y:.8,rx:.195,rz:.12,v:1},{y:.785,rx:.176,rz:.104,v:1},{y:.71,rx:.168,rz:.098,v:1}],C3RG.torso,sw('shirt'),uvAt(C3RG.torso,.5,1),1,0,true); /* r46: saia de 9 cm dentro do quadril (giro/inclinação do tronco não abre a cintura) */
+ prism(0,sg(8),[{y:.82,rx:.197,rz:.122,v:0},{y:.7,rx:.2,rz:.125,v:.1}],C3RG.leg,null,sw('pants'));
 
  /* r47: cabelo comprido = malha própria (peça 11, segue a cabeça), casca dupla em arco atrás da cabeça descendo até as costas.
     Some (vira um ponto) quando o personagem não tem cabelo comprido (uLong=0). Antes era uma faixa pintada nas costas da blusa. */
- {const hc=sw('hairL'),A0=-1.95,A1=1.95,S0=10,prof=[[1.70,.163,.158,-.004],[1.62,.176,.172,-.008],[1.50,.178,.172,-.012],[1.40,.164,.158,-.02],[1.32,.17,.15,-.035],[1.22,.17,.155,-.04],[1.13,.158,.148,-.04]];
+ {const hc=sw('hairL'),A0=-1.95,A1=1.95,S0=sg(10),prof=[[1.70,.163,.158,-.004],[1.62,.176,.172,-.008],[1.50,.178,.172,-.012],[1.40,.164,.158,-.02],[1.32,.17,.15,-.035],[1.22,.17,.155,-.04],[1.13,.158,.148,-.04]];
   const ring=(k,th)=>{const out=[];for(let j=0;j<=S0;j++){const t=A0+(A1-A0)*j/S0,[y,rx,rz,cz]=prof[k],sx=Math.sin(t),sz=-Math.cos(t),e=th?-.022:0;out.push([sx*(rx+e),y,cz+sz*(rz+e),sx,sz])}return out};
   const V=(q,nx,ny,nz,uu,vv)=>{P.push(q[0],q[1],q[2]);N.push(nx,ny,nz);const w=uvAt(C3RG.hairL,uu,vv);U.push(w[0],w[1]);K.push(11);return vi++};
-  for(const inner of[0,1]){const base=vi;for(let k=0;k<prof.length;k++)ring(k,inner).forEach((q,j)=>V(q,inner?-q[3]:q[3],0,inner?-q[4]:q[4],j/S0,(k+.5)/prof.length));
+  for(const inner of(LO?[0]:[0,1])){const base=vi;for(let k=0;k<prof.length;k++)ring(k,inner).forEach((q,j)=>V(q,inner?-q[3]:q[3],0,inner?-q[4]:q[4],j/S0,(k+.5)/prof.length));
    for(let k=0;k<prof.length-1;k++)for(let j=0;j<S0;j++){const a=base+k*(S0+1)+j,b=a+S0+1;if(inner)I.push(a,a+1,b,a+1,b+1,b);else I.push(a,b,a+1,a+1,b,b+1)}}
-  const nP=prof.length*(S0+1),o0=vi-2*nP; /* bordas: pontas (fio de baixo) e laterais */
+  if(!LO){const nP=prof.length*(S0+1),o0=vi-2*nP; /* bordas: pontas (fio de baixo) e laterais */
   const quad=(a,b,c,d)=>{I.push(a,b,c,a,c,d,a,c,b,a,d,c)};
   for(let j=0;j<S0;j++){const k=prof.length-1,a=o0+k*(S0+1)+j,b=o0+nP+k*(S0+1)+j;quad(a,a+1,b+1,b)}
-  for(const j of[0,S0])for(let k=0;k<prof.length-1;k++){const a=o0+k*(S0+1)+j,b=o0+nP+k*(S0+1)+j;quad(a,a+S0+1,b+S0+1,b)}}
+  for(const j of[0,S0])for(let k=0;k<prof.length-1;k++){const a=o0+k*(S0+1)+j,b=o0+nP+k*(S0+1)+j;quad(a,a+S0+1,b+S0+1,b)}}}
  for(const mx of[1,-1]){const L=mx>0;
-  prism(L?3:5,7,[{y:1.33,rx:.066,rz:.07,v:0},{y:1.18,rx:.062,rz:.065,v:.25},{y:1.04,rx:.056,rz:.058,v:.5}],C3RG.arm,sw('shirt'),null,mx,.265);
-  prism(L?4:6,7,[{y:1.04,rx:.055,rz:.057,cx:.27,v:.5},{y:.82,rx:.047,rz:.049,cx:.274,v:.86},{y:.79,rx:.054,rz:.045,cx:.276,v:.9},{y:.68,rx:.042,rz:.036,cx:.272,v:1}],C3RG.arm,null,sw('hand'),mx);
-  prism(L?7:9,8,[{y:.8,rx:.095,rz:.098,cx:.1,v:0},{y:.62,rx:.088,rz:.09,cx:.1,v:.3},{y:.44,rx:.075,rz:.078,cx:.1,v:.55}],C3RG.leg,null,null,mx);
-  prism(L?8:10,7,[{y:.44,rx:.074,rz:.077,cx:.1,v:.55},{y:.28,rx:.07,rz:.074,cx:.1,cz:-.008,v:.8},{y:.11,rx:.055,rz:.057,cx:.1,v:1}],C3RG.leg,null,null,mx);
+  prism(L?3:5,sg(7),[{y:1.33,rx:.066,rz:.07,v:0},{y:1.18,rx:.062,rz:.065,v:.25},{y:1.04,rx:.056,rz:.058,v:.5}],C3RG.arm,sw('shirt'),null,mx,.265);
+  prism(L?4:6,sg(7),[{y:1.04,rx:.055,rz:.057,cx:.27,v:.5},{y:.82,rx:.047,rz:.049,cx:.274,v:.86},{y:.79,rx:.054,rz:.045,cx:.276,v:.9},{y:.68,rx:.042,rz:.036,cx:.272,v:1}],C3RG.arm,null,sw('hand'),mx);
+  prism(L?7:9,sg(8),[{y:.8,rx:.095,rz:.098,cx:.1,v:0},{y:.62,rx:.088,rz:.09,cx:.1,v:.3},{y:.44,rx:.075,rz:.078,cx:.1,v:.55}],C3RG.leg,null,null,mx);
+  prism(L?8:10,sg(7),[{y:.44,rx:.074,rz:.077,cx:.1,v:.55},{y:.28,rx:.07,rz:.074,cx:.1,cz:-.008,v:.8},{y:.11,rx:.055,rz:.057,cx:.1,v:1}],C3RG.leg,null,null,mx);
   ball(L?3:5,.265,1.3,0,.066,.064,C3RG.arm,.04,mx);ball(L?4:6,.27,1.04,0,.052,.046,C3RG.arm,.5,mx); /* raio um pouco menor que o do membro: sem z-fight com a casca */
   ball(L?7:9,.1,.78,0,.088,.07,C3RG.leg,.03,mx);ball(L?8:10,.1,.44,0,.071,.056,C3RG.leg,.55,mx);
   /* v4 r1: pé oval (antes caixa): anel de 8 lados, peito do pé mais baixo e recuado, sola reta */
-  prism(L?8:10,8,[{y:.118,rx:.05,rz:.085,cx:.1025,cz:.02,v:0,ny:1.4},{y:.1,rx:.066,rz:.118,cx:.1025,cz:.045,v:.3},{y:.05,rx:.073,rz:.13,cx:.1025,cz:.05,v:.7},{y:.018,rx:.072,rz:.128,cx:.1025,cz:.05,v:.85,ny:-.3},{y:0,rx:.066,rz:.12,cx:.1025,cz:.05,v:1,ny:-1}],C3RG.shoe,sw('shoe'),sw('sole'),mx)}
+  prism(L?8:10,sg(8),[{y:.118,rx:.05,rz:.085,cx:.1025,cz:.02,v:0,ny:1.4},{y:.1,rx:.066,rz:.118,cx:.1025,cz:.045,v:.3},{y:.05,rx:.073,rz:.13,cx:.1025,cz:.05,v:.7},{y:.018,rx:.072,rz:.128,cx:.1025,cz:.05,v:.85,ny:-.3},{y:0,rx:.066,rz:.12,cx:.1025,cz:.05,v:1,ny:-1}],C3RG.shoe,sw('shoe'),sw('sole'),mx)}
  const ge=new THREE.BufferGeometry();ge.setAttribute('position',new THREE.Float32BufferAttribute(P,3));ge.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));
  ge.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));ge.setAttribute('part',new THREE.Float32BufferAttribute(K,1));ge.setIndex(I);ge.computeBoundingSphere();ge.boundingSphere.radius+=.5;ge.userData.cached=true;
- C3.geo=ge;return ge}
+ return ge}
 /* ---------- shader: pose contínua (sem quadros) ---------- */
 const C3_VS=`
 attribute float part;
@@ -196,7 +200,7 @@ function c3Material(){if(!C3.base)C3.base=new THREE.ShaderMaterial({vertexShader
 C3.pbK=new THREE.Vector4(1,1,1,1);
 function c3PbSync(){const k=SURF&&SURF.U&&SURF.U.sfPb?SURF.U.sfPb.value:null;C3.pbK.set(k?k.x:1,k?k.y:1,k?k.z:1,(SURF.U.sfOn.value>.5&&(!k||k.x>0))?1:0)}
 /* ---------- boneco preso a um sprite de personagem ---------- */
-function c3Make(o){const sp=o.sp,mat=c3Material(),mesh=new THREE.Mesh(c3Geo(),mat);mesh.matrixAutoUpdate=false;mesh.layers.set(1);mesh.castShadow=mesh.receiveShadow=false;mesh.raycast=()=>{};mesh.name='char3d';
+function c3Make(o){const sp=o.sp,mat=c3Material(),mesh=new THREE.Mesh(c3Geo(),mat);c3GeoLo();mesh.matrixAutoUpdate=false;mesh.layers.set(1);mesh.castShadow=mesh.receiveShadow=false;mesh.raycast=()=>{};mesh.name='char3d';
  const st={mesh,mat,key:null,slot:null,ang:null,ph:Math.random()*6,amt:0,run:0,aim:0,punch:0,sit:0,air:0,lie:0,lx:null,lz:null,t:performance.now(),kT:0,o};
  mesh.onBeforeRender=(r,sc,cam)=>{const local=sp.userData.actorLocal;if(cam===camera){sp.userData.actorLastDraw=simT;if(local){try{actorLighting(sp,local)}catch(e){}}}
   const L=mat.uniforms.uLight.value;if(local)L.copy(local.value);else L.copy(ACTOR_LIGHT.value);if(sp.userData.actorTint)L.multiply(sp.userData.actorTint)};
@@ -210,6 +214,7 @@ function c3Place(o){const sp=o.sp;if(!sp||!sp.isSprite)return;if(C3.frame!==C3.p
  if(sp.userData.demo3d||sp.userData.petTex)return;
  const pal=o===PL?PLAYER_PAL:o.pal;if(!pal)return;
  const st=sp.userData.c3||c3Make(o);st.o=o;st.mesh.visible=true;sp.material.visible=false;
+ {const dx=sp.position.x-camera.position.x,dy=sp.position.y-camera.position.y,dz=sp.position.z-camera.position.z,d2=dx*dx+dy*dy+dz*dz,lo=o!==PL&&(st.lo?d2>24*24:d2>28*28);if(lo!==!!st.lo){st.lo=lo;st.mesh.geometry=lo?c3GeoLo():c3Geo()}} /* r128: LOD do boneco (24/28 m) */
  const now=performance.now(),dt=Math.min(.1,Math.max(0,(now-st.t)/1000));st.t=now;
  /* roupa: confere a chave a cada ~0,4 s (lojas, shopping, emoji, troca de personagem) */
  /* sem lixo por quadro: a chave (string) só é refeita quando a paleta troca de objeto ou, no jogador (lojas mudam PLAYER_PAL no lugar), a cada ~0,4 s ou quando o sprite troca de textura */

@@ -68,7 +68,7 @@ function metroGeo(sty){const M=MTR,mb=new MB();
  sb.quad([-ox+.03,1.1,bz-.029],[ox-.03,1.1,bz-.029],[ox-.03,1.48,bz-.029],[-ox+.03,1.48,bz-.029],0,0,1,[0,0,1,1],W);  /* verso */
  const sign=sb.mesh(null).geometry;
  /* globos: 2 esferas numa geometria só */
- const g1=new THREE.SphereGeometry(.13,10,7);const pos=[],nor=[],idx=[];const P=g1.attributes.position.array,N=g1.attributes.normal.array,I=g1.index.array,nv=P.length/3;
+ const g1=new THREE.SphereGeometry(.13,8,5);const pos=[],nor=[],idx=[];const P=g1.attributes.position.array,N=g1.attributes.normal.array,I=g1.index.array,nv=P.length/3;
  for(const s of[-1,1]){const base0=pos.length/3,x=s*(ox+.08),z=iz0-.06;for(let i=0;i<nv;i++){pos.push(P[i*3]+x,P[i*3+1]+2.48,P[i*3+2]+z);nor.push(N[i*3],N[i*3+1],N[i*3+2])}for(const k of I)idx.push(k+base0)}
  g1.dispose();const glb=new THREE.BufferGeometry();glb.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));glb.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));glb.setIndex(idx);
  const pit=new THREE.PlaneGeometry(M.HW*2,M.Z1-M.Z0);pit.rotateX(-Math.PI/2);pit.translate(0,.012,(M.Z0+M.Z1)/2);

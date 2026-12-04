@@ -277,7 +277,7 @@ function skyHeli(paint){const g=new THREE.Group(),mb=new MB(),li=new MB(),st=STY
   for(let k=0;k<4;k++)mbAddXf(rm,bl,new THREE.Matrix4().makeRotationY(k*Math.PI/2+Math.PI/4))}
  const rot=rm.mesh(carBodyMat,false,false);rot.position.y=1.72;g.add(rot);
  const tm=new MB();tm.geo(GEO.sph,mtx(0,0,0,.09,.09,.09),dk);tm.cbox(-.8,-.03,-.08,.8,.03,.08,dk,.02);tm.cbox(-.08,-.03,-.8,.08,.03,.8,dk,.02);const tr=tm.mesh(carBodyMat,false,false);tr.position.set(-5.5,1.25,.2);tr.rotation.x=Math.PI/2;g.add(tr);
- const bl=new THREE.Mesh(new THREE.SphereGeometry(.14,8,6),S.style==='inverted'?new THREE.MeshStandardMaterial({color:0x3a1414,roughness:.7}):new THREE.MeshBasicMaterial({color:0xff2020}));bl.position.set(-5.72,2.05,0);g.add(bl);let pl=null;
+ const bl=new THREE.Mesh(new THREE.SphereGeometry(.14,6,4),S.style==='inverted'?new THREE.MeshStandardMaterial({color:0x3a1414,roughness:.7}):new THREE.MeshBasicMaterial({color:0xff2020}));bl.position.set(-5.72,2.05,0);g.add(bl);let pl=null;
  if(pol){const r=new THREE.Mesh(new THREE.BoxGeometry(.5,.14,.3),S.style==='inverted'?new THREE.MeshStandardMaterial({color:0x4a1418,roughness:.6}):new THREE.MeshBasicMaterial({color:0xff2020})),b=new THREE.Mesh(new THREE.BoxGeometry(.5,.14,.3),S.style==='inverted'?new THREE.MeshStandardMaterial({color:0x14224a,roughness:.6}):new THREE.MeshBasicMaterial({color:0x2060ff}));r.position.set(1.15,1.04,-.3);b.position.set(1.15,1.04,.3);g.add(r,b);pl=[r,b]}
  return{g,rot,tr,bl,pl}}
 /* v78: corpo do jato separado para reaproveitar nos aviões parados do pátio (mesma malha do avião do aeroporto) */

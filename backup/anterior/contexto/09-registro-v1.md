@@ -1,6 +1,17 @@
 <!-- Parte do contexto do Coastal Chaos (dividido do antigo CONTEXT.md, linhas 495–822). Mapa: CONTEXT-MAP.md -->
 ## 9. Registro recente (v79 r1–r49 → v1)
 
+### v1 r127 — preset MÉDIO congelava / "erro ao carregar cidade: width" (José)
+- **Causa (migração r187):** `ped3Copy` (`js/16-sprites-peds.js`, bonecos 2.5D = modo do MÉDIO) chamava `renderer.copyFramebufferToTexture(posição, textura)`, a ordem do r128. No r187 a ordem é (textura, posição, nível), e a chamada antiga quebrava com "Cannot read properties of undefined (reading 'width')".
+  - Trocar de AUTO para MÉDIO no meio do jogo: o erro saía a cada quadro, e o jogo parecia congelado (no menu de pausa ele seguia desenhando).
+  - Carregar a cidade já no MÉDIO: dava "erro ao carregar cidade".
+- **O que mudou:**
+  - `ped3Copy`: ordem nova e `THREE.FramebufferTexture` (antes `DataTexture(null)`, que no r187 gerava "texSubImage2D: no pixels").
+  - `js/00-three-compat.js` `ccFixCopyFB(renderer)` (chamado no `js/02`): chamada no jeito antigo é corrigida sozinha. No r187 o método é por instância, não por protótipo.
+- **Testado:** AUTO→MÉDIO→BAIXO→ALTO no meio do jogo (seed 716540): o jogo continua andando, o modo dos bonecos troca (25d/2d/3d), 0 erros e 0 avisos de textura; print do MÉDIO com os bonecos 2.5D.
+- **NÃO testado:** carregar uma cidade nova já no MÉDIO (o caminho é o mesmo `ped3Copy`).
+- **Para a migração (MIGRATE.md):** procurar outras chamadas da API antiga com argumentos trocados. `copyTextureToTexture` também mudou de ordem no r187 (hoje sem uso no jogo).
+
 ### v1 r126 — milharal menos denso e LOD mais cedo (José)
 - **Pedido:** dá para capar mais, mesmo ficando um pouco menos denso (por dentro continua denso).
 - **O que mudou** (`js/59-milharal.js`):

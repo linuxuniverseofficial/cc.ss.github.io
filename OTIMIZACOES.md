@@ -224,3 +224,11 @@ O impostor (foto do objeto num quadrado) é ótimo para copa de árvore, que é 
 - **Como voltar:** `CORN_IMP=true`.
 - **Ganho medido:** mesmo número de pés, o 3D com o dobro da altura custou 154 contra 686 ms do impostor (teste por software, só o milharal).
 
+### LOD de bonecos 3D, postes de luz e torres
+Coisas que aparecem muito e quase sempre de longe agora têm uma versão de longe com menos triângulos, trocada pela distância (mesmo material: não compila nada).
+- **Bonecos 3D:** 1.446 → 582 triângulos além de 28 m (`c3GeoLo`, `js/49`). Na rua, quase todos os pedestres estão longe.
+- **Postes de luz:** versão simples por chunk além de 90 m (`M.poleGeoLo`, `lampLodTick`, `js/13`).
+- **Torres de alta tensão:** 1.048 → 568 triângulos além de 70 m (`pylonGeom(...,true)`, `pylonLodTick`, `js/13`).
+- **Esferas pequenas** (lâmpadas, bolinhas) com menos lados.
+- **Como desligar:** trocar as distâncias das funções `c3Place`/`lampLodTick`/`pylonLodTick` por um valor enorme.
+

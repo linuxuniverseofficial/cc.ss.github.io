@@ -73,12 +73,16 @@ function cornBuildAll(){cornClear();if(city.haze||!city.cornLots||!city.cornLots
  for(const ri of city.cornLots){const f=city.info[ri],r=city.rects[ri];if(!f||!f.corn||!r)continue;
   const rng=mulberry32((f.seed^0x0c0a11)>>>0),bx0=r[0],bz0=r[1],bx1=r[2],bz1=r[3],along=(bx1-bx0)>=(bz1-bz0),m=CORN_M;
   const a0=(along?bx0:bz0)+m+.3,a1=(along?bx1:bz1)-m-.3,c0=(along?bz0:bx0)+m,c1=(along?bz1:bx1)-m;
+  /* v1 r128 (José): torre de alta tensão dentro do milharal → clareira em volta da base e um CAMINHO sem milho (2,6 m) da torre até um
+     dos 4 lados do quarteirão, sorteado pela seed do lote + posição da torre (rng próprio: não mexe no resto). */
+  const clr=[];if(city.pylons)for(const t of city.pylons.towers){if(t.x<bx0||t.x>bx1||t.z<bz0||t.z>bz1)continue;const sd=Math.floor(mulberry32((f.seed^Math.round(t.x*7.3+t.z*13.7))>>>0)()*4),w=1.3;
+   clr.push([t.x-3.4,t.z-3.4,t.x+3.4,t.z+3.4]);clr.push(sd===0?[bx0,t.z-w,t.x,t.z+w]:sd===1?[t.x,t.z-w,bx1,t.z+w]:sd===2?[t.x-w,bz0,t.x+w,t.z]:[t.x-w,t.z,t.x+w,bz1])}
   const byRow=[];let row=0;
   for(let v=c0+CORN_ROWP/2;v<c1;v+=CORN_ROWP,row++){const pts=[];byRow.push(pts);
    for(let u=a0+rng()*step;u<a1;u+=step*(.85+rng()*.3)){const x=along?u:v+(rng()-.5)*.18,z=along?v+(rng()-.5)*.18:u;
     if(f.cornScare&&Math.hypot(x-f.cornScare[0],z-f.cornScare[1])<1.3){rng();rng();continue}
     let hit=false;for(const c of query(x,z,2)){if(c.dead)continue;if(x>c.x0-.25&&x<c.x1+.25&&z>c.z0-.25&&z<c.z1+.25){hit=true;break}}
-    const s=.82+rng()*.36,yaw=rng()*6.2832,br=.82+rng()*.3;if(hit)continue;pts.push({x,z,s,yaw,br,row})}}
+    const s=.82+rng()*.36,yaw=rng()*6.2832,br=.82+rng()*.3;if(hit)continue;if(clr.length&&clr.some(q=>x>q[0]&&x<q[2]&&z>q[1]&&z<q[3]))continue;pts.push({x,z,s,yaw,br,row})}}
   /* LOD por quantidade: fileiras 0,4,8… primeiro, depois 2,6,10…, depois as ímpares; cada fileira continua contígua (balanço) */
   const pts=[],rows=new Array(byRow.length),lod=[0,0];
   for(const g of [0,2,1])for(let i=0;i<byRow.length;i++){if(g===1?i%2!==1:i%4!==g)continue;rows[i]=[pts.length,pts.length+byRow[i].length];pts.push(...byRow[i])}

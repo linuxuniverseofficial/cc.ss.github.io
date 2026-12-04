@@ -751,8 +751,8 @@ function bedSave(){if(SAVE.bedT&&performance.now()-SAVE.bedT<2500)return;SAVE.be
 const SIDE={key:'',spots:[],msgT:0};
 function sideAvail(q){if(!storyOK(q.k==='skull'?'rampage':q.k))return false;if(q.k==='drag'||q.k==='race'){const h=(DN.tod/60)%24;if(h>=8&&h<22)return false}return gameMin()>=(q.cd||0)&&!city.haze&&S.style!=='inverted'}
 function sideSkull3D(){const g=new THREE.Group(),w=new THREE.MeshLambertMaterial({color:0xf2efe4,emissive:0x77756c}),k=new THREE.MeshBasicMaterial({color:0x111111});
- const head=new THREE.Mesh(new THREE.SphereGeometry(.3,14,10),w);head.scale.set(1,.95,1.05);head.position.y=.12;const jaw=new THREE.Mesh(new THREE.BoxGeometry(.34,.16,.26),w);jaw.position.set(0,-.12,.06);
- const e1=new THREE.Mesh(new THREE.SphereGeometry(.075,8,6),k),e2=e1.clone();e1.position.set(-.11,.1,.26);e2.position.set(.11,.1,.26);const ns=new THREE.Mesh(new THREE.BoxGeometry(.05,.07,.03),k);ns.position.set(0,-.01,.3);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.3,10,7),w);head.scale.set(1,.95,1.05);head.position.y=.12;const jaw=new THREE.Mesh(new THREE.BoxGeometry(.34,.16,.26),w);jaw.position.set(0,-.12,.06);
+ const e1=new THREE.Mesh(new THREE.SphereGeometry(.075,6,4),k),e2=e1.clone();e1.position.set(-.11,.1,.26);e2.position.set(.11,.1,.26);const ns=new THREE.Mesh(new THREE.BoxGeometry(.05,.07,.03),k);ns.position.set(0,-.01,.3);
  g.add(head,jaw,e1,e2,ns);for(let i=-1;i<=1;i++){const t=new THREE.Mesh(new THREE.BoxGeometry(.015,.1,.02),k);t.position.set(i*.07,-.12,.195);g.add(t)}scene.add(g);g.userData.d3=true;return g}
 function sideFlag3D(){const g=new THREE.Group(),pole=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,1.1,8),new THREE.MeshLambertMaterial({color:0xdadada,emissive:0x444444}));pole.position.y=-.1;
  const c=cv(32,24),x=c.getContext('2d');for(let i=0;i<4;i++)for(let j=0;j<3;j++){x.fillStyle=(i+j)%2?'#111':'#fff';x.fillRect(i*8,j*8,8,8)}const t=new THREE.CanvasTexture(c);t.magFilter=THREE.NearestFilter;

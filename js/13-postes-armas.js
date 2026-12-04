@@ -30,7 +30,19 @@ const nearLampLights=Array.from({length:NEAR_LAMP_COUNT},()=>{
  light.castShadow=false;light.visible=true;/* v78: luz VIRTUAL (fora da cena): nao ilumina malhas, so alimenta o tom dos sprites (actor light). Luz real so nos farois. */return {light,lamp:null};
 });
 let nearLampTimer=0;
+/* v1 r128: poste longe = malha simples (M.poleGeoLo). Troca por chunk, a cada 0,4 s, com folga (entra a 90 m, volta a 75 m). */
+let lampLodT=0;
+/* v1 r128: torres de alta tensão — as perto (< 70 m, volta a 60) no lote completo, as longe no lote simples (pylonGeom lo). */
+function pylonLodTick(){const Y=city.pylons;if(!Y||!Y.imLo)return;const cx=camera.position.x,cz=camera.position.z;let a=0,b=0,ch=false;
+ for(const t of Y.towers){const d=Math.hypot(t.x-cx,t.z-cz),lo=t.lo?d>60:d>70;if(lo!==!!t.lo){t.lo=lo;ch=true}}
+ if(!ch&&Y.lodInit)return;Y.lodInit=true;for(const t of Y.towers){if(t.lo)Y.imLo.setMatrixAt(b++,t.m4);else Y.im.setMatrixAt(a++,t.m4)}
+ Y.im.count=a;Y.imLo.count=b;Y.im.instanceMatrix.needsUpdate=true;Y.imLo.instanceMatrix.needsUpdate=true;if(renderer.shadowMap)renderer.shadowMap.needsUpdate=true}
+function lampLodTick(dt){lampLodT-=dt;if(lampLodT>0||!city||!city.M||!city.M.poleGeoLo)return;lampLodT=.4;const cx=camera.position.x,cz=camera.position.z,G=city.M.poleGeo,GL=city.M.poleGeoLo;
+ try{pylonLodTick()}catch(e){}
+ for(const ch of city.chunks.values()){const im=ch.lampIM&&ch.lampIM.pole;if(!im)continue;const dx=Math.max(ch.x0-cx,0,cx-ch.x1),dz=Math.max(ch.z0-cz,0,cz-ch.z1),d=Math.hypot(dx,dz);
+  const lo=im.geometry===GL?d>75:d>90;const g=lo?GL:G;if(im.geometry!==g)im.geometry=g}}
 function updateNearbyLampLights(dt){
+ try{lampLodTick(dt)}catch(e){}
  nearLampTimer-=dt;try{if(dt>0)lampFlickTick(dt)}catch(e){}
  const p=PL.car||PL;
  if(!running||!p||PL.inside||DN.nightF<.32||S.lampLighting===false){
@@ -113,7 +125,7 @@ function cableAnchor(l,j){
 /* Detalhes de bairro residencial: bola ou frisbee presos na copa de algumas árvores e
    par de tênis pendurado pelo cadarço nos fios dos postes. Geometria e materiais compartilhados. */
 const TOYS={g:null};
-function toysInit(){if(TOYS.g)return;const M=c=>new THREE.MeshLambertMaterial({color:c});TOYS.g={ball:new THREE.SphereGeometry(.16,10,8),disc:new THREE.CylinderGeometry(.2,.17,.035,14),shoe:new THREE.BoxGeometry(.13,.12,.3),sole:new THREE.BoxGeometry(.14,.04,.32),toe:new THREE.BoxGeometry(.12,.06,.08)};
+function toysInit(){if(TOYS.g)return;const M=c=>new THREE.MeshLambertMaterial({color:c});TOYS.g={ball:new THREE.SphereGeometry(.16,8,5),disc:new THREE.CylinderGeometry(.2,.17,.035,14),shoe:new THREE.BoxGeometry(.13,.12,.3),sole:new THREE.BoxGeometry(.14,.04,.32),toe:new THREE.BoxGeometry(.12,.06,.08)};
  TOYS.m={balls:['#e8202a','#2a6ad6','#f2c21a','#f4f4f0','#ff7a1a'].map(M),discs:['#ff3ea5','#2ad6ff','#f4f4f0','#ffd21a','#ff7a1a'].map(M),shoe:['#f4f4f0','#1b1b1b','#d62828','#2a6ad6'].map(M),sole:M('#e8e8e0'),dark:M('#2a2a30'),lace:new THREE.LineBasicMaterial({color:0xe8e8e0})};
  TOYS.white=new THREE.MeshLambertMaterial({color:0xffffff});TOYS.vc=new THREE.MeshLambertMaterial({vertexColors:true});TOYS.white.userData.cached=TOYS.vc.userData.cached=true;
  TOYS.gn={shoe:TOYS.g.shoe.toNonIndexed(),sole:TOYS.g.sole.toNonIndexed(),toe:TOYS.g.toe.toNonIndexed()}}
@@ -180,20 +192,22 @@ function buildCables(ch){
    postes da rua (cablePts), com vão longo podendo passar sobre casas e ruas. Nas bordas do mapa (que não são praia) a linha
    continua 3 torres pra fora. Luzes vermelhas de balizamento no corpo (acesas sempre, halo mais forte à noite).
    Montado depois do preload (colisores de todos os chunks prontos); gerador próprio → não mexe no R() da cidade. */
-function pylonGeom(night){const mb=new MB(),bg=new THREE.BoxGeometry(1,1,1).toNonIndexed(),col=COL(night?'#2c2a36':'#5c6068'),dk=COL(night?'#1c1a24':'#34363c'),ins=COL(night?'#4a4858':'#8a9098'),
+/* v1 r128 (José): lo=true → torre de LONGE (além de ~70 m): barras sem as tampas das pontas (8 triângulos em vez de 12), só uma diagonal
+   por face em cada andar (o X vira /) e 1 disco de isolador em vez de 4. ~metade dos triângulos; de perto a torre é a mesma de sempre. */
+function pylonGeom(night,lo){const mb=new MB(),bg=lo?(()=>{const b=new THREE.BoxGeometry(1,1,1).toNonIndexed(),o=new THREE.BufferGeometry();for(const k of ['position','normal','uv'])o.setAttribute(k,new THREE.BufferAttribute(b.attributes[k].array.slice(0,24*b.attributes[k].itemSize),b.attributes[k].itemSize));b.dispose();return o})():new THREE.BoxGeometry(1,1,1).toNonIndexed(),col=COL(night?'#2c2a36':'#5c6068'),dk=COL(night?'#1c1a24':'#34363c'),ins=COL(night?'#4a4858':'#8a9098'),
  v=new THREE.Vector3(),q=new THREE.Quaternion(),Z=new THREE.Vector3(0,0,1),m=new THREE.Matrix4(),sc=new THREE.Vector3(),ps=new THREE.Vector3();
  const beam=(a,b,w,c)=>{v.set(b[0]-a[0],b[1]-a[1],b[2]-a[2]);const L=v.length();v.normalize();q.setFromUnitVectors(Z,v);sc.set(w,w,L+w*.6);ps.set((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2);m.compose(ps,q,sc);mb.geo(bg,m,c||col)};
  const B=1.6,T=.42,YT=15,PK=17,hw=y=>B+(T-B)*Math.min(y,YT)/YT,C=[[1,1],[-1,1],[-1,-1],[1,-1]],LV=[0,3.2,6.2,8.8,10.8,12.9,15];
  for(const[a,b] of C)beam([a*B,0,b*B],[a*T,YT,b*T],.17);
  for(let k=0;k<LV.length;k++){const y=LV[k],h=hw(y);if(k)for(let i=0;i<4;i++){const p=C[i],n=C[(i+1)%4];beam([p[0]*h,y,p[1]*h],[n[0]*h,y,n[1]*h],.09)}
-  if(k+1<LV.length){const y2=LV[k+1],h2=hw(y2);for(let i=0;i<4;i++){const p=C[i],n=C[(i+1)%4];beam([p[0]*h,y,p[1]*h],[n[0]*h2,y2,n[1]*h2],.06);beam([n[0]*h,y,n[1]*h],[p[0]*h2,y2,p[1]*h2],.06)}}}
+  if(k+1<LV.length){const y2=LV[k+1],h2=hw(y2);for(let i=0;i<4;i++){const p=C[i],n=C[(i+1)%4];beam([p[0]*h,y,p[1]*h],[n[0]*h2,y2,n[1]*h2],.06);if(!lo||(i+k)%2)beam([n[0]*h,y,n[1]*h],[p[0]*h2,y2,p[1]*h2],.06)}}}
  for(const[a,b] of C)beam([a*T,YT,b*T],[0,PK,0],.09);beam([-.8,16.3,0],[.8,16.3,0],.07);
  const att=[],lights=[[0,PK+.18,0]]; /* r26: sem a luz baixa do meio das pernas */
  for(const[y,L] of [[10.8,3.0],[12.9,3.5],[15,3.0]])for(const sd of[-1,1]){const h=hw(y),h1=hw(y+1.1),tip=[sd*L,y,0];
   beam([sd*h,y,.38],tip,.09);beam([sd*h,y,-.38],tip,.09);beam([sd*h1,y+1.1,0],tip,.08);beam([sd*(h+L)/2,y,0],[sd*h1,y+1.1,0],.05);
-  const ix=sd*(L-.2);beam([ix,y,0],[ix,y-1.05,0],.07,dk);for(let d=0;d<4;d++){const yy=y-.28-d*.24;mb.box(ix-.15,yy-.04,-.15,ix+.15,yy+.04,.15,ins)}
+  const ix=sd*(L-.2);beam([ix,y,0],[ix,y-1.05,0],.07,dk);for(let d=0;d<(lo?1:4);d++){const yy=y-.28-d*.24*(lo?1.5:1);mb.box(ix-.15,yy-(lo?.3:.04),-.15,ix+.15,yy+.04,.15,ins)}
   att.push([ix,y-1.1,0]);lights.push([sd*(L+.05),y+.12,0])}
- att.push([0,PK,0]);const me=mb.mesh(new THREE.MeshLambertMaterial({vertexColors:true}),true,true);bg.dispose();return{geo:me.geometry,mat:me.material,att,lights,hw}}
+ att.push([0,PK,0]);if(lo){const g=mb.mesh(null).geometry;bg.dispose();return{geo:g}}const me=mb.mesh(new THREE.MeshLambertMaterial({vertexColors:true}),true,true);bg.dispose();return{geo:me.geometry,mat:me.material,att,lights,hw}}
 let TREE_RURAL_K=2; /* r32: escala das árvores comuns na roça */
 const RING_DEPTH=34;
 const PYL_K=1.25; /* r26: ~21 m até o para-raios (≈4× uma casa da roça de 5,3 m); fase mais baixa a ~12 m; vão de 76 m com flecha ~1,5 m → cabo ≥10 m do chão (real 138 kV: torre 25–35 m, cabo ≥7 m) */
@@ -290,11 +304,12 @@ function pylonsBuild(){city.pylons=null;if(city.haze||!city.rects||!city.rects.l
  if(!towers.length){for(const ch of city.chunks.values())ch.ringGeometry=null;return;}
  const night=!!city.st.synth,noL=!!city.st.noLamps,G=pylonGeom(night),grp=new THREE.Group();grp.name='pylons';
  const im=new THREE.InstancedMesh(G.geo,G.mat,towers.length);im.castShadow=true;im.receiveShadow=true;im.frustumCulled=false;
+ let imLo=null;try{const GL=pylonGeom(night,true).geo;if(GL.attributes.color&&G.geo.attributes.color){imLo=new THREE.InstancedMesh(GL,G.mat,towers.length);imLo.castShadow=true;imLo.receiveShadow=true;imLo.frustumCulled=false;imLo.count=0}}catch(e){console.warn('torre longe',e)}
  const lgM=noL?new THREE.MeshStandardMaterial({color:0x261c1c,roughness:.72,metalness:.2}):new THREE.MeshBasicMaterial({color:0xff2414}),lgG=new THREE.BoxGeometry(.2,.2,.2),nl=G.lights.length,lim=new THREE.InstancedMesh(lgG,lgM,towers.length*nl);lim.frustumCulled=false;
  const gpos=new Float32Array(towers.length*nl*3),M4=new THREE.Matrix4(),Q=new THREE.Quaternion(),V=new THREE.Vector3(),ONE=new THREE.Vector3(1,1,1),Y=new THREE.Vector3(0,1,0);
  const K=PYL_K,W=(t,p)=>{const c=Math.cos(t.yaw),s_=Math.sin(t.yaw);return[t.x+K*(p[0]*c+p[2]*s_),t.y+K*p[1],t.z+K*(-p[0]*s_+p[2]*c)]},KS=new THREE.Vector3(K,K,K);
  const cc0=curChunk;curChunk=null;
- towers.forEach((t,i)=>{Q.setFromAxisAngle(Y,t.yaw);V.set(t.x,t.y,t.z);M4.compose(V,Q,KS);im.setMatrixAt(i,M4);
+ towers.forEach((t,i)=>{Q.setFromAxisAngle(Y,t.yaw);V.set(t.x,t.y,t.z);M4.compose(V,Q,KS);im.setMatrixAt(i,M4);t.m4=M4.clone();
   G.lights.forEach((lp,k)=>{const w=W(t,lp);M4.makeTranslation(w[0],w[1],w[2]);lim.setMatrixAt(i*nl+k,M4);gpos.set(w,(i*nl+k)*3)});
   for(const[a,b] of [[1,1],[-1,1],[-1,-1],[1,-1]]){const w=W(t,[a*1.6,0,b*1.6]);const col=addCol(w[0]-.4,w[2]-.4,w[0]+.4,w[2]+.4,'rock');col.pyl=true}});
  curChunk=cc0;
@@ -305,13 +320,14 @@ function pylonsBuild(){city.pylons=null;if(city.haze||!city.rects||!city.rects.l
  for(const[a,b,cn] of spans){const span=Math.hypot(b.x-a.x,b.z-a.z),sag=clamp(span*.02,.8,3),yc=Math.atan2(b.x-a.x,b.z-a.z);for(const p of G.att){const A=cn&&a.junc?JA(a,yc,p,1):W(a,p),Bp=cn&&b.junc?JA(b,yc,p,-1):W(b,p);cablePts(...A,...Bp,p[0]===0?sag*.8:sag,arr,off);off+=60}}
  fitRingUnderCables(arr);
  const cg=new THREE.BufferGeometry();cg.setAttribute('position',new THREE.BufferAttribute(arr,3));const cl=new THREE.LineSegments(cg,city.M.cable);cl.frustumCulled=false;
+ if(imLo)grp.add(imLo);
  if(noL){grp.add(im,lim,cl)}else{
   const tc=document.createElement('canvas');tc.width=tc.height=64;{const g=tc.getContext('2d'),gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.18,'rgba(255,170,150,.9)');gr.addColorStop(.45,'rgba(255,60,40,.35)');gr.addColorStop(1,'rgba(255,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,64,64)}
   const gt=new THREE.CanvasTexture(tc),gm=new THREE.PointsMaterial({map:gt,color:0xff3a22,size:2.6,sizeAttenuation:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:.3});
   const gg=new THREE.BufferGeometry();gg.setAttribute('position',new THREE.BufferAttribute(gpos,3));const pts=new THREE.Points(gg,gm);pts.frustumCulled=false;pts.renderOrder=3;
   pts.onBeforeRender=()=>{const nf=Math.max(DN.nightF||0,typeof LAMPF==='number'?LAMPF:0);gm.opacity=(.16+.84*nf)*(.72+.28*Math.sin(performance.now()*.0022))};
   grp.add(im,lim,cl,pts)}
- city.group.add(grp);city.pylons={towers,lines,grp};
+ city.group.add(grp);city.pylons={towers,lines,grp,im,imLo};
  /* r32: árvores 2× da roça que ficam sob a linha (copa alcançaria os cabos/braços) voltam ao tamanho normal → faixa baixa sob as torres */
  try{const segD=(px,pz,a,b)=>{const dx=b.x-a.x,dz=b.z-a.z,L2=dx*dx+dz*dz||1,t=clamp(((px-a.x)*dx+(pz-a.z)*dz)/L2,0,1);return Math.hypot(px-(a.x+dx*t),pz-(a.z+dz*t))};
   for(const ch of city.chunks.values())for(const tr of ch.trees||[]){if(!tr.big||tr.broken)continue;const lim=7+1.9*tr.s+1;let hit=false;for(const[a,b] of spans){if(segD(tr.x,tr.z,a,b)<lim){hit=true;break}}if(hit)treeRescale(tr,1/TREE_RURAL_K)}}catch(e){console.error(e)}
@@ -564,7 +580,7 @@ function pickKind(id){let h=2166136261;for(let i=0;i<id.length;i++)h=Math.imul(h
 // Granada de mão ovalada: geometrias e materiais reutilizados pelo coletável,
 // mão do personagem e projéteis, sem texturas externas ou material por quadro.
 const GRN_VIS={
- body:new THREE.SphereGeometry(.18,12,10),
+ body:new THREE.SphereGeometry(.18,8,6),
  cap:new THREE.CylinderGeometry(.105,.105,.065,10),
  ring:new THREE.TorusGeometry(.056,.014,4,10),
  shell:new THREE.MeshStandardMaterial({color:0x566c40,metalness:.35,roughness:.58}),
@@ -577,7 +593,7 @@ function grenadeMesh(){const g=new THREE.Group(),b=new THREE.Mesh(GRN_VIS.body,G
 /* C4 remoto: pequeno pacote 3D de peças compartilhadas, sem textura externa. */
 const REMOTE_VIS={
  body:new THREE.BoxGeometry(.44,.28,.095),strap:new THREE.BoxGeometry(.475,.075,.115),
- plate:new THREE.BoxGeometry(.22,.135,.015),led:new THREE.SphereGeometry(.035,8,6),
+ plate:new THREE.BoxGeometry(.22,.135,.015),led:new THREE.SphereGeometry(.035,6,4),
  shell:new THREE.MeshStandardMaterial({color:0x343b32,metalness:.16,roughness:.77}),
  band:new THREE.MeshStandardMaterial({color:0x111717,roughness:.84}),
  screen:new THREE.MeshStandardMaterial({color:0x879692,metalness:.4,roughness:.39}),
@@ -690,10 +706,10 @@ function wpnParts(kind){
   ['brass',wpnCyl(.03,.03,.04,6),-.28,-.24,0,0,0,-WHX]];
  /* tanque nas costas do lança-chamas: x = lados do corpo, y = altura (0 = cintura), −z = para trás (fora das costas) */
  if(kind==='flamepack')return [
-  ...[-1,1].map(s=>['red',wpnCyl(.1,.1,.5,12),s*.11,.28,-.25]),...[-1,1].map(s=>['brass',new THREE.SphereGeometry(.1,12,6,0,Math.PI*2,0,Math.PI/2),s*.11,.53,-.25]),
-  ...[-1,1].map(s=>['brass',new THREE.SphereGeometry(.1,12,6,0,Math.PI*2,Math.PI/2,Math.PI/2),s*.11,.03,-.25]),
+  ...[-1,1].map(s=>['red',wpnCyl(.1,.1,.5,12),s*.11,.28,-.25]),...[-1,1].map(s=>['brass',new THREE.SphereGeometry(.1,8,3,0,Math.PI*2,0,Math.PI/2),s*.11,.53,-.25]),
+  ...[-1,1].map(s=>['brass',new THREE.SphereGeometry(.1,8,3,0,Math.PI*2,Math.PI/2,Math.PI/2),s*.11,.03,-.25]),
   ...[-1,1].map(s=>['steel',wpnCyl(.025,.025,.08,6),s*.11,.66,-.25]),...[-1,1].map(s=>['brass',wpnCyl(.045,.045,.02,8),s*.11,.71,-.25,WHX,0,0]),
-  ['steel',wpnCyl(.06,.06,.42,10),0,.3,-.36],['steel',new THREE.SphereGeometry(.06,10,5),0,.51,-.36],['steel',new THREE.SphereGeometry(.06,10,5),0,.09,-.36],
+  ['steel',wpnCyl(.06,.06,.42,10),0,.3,-.36],['steel',new THREE.SphereGeometry(.06,6,4),0,.51,-.36],['steel',new THREE.SphereGeometry(.06,6,4),0,.09,-.36],
   ...[.12,.44].map(y=>['edge',wpnCyl(.215,.215,.035,16,1),0,y,-.25,0,0,0,1,1,.62]),
   ['poly',wpnBox(.34,.56,.04),0,.3,-.15],
   ...[-1,1].map(s=>['poly',wpnBox(.05,.04,.33),s*.11,.56,0]),...[-1,1].map(s=>['poly',wpnBox(.05,.42,.025),s*.11,.33,.15]),['poly',wpnBox(.34,.05,.32),0,.04,0,0,0,0,1,1,.95],
@@ -735,7 +751,7 @@ function makePickup(id,x,z,ammo,ch,kind){kind=kind||'gun';const g=new THREE.Grou
   const hd=new THREE.Mesh(new THREE.BoxGeometry(.42,.13,.08),hm);hd.position.x=-.2;const gd=new THREE.Mesh(new THREE.BoxGeometry(.05,.24,.1),gm);gd.position.x=.02;g.add(new THREE.Mesh(bg,st),hd,gd)}
  else if(kind==='bat'){const wd=new THREE.MeshStandardMaterial({color:0xc8955a,roughness:.55}),tp=new THREE.MeshStandardMaterial({color:0x1e1e24,roughness:.9});
   const b=new THREE.Mesh(new THREE.CylinderGeometry(.11,.045,1.5,10),wd);b.rotation.z=-Math.PI/2;b.position.x=.25;const gr=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,.4,8),tp);gr.rotation.z=-Math.PI/2;gr.position.x=-.38;
-  const kn=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.05,10),tp);kn.rotation.z=-Math.PI/2;kn.position.x=-.6;const cap=new THREE.Mesh(new THREE.SphereGeometry(.11,10,6),wd);cap.scale.set(.35,1,1);cap.position.x=1;g.add(b,gr,kn,cap)}
+  const kn=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.05,10),tp);kn.rotation.z=-Math.PI/2;kn.position.x=-.6;const cap=new THREE.Mesh(new THREE.SphereGeometry(.11,6,4),wd);cap.scale.set(.35,1,1);cap.position.x=1;g.add(b,gr,kn,cap)}
  else{const wm=weaponModel(kind);while(wm.children.length)g.add(wm.children[0])} /* v1 r5: pistola, smg, Colt e bazuca = weaponModel (js/13, compartilhado) */
  const ring=new THREE.Mesh(new THREE.PlaneGeometry(2.8,2.8),new THREE.MeshBasicMaterial({map:glowTex,color:kind==='hp'?0xff2a3a:kind==='rpg'?0xff7a1a:kind==='grenade'?0x8bd36a:kind==='remote'?0xff4b4f:kind==='smg'?0x8aff3a:kind==='knife'?0xd8e4ff:kind==='bat'?0xffb060:0xffd23a,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,opacity:.85,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}));
  if(kind==='armor')ring.material.color.setHex(0xd8dcff);
