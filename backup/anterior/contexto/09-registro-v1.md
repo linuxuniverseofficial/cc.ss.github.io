@@ -1,6 +1,15 @@
 <!-- Parte do contexto do Coastal Chaos (dividido do antigo CONTEXT.md, linhas 495–822). Mapa: CONTEXT-MAP.md -->
 ## 9. Registro recente (v79 r1–r49 → v1)
 
+### v1 r125 — milho com metade dos triângulos (José)
+- **Pedido:** a contagem de triângulos estava altíssima; reduzir à metade.
+- **O que mudou** (`js/59-milharal.js` `cornGeo`/`cornPbrMat`), de 62 para 31 triângulos por pé:
+  - As folhas e o pendão eram desenhados com as 2 faces duplicadas (para o verso não ficar escuro). Agora têm uma face só, com o material `DoubleSide` e `faceDirection=1` no `normal_fragment_begin` (o verso fica iluminado igual à frente).
+  - 6 folhas (antes 7), um pouco mais compridas.
+  - Espiga = 2 losangos cruzados (4 triângulos; antes 8).
+  - Chave `cornStd2`.
+- **Testado:** prints de fora, de cima e de dentro, iguais ao r124 e sem verso escuro. Programas novos no meio do teste: só 2 de sombra (`depth` + `ccNoop`), que não são do milho. 0 erros. **NÃO testado:** GPU real (o teste por software não mede triângulo direito).
+
 ### v1 r124 — milho 3D com PBR (regra v1 r28)
 - **Causa:** no r123 o pé 3D voltou com o `MeshLambertMaterial` antigo, contra a regra "todo objeto com PBR" (v1 r28, `contexto/00`).
 - **O que mudou** (`js/59-milharal.js` `cornPbrMat`):

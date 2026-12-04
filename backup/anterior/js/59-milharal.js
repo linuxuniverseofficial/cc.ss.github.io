@@ -39,25 +39,26 @@ function cornGeo(pal){const P=[],C=[],UV=[],UVOF=new Map(),col=h=>new THREE.Colo
  const leaf=(y,ang,len,k)=>{const dx=Math.cos(ang),dz=Math.sin(ang),px=-dz*.13,pz=dx*.13;
   const a=[px,y,pz],b=[-px,y,-pz],m1=[dx*len*.55+px*.9,y+.5,dz*len*.55+pz*.9],m2=[dx*len*.55-px*.9,y+.5,dz*len*.55-pz*.9],tip=[dx*len,y+.05,dz*len];
   UVOF.set(a,[.03,.02]);UVOF.set(b,[.47,.02]);UVOF.set(m1,[.05,.6]);UVOF.set(m2,[.45,.6]);UVOF.set(tip,[.25,.99]);
-  quad2(a,b,m2,m1,k);tri2(m1,m2,tip,k)};
- leaf(.5,.3,1.35,cl);leaf(.95,2.4,1.45,cl2);leaf(1.45,4.3,1.4,cl);leaf(1.95,1.2,1.3,cl2);leaf(2.45,3.3,1.2,cl);leaf(2.95,5.3,1.0,cl2);leaf(3.4,.2,.8,cl);
+  quad(a,b,m2,m1,k);tri(m1,m2,tip,k)}; /* r125: uma face só (material DoubleSide com a normal sem virar): 3 triângulos por folha (antes 6) */
+ leaf(.5,.3,1.45,cl);leaf(1.05,2.4,1.5,cl2);leaf(1.6,4.3,1.45,cl);leaf(2.2,1.2,1.35,cl2);leaf(2.8,3.3,1.2,cl);leaf(3.3,5.3,.95,cl2); /* r125: 6 folhas */
  /* espiga: 2 cones de base oposta (losango de 4 lados), inclinada para fora */
  const ey=2.1,ex=.12,eh=.26,er=.08;const top=[ex+.05,ey+eh,0],bot=[ex-.02,ey-eh,0];
- for(let i=0;i<4;i++){const a0=i/4*6.2832,a1=(i+1)/4*6.2832,m0=[ex+Math.cos(a0)*er,ey,Math.sin(a0)*er],m1=[ex+Math.cos(a1)*er,ey,Math.sin(a1)*er];UVOF.set(m0,[.52+i*.12,.5]);UVOF.set(m1,[.64+i*.12,.5]);UVOF.set(top,[.76,.98]);UVOF.set(bot,[.76,.02]);
-  tri(m0,m1,top,i%2?ce:ch);tri(m1,m0,bot,ch)}
+ /* r125: espiga = 2 losangos cruzados (4 triângulos; antes 8) */
+ for(const q of [[1,0],[0,1]]){const w=[ex+q[1]*er,ey,q[0]*er],w2=[ex-q[1]*er,ey,-q[0]*er];UVOF.set(w,[.52,.5]);UVOF.set(w2,[.88,.5]);UVOF.set(top,[.76,.98]);UVOF.set(bot,[.76,.02]);tri(w,w2,top,ce);tri(w2,w,bot,ch)}
  /* pendão: 3 hastes finas abertas no topo */
- for(let i=0;i<3;i++){const a=i/3*6.2832+.4,dx=Math.cos(a)*.3,dz=Math.sin(a)*.3;tri2([-.02,H,0],[.02,H,0],[dx,H+.5,dz],ct)}
+ for(let i=0;i<3;i++){const a=i/3*6.2832+.4,dx=Math.cos(a)*.3,dz=Math.sin(a)*.3;tri([-.02,H,0],[.02,H,0],[dx,H+.5,dz],ct)}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(UV,2));g.computeVertexNormals();
  /* normais "para cima" suavizadas: folha fina iluminada igual dos dois lados (sem preto no verso) */
  const n=g.attributes.normal;for(let i=0;i<n.count;i++){const y=n.getY(i);n.setXYZ(i,n.getX(i)*.45,Math.abs(y)*.4+.75,n.getZ(i)*.45)}g.computeBoundingSphere();return g}
 /* v1 r124 (José — regra v1 r28: todo objeto com PBR): pé 3D em MeshStandard. Rugosidade/relevo/oclusão da própria textura de nervuras
    (pbrFromCanvas + mapPbrPatch do js/64, mesma chave sfOn das superfícies); oclusão pela altura no pé (base e miolo da touceira mais
    escuros) e folha fosca. Compila no loading junto com a cidade (o milharal entra no city.group). */
-function cornPbrMat(){const m=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.FrontSide,map:cornTex(),roughness:.84,metalness:0});
+function cornPbrMat(){const m=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,map:cornTex(),roughness:.84,metalness:0});
  m.onBeforeCompile=sh=>{sh.vertexShader='varying float vCy;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vCy=position.y/4.1;');
   sh.fragmentShader='varying float vCy;\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n diffuseColor.rgb*=mix(.5,1.,smoothstep(.0,.55,vCy));')
+   .replace('#include <normal_fragment_begin>',THREE.ShaderChunk.normal_fragment_begin.replace(/float faceDirection = gl_FrontFacing \? 1\.0 : - 1\.0;/,'float faceDirection = 1.0;')) /* r125: folha de uma face, iluminada igual dos dois lados */
    .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n roughnessFactor=clamp(roughnessFactor+(.5-dot(diffuseColor.rgb,vec3(.3,.59,.11)))*.25,.62,.95);')};
- m.customProgramCacheKey=()=>'cornStd1';
+ m.customProgramCacheKey=()=>'cornStd2';
  try{if(typeof pbrFromCanvas==='function'&&typeof mapPbrPatch==='function'){const pb=pbrFromCanvas(cornTex().image,{height:pbrLumHeight,mx:.01,my:.02,depth:.03,soft:1,wrap:true,occ:.7});mapPbrPatch(m,{value:pb})}}catch(e){console.warn('PBR milho',e)}
  return m}
 function cornClear(){for(const L of CORN.lots){if(L.mesh){if(L.mesh.parent)L.mesh.parent.remove(L.mesh);if(!L.mesh.userData.cornImp)L.mesh.geometry.dispose()}}CORN.lots.length=0} /* o quadrado do impostor é compartilhado */

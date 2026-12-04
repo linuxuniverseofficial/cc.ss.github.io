@@ -1,6 +1,14 @@
 <!-- Parte do contexto do Coastal Chaos (dividido do antigo CONTEXT.md, linhas 495–822). Mapa: CONTEXT-MAP.md -->
 ## 9. Registro recente (v79 r1–r49 → v1)
 
+### v1 r126 — milharal menos denso e LOD mais cedo (José)
+- **Pedido:** dá para capar mais, mesmo ficando um pouco menos denso (por dentro continua denso).
+- **O que mudou** (`js/59-milharal.js`):
+  - Passo na fileira 0,72 → 1,05 m (celular 0,95 → 1,3): cerca de 1/3 menos pés.
+  - LOD: todos os pés até 42 m (antes 50) e metade até 100 m (antes 120); celular 30/75.
+- **Resultado (seed 18003):** o maior milharal ficou com 5.964 pés (antes 8.689). Só o milharal (software): de lado 616 ms, de cima 442, de dentro 771 (r125: 957/638/1250). Por dentro a visão continua fechada. Amassar ok; 0 erros.
+- **NÃO testado:** GPU real.
+
 ### v1 r125 — milho com metade dos triângulos (José)
 - **Pedido:** a contagem de triângulos estava altíssima; reduzir à metade.
 - **O que mudou** (`js/59-milharal.js` `cornGeo`/`cornPbrMat`), de 62 para 31 triângulos por pé:
