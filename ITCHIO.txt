@@ -1,7 +1,19 @@
 <h1>Coastal Chaos: Sunset Shores</h1>
 <h3>A whole city to discover. Plenty of ways to get into trouble.</h3>
 <p>Sunset Shores is a 3D open-world sandbox that runs right in your browser. It has neon streets, sunburnt beaches, canals under the bridges and alleys you probably shouldn't walk down at night. Earn a living, cause a scene, chase a rumor or just drive until the sun goes down. The city doesn't care how you spend the day. It only remembers what you did.</p>
-<p>And no two cities are the same. <strong>Every map grows from a seed</strong>: new neighborhoods, new shortcuts, new places to find. Share a seed with a friend or roll a fresh one and get lost again.</p>
+<p>And no two cities are the same. <strong>Every map grows from a seed</strong>: new neighborhoods, new shortcuts, new places to find. The cemetery, the roadside motel, the gas stations and the factories land somewhere new out in the countryside every time. Share a seed with a friend or roll a fresh one and get lost again.</p>
+<h2>🌿 New: a landscape that breathes</h2>
+<p>Sunset Shores just got its biggest visual upgrade yet. <strong>Every tree in the city has been rebuilt from scratch</strong>: detailed canopies, palms, pines and shrubs rendered with real-time lighting on every leaf. They catch the sunset, fall into the shadow of the buildings and light up from behind when you drive into the sun. And they run lighter than the old ones did.</p>
+<ul>
+    <li><strong>Woods you can get lost in.</strong> Dense thickets out in the countryside, so thick that driving into one is a real challenge. Leaves gather at the foot of the trees, and every so often one drifts down in the wind.</li>
+    <li><strong>Grass that isn't flat paint anymore.</strong> Lawns, parks and the edge of the beach are covered in real tufts, fading softly from green into the sand.</li>
+    <li><strong>Life at the water's edge.</strong> Reeds and water hyacinths along the rivers, seaweed swaying under the surface, moss creeping into the dirty pool at the motel.</li>
+    <li><strong>Little details everywhere.</strong> Pebbles and driftwood on the beach, rocks and fallen logs in the woods, hedges and flower pots in the yards, and the odd pile of trash in the alley.</li>
+    <li><strong>Industry leaves a mark.</strong> Around the factories the leaves turn copper, rust and deep brown, the grass dries into straw and the corn goes pale yellow. Drive away and the colors slowly come back to green, tree by tree, just like the polluted river slowly runs clear again. You can even see the stain spreading on the map.</li>
+    <li><strong>Tall cornfields.</strong> Taller than you, packed with leaves, and once you're inside the world disappears. Plow through them in a car and they stay flattened for a while, so you can see exactly where you've been.</li>
+    <li><strong>Palm trees wrapped in fairy lights</strong> along the beachfront, glowing as the sun goes down.</li>
+    <li>The <strong>Upside Down</strong> and <strong>Point Haze</strong> got their own dead, dry and twisted vegetation, and the <strong>Synthwave</strong> world paints it all in teal under the neon.</li>
+</ul>
 <h2>A new beginning</h2>
 <p>Nathan lands in Sunset Shores from an Atlantic island with money in his pocket, a dream about a convertible and one person on his mind: Claire. She's on the other side of town, on the wrong side of a cell door.</p>
 <p>The opening chapter follows <strong>both of them, each on their own side of the city</strong>: a purchase, an escape, a police checkpoint, a phone call. It ends with an ending worth watching at sunset. Then the whole city is yours.</p>
@@ -25,6 +37,8 @@
     <li><strong>Glass that shines</strong>: windshields and shop windows catch the sunset, the neon and the sky above.</li>
     <li><strong>Damage you can see</strong>: dents, cracked windows, bullet holes in the doors, bumpers and parts falling off in the middle of the chase. Push it too far and there's nothing left but a burning shell.</li>
     <li><strong>Bring it home in one piece</strong>, or don't. The workshop fixes everything. Your pride is another story.</li>
+    <li><strong>Go fast enough and the world drains of color.</strong> Past 100 km/h, or the moment you hit the nitro, the city fades to black and white and only the lights burn through: taillights, headlights, neon and the blue flame of your exhaust.</li>
+    <li><strong>Boats leave a wake</strong>: speedboats, jet skis and hovercraft carve a trail of foam across the rivers and the sea.</li>
 </ul>
 <h2>Make money. Make trouble.</h2>
 <p>Pick up taxi fares, take on vigilante work, race at night, or survive a rampage. Spend the cash on clothes, weapons, fuel and upgrades. In free roam, the pause menu's <strong>Minigames</strong> shortcut drops you straight at any casino table, and if you're broke, a loan shark will front you $10,000. Pay it back in ten hours, or his crew comes looking for you, guns out, every few hours until you do.</p>
@@ -74,7 +88,8 @@
     <li><strong>At night, look up</strong>: once in a while a shooting star crosses the sky.</li>
     <li><strong>Keyboard &amp; mouse, controllers and touch</strong>, with full mobile support in landscape.</li>
     <li><strong>DualSense extras</strong> where supported: adaptive triggers, light bar that reacts to your health or a police chase, phone notifications through the controller, and optional <strong>tilt steering</strong> (controller or phone).</li>
-    <li><strong>Graphics presets</strong> to balance looks and performance on any device.</li>
+    <li><strong>Graphics presets</strong> to balance looks and performance on any device, plus an <strong>AUTO</strong> mode that tunes itself to keep the game smooth on your machine, and an option for <strong>smooth edges with bloom</strong>.</li>
+    <li><strong>Built on a modern WebGL 2 engine</strong>: everything is prepared while the city loads, so the game doesn't stutter when something new shows up on screen.</li>
 </ul>
 <h2>Before you hit the road</h2>
 <ul>
