@@ -543,7 +543,7 @@ function transitionAudioStop(){
 function updateAudio(dt){hornTick();updateRadio();if(!AC)return;const t=AC.currentTime;syncSpatialListener();boomUpdate(dt||0);sirenUpdate();
  if(menuOpen){// pausado: os ticks de helicóptero/avião não rodam, então zera os loops aqui
   const mute=s=>{if(s&&s.g)s.g.gain.setTargetAtTime(0,t,.05)};for(const h of HELI.list)mute(h.snd);if(HELI.cur)mute(HELI.cur.snd);if(typeof COPH!=='undefined'&&COPH.h)mute(COPH.h.snd);for(const sl of SKY.slots)if(sl.o)mute(sl.o.snd);for(const v of vehicles)mute(v.snd)}
- if(PL.car&&!menuOpen&&!TIMEJUMP.mute){const c=PL.car,sp=Math.abs(c.fwd),vt=c.vt||(c.vt=soundVary(1,.06,(((c.id*2654435761)>>>0)%1000)/1000));
+ if(PL.car&&PL.car.type!=='canoe'&&!menuOpen&&!TIMEJUMP.mute){const c=PL.car, /* v1 r131: canoa = sem motor */sp=Math.abs(c.fwd),vt=c.vt||(c.vt=soundVary(1,.06,(((c.id*2654435761)>>>0)%1000)/1000));
   const rev=c.fwd<-.3;let gear=0,rpm;if(rev)rpm=Math.min(1.6,-c.fwd/REV_MAX);else{const GR=engGear(c,sp);gear=GR[0];rpm=GR[2]} /* v1 r10: giro proporcional à velocidade (GR[2]), fração do corte */ /* v3 r39: ré = marcha única, giro sobe até o corte a 30 km/h */
   const dtc=Math.min(.1,dt||0),a=c._audio284||(c._audio284={load:0,gear,ramp:0,rf:0});a.load+=((c.thr<0&&c.fwd<.8?-c.thr:Math.max(0,c.thr))-a.load)*(1-Math.exp(-dtc*9));if(a.gear!==gear){if(gear>a.gear)a.ramp=.22;a.gear=gear}a.ramp=Math.max(0,a.ramp-dtc);
   if(!ENGV&&typeof motorVoice==='function')ENGV=motorVoice(AC,engG);const kind=motorKind(c),K=MOTOR_K[kind];if(ENGV&&ENGV.kind!==kind)motorSetKind(ENGV,kind,t);

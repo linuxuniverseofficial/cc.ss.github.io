@@ -979,6 +979,7 @@ function buildChunk(ci,cj){const key=ci+','+cj;if(city.chunks.has(key))return;if
    if((ns0?hx1-hx0:hz1-hz0)>=gw+(safe==='del'?3.2:5)){if(ns0){hx1-=gw;gar=[hx1+.5,x1-.25]}else{hz1-=gw;gar=[hz1+.5,z1-.25]}}
   }
   if(hx1-hx0<5||hz1-hz0<5)return;
+  if(!safe&&city.info[curRi]?.kind==='rural'){const D=city.fishDoors||(city.fishDoors=[]),cx=(hx0+hx1)/2,cz=(hz0+hz1)/2,q=face==='s'?[cx,hz1+1.7,0,1]:face==='n'?[cx,hz0-1.7,0,-1]:face==='e'?[hx1+1.7,cz,1,0]:[hx0-1.7,cz,-1,0];if(!D.some(d=>Math.abs(d.x-q[0])<1&&Math.abs(d.z-q[1])<1))D.push({x:q[0],z:q[1],nx:q[2],nz:q[3]})} /* v1 r131: porta das casas da roça — compradores de peixe (js/83) */
   if(gar){const sl=garBuild(x0,z0,x1,z1,face,gar);if(safe==='del')city.delSlot={x:(sl[0].x+sl[1].x)/2,z:(sl[0].z+sl[1].z)/2,a:sl[0].a};else SAFE.slotsNext=sl}
   const wc=COL(pick(HOUSE_WALLS)).multiplyScalar(rr(.92,1.04)),rc=COL(pick(HOUSE_ROOFS)),h=rr(2.9,3.5);
   const houseCap=airportFootprintLimit(hx0,hz0,hx1,hz1);

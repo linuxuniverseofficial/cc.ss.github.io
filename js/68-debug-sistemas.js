@@ -29,6 +29,7 @@ const DBGK_DEF=[
  ['part','Partículas (fumaça, faíscas)','Particles (smoke, sparks)','EFEITOS'],
  ['mini','Minimapa','Minimap','INTERFACE'],
  ['interiores','Interiores','Interiors','VIDA','interiores','interiors'],
+ ['pesca','Pesca (vara, boia, peixes da lagoa, compradores)','Fishing (rod, bobber, pond fish, buyers)','VIDA'],
  ['resto','Resto do cenário (casa segura, missões, especiais, marcadores)','Everything else (safe house, missions, specials, markers)','VIDA']];
 /* sistemas medidos (CPU, ms/quadro): função global → rótulo. 'k' = chave de sistema que ela pertence (mostra o ms na linha da chave) */
 const DBGK_PROF=[['update','Mundo (update total)','World (update total)'],['render','Render (envio p/ GPU)','Render (GPU submit)'],
@@ -39,7 +40,7 @@ const DBGK_PROF=[['update','Mundo (update total)','World (update total)'],['rend
  ['updatePickups','Coletáveis','Pickups','colet'],['animalsTick','Animais de rua','Street animals','bichos'],['petsTick','Pets','Pets','bichos'],['birdsTick','Aves','Birds','bichos'],
  ['updateParts','Partículas','Particles','part'],['drawMinimap','Minimapa','Minimap','mini'],['drawBigmap','Mapa grande','Big map'],
  ['weaponTick','Armas','Weapons'],['updateNearbyLampLights','Luz dos postes','Lamp lights'],['updateHeadlights','Faróis','Headlights'],
- ['updateAudio','Áudio','Audio'],['updateCamera','Câmera','Camera'],['cornTick','Milharal','Corn field','veg'],['sisleTick','Ilha no mar (bicho)','Sea island (creature)'],['gangTick','Gangues','Gangs'],
+ ['updateAudio','Áudio','Audio'],['updateCamera','Câmera','Camera'],['cornTick','Milharal','Corn field','veg'],['sisleTick','Ilha no mar (bicho)','Sea island (creature)'],['fishTick','Pesca','Fishing','pesca'],['gangTick','Gangues','Gangs'],
  ['updateHUD','HUD','HUD'],['worldUpdate','Mundo (vento, espuma)','World (wind, foam)'],['dbgWfTick','Debug colisões','Debug collisions']];
 const dkT=(pt,en)=>(typeof S!=='undefined'&&S.lang==='en')?en:pt;
 function dkOn(k){return !!DBGK.k[k]}

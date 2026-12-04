@@ -25,7 +25,7 @@ function lakeChoose(){city.lake=null;if(!LAKE.on||city.haze||city.N!==14||!city.
  const sd=Math.floor(lr()*4),pw=1.3;let pr,jet;
  if(sd<2){const z=cz+(lr()-.5)*L.hz*.8,x0=sd===0?r[0]+1:r[2]-1,x1=sd===0?cx-L.hx+6:cx+L.hx-6;pr=[Math.min(x0,x1),z-pw,Math.max(x0,x1),z+pw];jet={x:x1+(sd===0?1.5:-1.5),z:z+3.2,a:sd===0?0:Math.PI}}
  else{const x=cx+(lr()-.5)*L.hx*.8,z0=sd===2?r[1]+1:r[3]-1,z1=sd===2?cz-L.hz+6:cz+L.hz-6;pr=[x-pw,Math.min(z0,z1),x+pw,Math.max(z0,z1)];jet={x:x+3.2,z:z1+(sd===2?1.5:-1.5),a:sd===2?Math.PI/2:-Math.PI/2}}
- L.pier=pr;L.jet=jet;city.lake=L;try{lakeRecut()}catch(e){console.warn('[lagoa] recorte',e)}}
+ L.pier=pr;L.jet=jet;L.rack=sd<2?{x:sd===0?r[0]+3.2:r[2]-3.2,z:(pr[1]+pr[3])/2+pw+1.4,ax:1}:{x:(pr[0]+pr[2])/2+pw+1.4,z:sd===2?r[1]+3.2:r[3]-3.2,ax:0}; /* v1 r131: suporte das varas de pesca (js/83) */city.lake=L;try{lakeRecut()}catch(e){console.warn('[lagoa] recorte',e)}}
 /* altura do chão dentro do lote da lagoa (null fora) */
 function lakeQ(L,x,z){const u=Math.abs(x-L.cx)/L.hx,v=Math.abs(z-L.cz)/L.hz;return Math.pow(Math.pow(u,2.6)+Math.pow(v,2.6),1/2.6)} /* superelipse 2,6: entre círculo e quadrado */
 function lakeH(x,z){const L=city.lake;if(!L)return null;const r=L.r;if(x<=r[0]||x>=r[2]||z<=r[1]||z>=r[3])return null;
@@ -63,10 +63,14 @@ function lakeBlock(K){const L=city.lake;if(!L)return;const r=L.r,night=K.night,o
  /* píer de madeira sobre estacas */
  if(L.pier){const p=L.pier,wood=COL(night?'#4a3a4a':'#8a6a46'),post=COL(night?'#3a2a36':'#5a4430');K.det.box(p[0],LAKE_RIM+.03,p[1],p[2],LAKE_RIM+.25,p[3],wood,{bottom:true});
   const along=(p[2]-p[0])>(p[3]-p[1]),len=along?p[2]-p[0]:p[3]-p[1];for(let t=1;t<len;t+=3)for(const s of[-1,1]){const x=along?p[0]+t:(p[0]+p[2])/2+s*1.05,z=along?(p[1]+p[3])/2+s*1.05:p[1]+t,g=lakeH(x,z);K.det.box(x-.12,Math.min(g,LAKE_Y)-.6,z-.12,x+.12,LAKE_RIM+.03,z+.12,post)}}
+ if(L.rack){const q=L.rack,wood=COL(night?'#4a3a4a':'#7a5636'),rod=COL(night?'#2a2a3a':'#3a2a1c'),y=LAKE_RIM,ax=q.ax,A=(u,v)=>ax?[q.x+u,q.z+v]:[q.x+v,q.z+u]; /* suporte: 2 postes, travessa, 3 varas encostadas e um balde */
+  for(const u of[-.7,.7]){const c=A(u,0);K.det.box(c[0]-.06,y,c[1]-.06,c[0]+.06,y+1.25,c[1]+.06,wood)}{const a=A(-.8,-.06),b=A(.8,.06);K.det.box(Math.min(a[0],b[0]),y+1.1,Math.min(a[1],b[1]),Math.max(a[0],b[0]),y+1.2,Math.max(a[1],b[1]),wood)}
+  for(const u of[-.4,0,.4]){const c=A(u,.25);K.det.geo(GEO.cyl,mtx(c[0],y+.85,c[1],.025,1.8,.025,ax?.22:0,0,ax?0:.22),rod)}
+  {const c=A(1.25,.3);K.det.geo(GEO.cyl,mtx(c[0],y+.2,c[1],.22,.4,.22),COL(night?'#3a4a6a':'#4a7aa8'))}addCol(q.x-.9,q.z-.9,q.x+.9,q.z+.9,'rock')}
  K.pierAdd&&K.pierAdd();}
 /* gramado da margem: só tufo, sem árvore/arbusto extra do mato (flag 2 do grassScan, js/77) */
 function lakeNoTrees(x,z){return lakeIn(x,z)}
 /* mapa: água da lagoa por cima do lote (desenha a superelipse em faixas) */
 function lakeMap(fr,colW,colB){const L=city.lake;if(!L)return;const r=L.r;fr(r[0],r[1],r[2],r[3],colB);for(let x=r[0];x<r[2];x+=2)for(let z=r[1];z<r[3];z+=2){const h=lakeH(x+1,z+1);if(h!==null&&h<LAKE_Y)fr(x,z,x+2.05,z+2.05,colW)}}
 /* jet ski atracado no píer: um spot a mais na lista do JET (js/31) */
-{const f0=typeof jetInit==='function'?jetInit:null;if(f0)jetInit=function(){const r=f0.apply(this,arguments);try{const L=city.lake;if(L&&L.jet&&!city.haze)JET.spots.push({x:L.jet.x,z:L.jet.z,a:L.jet.a,v:null,cd:0,lake:true})}catch(e){}return r}}
+{const f0=typeof jetInit==='function'?jetInit:null;if(f0)jetInit=function(){const r=f0.apply(this,arguments);try{const L=city.lake;if(L&&L.jet&&!city.haze)JET.spots.push({x:L.jet.x,z:L.jet.z,a:L.jet.a,v:null,cd:0,lake:true,canoe:true})}catch(e){}return r}}

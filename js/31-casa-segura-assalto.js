@@ -404,7 +404,7 @@ function jetInit(){JET.key=jetWorldKey();for(const q of JET.spots)if(q.v&&vehicl
 }
 function jetTick(dt){if(!played)return;if(JET.key!==jetWorldKey())jetInit();if(!JET.spots.length&&!city.ext)return;const pc=PL.car||PL;
  for(const q of JET.spots){const d=Math.hypot(pc.x-q.x,pc.z-q.z);if(q.v&&(!vehicles.includes(q.v)||q.v.used||q.v===PL.car)){if(q.v.used||q.v===PL.car)q.cd=gameMin()+120;q.v=null}
-  if(!q.v&&d<220&&gameMin()>=q.cd){const v=makeVehicle('jetski',q.x,q.z,q.a,pick2(['#e94d36','#2d91cf','#e8b73e','#40b3a1','#151518','#ff4fa3']));v.hand=true;v.sleep=true;q.v=v}
+  if(!q.v&&d<220&&gameMin()>=q.cd){const v=q.canoe?makeVehicle('canoe',q.x,q.z,q.a,pick2(['#3f7a5a','#b0452e','#2f5f8a','#c9a24a'])):makeVehicle('jetski',q.x,q.z,q.a,pick2(['#e94d36','#2d91cf','#e8b73e','#40b3a1','#151518','#ff4fa3'])); /* v1 r131: na lagoa é a canoa */v.hand=true;v.sleep=true;q.v=v}
   else if(q.v&&d>330&&q.v!==PL.car&&!q.v.used){removeVehicle(q.v);q.v=null}}
  // andando no mar
  const cs=city.coast,E=city.ext;if(city.haze){ /* v79r2: na Point Haze só ficam as embarcações atracadas — nada de jet ski/lancha passando */

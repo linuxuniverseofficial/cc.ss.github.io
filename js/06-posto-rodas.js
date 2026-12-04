@@ -739,6 +739,7 @@ function v67Hud(dt){gunHud(dt); /* v1 r35: ícone da arma (js/13) */
  else if(slotNear()>=0&&!SLOT.open&&ctxAt(CAS.machines[slotNear()],2.3))h='<kbd>E</kbd><kbd>F</kbd><kbd>→</kbd>CAÇA-NÍQUEL · $10 POR JOGADA';
  else if(dbBoothNear())h='<kbd>E</kbd><kbd>F</kbd><kbd>→</kbd>'+(dbBoothNear().ang>.01||dbBoothNear().state==='rising'?'ABAIXAR A PONTE':'LEVANTAR A PONTE');
  else if(bedNear())h='<kbd>E</kbd><kbd>F</kbd><kbd>→</kbd>DEITAR NA CAMA · SALVAR O JOGO';
+ else if(typeof fishHint==='function'&&fishHint())h=FISH.h; /* v1 r131: pesca na lagoa (js/83) */
  else if(!NEWS.open&&ctxAt(newsNear(),2.9))h='<kbd>E</kbd><kbd>F</kbd><kbd>→</kbd>BANCA DE JORNAL · JORNAL $1';
  else if(duoWorldNear()&&storyOK('duo')&&ctxAt(DUO.worldPed,2.5))h='<kbd>E</kbd><kbd>F</kbd><kbd>→</kbd>BORA ROLÊ · '+duoName(1-CHAR.cur);
  else if(duoMateNear()&&storyOK('duo')&&ctxAt(SAFE.mate,2.5))h='<kbd>E</kbd><kbd>F</kbd><kbd>→</kbd>CHAMAR '+duoName(1-CHAR.cur)+' PRA SAIR JUNTO';

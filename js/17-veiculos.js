@@ -22,6 +22,7 @@ const VT={
  mini:{L:3.3,W:1.62,H:1.5,m:850,acc:7.4,vmax:42,mu:1.12,steer:.7,wr:.29,wb:1.0},
  roadster:{L:3.9,W:1.82,H:1.05,m:1050,acc:10.4,vmax:60,mu:1.3,steer:.6,wr:.32,wb:1.22},
  jetski:{L:3.0,W:1.2,H:1.15,m:380,acc:12,vmax:40,mu:.5,steer:.66,wr:.15,wb:.9,boat:true},
+ canoe:{L:3.5,W:1.2,H:.7,m:160,acc:2.6,vmax:4.6,mu:.5,steer:.5,wr:.15,wb:.9,boat:true}, /* v1 r131: barquinho a remo da lagoa (js/83) — "jet ski silencioso e lento" */
  vortex:{L:4.6,W:2.3,H:2.0,m:900,acc:9.5,vmax:38,mu:.55,steer:.55,wr:.3,wb:1.5,hover:true},
  /* v4 r80: 2 novos por categoria (esportivo, sedã, SUV/utilitário, compacto) */
  longnose:{L:4.6,W:2.0,H:1.12,m:1350,acc:10.4,vmax:62,mu:1.36,steer:.55,wr:.34,wb:1.42},
@@ -239,6 +240,13 @@ function carParts(type,colHex,st,body,li,cargoHex,riderMB,detail=false){
   body.cbox(-L/2+.08,.5,-hw+.06,L/2-.7,.64,hw-.06,col,.08);body.geo(CARG.sph,mtx(L/2-.75,.6,0,.5,.14,hw*.8),col);
   body.cbox(-L/2+.3,.64,-.24,.2,.86,.24,blk,.09);body.cbox(.3,.62,-.14,.62,1.0,.14,col,.06);body.geo(CARG.rod,mtx(.52,1.04,0,.03,.78,.03,Math.PI/2,0,0),blk);
   for(const zs of [-1,1])body.cbox(-L/2+.4,.5,zs*(hw-.02)-.06,.4,.56,zs*(hw-.02)+.06,blk,.02);li.geo(CARG.lamp,mtx(L/2-.3,.5,0,.05,.05,.12),hl);
+ }else if(type==='canoe'){const wd=COL(st.synth?'#4a3a5a':'#8a5a34'),wd2=COL(st.synth?'#2e2440':'#5e3c22'),pl=COL(st.synth?'#6a5a7a':'#c49a62'); /* v1 r131: casco + bancos + remos (inspirado no barquinho do Pesca Mansa) */
+  body.cbox(-L/2+.45,.04,-hw+.22,L/2-.45,.16,hw-.22,wd2,.05);body.cbox(-L/2+.5,.16,-hw+.16,L/2-.5,.2,hw-.16,pl,.02);
+  for(const zs of [-1,1]){body.cbox(-L/2+.4,.1,zs>0?hw-.12:-hw,L/2-.4,.56,zs>0?hw:-hw+.12,col,.04);body.cbox(-L/2+.4,.54,zs>0?hw-.16:-hw-.02,L/2-.4,.6,zs>0?hw+.02:-hw+.16,wd,.03)}
+  for(const xs of [-1,1])body.geo(CARG.sph,mtx(xs*(L/2-.5),.33,0,.55,.26,hw*.98),col);
+  body.cbox(-.75,.38,-hw+.1,-.5,.44,hw-.1,pl,.02);body.cbox(.55,.38,-hw+.1,.8,.44,hw-.1,pl,.02);
+  for(const zs of [-1,1]){body.geo(CARG.rod,mtx(-.1,.62,zs*(hw+.25),.035,1.5,.035,Math.PI/2-zs*.25,0,0),wd2);body.cbox(-.28,.5,zs*(hw+.82)-.06,.08,.56,zs*(hw+.82)+.06,wd2,.02)}
+  body.geo(CARG.rod,mtx(L/2-.55,.75,0,.02,.35,.02),wd2);li.geo(CARG.lamp,mtx(L/2-.55,.95,0,.05,.06,.05),hl); /* lampião na proa (o lote de luzes não pode ficar vazio) */
  }else if(type==='moto'){const blk=COL('#18181c'),chr=COL('#b8bcc4'),skin=COL('#e0b08a'),jak=COL(st.synth?'#3a2a5a':'#2a2a30'),pnt=COL('#22283a');
   body.cbox(-.22,.38,-.15,.42,.78,.15,COL('#3a3a40'),.08);body.geo(CARG.cyl,mtx(.1,.55,0,.13,.32,.13,Math.PI/2,0,0),COL('#55555c'));body.geo(CARG.sph,mtx(.32,.9,0,.33,.15,.21),col);body.cbox(-.58,.84,-.17,.14,.97,.17,blk,.06);body.geo(CARG.sph,mtx(-.66,.78,0,.36,.12,.12),col);body.geo(CARG.sph,mtx(.95,.62,0,.22,.05,.12),col);
   for(const zs of [-.08,.08])body.geo(CARG.rod,mtx(.82,.72,zs,.03,.62,.03,0,0,.42),chr);body.geo(CARG.sph,mtx(.73,1.0,0,.13,.12,.16),col);body.geo(CARG.rod,mtx(.68,1.13,0,.025,.74,.025,Math.PI/2,0,0),blk);for(const zs of [-1,1])body.geo(CARG.rod,mtx(.68,1.13,zs*.36,.035,.12,.035,Math.PI/2,0,0),COL('#222'));body.geo(CARG.cyl,mtx(-.22,.4,.17,.05,.75,.05,0,0,Math.PI/2-.08),chr);

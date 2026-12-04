@@ -284,7 +284,7 @@ function plFace(x,z){const f=PL.face;if(!f||f[0]!==x||f[1]!==z)PL.face=[x,z]}
 const PL_CAR_SPR={state:undefined,patioSpot:null,sp:null,sh:null,rot:0,jy:0,gy:0,balcony:false,x:0,z:0};
 /* v1 r74: piloto da moto/jet ski no banco. Chamado de novo DEPOIS da física dos veículos (myTick): antes ficava no lugar do quadro anterior
    e, em velocidade, "tremia/piscava" meio metro atrás da moto (o veículo anda depois do updatePlayer). Moto: sentado no meio do banco (−0,15 → 0). */
-function plRidePlace(c){if(!c||!PL.sp||(c.type!=='moto'&&c.type!=='jetski'))return;const vis=camMode!=='fps'||VIEW.tp;PL.sp.visible=vis;PL.sh.visible=false;PL.gy=c.gy+(c.airY||0)+(c.rampY||0)+(c.type==='moto'?.42:(camMode==='top'&&!VIEW.orbit?.04:.08));PL.jy=0;PL.rot=-(c.roll||0)*.9;const ca=Math.cos(c.a),sa=Math.sin(c.a),bk=c.type==='moto'?0:.15;plFace(ca,sa);setFrame(PL.tex,pickDir(ca,sa,c.x-ca*bk,c.z-sa*bk),0);{const o=PL_CAR_SPR;o.state=PL.state;o.patioSpot=PL.patioSpot;o.sp=PL.sp;o.sh=PL.sh;o.rot=PL.rot;o.jy=PL.jy;o.gy=PL.gy;o.balcony=PL.balcony;o.x=c.x-ca*bk;o.z=c.z-sa*bk;placeSprite(o)}}
+function plRidePlace(c){if(!c||!PL.sp||(c.type!=='moto'&&c.type!=='jetski'&&c.type!=='canoe'))return;const vis=camMode!=='fps'||VIEW.tp;PL.sp.visible=vis;PL.sh.visible=false;PL.gy=c.gy+(c.airY||0)+(c.rampY||0)+(c.type==='moto'?.42:(camMode==='top'&&!VIEW.orbit?.04:.08));PL.jy=0;PL.rot=-(c.roll||0)*.9;const ca=Math.cos(c.a),sa=Math.sin(c.a),bk=c.type==='moto'?0:.15;plFace(ca,sa);setFrame(PL.tex,pickDir(ca,sa,c.x-ca*bk,c.z-sa*bk),0);{const o=PL_CAR_SPR;o.state=PL.state;o.patioSpot=PL.patioSpot;o.sp=PL.sp;o.sh=PL.sh;o.rot=PL.rot;o.jy=PL.jy;o.gy=PL.gy;o.balcony=PL.balcony;o.x=c.x-ca*bk;o.z=c.z-sa*bk;placeSprite(o)}}
 function updatePlayer(dt){
  if(PL.maskKO&&!(PL.down>0))PL.maskKO=false;document.body.classList.toggle('ko-grayscale',!!PL.dead||DRUNK.coma>0||!!PL.maskKO);if(!PL.dead&&DRUNK.coma<=0&&!$('#ko').hidden&&!(PL.down>0)){$('#ko').hidden=true;$('#ko').textContent='NOCAUTE'}
  if(TVM.on){PL.vx=PL.vz=0;return}
@@ -305,7 +305,7 @@ function updatePlayer(dt){
   let isoHand=false;if(isoTouch){const drive=isoTouchDrive(c,TOUCH.x,TOUCH.y,ORB.yaw);thr=drive.thr;st=drive.steer;isoHand=drive.hand;TOUCH.isoDriving=TOUCH.joy!==null||Math.hypot(c.vx,c.vz)>.4}else TOUCH.isoDriving=false;
   const sensed=motionSteer(dt);if(sensed!==null)st=clamp((rt?1:0)-(lf?1:0)+sensed,-1,1);
   c.nitro=!!((c.special||c.hasNitro)&&(up||thr>.3)&&(keys.ShiftLeft||keys.ShiftRight||PAD.nitro));c.thr=thr;c.steerT=st;c.hand=!!keys.Space||PAD.hand||isoHand;c.sleep=false;if(duoAutoOn())duoAuto(c,dt);if(RACE.on&&RACE.count>0&&c===RACE.car){c.thr=0;c.hand=true;c.nitro=false}PL.x=c.x;PL.z=c.z;
-  if(c.type==='moto'||c.type==='jetski')plRidePlace(c);
+  if(c.type==='moto'||c.type==='jetski'||c.type==='canoe')plRidePlace(c);
   return}
  if(PL.down>0||PL.dead){PL.down-=dt;PL.x+=PL.vx*dt;PL.z+=PL.vz*dt;PL.vx*=Math.exp(-dt*3);PL.vz*=Math.exp(-dt*3);circleVsWorld(PL,.4);if(PL.down<=0){PL.down=0;if(!PL.dead)PL.rot=0}} /* v1 r26: não fica negativo (−0,01 é "verdadeiro" e escondia a arma na mão: heldGunTick) */
  else if(SKATE.ride)skMove(dt);
