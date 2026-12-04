@@ -28,7 +28,10 @@ function tollChoose(){const out=[];if(city.haze||!city.rivBases||!city.rivBases.
  const best=tollRiverBase(ruralC);if(best==null)return out;
  const seen=new Set();for(const q of city.bridges){if(q[0]!==(fx?'v':'h'))continue;const d=q[0]==='h'?0:1;if(!segExists(q[1],q[2],d))continue;const inl=fx?q[2]:q[1];if(Math.abs(inl-best)>1)continue;
   const k=dbKey(q);if(seen.has(k))continue;seen.add(k);if(tollNearDb(q))continue; /* v1 r80: ponte levadiça (ou o trecho vizinho da mesma travessia) não ganha pedágio */const h=q[0]==='h',cx=h?(q[1]+.5)*P:q[1]*P,cz=h?q[2]*P:(q[2]+.5)*P;if(!waterAt(cx,cz)&&!riverZone(cx,cz))continue;
-  const ux=h?1:0,uz=h?0:1,nr=near(cx/P,cz/P)[1],side=nr?(Math.sign((fx?nr[1]*P:nr[0]*P)-(fx?cz:cx))||1):1,off=dbIsSeg(q)?(DB_G+14)*side:0;out.push({q,x:cx+ux*off,z:cz+uz*off,ux,uz})}
+  const ux=h?1:0,uz=h?0:1,nr=near(cx/P,cz/P)[1],side=nr?(Math.sign((fx?nr[1]*P:nr[0]*P)-(fx?cz:cx))||1):1,off=dbIsSeg(q)?(DB_G+14)*side:0;out.push({q,x:cx+ux*off,z:cz+uz*off,ux,uz,ln:fx?q[1]:q[2],dv:Math.abs(inl-best)})}
+ /* v1 r119 (José, seed 389011): rio largo = a mesma rua cruza 2 trechos de ponte seguidos → 2 pedágios em fila. Um pedágio por rua
+    (fica o trecho mais perto do eixo do rio da roça); ruas vizinhas continuam com o seu (sem caminho grátis). */
+ {const byLn=new Map();for(const t of out){const o=byLn.get(t.ln);if(!o||t.dv<o.dv)byLn.set(t.ln,t)}const keep=new Set(byLn.values());for(let i=out.length-1;i>=0;i--)if(!keep.has(out[i]))out.splice(i,1)}
  if(!full&&out.length>1)out.length=1;
  if(!full&&!out.length){/* rio escolhido sem ponte válida: tenta os outros */for(const B of city.rivBases){if(B===best)continue;for(const q of city.bridges){if(q[0]!==(fx?'v':'h'))continue;const d=q[0]==='h'?0:1;if(!segExists(q[1],q[2],d))continue;if(Math.abs((fx?q[2]:q[1])-B)>1||tollNearDb(q))continue;const h=q[0]==='h',cx=h?(q[1]+.5)*P:q[1]*P,cz=h?q[2]*P:(q[2]+.5)*P;if(!waterAt(cx,cz)&&!riverZone(cx,cz))continue;const ux=h?1:0,uz=h?0:1,off=dbIsSeg(q)?(DB_G+14):0;out.push({q,x:cx+ux*off,z:cz+uz*off,ux,uz});return out}}}
  return out}
