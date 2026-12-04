@@ -218,3 +218,9 @@ Olhando o milharal de lado, cada pixel ficava atrás de dezenas de quadrados qua
 - **Ganho medido:** ao lado do milharal −37% no tempo do quadro; de cima −27% (teste por software).
 - **Testado e descartado:** trocar o milharal distante por um "tapete" (caixa com a foto). Ganha de cima, mas fica feio.
 
+### Milho em 3D, não impostor
+O impostor (foto do objeto num quadrado) é ótimo para copa de árvore, que é cheia e tapa o que está atrás. O pé de milho é fino e o milharal é vazado, então cada pixel atravessava dezenas de quadrados quase transparentes. Voltou o modelo 3D (folhas opacas: a placa de vídeo desenha a folha da frente e descarta o resto), maior e com mais folhas.
+- **Onde:** `CORN_IMP` e `cornGeo` em `js/59-milharal.js`.
+- **Como voltar:** `CORN_IMP=true`.
+- **Ganho medido:** mesmo número de pés, o 3D com o dobro da altura custou 154 contra 686 ms do impostor (teste por software, só o milharal).
+

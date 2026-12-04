@@ -1,6 +1,15 @@
 <!-- Parte do contexto do Coastal Chaos (dividido do antigo CONTEXT.md, linhas 495–822). Mapa: CONTEXT-MAP.md -->
 ## 9. Registro recente (v79 r1–r49 → v1)
 
+### v1 r122 — milharal espaçado (baixa densidade), pé mais esbelto (José)
+- **Pedido:** continuava muito pesado. Quer o milharal bem separado e de baixa densidade, mas mantendo o pé-impostor alto e detalhado.
+- **O que mudou** (`js/59-milharal.js`):
+  - Fileira de pés a cada 2 sulcos da terra arada (`CORN_ROWP = 2 × CORN_ROW`, alinhada ao sulco); o `cornPush`/`cornFlatten` usam a mesma conta.
+  - Passo na fileira 0,72 → 0,95 m (celular 0,95 → 1,2).
+  - Pé com 75% da largura (matriz da instância): quadrado menor na tela, mesma altura.
+- **Resultado (seed 18003):** o maior milharal foi de 17.388 (r120) → 3.299 pés; de lado/de cima/de perto 2,0/1,7/2,4 s por quadro no teste por software (r121: 3,4/2,3/4,1, mas o maior milharal escolhido não é o mesmo lote). Amassar continua igual (reenvio 0,5 KB/quadro).
+- **NÃO testado:** GPU real.
+
 ### v1 r121 — milharal mais leve: metade da densidade, recorte mais justo, LOD mais cedo (José)
 - **Causa:** olhando o milharal de lado caía a ~10 fps. São ~74 mil pés (seed 18003), cada um num quadrado quase todo transparente; na linha de visão, dezenas desses quadrados se empilham por pixel (a mata não: a copa é cheia e tapa a de trás).
 - **Testado e descartado:** o "tapete" ao longe (caixa com a foto do milharal e pés reais só num raio de 30 m). Ganha de cima (−57%), mas de cima vira uma caixa.
