@@ -1,6 +1,7 @@
 <!-- Parte do contexto do Coastal Chaos (dividido do antigo CONTEXT.md, linhas 495–822). Mapa: CONTEXT-MAP.md -->
 ## 9. Registro recente (v79 r1–r49 → v1)
 
+- **v1 r130 (José):** ilha no mar mais longe — logo depois da rota dos 2 navios (`u0=SHORE+235`, os navios andam em SHORE+150/+200; `js/82`). Mapa: do lado do mar mostra 130 m de água (era 60 na r128, ~260 na r129); nos outros lados 60 m (`mapFrame`, `js/15`). A ilha fica fora do mapa de propósito (só vista da praia). Testado 716540: ilha a ~275 m da areia, visível da praia de frente e de lado (prints), bicho e arma ok, 0 erros.
 - **v1 r129 (José: seed mais diversa, sem pesar):**
   - **Sol em qualquer eixo:** `sunRot` (`js/14`) sorteia o azimute pela seed (`mulberry32(seed^0x51a7c0)`), não mais alinhado com o mar — nem sempre o pôr do sol é no mar.
   - **Lagoa na roça** (novo `js/81-lagoa.js`): sempre 1 (só N=14), 1 ou 2 quarteirões rurais livres (nunca motel, cemitério, posto, indústria, mata, casa segura, milharal reservado); margem sem muro: rampa de grama→terra que faz o jogador escorregar para a água (`js/22`); píer com jet ski (sem peds em barcos); suja (cor + lixo) dentro do raio da indústria. Hooks: `js/10` (escolha + `city.gndMesh/gndCuts` para o furo), `js/04` (`groundY0`, `inWater`), `js/30` (`waterLevel`, `boatOK`), `js/11` (montagem), `js/13` (`ruralAt` não põe torre na lagoa), `js/77` (tufos na margem), `js/15` (mapa).

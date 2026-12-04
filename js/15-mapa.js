@@ -6,11 +6,11 @@ const mini=$('#mini'),mctx=mini.getContext('2d');
 /* v77: radar com resolução nativa da tela (desenho lógico continua 180×180) */
 let MINI_K=1,MINI_F=0;function miniResize(){const r=mini.getBoundingClientRect(),css=r.width||180,k=Math.max(1,Math.min(4,css*(window.devicePixelRatio||1)/180));const px=Math.round(180*k);if(mini.width!==px){mini.width=mini.height=px}MINI_K=px/180}
 try{miniResize();addEventListener('resize',()=>setTimeout(miniResize,50))}catch(e){}{const old=mctx.fillText.bind(mctx);mctx.fillText=(t,...args)=>old(translatePlain(String(t)),...args)}
-let mapCv=null; let MOFF=60; /* v1 r129 (José): margem cresce (buildMinimap) só o bastante para caber a ilha no mar + 40 m de água; o mapa grande enquadra cidade ±60 m + ilha (mapFrame) */
-function mapFrame(){const E=city.ext,m=60;let x0=-m,z0=-m,x1=E+m,z1=E+m;const I=city.seaIsle;if(I&&!city.haze){const r=I.ring+40;x0=Math.min(x0,I.cx-I.hx-r);x1=Math.max(x1,I.cx+I.hx+r);z0=Math.min(z0,I.cz-I.hz-r);z1=Math.max(z1,I.cz+I.hz+r)}return{x0:x0+MOFF,z0:z0+MOFF,x1:x1+MOFF,z1:z1+MOFF}}
+let mapCv=null; let MOFF=60; /* v1 r130 (José): do lado do mar o mapa mostra 130 m de água (era 60); nos outros lados continua 60 (mapFrame enquadra isso no mapa grande). A ilha no mar fica de fora — só vista da praia */
+function mapFrame(){const E=city.ext,m=60,c=city.haze?-1:city.coast;const x0=c===2?-MOFF:-m,x1=c===3?E+MOFF:E+m,z0=c===0?-MOFF:-m,z1=c===1?E+MOFF:E+m;return{x0:x0+MOFF,z0:z0+MOFF,x1:x1+MOFF,z1:z1+MOFF}}
 function mapBack(g){const st=city.st,E=city.ext,c=city.coast,B=3000;if(!st||!E)return;if(city.haze){g.fillStyle='#4a7488';g.fillRect(-B,-B,E+2*B,E+2*B);return}g.fillStyle=st.map.bld;g.fillRect(-B,-B,E+2*B,E+2*B);g.fillStyle=S.style==='inverted'?'#222228':st.night?'#1a2050':'#3a8ac0';const s0=SHORE;
  if(c===0)g.fillRect(-B,-B,E+2*B,B-s0+MOFF);else if(c===1)g.fillRect(-B,E+s0+MOFF,E+2*B,B);else if(c===2)g.fillRect(-B,-B,B-s0+MOFF,E+2*B);else if(c===3)g.fillRect(E+s0+MOFF,-B,B,E+2*B)}
-function buildMinimap(st){const E=city.ext,o=RW/2;{const I=city.seaIsle;MOFF=60;if(I&&!city.haze){const r=I.ring+40;MOFF=Math.ceil(Math.max(60,-(I.cx-I.hx-r),-(I.cz-I.hz-r),I.cx+I.hx+r-E,I.cz+I.hz+r-E))}}mapCv=cv(Math.ceil(E+MOFF*2),Math.ceil(E+MOFF*2));const g=mapCv.getContext('2d');
+function buildMinimap(st){const E=city.ext,o=RW/2;MOFF=city.haze?60:130;mapCv=cv(Math.ceil(E+MOFF*2),Math.ceil(E+MOFF*2));const g=mapCv.getContext('2d');
  g.fillStyle=st.map.road;g.fillRect(0,0,mapCv.width,mapCv.height);const fr=(x0,z0,x1,z1,c)=>{g.fillStyle=c;g.fillRect(x0+MOFF,z0+MOFF,x1-x0,z1-z0)};
  fr(-MOFF,-MOFF,E+MOFF,-o-SW,st.map.bld);fr(-MOFF,E+o+SW,E+MOFF,E+MOFF,st.map.bld);fr(-MOFF,-MOFF,-o-SW,E+MOFF,st.map.bld);fr(E+o+SW,-MOFF,E+MOFF,E+MOFF,st.map.bld);
  const c=city.coast,Wc=S.style==='inverted'?'#222228':st.night?'#1a2050':'#3a8ac0',Sd=S.style==='inverted'?'#77777c':st.night?'#5a4a62':'#e3cf9a';

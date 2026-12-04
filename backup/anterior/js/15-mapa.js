@@ -6,15 +6,17 @@ const mini=$('#mini'),mctx=mini.getContext('2d');
 /* v77: radar com resolução nativa da tela (desenho lógico continua 180×180) */
 let MINI_K=1,MINI_F=0;function miniResize(){const r=mini.getBoundingClientRect(),css=r.width||180,k=Math.max(1,Math.min(4,css*(window.devicePixelRatio||1)/180));const px=Math.round(180*k);if(mini.width!==px){mini.width=mini.height=px}MINI_K=px/180}
 try{miniResize();addEventListener('resize',()=>setTimeout(miniResize,50))}catch(e){}{const old=mctx.fillText.bind(mctx);mctx.fillText=(t,...args)=>old(translatePlain(String(t)),...args)}
-let mapCv=null; const MOFF=60;
+let mapCv=null; let MOFF=60; /* v1 r129 (José): margem cresce (buildMinimap) só o bastante para caber a ilha no mar + 40 m de água; o mapa grande enquadra cidade ±60 m + ilha (mapFrame) */
+function mapFrame(){const E=city.ext,m=60;let x0=-m,z0=-m,x1=E+m,z1=E+m;const I=city.seaIsle;if(I&&!city.haze){const r=I.ring+40;x0=Math.min(x0,I.cx-I.hx-r);x1=Math.max(x1,I.cx+I.hx+r);z0=Math.min(z0,I.cz-I.hz-r);z1=Math.max(z1,I.cz+I.hz+r)}return{x0:x0+MOFF,z0:z0+MOFF,x1:x1+MOFF,z1:z1+MOFF}}
 function mapBack(g){const st=city.st,E=city.ext,c=city.coast,B=3000;if(!st||!E)return;if(city.haze){g.fillStyle='#4a7488';g.fillRect(-B,-B,E+2*B,E+2*B);return}g.fillStyle=st.map.bld;g.fillRect(-B,-B,E+2*B,E+2*B);g.fillStyle=S.style==='inverted'?'#222228':st.night?'#1a2050':'#3a8ac0';const s0=SHORE;
  if(c===0)g.fillRect(-B,-B,E+2*B,B-s0+MOFF);else if(c===1)g.fillRect(-B,E+s0+MOFF,E+2*B,B);else if(c===2)g.fillRect(-B,-B,B-s0+MOFF,E+2*B);else if(c===3)g.fillRect(E+s0+MOFF,-B,B,E+2*B)}
-function buildMinimap(st){const E=city.ext,o=RW/2;mapCv=cv(Math.ceil(E+MOFF*2),Math.ceil(E+MOFF*2));const g=mapCv.getContext('2d');
+function buildMinimap(st){const E=city.ext,o=RW/2;{const I=city.seaIsle;MOFF=60;if(I&&!city.haze){const r=I.ring+40;MOFF=Math.ceil(Math.max(60,-(I.cx-I.hx-r),-(I.cz-I.hz-r),I.cx+I.hx+r-E,I.cz+I.hz+r-E))}}mapCv=cv(Math.ceil(E+MOFF*2),Math.ceil(E+MOFF*2));const g=mapCv.getContext('2d');
  g.fillStyle=st.map.road;g.fillRect(0,0,mapCv.width,mapCv.height);const fr=(x0,z0,x1,z1,c)=>{g.fillStyle=c;g.fillRect(x0+MOFF,z0+MOFF,x1-x0,z1-z0)};
  fr(-MOFF,-MOFF,E+MOFF,-o-SW,st.map.bld);fr(-MOFF,E+o+SW,E+MOFF,E+MOFF,st.map.bld);fr(-MOFF,-MOFF,-o-SW,E+MOFF,st.map.bld);fr(E+o+SW,-MOFF,E+MOFF,E+MOFF,st.map.bld);
  const c=city.coast,Wc=S.style==='inverted'?'#222228':st.night?'#1a2050':'#3a8ac0',Sd=S.style==='inverted'?'#77777c':st.night?'#5a4a62':'#e3cf9a';
  const R4=(u0,u1,a,b)=>c===0?[a,-u1,b,-u0]:c===1?[a,E+u0,b,E+u1]:c===2?[-u1,a,-u0,b]:[E+u0,a,E+u1,b];
  const sp=city.coastSpan,ta=sp?Math.max(-o-SW,sp[0]):-o-SW,tb=sp?Math.min(E+o+SW,sp[1]):E+o+SW;let r;if(city.haze){g.fillStyle='#4a7488';g.fillRect(0,0,mapCv.width,mapCv.height);const poly=(u,cc)=>{g.fillStyle=cc;g.beginPath();for(let k=0;k<=240;k++){const p=hazeRay(k/240*6.2832,u);if(k)g.lineTo(p[0]+MOFF,p[1]+MOFF);else g.moveTo(p[0]+MOFF,p[1]+MOFF)}g.closePath();g.fill()};poly(SHORE,'#b8a870');poly(SAND0,'#9a8458');fr(-o,-o,E+o,E+o,st.map.road)}else{r=R4(o,SHORE+COASTW.out+1,ta,tb);fr(r[0],r[1],r[2],r[3],Sd);r=R4(SHORE-COASTW.in-1,SHORE+MOFF,-MOFF,E+MOFF);fr(r[0],r[1],r[2],r[3],Wc);if(c!=null&&c>=0){g.fillStyle=Sd;g.beginPath();let st0=true;for(let t=ta;t<=tb+.01;t+=3){const q=wTU(c,t,coastUr(t,SHORE)),X=q[0]+MOFF,Z=q[1]+MOFF;if(st0){const q0=wTU(c,t,o);g.moveTo(q0[0]+MOFF,q0[1]+MOFF);st0=false}g.lineTo(X,Z)}{const q1=wTU(c,tb,o);g.lineTo(q1[0]+MOFF,q1[1]+MOFF)}g.closePath();g.fill()}} /* v3 r35: areia até a borda irregular */
+ if(typeof sisleMap==='function'&&city.seaIsle&&!city.haze)sisleMap(fr,Sd,st.synth?'#163329':S.style==='inverted'?'#3a3b40':'#315d37',st.map.bld); /* v1 r129: ilha no mar */
  if(sp){const pa=sp[0]<0?E/2:E/2-7;r=R4(o+SW,SHORE,pa,pa+7);fr(r[0],r[1],r[2],r[3],st.map.block)}
  for(const w of city.wild)fr(w[0],w[1],w[2],w[3],st.synth?'#1e3a30':'#4a6e3c');
  for(const w of city.water||[]){if(w.cutOnly)continue;fr(w[0],w[1],w[2],w[3],Wc);if(city.poll){const ts=6;for(let x=w[0];x<w[2]-.01;x+=ts)for(let z=w[1];z<w[3]-.01;z+=ts){const p=pollAt(x+ts/2,z+ts/2);if(p>.05){g.globalAlpha=Math.min(1,p*1.1);fr(x,z,Math.min(w[2],x+ts),Math.min(w[3],z+ts),st.synth?'#4a3a22':'#7a6234');g.globalAlpha=1}}}}
@@ -31,6 +33,7 @@ function buildMinimap(st){const E=city.ext,o=RW/2;mapCv=cv(Math.ceil(E+MOFF*2),M
  if(typeof vegAut==='function'&&city.ind&&S.style==='modern'&&!city.haze){const ts=5,GK={park:1,houses:1,rural:1,lm:1};const tile=(x0,z0,x1,z1)=>{for(let x=x0;x<x1-.01;x+=ts)for(let z=z0;z<z1-.01;z+=ts){const a=vegAut(Math.min(x1,x+ts/2),Math.min(z1,z+ts/2));if(a>.04){g.globalAlpha=Math.min(1,a*.9);fr(x,z,Math.min(x1,x+ts),Math.min(z1,z+ts),a>.6?'#8a4a2a':'#9a6a34');g.globalAlpha=1}}};
   city.rects.forEach((q,i)=>{const f=city.info[i],k=f.kind;if(!(GK[k]||(k==='lot'&&f.airCorridor==='clear')))return; /* r117: o milharal também seca perto da indústria */if(k==='lm'&&f.lm!=='cem')return;const e=k==='rural'?0:SW;tile(q[0]+e,q[1]+e,q[2]-e,q[3]-e)});
   for(const w of city.wild||[])tile(w[0],w[1],w[2],w[3])}
+ if(typeof lakeMap==='function'&&city.lake&&!city.haze)lakeMap(fr,city.lake.dirty?'#5a6a4a':Wc,st.synth?'#1f3e30':S.style==='inverted'?'#3a3b40':'#7c9a58'); /* v1 r129: lagoa (depois da mancha de outono, que é só da vegetação) */
  // v78: Point Haze — minimapa com o relevo da ilha (sem a grade de quarteirões): cor por altura + sombreado do lado noroeste
  if(city.haze){const x0=-o,x1=E+o,W=Math.ceil(x1-x0),id=g.getImageData(Math.floor(x0+MOFF),Math.floor(x0+MOFF),W,W),d=id.data;
   for(let j=0;j<W;j++)for(let i=0;i<W;i++){const x=x0+i+.5,z=x0+j+.5,h=hazeH(x,z),sh=clamp((h-hazeH(x-1.5,z-1.5))*.9,-.35,.35),k=Math.min(1,h/12),q=(j*W+i)*4;
@@ -217,8 +220,8 @@ function drawNorth(g,x,y,s,rot){g.save();g.translate(x,y);if(rot)g.rotate(rot);g
  g.fillStyle='#fff';g.beginPath();g.moveTo(0,s*.8);g.lineTo(s*.38,0);g.lineTo(-s*.38,0);g.closePath();g.fill();g.font=`${Math.round(s*.9)}px Segoe UI,Arial,sans-serif,monospace`;g.textAlign='center';g.textBaseline='bottom';g.fillStyle='#fff';g.fillText('N',0,-s*.82);g.restore()}
 function playerArrow(g,x,y,sz){let ang;if(PL.car)ang=PL.car.a;else if(camMode==='fps')ang=Math.atan2(-Math.cos(PL.yaw),-Math.sin(PL.yaw));else ang=Math.atan2(PL.face[1],PL.face[0]);
  g.save();g.translate(x,y);g.rotate(ang);g.scale(sz,sz);g.fillStyle=plArrowCol();g.strokeStyle='#000';g.lineWidth=2/sz;g.beginPath();g.moveTo(8,0);g.lineTo(-6,-6);g.lineTo(-3,0);g.lineTo(-6,6);g.closePath();g.fill();g.stroke();g.restore()}
-function bigView(){if(NAV.inMode&&INBIG.bb)return interiorBigView();const W=innerWidth,H=innerHeight,E=city.ext+MOFF*2,z=NAV.zoom||1,sc=Math.min(W,H)/E*.94*z;if(z<=1.001)return{sc,ox:(W-E*sc)/2,oy:(H-E*sc)/2};
- const h=E/2/z,cx=Math.max(h*.6,Math.min(E-h*.6,NAV.cx??E/2)),cy=Math.max(h*.6,Math.min(E-h*.6,NAV.cy??E/2));NAV.cx=cx;NAV.cy=cy;return{sc,ox:W/2-cx*sc,oy:H/2-cy*sc}}
+function bigView(){if(NAV.inMode&&INBIG.bb)return interiorBigView();const W=innerWidth,H=innerHeight,F=mapFrame(),fw=F.x1-F.x0,fh=F.z1-F.z0,fcx=(F.x0+F.x1)/2,fcy=(F.z0+F.z1)/2,z=NAV.zoom||1,sc=Math.min(W/fw,H/fh)*.94*z;if(z<=1.001)return{sc,ox:W/2-fcx*sc,oy:H/2-fcy*sc};
+ const hx=fw/2/z,hy=fh/2/z,cx=Math.max(F.x0+hx*.6,Math.min(F.x1-hx*.6,NAV.cx??fcx)),cy=Math.max(F.z0+hy*.6,Math.min(F.z1-hy*.6,NAV.cy??fcy));NAV.cx=cx;NAV.cy=cy;return{sc,ox:W/2-cx*sc,oy:H/2-cy*sc}}
 function mapIconName(k){if(k==='quest')return'MISSÃO';if(k==='mycar')return'SEU ÚLTIMO VEÍCULO';if(k==='owncar')return'CARRO DO NATHAN / DA CLAIRE';if(k==='owncar0')return'CARRO DO NATHAN';if(k==='owncar1')return'CARRO DA CLAIRE';try{const it=mapLegendItems().find(q=>q[0]===k);if(it)return it[1];const e=EMP.sites.find(q=>q.id===k);if(e)return e.name||k}catch(e){}return String(k).toUpperCase()}
 function mapIconsAt(cx,cy){const BK=NAV.BK||1,X=cx*BK,Y=cy*BK;return(NAV.icons||[]).filter(q=>Math.hypot(q.sx-X,q.sy-Y)<=q.sr+3*BK).sort((a,b)=>Math.hypot(a.sx-X,a.sy-Y)-Math.hypot(b.sx-X,b.sy-Y))}
 function mapHoverTip(g){const h=NAV.hover;if(!h||TOUCH.on)return;const L=mapIconsAt(h.x,h.y);if(!L.length)return;const names=[...new Set(L.map(q=>mapIconName(q.kind)))];
@@ -507,7 +510,7 @@ bigmap.addEventListener('touchstart',e=>{const t=e.touches[0];MAP_TAP.start=e.to
  if(e.touches.length===2){const[a,b]=e.touches;MAP_TAP.pinch={d:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)||1,z:NAV.zoom||1}}else MAP_TAP.pinch=null;MAP_TAP.pan=e.touches.length===1?{x:t.clientX,y:t.clientY}:null},{passive:true});
 // v78: pinça = zoom; um dedo arrastando (com zoom) = mover o mapa; toque curto continua marcando o GPS / alternando ícones
 bigmap.addEventListener('touchmove',e=>{const P=MAP_TAP.pinch;if(P&&e.touches.length===2){const[a,b]=e.touches,d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY),want=Math.max(1,Math.min(6,P.z*d/P.d));mapZoomAt((a.clientX+b.clientX)/2,(a.clientY+b.clientY)/2,want/(NAV.zoom||1));return}
- const q=MAP_TAP.pan;if(q&&e.touches.length===1&&(NAV.zoom||1)>1.001&&!MAP_TAP.start){const t=e.touches[0],v=bigView();NAV.cx=(NAV.cx??(city.ext+MOFF*2)/2)-(t.clientX-q.x)/v.sc;NAV.cy=(NAV.cy??(city.ext+MOFF*2)/2)-(t.clientY-q.y)/v.sc;q.x=t.clientX;q.y=t.clientY;drawBigmap()}},{passive:true});
+ const q=MAP_TAP.pan;if(q&&e.touches.length===1&&(NAV.zoom||1)>1.001&&!MAP_TAP.start){const t=e.touches[0],v=bigView();NAV.cx=(NAV.cx??(()=>{const F=mapFrame();return(F.x0+F.x1)/2})())-(t.clientX-q.x)/v.sc;NAV.cy=(NAV.cy??(()=>{const F=mapFrame();return(F.z0+F.z1)/2})())-(t.clientY-q.y)/v.sc;q.x=t.clientX;q.y=t.clientY;drawBigmap()}},{passive:true});
 bigmap.addEventListener('touchmove',e=>{const p=MAP_TAP.start;if(!p)return;const t=Array.from(e.touches).find(t=>t.identifier===p.id);
  if(e.touches.length!==1||!t||Math.hypot(t.clientX-p.x,t.clientY-p.y)>12)MAP_TAP.start=null;
 },{passive:true});
@@ -518,7 +521,7 @@ bigmap.addEventListener('touchend',e=>{e.preventDefault();e.stopPropagation();MA
 bigmap.addEventListener('touchcancel',()=>{MAP_TAP.start=null;MAP_TAP.ignoreClickUntil=performance.now()+800});
 bigmap.addEventListener('mousedown',e=>{e.stopPropagation();if(e.button===0)NAV.drag={x:e.clientX,y:e.clientY,moved:false}});
 addEventListener('mouseup',()=>{if(NAV.drag&&NAV.drag.moved)NAV.dragEndT=performance.now();NAV.drag=null});
-bigmap.addEventListener('mousemove',e=>{const d=NAV.drag;if(d&&(NAV.zoom||1)>1.001){const dx=e.clientX-d.x,dy=e.clientY-d.y;if(d.moved||Math.hypot(dx,dy)>5){d.moved=true;const v=bigView();NAV.cx=(NAV.cx??(city.ext+MOFF*2)/2)-dx/v.sc;NAV.cy=(NAV.cy??(city.ext+MOFF*2)/2)-dy/v.sc;d.x=e.clientX;d.y=e.clientY}}
+bigmap.addEventListener('mousemove',e=>{const d=NAV.drag;if(d&&(NAV.zoom||1)>1.001){const dx=e.clientX-d.x,dy=e.clientY-d.y;if(d.moved||Math.hypot(dx,dy)>5){d.moved=true;const v=bigView();NAV.cx=(NAV.cx??(()=>{const F=mapFrame();return(F.x0+F.x1)/2})())-dx/v.sc;NAV.cy=(NAV.cy??(()=>{const F=mapFrame();return(F.z0+F.z1)/2})())-dy/v.sc;d.x=e.clientX;d.y=e.clientY}}
  NAV.hover={x:e.clientX,y:e.clientY};drawBigmap()});
 bigmap.addEventListener('mouseleave',()=>{NAV.hover=null;if(NAV.open)drawBigmap()});
 bigmap.addEventListener('wheel',e=>{e.preventDefault();e.stopPropagation();mapZoomAt(e.clientX,e.clientY,e.deltaY<0?1.25:.8)},{passive:false});

@@ -10,7 +10,7 @@ const SISLE={on:true,enemy:null};
 const ISLE_RING=16,ISLE_Y=.2;
 function sisleChoose(){city.seaIsle=null;if(!SISLE.on||city.haze||city.coast==null||!city.ext||city.N!==14)return;
  const ir=mulberry32(((S.seed>>>0)^0x15e5ea)>>>0),E=city.ext,cs=city.coast,blocks=city.lake?city.lake.blocks:1;
- const Wt=blocks===2?2*BS+RW:BS,Du=BS,u0=SHORE+70,uc=u0+ISLE_RING+Du/2;
+ const Wt=blocks===2?2*BS+RW:BS,Du=BS,u0=SHORE+235, /* r130: logo depois da rota dos 2 navios (SHORE+150 e +200, js/34 shipInit) */uc=u0+ISLE_RING+Du/2;
  const avoid=[];for(const p of city.piers||[])if(p.id==='marina')avoid.push(cs<2?p.cx:p.cz);{const m=typeof mouthGeo==='function'?mouthGeo():null;if(m)avoid.push(m.mid)}
  let tc=null;for(let k=0;k<40;k++){const t=E*(.15+ir()*.7);if(avoid.every(a=>Math.abs(a-t)>Wt/2+ISLE_RING+70)){tc=t;break}}if(tc===null)tc=E*(.15+ir()*.7);
  const c=wTU(cs,tc,uc),hx=cs<2?Wt/2:Du/2,hz=cs<2?Du/2:Wt/2;
