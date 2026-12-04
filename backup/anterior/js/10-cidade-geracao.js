@@ -460,6 +460,12 @@ async function generateCity(){GENP.steps=[];GENP.on=true;GENP.cur='início (limp
      const L=Math.hypot(qx-px,qy-py),a=Math.atan2(qy-py,qx-px);pm.geo(cyl6,mtx((px+qx)/2,(py+qy)/2,0,.065,L+.05,.065,0,0,a-Math.PI/2),cP);px=qx;py=qy}}
    cyl6.dispose();capT.dispose();capB.dispose();
    const cap=new THREE.SphereGeometry(1,8,3,0,Math.PI*2,0,Math.PI/2).toNonIndexed(),bulb=new THREE.SphereGeometry(1,8,2,0,Math.PI*2,Math.PI/2,Math.PI/2).toNonIndexed();pm.geo(cap,mtx(1.6,5.4,0,.36,.17,.22),cP);hm.geo(bulb,mtx(1.6,5.4,0,.36,.17,.22),COL('#ffffff'));cap.dispose();bulb.dispose();
+  /* v1 r128 (José): poste de LONGE (chunk além de ~80 m): coluna e braço de 4 lados, braço em 2 trechos, sem as tampas escondidas,
+     cúpula baixa. ~40 triângulos (o de perto tem 118). Mesmos atributos e material (troca sem compilar: lampLodTick, js/13). */
+  {const lm=new MB(),c4=new THREE.CylinderGeometry(1,1,1,4,1,true).toNonIndexed().rotateY(Math.PI/4),cT=new THREE.CircleGeometry(1,4).toNonIndexed().rotateX(-Math.PI/2).rotateZ(0).translate(0,.5,0);
+   lm.geo(c4,mtx(0,2.6,0,.11,5.2,.11),cP);lm.geo(c4,mtx(0,.35,0,.17,.5,.17),cP);lm.geo(cT,mtx(0,.35,0,.17,.5,.17),cP);
+   {let px=0,py=5.2;for(let k=1;k<=2;k++){const t=k/2,qx=1.5*t,qy=5.2+.32*Math.sin(Math.PI*.5*Math.min(1,t*1.6));const L=Math.hypot(qx-px,qy-py),a=Math.atan2(qy-py,qx-px);lm.geo(c4,mtx((px+qx)/2,(py+qy)/2,0,.065,L+.05,.065,0,0,a-Math.PI/2),cP);px=qx;py=qy}}
+   const cp=new THREE.SphereGeometry(1,6,1,0,Math.PI*2,0,Math.PI/2).toNonIndexed();lm.geo(cp,mtx(1.6,5.4,0,.36,.17,.22),cP);cp.dispose();c4.dispose();cT.dispose();M.poleGeoLo=lm.mesh(null).geometry}
   M.poleGeo=pm.mesh(null).geometry;M.headGeo=hm.mesh(null).geometry;M.glowGeo=lampGlowGeometry();M.tlGeo=(()=>{const m=new MB(),d=new THREE.CircleGeometry(.13,8).toNonIndexed();for(let k=0;k<1;k++){ /* v78: só a lente da frente (+z, girada por instância para o trânsito que o semáforo controla). Com 4 lentes, quem vinha pela outra rua via a cor do cruzamento perpendicular = 'semáforo invertido' */const ang=k*Math.PI/2;m.geo(d,mtx(Math.sin(ang)*.185,0,Math.cos(ang)*.185,1,1,1,0,ang,0),COL('#ffffff'))}d.dispose();const g=m.mesh(null).geometry;g.deleteAttribute('color');return g})(); // v77: 4 lentes planas de 8 triângulos, uma em cada face da caixa (antes esfera de 288)
   M.shared=new Set([M.poleGeo,M.headGeo,M.glowGeo,M.tlGeo])}
  await genYield('chão e mar');

@@ -315,8 +315,9 @@ function eclipseStep(dt){const e=ECLIPSE;if(!e.on)return dt;if(e.style!==S.style
 }
 // v78: o pôr do sol é sempre para o lado do mar: o caminho do sol gira por cidade para que o poente caia numa faixa de 45° (±22,5°)
 // centrada na direção da praia (sorteio fixo pela seed). Só gira o azimute — altura, horários, luz e shader continuam iguais.
-function sunRot(x,y,z){const cs=city.coast;if(cs==null)return[x,y,z];const key=S.seed+':'+cs;if(DN._srK!==key){DN._srK=key;const sea=cs===0?[0,-1]:cs===1?[0,1]:cs===2?[-1,0]:[1,0],off=(mulberry32((S.seed^0x51a7c0)>>>0)()-.5)*Math.PI/4;
- const a=Math.atan2(sea[1],sea[0])+off-Math.atan2(-.38,-.85);DN._src=Math.cos(a);DN._srs=Math.sin(a)}const c=DN._src,s2=DN._srs;return[x*c-z*s2,y,x*s2+z*c]}
+function sunRot(x,y,z){const cs=city.coast;if(cs==null)return[x,y,z];const key=S.seed+':'+cs;if(DN._srK!==key){DN._srK=key;/* v1 r129 (José): o eixo do sol é sorteado pela seed em QUALQUER direção (antes o pôr do sol caía sempre sobre o mar, ±22°).
+    Muda o azimute, as sombras e o clima de cada cidade. Gerador próprio: não mexe no resto da seed. */
+ const a=mulberry32((S.seed^0x51a7c0)>>>0)()*Math.PI*2;DN._src=Math.cos(a);DN._srs=Math.sin(a)}const c=DN._src,s2=DN._srs;return[x*c-z*s2,y,x*s2+z*c]}
 function updateDayNight(dt,force){dt=eclipseStep(dt);if(ECLIPSE.on)force=true;const st=STYLES[S.style];const clk=$('#clock');
  const frozen=st.freezeTod!==undefined;
  if(frozen){DN.tod=st.freezeTod;DN.day=0}

@@ -1,6 +1,13 @@
 <!-- Parte do contexto do Coastal Chaos (dividido do antigo CONTEXT.md, linhas 495–822). Mapa: CONTEXT-MAP.md -->
 ## 9. Registro recente (v79 r1–r49 → v1)
 
+- **v1 r129 (José: seed mais diversa, sem pesar):**
+  - **Sol em qualquer eixo:** `sunRot` (`js/14`) sorteia o azimute pela seed (`mulberry32(seed^0x51a7c0)`), não mais alinhado com o mar — nem sempre o pôr do sol é no mar.
+  - **Lagoa na roça** (novo `js/81-lagoa.js`): sempre 1 (só N=14), 1 ou 2 quarteirões rurais livres (nunca motel, cemitério, posto, indústria, mata, casa segura, milharal reservado); margem sem muro: rampa de grama→terra que faz o jogador escorregar para a água (`js/22`); píer com jet ski (sem peds em barcos); suja (cor + lixo) dentro do raio da indústria. Hooks: `js/10` (escolha + `city.gndMesh/gndCuts` para o furo), `js/04` (`groundY0`, `inWater`), `js/30` (`waterLevel`, `boatOK`), `js/11` (montagem), `js/13` (`ruralAt` não põe torre na lagoa), `js/77` (tufos na margem), `js/15` (mapa).
+  - **Ilha no mar** (novo `js/82-ilha-mar.js`): do tamanho da lagoa, ~70 m da praia, longe da marina e da foz; praia em volta (o fundo some no azul do mar; no Synthwave só até a linha d'água), 1 casinha de roça, mata fechada e um DEMOGORGON guardando uma arma (mesma mecânica da mata da roça; `city.picked` com `isleDemo_/isleLoot_`+seed). Hooks: `js/04` (`groundY0` antes do `coastGround`, `inWater`), `js/30` (`boatOK`), `js/11` (montagem com gerador próprio, `R` da cidade intacto), `js/68` (tique `sisleTick` no DEBUG), `js/41` (`DEMOGORGON DA ILHA`).
+  - **Mapa:** `MOFF` virou `let` e cresce só o bastante para caber a ilha + 40 m de água; o mapa grande enquadra cidade ±60 m + ilha (`mapFrame`/`bigView`).
+  - **Seeds mudam:** a lagoa ocupa um quarteirão rural e os sorteios rurais seguintes; missões se adaptam (combinado com o José).
+  - Testado (swiftshader): 289852 (lagoa suja 1 quarteirão, ilha 1), 716540 (lagoa limpa 2 quarteirões, ilha 2), 4242; escorregar da rampa até a água; jet ski no píer; bicho nasce e a arma está no chão; Synthwave e Invertido (prints); 0 erros; programas novos no meio do jogo só os de sombra `ccNoop` que já apareciam antes. NÃO testado: mobile (N=7 não tem lagoa/ilha), Point Haze (desligado lá), save/load com a arma da ilha pega, celular real.
 ### v1 r128 — LOD de bonecos, postes e torres; esferas pequenas; caminho até a torre no milharal (José)
 - **Levantamento** (seed 716540): ~2,7 mi de triângulos na cena. Os maiores por objeto: bonecos 3D (1.446 × 96), postes de luz (118 × 1.135; no debate eu os chamei por engano de "carro estacionado"), milharal, torres (1.572 × 19). Faces duplicadas: só o milho tinha (r125). Os impostores já são 1 quadrado.
 - **O que mudou:**

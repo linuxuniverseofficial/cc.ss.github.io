@@ -480,7 +480,7 @@ async function generateCity(){GENP.steps=[];GENP.on=true;GENP.cur='início (limp
   for(const q of city.bridges){const o=RW/2;if(!segExists(q[1],q[2],q[0]==='h'?0:1))continue;if(q[0]==='h')em(q[1]*P+o,(q[1]+1)*P-o,q[2]*P-o,q[2]*P+o);else em(q[1]*P-o,q[1]*P+o,q[2]*P+o,(q[2]+1)*P-o)}
   asph.repeat.set(1,1);gnd=mb.mesh(new THREE.MeshStandardMaterial({map:asph,roughness:.95}),false,true)}
  else{gnd=new THREE.Mesh(new THREE.PlaneGeometry(gsize,gsize),new THREE.MeshStandardMaterial({map:asph,roughness:.95}));asph.repeat.set(gsize/9,gsize/9);gnd.rotation.x=-Math.PI/2;gnd.position.set(E/2,0,E/2)}
- gnd.receiveShadow=true;grp.add(gnd);if(city.haze)gnd.visible=false; /* v78: em Point Haze o chão é o hazeTerrain */city.groundMat=gnd.material;bridgeVisualMaterial(gnd.material);surfPatch(gnd.material,'asph'); /* v3 r33: asfalto granulado (SURF) */if(S.style==='inverted')rotMat(gnd.material); /* v2 r1: podridão também no asfalto */if(st.synth&&!city.haze)synthGroundGrid(gnd.material,E);
+ gnd.receiveShadow=true;grp.add(gnd);city.gndMesh=gnd;city.gndCuts=CUTS; /* v1 r129: lagoa recorta o lote depois (lakeRecut, js/81) */if(city.haze)gnd.visible=false; /* v78: em Point Haze o chão é o hazeTerrain */city.groundMat=gnd.material;bridgeVisualMaterial(gnd.material);surfPatch(gnd.material,'asph'); /* v3 r33: asfalto granulado (SURF) */if(S.style==='inverted')rotMat(gnd.material); /* v2 r1: podridão também no asfalto */if(st.synth&&!city.haze)synthGroundGrid(gnd.material,E);
  R();
  {city.coastSpan=coastSpanFor(E);
   // urban core: the seed decides where the skyline grows; everything else follows from the distance to it
@@ -739,6 +739,8 @@ async function generateCity(){GENP.steps=[];GENP.on=true;GENP.cur='início (limp
   const cand=[];city.info.forEach((f,i)=>{const r=city.rects[i];if(ok(f,r))cand.push(i)});
   const want=Math.min(6,Math.max(cand.length?1:0,Math.round(cand.length*.22)));
   for(let k=0;k<want&&cand.length;k++){const j=Math.floor(cr()*cand.length),i=cand.splice(j,1)[0];city.info[i].corn=true;city.cornLots.push(i)}}
+ /* v1 r129 (José): LAGOA — 1 lote rural livre de 1 ou 2 quarteirões (gerador próprio, js/81) */
+ try{if(typeof lakeChoose==='function')lakeChoose();else city.lake=null}catch(e){console.error('[lagoa]',e);city.lake=null}
  // v245: TODOS os terrenos efetivamente classificados como casas usam a
  // malha residencial da v232/v235, inclusive a casa segura e os lotes baixos
  // do corredor do aeroporto. A garagem da safe house ganha uma parcela 2x2

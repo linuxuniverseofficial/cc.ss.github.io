@@ -39,7 +39,7 @@ const DBGK_PROF=[['update','Mundo (update total)','World (update total)'],['rend
  ['updatePickups','Coletáveis','Pickups','colet'],['animalsTick','Animais de rua','Street animals','bichos'],['petsTick','Pets','Pets','bichos'],['birdsTick','Aves','Birds','bichos'],
  ['updateParts','Partículas','Particles','part'],['drawMinimap','Minimapa','Minimap','mini'],['drawBigmap','Mapa grande','Big map'],
  ['weaponTick','Armas','Weapons'],['updateNearbyLampLights','Luz dos postes','Lamp lights'],['updateHeadlights','Faróis','Headlights'],
- ['updateAudio','Áudio','Audio'],['updateCamera','Câmera','Camera'],['cornTick','Milharal','Corn field','veg'],['gangTick','Gangues','Gangs'],
+ ['updateAudio','Áudio','Audio'],['updateCamera','Câmera','Camera'],['cornTick','Milharal','Corn field','veg'],['sisleTick','Ilha no mar (bicho)','Sea island (creature)'],['gangTick','Gangues','Gangs'],
  ['updateHUD','HUD','HUD'],['worldUpdate','Mundo (vento, espuma)','World (wind, foam)'],['dbgWfTick','Debug colisões','Debug collisions']];
 const dkT=(pt,en)=>(typeof S!=='undefined'&&S.lang==='en')?en:pt;
 function dkOn(k){return !!DBGK.k[k]}

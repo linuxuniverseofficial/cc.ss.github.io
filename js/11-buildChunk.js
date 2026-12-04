@@ -1777,6 +1777,7 @@ function buildChunk(ci,cj){const key=ci+','+cj;if(city.chunks.has(key))return;if
    for(let k=0,kn=3+Math.floor(R()*3);k<kn;k++){const x=rr(bx0+5,bx1-5),z=rr(bz0+5,bz1-5);if(!free(x,z,3))continue;boulder(x,z,rr(1.6,3.4));if(R()<.5)boulder(x+rr(-3,3),z+rr(-3,3),rr(.8,1.5))}
    for(let k=0;k<6;k++){const x=rr(bx0+3,bx1-3),z=rr(bz0+3,bz1-3);if(free(x,z,1))rock(x,z,rr(.6,1.1),'#6e6a5a')}
    hzLift();return}
+  if(info.kind==='rural'&&info.lake&&!city.haze&&typeof lakeBlock==='function'){lakeBlock({night,cGrass,side,bed:bedMb,wat,wave:waveMb,det});return} /* v1 r129: LAGOA (js/81) */
   if(info.kind==='rural'&&info.corn&&!city.haze){ /* v4 r84: MILHARAL — terra arada com sulcos; o milho em si é instanciado em js/59-milharal.js (cornBuildAll) */
    sideSlab(side,bx0,0,bz0,bx1,.2,bz1,cGrass);
    const m=CORN_M,along=BW>=BH,a0=along?bx0+m:bz0+m,a1=along?bx1-m:bz1-m,c0=along?bz0+m:bx0+m,c1=along?bz1-m:bx1-m,ridge=rutC.clone().lerp(dirtC,.45);
@@ -2652,6 +2653,21 @@ function buildChunk(ci,cj){const key=ci+','+cj;if(city.chunks.has(key))return;if
   try{wildEdgeDecor(x0,z0,x1,z1,face)}finally{R=R0}
   addCol(x0,z0,x1,z1,'rock')}
  /* --- rivers: water, parapets along every water edge, bridge decoration --- */
+ /* v1 r129 (José): ILHA NO MAR (js/82) — montada pelo chunk dono do ponto mais perto; gerador próprio (o R da cidade fica intacto) */
+ if(city.seaIsle&&!city.haze&&typeof sisleH==='function'){const I=city.seaIsle;if(own(clamp(I.cx,0,E-1),clamp(I.cz,0,E-1))){const R0=R,cr0=curRi;R=mulberry32(((S.seed>>>0)^0x15e5eb)>>>0);try{
+  const sand=COL(night?'#5a4a62':'#e3cf9a').multiplyScalar(1.12*SAND_TONE),wetS=sand.clone().multiplyScalar(.74),deepC=COL(night?'#0a0f2c':'#164d6c').multiplyScalar(.8), /* fundo some no azul do mar */x0=I.cx-I.hx-I.ring-10,x1=I.cx+I.hx+I.ring+10,z0=I.cz-I.hz-I.ring-10,z1=I.cz+I.hz+I.ring+10,S0=2;
+  const dIn=(x,z)=>(sisleQ(I,x,z)-1)*Math.min(I.hx,I.hz),H=(x,z)=>{const h=sisleH(x,z);if(h!==null)return h;const d=dIn(x,z)-I.ring;return SEA_Y-2.2-Math.min(14,Math.max(0,d)*1.6)}; /* além do anel, o fundo continua descendo (some no azul, sem degrau) */
+  for(let x=x0;x<x1-.01;x+=S0)for(let z=z0;z<z1-.01;z+=S0){const xa=x,xb=Math.min(x1,x+S0),za=z,zb=Math.min(z1,z+S0),A=[xa,H(xa,zb),zb],B=[xb,H(xb,zb),zb],C=[xb,H(xb,za),za],D=[xa,H(xa,za),za];
+   if(Math.max(A[1],B[1],C[1],D[1])<(night?SEA_Y-.9:SEA_Y-16.1))continue; /* Synthwave: mar é a grade neon (sem fundo); só a areia até a linha d'água */const ref=[(xa+xb)/2,-30,(za+zb)/2],dc=dIn((xa+xb)/2,(za+zb)/2);
+   if(dc<-3&&A[1]>=ISLE_Y-.01&&B[1]>=ISLE_Y-.01&&C[1]>=ISLE_Y-.01&&D[1]>=ISLE_Y-.01)side.qa(A,B,C,D,cGrass,ref);
+   else{const yc=(A[1]+B[1]+C[1]+D[1])/4;const k=Math.min(1,Math.max(0,(SEA_Y-.4-yc)/9));sandMb.qa(A,B,C,D,k<=0?sand:wetS.clone().lerp(deepC,k*k*(3-2*k)),ref)}}
+  const face=I.cs===0?'s':I.cs===1?'n':I.cs===2?'e':'w',hw=8,hd=7.5,hx=I.house[0],hz=I.house[1];curRi=null;
+  try{house(hx-hw,hz-hd,hx+hw,hz+hd,face)}catch(e){console.warn('[ilha] casa',e)}
+  /* mata fechada: árvores + arbustos em todo o miolo (fora da casa e da praia) */
+  const n=Math.round(I.hx*I.hz*4/26);for(let k=0;k<n;k++){const x=I.cx+(R()*2-1)*I.hx,z=I.cz+(R()*2-1)*I.hz;if(dIn(x,z)>-5)continue;if(Math.abs(x-hx)<hw+3&&Math.abs(z-hz)<hd+3)continue;if(Math.hypot(x-I.site[0],z-I.site[1])<3)continue;
+   if(R()<.62)tree(x,z,ISLE_Y,rr(1,1.7));else bushImp(x,ISLE_Y+rr(.5,.9),z,rr(.9,1.6),rr(.6,1),rr(.9,1.6),COL(night?'#1a3a3a':'#3a6a2e'))}
+  if(!city.picked.has(I.lootId)&&!pickups.some(p=>p.id===I.lootId)){const ammo=I.loot==='grenade'?3:I.loot==='magnum'?18:I.loot==='remote'?1:50;makePickup(I.lootId,I.site[0],I.site[1],ammo,ch,I.loot)}
+ }catch(e){console.warn('[ilha]',e)}finally{R=R0;curRi=cr0}}}
  if(city.water&&city.water.length){const wc=COL(night?'#141a40':'#2a78a4'),pc=COL(night?'#4a4460':'#c8c2b4'),pc2=pc.clone().multiplyScalar(.8);
   const PL2=city.poll,cw=COL(night?'#3a3448':'#8a857c'),cw2=COL(night?'#2a2436':'#5a5a52');
   /* v3 r32: leito do rio em grade de 4 m com altura de riverBedY e cor por profundidade (pv = sujeira do rio poluído) */

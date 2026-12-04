@@ -67,7 +67,7 @@ function grassScan(ch){if(!ch||ch.grass!==undefined)return;ch.grass=null;if(!ch.
    v0.fromBufferAttribute(P,a);v1.fromBufferAttribute(P,b);v2.fromBufferAttribute(P,c);if(!ident){v0.applyMatrix4(mw);v1.applyMatrix4(mw);v2.applyMatrix4(mw)}
    if(orla){const cx=(v0.x+v1.x+v2.x)/3,cz=(v0.z+v1.z+v2.z)/3;if(Math.min(v0.y,v1.y,v2.y)<.15||outDist(cx,cz)>SAND0+.2||Math.min(orlaMix(v0.x,v0.z),orlaMix(v1.x,v1.z),orlaMix(v2.x,v2.z))>.97)continue} /* v1 r106: faixa grama→areia da orla */
    e1.subVectors(v1,v0);e2.subVectors(v2,v0);nn.crossVectors(e1,e2);const L=nn.length();if(L<.02||Math.abs(nn.y)/L<.9)continue;
-   F.push(orla?1:0);T.push(v0.x,v0.y,v0.z,v1.x,v1.y,v1.z,v2.x,v2.y,v2.z,C.getX(a),C.getY(a),C.getZ(a),C.getX(b),C.getY(b),C.getZ(b),C.getX(c),C.getY(c),C.getZ(c));
+   F.push(orla?1:(city.lake&&typeof lakeIn==='function'&&lakeIn((v0.x+v1.x+v2.x)/3,(v0.z+v1.z+v2.z)/3)?2:0));T.push(v0.x,v0.y,v0.z,v1.x,v1.y,v1.z,v2.x,v2.y,v2.z,C.getX(a),C.getY(a),C.getZ(a),C.getX(b),C.getY(b),C.getZ(b),C.getX(c),C.getY(c),C.getZ(c));
    x0=Math.min(x0,v0.x,v1.x,v2.x);x1=Math.max(x1,v0.x,v1.x,v2.x);z0=Math.min(z0,v0.z,v1.z,v2.z);z1=Math.max(z1,v0.z,v1.z,v2.z)}});
  if(PV.length)ch.pave=new Float32Array(PV);
  if(!T.length)return;
@@ -94,7 +94,7 @@ function grassTick(dt){const q=GRASS.ON?(S.grassQ|0):0;const m=GRASS.mesh;
    const rnd=mulberry32((g.h^Math.imul(k+1,0x9E3779B1))>>>0);let cnt=area*D;cnt=Math.floor(cnt)+(rnd()<cnt-Math.floor(cnt)?1:0);
    for(let i=0;i<cnt&&n<cap;i++){let u=rnd(),w=rnd();const sd=rnd();if(u+w>1){u=1-u;w=1-w}const x=ax+e1x*u+e2x*w,z=az+e1z*u+e2z*w,dx=x-cx,dz=z-cz;if(dx*dx+dz*dz>R2)continue;
     let hit=false;for(let j=0;j<bl.length;j+=4)if(x>bl[j]&&x<bl[j+2]&&z>bl[j+1]&&z<bl[j+3]){hit=true;break}if(hit)continue;
-    if(g.f&&g.f[k]){const m=orlaMix(x,z);if(sd<m*1.15)continue} /* orla: tufo rareia conforme vira areia */
+    if(g.f&&g.f[k]===1){const m=orlaMix(x,z);if(sd<m*1.15)continue} /* orla: tufo rareia conforme vira areia */
     const s0=1-u-w,po=n*4,co=n*3;pa[po]=x;pa[po+1]=ay+e1y*u+e2y*w;pa[po+2]=z;pa[po+3]=sd;
     ca[co]=t[o+9]*s0+t[o+12]*u+t[o+15]*w;ca[co+1]=t[o+10]*s0+t[o+13]*u+t[o+16]*w;ca[co+2]=t[o+11]*s0+t[o+14]*u+t[o+17]*w;n++}}}
  GRASS.n=n;GRASS.geo.instanceCount=n;P.clearUpdateRanges();P.addUpdateRange(0,n*4);P.needsUpdate=true;C.clearUpdateRanges();C.addUpdateRange(0,n*3);C.needsUpdate=true;

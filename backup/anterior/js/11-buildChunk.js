@@ -2103,7 +2103,7 @@ function buildChunk(ci,cj){const key=ci+','+cj;if(city.chunks.has(key))return;if
     // ordem de desenho entre eles não muda a mistura; luzes: cor por instância (ciano/rosa alternados).
     const jetGeo=new THREE.CylinderGeometry(.03,.09,1,8,1,true);jetGeo.translate(0,.5,0);
     const jetM=new THREE.MeshBasicMaterial({color:0xe8fbff,transparent:true,opacity:.55,depthWrite:false});
-    const jetIM=new THREE.InstancedMesh(jetGeo,jetM,8),litIM=new THREE.InstancedMesh(new THREE.SphereGeometry(.09,8,6),new THREE.MeshBasicMaterial({color:0xffffff}),8);
+    const jetIM=new THREE.InstancedMesh(jetGeo,jetM,8),litIM=new THREE.InstancedMesh(new THREE.SphereGeometry(.09,6,4),new THREE.MeshBasicMaterial({color:0xffffff}),8);
     jetIM.frustumCulled=litIM.frustumCulled=false;litIM.visible=false;root.add(jetIM,litIM);
     const lc=[new THREE.Color(0x5ff2ff),new THREE.Color(0xff5fd2)],o3=new THREE.Object3D(),jets=[];
     for(let k=0;k<8;k++){const a=k/8*Math.PI*2,jx=fx+Math.cos(a)*(rad-.55),jz=fz+Math.sin(a)*(rad-.55);

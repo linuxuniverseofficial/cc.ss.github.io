@@ -275,7 +275,7 @@ function fitRingUnderCables(cables){
  }
 }
 function pylonsBuild(){city.pylons=null;if(city.haze||!city.rects||!city.rects.length)return;const N=city.N,E=city.ext,rnd=mulberry32((S.seed^0x7e1a5c3d)>>>0),cc=k=>k*P+RW/2+BS/2;
- const ruralAt=(x,z)=>{for(let i=0;i<city.rects.length;i++){const r=city.rects[i];if(x>r[0]&&x<r[2]&&z>r[1]&&z<r[3]){const f=city.info[i];return f&&f.kind==='rural'&&!f.forest&&!f.safe?i:-1}}return -1};
+ const ruralAt=(x,z)=>{for(let i=0;i<city.rects.length;i++){const r=city.rects[i];if(x>r[0]&&x<r[2]&&z>r[1]&&z<r[3]){const f=city.info[i];return f&&f.kind==='rural'&&!f.forest&&!f.safe&&!f.lake?i:-1}}return -1};
  const free=(x,z,ri)=>{const r=city.rects[ri];if(x<r[0]+5.4||x>r[2]-5.4||z<r[1]+5.4||z>r[3]-5.4)return false;
   for(const c of query(x,z,7)){if(c.dead)continue;const dx=Math.abs(x-clamp(x,c.x0,c.x1)),dz=Math.abs(z-clamp(z,c.z0,c.z1));if(c.kind==='tree'){if((dx/5.6)**2+(dz/3.8)**2<1)return false}else if(dx<3.4&&dz<3.4)return false}return true};
  const cols=[];for(let i=0;i<N;i++){let n=0;for(let j=0;j<N;j++)if(ruralAt(cc(i),cc(j))>=0)n++;cols.push({i,n,r:rnd()})}

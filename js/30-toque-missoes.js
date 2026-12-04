@@ -225,9 +225,9 @@ function buildPiers(){city.piers=[];city.gaps=[];city.body=null;const pr=mulberr
  // the floating body (easter egg): in the polluted area if there is one
  if(city.water&&city.water.length&&pr()<.85){let best=null,bv=-1;for(let k=0;k<60;k++){const w=city.water[Math.floor(pr()*city.water.length)];if(w[0]<0||w[1]<0||w[2]>E||w[3]>E)continue;const x=w[0]+4+pr()*(w[2]-w[0]-8),z=w[1]+4+pr()*(w[3]-w[1]-8);const v=pollAt(x,z)+pr()*.2;if(v>bv&&waterAt(x,z)){bv=v;best={x,z}}}
   if(best)city.body={x:best.x,z:best.z,id:'body',loot:['cash','rpg','smg'][Math.floor(pr()*3)]}}}
-function waterLevel(x,z){return riverZone(x,z)?RY:SEA_Y}
+function waterLevel(x,z){if(city.lake&&!city.haze&&lakeIn(x,z))return LAKE_Y;return riverZone(x,z)?RY:SEA_Y}
 function jetOK(x,z){if(boatOK(x,z))return true;if(pierY(x,z)!==null)return false;return !riverZone(x,z)&&outDist(x,z)>SHORE-3.5}
-function boatOK(x,z){if(SHIPS.list.length&&shipAt(x,z,1))return false;for(const p of city.pillars||[])if(x>p[0]&&x<p[2]&&z>p[1]&&z<p[3])return false;if(pierY(x,z)!==null)return false;return mouthChannel(x,z,1)||riverZone(x,z)||outDist(x,z)>SHORE+1}
+function boatOK(x,z){if(city.seaIsle&&sisleLand(x,z,-.6))return false;if(SHIPS.list.length&&shipAt(x,z,1))return false;for(const p of city.pillars||[])if(x>p[0]&&x<p[2]&&z>p[1]&&z<p[3])return false;if(pierY(x,z)!==null)return false;return mouthChannel(x,z,1)||riverZone(x,z)||outDist(x,z)>SHORE+1||(!!city.lake&&!city.haze&&lakeWet(x,z,.5))}
 function boatStep(c,h){const t=c.t,ca=Math.cos(c.a),sa=Math.sin(c.a);let vf=c.vx*ca+c.vz*sa,vl=-c.vx*sa+c.vz*ca;c.fwd=vf;
  c.steer+=(c.steerT-c.steer)*Math.min(1,h*5);let af=c.alive?(c.thr>0?c.thr*t.acc:c.thr*t.acc*.55*revK(-vf)):0;af-=vf*Math.abs(vf)*t.acc/(t.vmax*t.vmax)+vf*.12;if(c.hand)af-=vf*.8;
  vf+=af*h;vl+=-vl*1.4*h;c.vx=vf*ca-vl*sa;c.vz=vf*sa+vl*ca;let wt=c.steer*clamp(vf/7,-1,1)*.95;
