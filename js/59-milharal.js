@@ -77,7 +77,9 @@ function cornBuildAll(){cornClear();if(city.haze||!city.cornLots||!city.cornLots
 /* matriz de um pé com inclinação (tx,tz = vetor de inclinação em radianos, no plano do chão) */
 function cornMatrix(p,tx,tz){const K=CORN,t=Math.hypot(tx,tz);K.tmpQ.setFromAxisAngle(K.up,p.yaw);
  if(t>1e-4){K.ax.set(tz/t,0,-tx/t);K.tmpQ2.setFromAxisAngle(K.ax,-t);K.tmpQ.premultiply(K.tmpQ2)}
- K.tmpP.set(p.x,.24,p.z);K.tmpS.set(p.s,p.s*(.92+.16*((p.yaw*7)%1)),p.s);K.tmpM.compose(K.tmpP,K.tmpQ,K.tmpS);return K.tmpM}
+ /* v1 r113: deitado, 1 pé em cada 2 some aos poucos (encolhe entre 63° e 80°): o tapete de pés deitados se sobrepunha demais (GPU) */
+ let sk=1;if(t>1.1&&((p.yaw*997)%2)<1)sk=1-.999*Math.min(1,(t-1.1)/.3);
+ K.tmpP.set(p.x,.24,p.z);K.tmpS.set(p.s*sk,p.s*sk*(.92+.16*((p.yaw*7)%1)),p.s*sk);K.tmpM.compose(K.tmpP,K.tmpQ,K.tmpS);return K.tmpM}
 /* empurrão: pés num raio rad em volta de (x,z) inclinam para longe, força k (0..1) */
 function cornPush(L,x,z,rad,k){const r2=rad*rad,cv=L.along?z:x,cu=L.along?x:z;
  const i0=Math.max(0,Math.floor((cv-rad-L.c0)/CORN_ROW-.5)),i1=Math.min(L.rows.length-1,Math.ceil((cv+rad-L.c0)/CORN_ROW));

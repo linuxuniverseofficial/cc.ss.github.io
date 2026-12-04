@@ -1,6 +1,11 @@
 <!-- Parte do contexto do Coastal Chaos (dividido do antigo CONTEXT.md, linhas 495–822). Mapa: CONTEXT-MAP.md -->
 ## 9. Registro recente (v79 r1–r49 → v1)
 
+### v1 r112 — milharal amassado demora 5 min para levantar (José)
+- **Pedido:** 1 minuto até o milho voltar era pouco.
+- **O que mudou:** `js/59-milharal.js` `CORN_HOLD` 60 → 300 s (tempo deitado antes de começar a levantar; o levantar em si continua `CORN_RISE`=24 s).
+- **Testado:** sintaxe. **NÃO testado:** em jogo (só a constante mudou).
+
 ### v1 r111 — efeito de velocidade novo: cor seletiva (José)
 - **Pedido:** tirar a lente de alta velocidade ("é ruim") e pôr um efeito no estilo do print de GTA VI: o jogo fica preto e branco e só algumas coisas continuam coloridas, entrando rápido a partir de 100 km/h (ou ao soltar o nitro) e no auge a 110 km/h.
 - **O que mudou:**

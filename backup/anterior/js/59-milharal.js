@@ -85,10 +85,10 @@ function cornPush(L,x,z,rad,k){const r2=rad*rad,cv=L.along?z:x,cu=L.along?x:z;
   const dx=p.x-x,dz=p.z-z,d2=dx*dx+dz*dz;if(d2>r2)continue;if(L.flat.has(j))continue;const d=Math.sqrt(d2)||.01,f=(1-d/rad)*k;
   let a=L.act.get(j);if(!a){a={tx:0,tz:0,vx:0,vz:0};L.act.set(j,a)}a.vx+=dx/d*f*9;a.vz+=dz/d*f*9}}}
 /* v5 r13 (José): carro AMASSA o milho até o chão (dá para desenhar padrões). Pés dentro do retângulo do carro deitam no sentido
-   em que ele anda (CORN_FLAT rad ≈ rente ao solo) e ficam assim 1 h do jogo (60 s); depois levantam devagar (CORN_RISE s).
+   em que ele anda (CORN_FLAT rad ≈ rente ao solo) e ficam assim 5 min (CORN_HOLD=300 s, José v1 r112; antes 60 s); depois levantam devagar (CORN_RISE s).
    L.flat: j → {fx,fz,t0 (simT do amasso),k (0..1 = quanto ainda está deitado)}. Fase parada não custa nada por quadro
    (só uma varredura dos timers a cada .5 s); só os pés amassando agora ou levantando reenviam matriz. */
-const CORN_FLAT=1.47,CORN_HOLD=60,CORN_RISE=24;
+const CORN_FLAT=1.47,CORN_HOLD=300,CORN_RISE=24;
 function cornFlatten(L,c,dirx,dirz,ch){const t=c.t||{L:4.4,W:1.9},hl=t.L/2+.1,hw=t.W/2+.12,rad=Math.hypot(hl,hw),ca=Math.cos(c.a),sa=Math.sin(c.a),cv=L.along?c.z:c.x,cu=L.along?c.x:c.z;
  const i0=Math.max(0,Math.floor((cv-rad-L.c0)/CORN_ROW-.5)),i1=Math.min(L.rows.length-1,Math.ceil((cv+rad-L.c0)/CORN_ROW));
  for(let i=i0;i<=i1;i++){const[s,e]=L.rows[i];for(let j=s;j<e;j++){const p=L.pts[j],pu=L.along?p.x:p.z;if(pu<cu-rad)continue;if(pu>cu+rad)break;

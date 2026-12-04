@@ -199,3 +199,10 @@ Ao entregar uma otimização nova:
    - ganho medido (aparelho e seed).
 2. Atualize a "versão de referência" no topo.
 3. Se uma técnica foi retirada ou trocada, mova-a para "Avaliado e deixado de fora" com o motivo.
+
+### Milharal deitado: quadrado recortado e metade dos pés
+Cada pé de milho é uma foto num quadrado bem maior que o pé (quase tudo transparente). Deitados, esses quadrados se empilhavam no chão e a placa de vídeo pintava dezenas deles no mesmo pixel. Agora o quadrado é cortado no tamanho do pé quando visto de lado, e, quando o milho está deitado, 1 pé em cada 2 encolhe até sumir (o tapete continua cheio).
+- **Por que ajuda:** menos área transparente para pintar e metade das camadas.
+- **Onde:** `timpPosI`/`tCrop` em `js/78-arvores-impostor.js`; `cornMatrix` em `js/59-milharal.js`.
+- **Ganho medido:** milharal todo deitado em volta da câmera 11,6 → 6,6 s por quadro no teste por software (≈ −43%); fica mais leve que o milharal em pé.
+
