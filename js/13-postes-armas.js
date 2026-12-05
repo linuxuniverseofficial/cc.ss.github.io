@@ -1015,6 +1015,9 @@ function animalShotHit(o,d,limit){
  }
  return nearest;
 }
+/* v1 r144: altura que segura o tiro. Lixo/caixa/caçamba ('bin') não tinha 'low' e caía no padrão 2,4 m: a bala parava no ar
+   em cima do saco de lixo (beco da gangue) e deixava a marca flutuando. Agora usa o topo real do objeto. */
+function shotColTop(b){return b.kind==='bld'?(b.top??roofTop(b)):b.kind==='bin'?(b.bin?.top??(b.bin?.height??.7)+.2):(b.low??2.4)}
 function rayHit(o,d,maxD,ignoreCar,cop,animals=false){
  // Hit dos helicopteros/avioes precisa considerar Y; somente buscar entre
  // os alvos aereos uma vez por raio, sem multiplicar custo por passo.
@@ -1026,10 +1029,10 @@ function rayHit(o,d,maxD,ignoreCar,cop,animals=false){
   for(const p of peds){if(!p.balcony||p.state==='dead'||p===cop)continue;const by=(p.gy||0)+(p.jy||0);if(Math.abs(p.x-x)<.48&&Math.abs(p.z-z)<.48&&y>=by-.04&&y<=by+1.9)return{pt:new THREE.Vector3(x,y,z),ped:p}}
   for(const b of query(x,z,.1)){
    if(b.dead||b.kind==='pole'||b.kind==='tree')continue;
-   if(x<=b.x0-.22||x>=b.x1+.22||z<=b.z0-.22||z>=b.z1+.22)continue;
+   const pad=b.kind==='bin'?.12:.22;if(x<=b.x0-pad||x>=b.x1+pad||z<=b.z0-pad||z>=b.z1+pad)continue;
    // Corrige limite arbitrario de 45m: RPG e tiros atingem a lateral de predios
    // altos, mas passam SOBRE um telhado quando realmente estao acima dele.
-   const top=b.kind==='bld'?(b.top??roofTop(b)):(b.low??2.4);
+   const top=shotColTop(b);
    if(y>=-.5&&y<=top+.12)return{pt:new THREE.Vector3(x,y,z),wall:b}
   }
   for(const c of carsNear(x,z,5)){if(c===ignoreCar)continue;const dx=x-c.x,dz=z-c.z,ca=Math.cos(c.a),sa=Math.sin(c.a),lx=dx*ca+dz*sa,lz=-dx*sa+dz*ca;if(Math.abs(lx)<c.t.L/2&&Math.abs(lz)<c.t.W/2){const cabin=!cop&&trafficCabinHit(c,lx,lz,y);if(cabin||y<c.gy+c.t.H+.2)return{pt:new THREE.Vector3(x,y,z),car:c,cabin}}}

@@ -36,3 +36,4 @@
 
 - **Janela nova com botões precisa funcionar no controle (v3 r28).** Ou entra no `padDialog` (navegação espacial `padNavFocus`, ○ fecha, ✕ clica; campo de texto → `padTextKey`/MINIKEY; cor → `padColorStep`), ou ganha um handler próprio no `padPoll` como `skUiPad`. Se o clique redesenha os botões (`innerHTML=''`), devolver o foco ao mesmo lugar. Antes da r28 a tela do online e a skate shop não navegavam no controle.
 
+- **Colisor pequeno precisa de altura para o tiro (v1 r145).** O `rayHit` usa `shotColTop(b)`: prédio = telhado, `bin` = `bin.top` (ou `height+.2`, 0,9 m), resto = `low` ou **2,4 m**. Objeto baixo novo sem `low`/`bin.top` segura bala no ar e deixa marca flutuando (aconteceu com os sacos de lixo do beco da gangue).

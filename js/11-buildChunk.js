@@ -393,7 +393,7 @@ function buildChunk(ci,cj){const key=ci+','+cj;if(city.chunks.has(key))return;if
    const nCl=3+Math.floor(q()*3);for(let k=0;k<nCl;k++){const sdv=q()<.5?-1:1,u0c=qr(uA+2,uB-2);if(u0c>ta-4&&u0c<tb+4)continue;const n=1+Math.floor(q()*3);
     for(let j=0;j<n;j++){const u=u0c+qr(-1,1),v=c+sdv*(h-qr(.35,.6)),p=Wp(u,v);if(busy(p,1.6))continue;const v0=bins.p.length/3,box=q()<.3;let col,sz;
      if(box){sz=qr(.3,.45);col=COL(night?'#5a4a3a':'#a07a4a');bins.box(p[0]-sz,.2,p[1]-sz*.8,p[0]+sz,.2+sz*1.1,p[1]+sz*.8,col)}else{sz=qr(.29,.46);col=COL(['#1c1c1e','#262629','#343337','#40413d'][Math.floor(q()*4)]);bins.geo(GEO.ico,mtx(p[0],.2+sz*.48,p[1],sz,sz*.95,sz,qr(0,3),qr(0,3),0),col)}
-     const bc=addCol(p[0]-sz,p[1]-sz,p[0]+sz,p[1]+sz,'bin');bc.bin={x:p[0],z:p[1],v0,v1:bins.p.length/3,ch,col}}}}
+     const bc=addCol(p[0]-sz,p[1]-sz,p[0]+sz,p[1]+sz,'bin');bc.bin={x:p[0],z:p[1],v0,v1:bins.p.length/3,ch,col,top:box?.2+sz*1.1:.2+sz*1.43}}}}
   {const cand=[];for(const cl of ch.cols){if(cl.dead||cl.kind!=='bld'||cl.nrTunnel)continue;const mx=(cl.x0+cl.x1)/2,mz=(cl.z0+cl.z1)/2;if(mx<bx0||mx>bx1||mz<bz0||mz>bz1||nearT(mx,mz,9))continue;
     const lo=ax==='x'?cl.z0:cl.x0,hi=ax==='x'?cl.z1:cl.x1,u2a=ax==='x'?cl.x0:cl.z0,u2b=ax==='x'?cl.x1:cl.z1,span=u2b-u2a;if(span<6||(u2b>ta-2&&u2a<tb+2))continue;
     let fv=null,s3=0;if(c-h-hi>-.1&&c-h-hi<4){fv=hi;s3=1}else if(lo-(c+h)>-.1&&lo-(c+h)<4){fv=lo;s3=-1}if(fv===null||-s3!==NR.leftV)continue;cand.push({fv,s3,u2a,u2b,span,top:cl.top})}
@@ -699,7 +699,7 @@ function buildChunk(ci,cj){const key=ci+','+cj;if(city.chunks.has(key))return;if
    z0=Math.min(z0,pz);z1=Math.max(z1,pz);
   }
   const collider=addCol(x0,z0,x1,z1,'bin');
-  collider.bin={x,z,v0,v1:bins.p.length/3,ch,col,big,height:y1-y0};
+  collider.bin={x,z,v0,v1:bins.p.length/3,ch,col,big,height:y1-y0,top:y1}; /* v1 r144: topo real (tiro passa por cima) */
  };
  const alley=(x0,z0,x1,z1,opts={})=>{(city.bxAl||(city.bxAl=[])).push([x0,z0,x1,z1]);const along=(x1-x0)<(z1-z0),site={x0,z0,x1,z1,along,bins:[],ramp:false,weapon:false,interior:!!opts.interior,ri:curRi};
   {const ah=mulberry32(((Math.round(x0*3)*73856093)^(Math.round(z0*3)*19349663)^S.seed^0x5bd1)>>>0);if(!opts.interior&&ah()<.4){const len=along?z1-z0:x1-x0;if(len>24){const back=ah()<.5,id='A'+Math.round(x0)+','+Math.round(z0);
@@ -776,7 +776,7 @@ function buildChunk(ci,cj){const key=ci+','+cj;if(city.chunks.has(key))return;if
   const radius=.20+r()*.09,c=COL(r()<.5?'#313038':'#514b43'),v0=bins.p.length/3;
   bins.geo(GEO.ico,mtx(cx,.22+radius*.6,cz,radius,radius*.85,radius),c);
   const bc=addCol(cx-radius,cz-radius,cx+radius,cz+radius,'bin');
-  bc.bin={x:cx,z:cz,v0,v1:bins.p.length/3,ch,col:c};site.bins.push({x:cx,z:cz,r:radius+.4});
+  bc.bin={x:cx,z:cz,v0,v1:bins.p.length/3,ch,col:c,top:.22+radius*1.45};site.bins.push({x:cx,z:cz,r:radius+.4});
  };
  const garage=isoCapture((x0,z0,x1,z1,face,ri,tune)=>{const n=face==='s'?[0,1]:face==='n'?[0,-1]:face==='e'?[1,0]:[-1,0],tg=[-n[1],n[0]];
   const fx=face==='e'?x1:face==='w'?x0:(x0+x1)/2,fz=face==='s'?z1:face==='n'?z0:(z0+z1)/2;

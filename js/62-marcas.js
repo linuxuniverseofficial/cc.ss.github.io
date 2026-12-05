@@ -19,7 +19,7 @@ function markAt(x,y,z,nx,ny,nz,s){markEnsure();const M=MARKS,k=M.i=(M.i+1)%M.max
  M.im.setMatrixAt(k,_mkM.compose(M.P[k],q,_mkS.setScalar(s)));M.im.instanceMatrix.needsUpdate=true}
 /* ponto do tiro → marca (parede pelo colisor, chão pelo groundY); carro/ped/bicho/aeronave não */
 function bulletMark(h){if(!h||!h.pt||h.car||h.ped||h.animal||h.air||h.player||PL.inside||(typeof ROOM_STAGE!=='undefined'&&ROOM_STAGE.mode))return;const p=h.pt,s=.22+Math.random()*.08;
- if(h.wall){const b=h.wall,top=b.kind==='bld'?(b.top??roofTop(b)):(b.low??2.4);
+ if(h.wall){const b=h.wall;if(b.kind==='bin')return; /* v1 r144: saco/caixa é derrubável: a marca ficaria no ar */const top=shotColTop(b);
   if(p.y>=top-.1){markAt(p.x,top,p.z,0,1,0,s);return}
   const dx0=Math.abs(p.x-b.x0),dx1=Math.abs(p.x-b.x1),dz0=Math.abs(p.z-b.z0),dz1=Math.abs(p.z-b.z1),mn=Math.min(dx0,dx1,dz0,dz1);
   if(mn===dx0)markAt(b.x0,p.y,p.z,-1,0,0,s);else if(mn===dx1)markAt(b.x1,p.y,p.z,1,0,0,s);else if(mn===dz0)markAt(p.x,p.y,b.z0,0,0,-1,s);else markAt(p.x,p.y,b.z1,0,0,1,s);return}
