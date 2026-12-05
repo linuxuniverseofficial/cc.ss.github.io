@@ -24,13 +24,28 @@ TIMP.meta={copa:{R:4.8677,center:[-.1754,4.5962,.1634],height:9.251,wr:3.3},outo
  aguape:{R:.5513,center:[.019,.123,.007],height:.5,wr:.45},capim:{R:1.0247,center:[.101,.483,-.109],height:1.3,wr:.6},flores:{R:.6661,center:[.037,.235,.017],height:.55,wr:.45},
  sebe:{R:1.0802,center:[.028,.531,-.017],height:1.1,wr:.8},lixo:{R:1.3458,center:[.044,.38,.02],height:1,wr:.9},seca:{R:3.6249,center:[.104,2.627,.527],height:6.076,wr:2.6},
  vaso:{R:.7145,center:[.036,.671,.028],height:1.3,wr:.35}}
+TIMP.MAX=2048;TIMP.freeCpu=true;TIMP.all=new Set();
 TIMP.SMALL=new Set(['pedra','rocha','tronco','toco','galhos','junco','aguape','capim','flores','sebe','lixo','vaso']); /* atlas 1024² (normal 512²) */; /* = tex/arvores/arvores.json (gerado pelo tools/arvores/bake.cjs) */
 function timpLoad(){if(TIMP.ready)return TIMP.ready;const mob=typeof IS_MOBILE!=='undefined'&&IS_MOBILE;
  const one=(url,size)=>new Promise(res=>{const im=new Image();im.onload=()=>{let src=im;if(size&&im.width>size){const c=document.createElement('canvas');c.width=c.height=size;const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(im,0,0,size,size);src=c}
-  const t=new THREE.Texture(src);t.colorSpace=THREE.NoColorSpace;t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.anisotropy=4;t.needsUpdate=true;res(t)};
+  const t=new THREE.Texture(src);t.colorSpace=THREE.NoColorSpace;t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.anisotropy=4;t.needsUpdate=true;
+  t._timpSrc=[url,size];if(TIMP.freeCpu)t.onUpdate=timpFreeCpu;TIMP.all.add(t);res(t)};
   im.onerror=()=>{console.warn('[arvores] faltou',url);res(null)};im.src=url+'?v='+(typeof BUILD_TAG!=='undefined'?BUILD_TAG:'')});
- TIMP.ready=Promise.all(TIMP.types.map(k=>Promise.all([one('tex/arvores/'+k+'_cor.webp',TIMP.SMALL.has(k)?(mob?512:0):mob?(k==='arbusto'||k==='alga'||k==='milho'||k==='seca'?512:1024):(k==='arbusto'||k==='alga'||k==='milho'||k==='seca'||(typeof MOB_LITE!=='undefined'&&MOB_LITE)?2048:0)),one('tex/arvores/'+k+'_normal.webp',mob?(TIMP.SMALL.has(k)?256:512):0)]).then(([a,n])=>{TIMP.tex[k]={a,n};timpU(k)})));
+ TIMP.ready=Promise.all(TIMP.types.map(k=>Promise.all([one('tex/arvores/'+k+'_cor.webp',TIMP.SMALL.has(k)?(mob?512:0):mob?(k==='arbusto'||k==='alga'||k==='milho'||k==='seca'?512:1024):TIMP.MAX),one('tex/arvores/'+k+'_normal.webp',mob?(TIMP.SMALL.has(k)?256:512):0)]).then(([a,n])=>{TIMP.tex[k]={a,n};timpU(k)})));
  return TIMP.ready}
+/* v1 r142 (José: "as duas coisas") · MEMÓRIA DOS IMPOSTORES. Antes: 20 tipos, 40 texturas = 412 MB de pixels na RAM (a imagem
+   decodificada fica presa à textura) + 549 MB de VRAM com mipmaps; só os 4 atlas 4096 (copa, outono, coqueiro, pinheiro) eram 340 MB.
+   1) TIMP.MAX: no PC nenhum atlas de cor passa de 2048 (os arquivos 4096 continuam em tex/arvores; é reduzido no carregamento).
+      Voltar à nitidez da r101: TIMP.MAX=0 antes do loading.
+   2) TIMP.freeCpu: depois de enviar à GPU (onUpdate do three, no loading via timpFinish→initTexture) a textura troca a imagem por
+      um marcador {width,height,complete:false}; a cópia na RAM fica livre para o coletor. Se o WebGL perder o contexto, o three
+      não tem de onde reenviar: timpReloadAll() recarrega as imagens (ouvinte de 'webglcontextrestored' abaixo).
+      Desligar: TIMP.freeCpu=false antes do loading. */
+function timpFreeCpu(t){const im=t.image;if(!im||im.complete===false)return;t.image={width:im.width,height:im.height,complete:false,_timpStub:true}}
+function timpReloadAll(){for(const t of TIMP.all){const s=t._timpSrc;if(!s||!t.image||!t.image._timpStub)continue;const [url,size]=s;const im=new Image();
+ im.onload=()=>{let src=im;if(size&&im.width>size){const c=document.createElement('canvas');c.width=c.height=size;const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(im,0,0,size,size);src=c}t.image=src;t.needsUpdate=true};
+ im.src=url+'?v='+(typeof BUILD_TAG!=='undefined'?BUILD_TAG:'')}}
+try{if(typeof canvas!=='undefined'&&canvas&&canvas.addEventListener)canvas.addEventListener('webglcontextrestored',()=>{try{timpReloadAll()}catch(e){console.warn('[arvores] recarga',e)}})}catch(e){}
 try{timpLoad()}catch(e){console.warn('[arvores]',e)}
 /* ---------- shader ---------- */
 const TIMP_VS=`attribute vec4 iP;attribute vec4 iT;attribute float iV;uniform float tN,tR,wTime,wAmp;uniform vec3 tC;uniform vec2 wDir;

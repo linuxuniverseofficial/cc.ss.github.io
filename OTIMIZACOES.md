@@ -83,6 +83,21 @@ Peça pequena não precisa de cilindro de 16 lados nem de tampa que nunca aparec
 
 ---
 
+
+### Transparente de dois lados em uma passada (v1 r142)
+O three desenha todo objeto transparente de dois lados duas vezes (primeiro o verso, depois a frente) e, a cada vez, manda refazer a checagem do shader. Para quem não grava profundidade (`depthWrite:false`) ou soma luz (aditivo), a ordem não muda nada na tela, então agora vai uma vez só.
+- **Por que ajuda:** menos desenhos e nada de recalcular o shader a cada quadro (era o maior gerador de lixo dentro do three).
+- **Onde:** `FSP` no fim de `js/00-three-compat.js`.
+- **Como desligar:** `FSP.on=false` antes do loading.
+- **Ganho medido:** centro da seed 73292: −10 a −16 desenhos por quadro, 32 → 0 rechecagens de shader por quadro, ~140 KB a menos de lixo por quadro.
+
+### Impostores mais leves na memória (v1 r142)
+Os 20 tipos de impostor usavam 40 texturas: 412 MB de pixels guardados na RAM e 549 MB na placa de vídeo. Agora nenhum atlas passa de 2048 no PC, e a cópia da imagem na RAM é solta depois de enviada à placa (se o WebGL perder o contexto, as imagens são recarregadas).
+- **Por que ajuda:** menos RAM e menos VRAM, sem mudar o desenho (só as árvores muito de perto ficam um pouco menos nítidas).
+- **Onde:** `TIMP.MAX`, `TIMP.freeCpu`, `timpFreeCpu`, `timpReloadAll` em `js/78-arvores-impostor.js`.
+- **Como desligar:** `TIMP.MAX=0` (volta o 4096) e/ou `TIMP.freeCpu=false`, antes do loading.
+- **Ganho medido:** pixels 412 → 220 MB, VRAM 549 → 293 MB (−269 MB no processo da GPU no teste por software).
+
 ## 2. Gastar menos por pixel (alivia a GPU)
 
 ### Sombra dos prédios guardada (cache de sombra)

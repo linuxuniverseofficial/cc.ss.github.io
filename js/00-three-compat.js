@@ -88,3 +88,15 @@ if(THREE.BufferGeometry&&THREE.BufferGeometry.prototype.toNonIndexed){const f0=T
    por instância (this.x=function), então o conserto é por instância: ccFixCopyFB(renderer) logo depois de criar o renderer (js/02).
    Sem isso o modo 2.5D (preset MÉDIO) dava "reading 'width'" a cada quadro e o jogo parecia congelado. */
 function ccFixCopyFB(r){const f0=r&&r.copyFramebufferToTexture;if(!f0||f0._cc)return r;const f=function(a,b,c){if(a&&a.isVector2&&b&&b.isTexture)return f0.call(this,b,a,c);return f0.call(this,a,b,c)};f._cc=true;r.copyFramebufferToTexture=f;return r}
+
+/* v1 r142 · TRANSPARENTE DE DOIS LADOS EM UMA PASSADA (FSP). O three (r128 e r187) desenha todo material transparent+DoubleSide
+   DUAS vezes (verso e frente) e marca material.needsUpdate=true nas duas: a cada quadro refaz getParameters + chave do programa
+   (lixo de ~140 KB/quadro, +1 desenho por objeto). No centro (seed 73292) eram 16 objetos: +16 desenhos e 32 rechecagens de shader.
+   Aqui, quem tem depthWrite:false ou blending aditivo (ordem não importa: o resultado é o mesmo) vai em uma passada só.
+   Transparente com depthWrite ligado continua em duas (verso antes da frente). Feito por acessor em Material.prototype: o
+   construtor do three escreve forceSinglePass=false e cai no setter (guarda em _fspOwn); ShaderMaterial (true) continua true.
+   Desligar: FSP.on=false ANTES do loading (muda a variante de shader: depois disso só recompila na próxima transição). */
+const FSP={on:true};
+Object.defineProperty(THREE.Material.prototype,'forceSinglePass',{configurable:true,
+ get(){return this._fspOwn===true||(FSP.on&&(this.depthWrite===false||this.blending===THREE.AdditiveBlending))},
+ set(v){this._fspOwn=!!v}});
