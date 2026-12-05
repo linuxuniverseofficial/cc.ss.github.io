@@ -9,7 +9,7 @@
 
 **Validação de GLB obrigatória.** Após qualquer alteração gráfica, de modelagem, iluminação, materiais, texturas, shaders, efeitos ou LOD, exportar pelos botões **Cidade, Área e Interior** do monitor e importar os arquivos no Blender. Comparar com o jogo na mesma seed, horário e local. Conferir UVs, instâncias, cores, emissão, normais, rugosidade, AO, transparência e sobreposição de LODs. Para efeitos dependentes do tempo ou da câmera, verificar a representação estática e registrar o que o arquivo reproduz.
 
-**r52 — direção em alta (base r50).** Entre 90 e 110 km/h aumenta progressivamente o amortecimento do giro ao soltar ou corrigir a direção. O freio de mão e o zerinho suspendem a ajuda, com retorno gradual após a manobra.
+**r135 — direção em alta.** O esterço dos carros considera velocidade, entre-eixos e aderência. O contraesterço recupera autoridade durante o deslizamento.
 
 Documento de trabalho: mecânicas atuais, travas, delimitações das missões, regras de render e bugs que já existiram (para não voltarem).
 O histórico completo antigo (PixelCity v1–v301, v26–v78 e v79 r1–r24, ~690 KB) foi arquivado em `backup/CONTEXT.historico.md`: consultar por `grep` só quando precisar da origem de uma decisão.

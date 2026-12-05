@@ -392,12 +392,12 @@ function drawMapClockUI(g,W,H,v){
  y+=B[2]+gap;
  const c=PL.car;
  if(c){
-  const t=c.t,water=t.boat||(t.hover&&c.wet),layout=t.frontLoad===undefined?'':REAR_ENGINE_TYPES.has(c.type)?'RR':'FR';
+  const t=c.t,water=t.boat||(t.hover&&c.wet),layout=t.layout||'';
   box(y,B[3]);g.textAlign='left';g.fillStyle='#f3d66a';g.font='bold 13px Segoe UI,Arial,sans-serif';
   g.fillText(VMODEL[c.type]||VNAME[c.type]||c.type,10,y+7,w-(layout?48:20));
   if(layout){g.textAlign='right';g.fillText(layout,w-10,y+7)}
   // Índices nominais em piso seco. Freada reta pelo limite do freio e do pneu, sem arrasto.
-  const rear=1-(t.frontLoad??.5);
+  const rear=vDriveShare(t);
   const launch=water?t.acc:Math.min(t.acc,rear*1.25*t.mu*9.81);
   const brake=water?t.acc*.55+.8*10:9.81*Math.min(1.1,t.mu*1.3);
   bar(y+28,'⚡',en?'ACCELERATION':'ACELERAÇÃO',launch/13,'#69bff5');

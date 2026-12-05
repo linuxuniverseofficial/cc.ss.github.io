@@ -373,6 +373,10 @@ function carsNearTmp(x,z,r){const out=CARSNEAR_RING[CARSNEAR_I=(CARSNEAR_I+1)&31
 function carsNear(x,z,r){const out=[];for(let gx=Math.floor((x-r)/CH);gx<=Math.floor((x+r)/CH);gx++)for(let gz=Math.floor((z-r)/CH);gz<=Math.floor((z+r)/CH);gz++){const a=carHash.get(gx*100003+gz);if(a)for(const c of a)out.push(c)}return out}
 
 /* --- physics (Pat Kerr style: rigid body + 4 velocity-proportional tyres) --- */
+/* r138: ajustes dos carros de rua (zerar um valor desliga a parte).
+   transfer = escala da transferência de carga (frenagem/aceleração/curva); loadSens = queda do atrito com a carga da roda;
+   fall = perda de aderência lateral depois do pico; drift = ajuda de giro no freio de mão do jogador. */
+const CARPH={transfer:.7,loadSens:.15,fall:.1,drift:1};
 function carStep(c,h){
  if(c.airY>0){c.tireSound=0;if(c.tireAngle)c.tireAngle.fill(0);c.x+=c.vx*h;c.z+=c.vz*h;c.a+=c.w*h;c.w*=1-.4*h;c.ax=c.az=0;c.fwd=c.vx*Math.cos(c.a)+c.vz*Math.sin(c.a);return}
  const t=c.t,ca=Math.cos(c.a),sa=Math.sin(c.a);
@@ -396,33 +400,49 @@ function carStep(c,h){
  if(c===PL.car&&SPEC.on&&CHAR.cur===1&&!t.boat){delta*=2;c.w+=c.steer*Math.min(1,Math.abs(vfB)/8)*Math.sign(vfB||1)*2.4*h}
  c.delta=delta;
  const tireAngle=roadCar?(c.tireAngle||(c.tireAngle=[0,0,0,0])):null;let Fx=0,Fz=0,T=0;
+ /* r138: transferência de carga pela aceleração do passo anterior (filtrada). dLong > 0 tira peso da frente; dLat > 0 carrega o lado de fora da curva. */
+ let dLong=0,dLat=0;
+ if(roadCar){
+  const kf=1-Math.exp(-h/.09),aL=c.ax*ca+c.az*sa,aT=-c.ax*sa+c.az*ca;
+  c.aLf=(c.aLf||0)+(clamp(aL,-14,14)-(c.aLf||0))*kf;c.aTf=(c.aTf||0)+(clamp(aT,-14,14)-(c.aTf||0))*kf;
+  const hcg=clamp(t.H*.38,.38,1.1)*CARPH.transfer;
+  dLong=c.m*c.aLf*hcg/(2*t.wb);dLat=c.m*c.aTf*hcg/(2*t.tw);
+  /* r138: freio de mão do jogador dá um empurrão de giro para o lado do volante; some aos poucos depois de soltar */
+  if(c===PL.car&&c.hand&&!c.donut&&speed>7)c.driftT=.6;else if(c.driftT>0)c.driftT=Math.max(0,c.driftT-h);
+  if(c===PL.car&&c.driftT>0&&!c.donut&&speed>5&&Math.abs(c.w)<2.3)c.w+=c.steer*Math.sign(vfB)*3.2*CARPH.drift*clamp(1800/c.m,.15,1)*(c.driftT/.6)*Math.min(1,speed/12)*h;
+ }
  /* v1 r24: carro parado de freio de mão sem jogador (estacionado, trânsito parado) segura nas 4 rodas (antes só as de trás, a 48%:
     um carro fraco empurrava uma fileira inteira). Freio de pé também vale com o carro de lado (antes só com vfB>0,8 → girando, S virava ré). */
  const park=c.hand&&c!==PL.car&&!c.donut,spB=Math.hypot(c.vx,c.vz),brk=c.thr<0&&(vfB>.8||(spB>4&&vfB>-spB*.5));
  for(let k=0;k<4;k++){
   const front=k<2,lx=front?t.wb:-t.wb,lz=(k%2?1:-1)*t.tw;
-  const Nw=c.m*9.81*(roadCar?(front?t.frontLoad:1-t.frontLoad)/2:.25);
+  const axS=roadCar?(front?t.frontLoad:1-t.frontLoad):.5,Nw0=c.m*9.81*axS/2;
+  const Nw=roadCar?Math.max(Nw0*.08,Nw0+(front?-1:1)*dLong/2-Math.sign(lz)*dLat*axS):Nw0;
   const lever=roadCar?lx-(2*t.frontLoad-1)*t.wb:lx;
   const rx=lever*ca-lz*sa,rz=lever*sa+lz*ca;
   const pvx=c.vx-c.w*rz,pvz=c.vz+c.w*rx;
   const wa=c.a+(front?delta:0),wx=Math.cos(wa),wz=Math.sin(wa),nx=-wz,nz=wx;
   const vf=pvx*wx+pvz*wz,vl=pvx*nx+pvz*nz;
   const hb=c.hand&&(!front||park);
+  /* r138: rodas com tração pelo arranjo do carro (FF, 4x4 ou traseira) */
+  const driven=roadCar?(t.drive==='4'||(t.drive==='F')===front):!front,dShare=roadCar&&t.drive==='4'?4:2;
   let ks=t.ks,mu=t.mu;const wet=c===PL.car?Math.max(WX.f,(c.dirt||0)*.6):0;if(wet>.05){mu*=1-.2*wet;ks*=1-.18*wet}if(c.mudG>.01){mu*=1-.45*c.mudG;ks*=1-.4*c.mudG}if(hb&&!park){ks*=.22;mu*=.48}
+  if(roadCar)mu*=clamp(1-CARPH.loadSens*(Nw/(c.m*9.81/4)-1),.6,1.25);
   let fl=-ks*vl;const cap=mu*Nw;let slip=0;
   if(roadCar){
    const absV=Math.abs(vf),blend=clamp((absV-2)/5,0,1);
    const angle=Math.atan2(vl,Math.max(3,absV));
    tireAngle[k]+=(angle-tireAngle[k])*Math.min(1,h*(absV+3)/.22);
    const demand=tireAngle[k]*10*(ks/t.ks)*(t.mu/mu);
-   fl=(1-blend)*clamp(fl,-cap,cap)-blend*cap*Math.tanh(demand);
+   const ad=Math.abs(demand),over=clamp((ad-1.5)/2.5,0,1);
+   fl=(1-blend)*clamp(fl,-cap,cap)-blend*cap*Math.tanh(demand)*(1-CARPH.fall*over*over*(3-2*over));
    slip=Math.abs(demand)>.95?Math.abs(vl):0;
    c.tireSound=Math.max(c.tireSound,clamp((Math.abs(demand)-.55)/1.35,0,1)*Math.min(1,Math.abs(vl)/2));
   }
   if(Math.abs(fl)>cap){fl=Math.sign(fl)*cap;slip=Math.abs(vl)}
   let ff=-t.kr*(c.turbo?.5:1)*vf;
-  if(c.thr>0&&!front&&c.alive){ff+=c.thr*t.eng*drive/2*(c.nitro?1.75:1);if(!hb)ff=Math.min(ff,cap*1.25)}
-  if(c.thr<0){ if(brk)ff+=-clamp(vf*c.m*3,-Nw*1.1,Nw*1.1)*(-c.thr); else if(!front&&c.alive)ff+=c.thr*t.eng*drive*.45/2*revK(-vfB); }
+  if(c.thr>0&&driven&&c.alive){ff+=c.thr*t.eng*drive/dShare*(c.nitro?1.75:1);if(!hb)ff=Math.min(ff,cap*1.25)}
+  if(c.thr<0){ if(brk)ff+=-clamp(vf*c.m*3,-Nw*1.1,Nw*1.1)*(-c.thr); else if(driven&&c.alive)ff+=c.thr*t.eng*drive*.45/dShare*revK(-vfB); }
   if(hb)ff+=-clamp(vf*c.m*3,-Nw*(park?mu*.75:.85),Nw*(park?mu*.75:.85));
   const tot=Math.hypot(ff,fl),cap2=cap*1.3;if(tot>cap2){const s=cap2/tot;ff*=s;fl*=s;slip=Math.max(slip,!front&&c.thr>.5&&Math.abs(vfB)<14?6:Math.abs(vl)+1)}
   if(c.ws[k]<slip)c.ws[k]=slip;

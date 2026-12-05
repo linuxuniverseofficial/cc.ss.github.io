@@ -446,9 +446,10 @@ function dealOpen(){if(PROLOGUE.active&&PROLOGUE.stage==='dealer'){DEAL.list=['c
 function dealClose(){if(!DEAL.open)return;DEAL.open=false;$('#deal').hidden=true;camT.x=PL.x;camT.z=PL.z}
 function dealSync(){const k=DEAL.list[DEAL.i],t=VT[k],pr=DEAL_PRICES[k],fits=dealFits(k),m=PL.money||0;
  $('#dealName').textContent=(VMODEL[k]||VNAME[k]||k).toUpperCase();$('#dealPrice').textContent='$'+pr.toLocaleString(S.lang==='en'?'en-US':'pt-BR');
- const layout=t.frontLoad===undefined?'':REAR_ENGINE_TYPES.has(k)?'RR':'FR';
- const engine=layout==='RR'?(S.lang==='en'?'rear engine':'motor traseiro'):(S.lang==='en'?'front engine':'motor dianteiro');
- const driveLine=layout?layout+' · '+engine+' · '+(S.lang==='en'?'rear-wheel drive':'tração traseira')+'<br>':'';
+ const layout=t.layout||'',en=S.lang==='en';
+ const engine=layout==='RR'?(en?'rear engine':'motor traseiro'):layout==='MR'?(en?'mid engine':'motor central'):(en?'front engine':'motor dianteiro');
+ const dl=t.drive==='4'?(en?'four-wheel drive':'tração 4x4'):t.drive==='F'?(en?'front-wheel drive':'tração dianteira'):(en?'rear-wheel drive':'tração traseira');
+ const driveLine=layout?layout+' · '+engine+' · '+dl+'<br>':'';
  $('#dealStats').innerHTML='vel. máx. '+Math.round((t.top||t.vmax)*3.6)+' km/h · aceleração '+'█'.repeat(Math.max(1,Math.round(t.acc/1.4)))+'<br>'+driveLine+(DEAL.i+1)+' de '+DEAL.list.length;
  const sw=$('#dealSw');if(!sw.dataset.ok){sw.dataset.ok=1;DEAL_COLS.forEach((c,i)=>{const b=document.createElement('button');b.type='button';b.className='sw';b.style.background=c;b.setAttribute('aria-label','cor '+(i+1));b.addEventListener('click',()=>{DEAL.ci=i;dealShow();dealSync()});sw.appendChild(b)})}
  [...sw.children].forEach((b,i)=>{b.style.outline=i===DEAL.ci&&!dealFixedCol(k)?'3px solid #3ad6ff':'none';b.style.outlineOffset='2px';b.disabled=dealFixedCol(k);b.style.opacity=dealFixedCol(k)?.25:1});

@@ -374,39 +374,51 @@ function carsNear(x,z,r){const out=[];for(let gx=Math.floor((x-r)/CH);gx<=Math.f
 
 /* --- physics (Pat Kerr style: rigid body + 4 velocity-proportional tyres) --- */
 function carStep(c,h){
- if(c.airY>0){c.x+=c.vx*h;c.z+=c.vz*h;c.a+=c.w*h;c.w*=1-.4*h;c.ax=c.az=0;c.fwd=c.vx*Math.cos(c.a)+c.vz*Math.sin(c.a);return}
+ if(c.airY>0){c.tireSound=0;if(c.tireAngle)c.tireAngle.fill(0);c.x+=c.vx*h;c.z+=c.vz*h;c.a+=c.w*h;c.w*=1-.4*h;c.ax=c.az=0;c.fwd=c.vx*Math.cos(c.a)+c.vz*Math.sin(c.a);return}
  const t=c.t,ca=Math.cos(c.a),sa=Math.sin(c.a);
  const mud=carMud(c),dmgK=carDmgK(c),drive=(1-mud*.92)*dmgK;c.mud=mud;
  const vfB=c.vx*ca+c.vz*sa;c.fwd=vfB;
- /* r52: estabiliza correções curtas em alta. A faixa usa a velocidade longitudinal em m/s. */
- let recovery=0;
- if(c===PL.car&&c.type!=='moto'&&!t.boat&&!t.hover){
-  if(c.hand||c.donut)c.driftGrace=.65;
-  else if(c.driftGrace>0)c.driftGrace=Math.max(0,c.driftGrace-h);
-  if(vfB>25&&!c.hand&&!c.donut&&!(SPEC.on&&CHAR.cur===1)&&!c.pull){
-   const speedGain=clamp((vfB*3.6-90)/20,0,1);
-   recovery=speedGain*clamp(1-(c.driftGrace||0)/.2,0,1);
-  }
+ const roadCar=t.frontLoad!==undefined;
+ const speed=Math.abs(vfB);
+ c.tireSound=0;
+ c.steer+=(c.steerT-c.steer)*Math.min(1,h*7);
+ // Limita o comando pelo raio de curva viável; contraesterço conserva autoridade.
+ const baseLock=t.steer/(1+speed/24);
+ let lock=baseLock;
+ if(roadCar&&speed>12&&!c.hand&&!c.donut&&!(c===PL.car&&SPEC.on&&CHAR.cur===1)){
+  const lateral=-c.vx*sa+c.vz*ca;
+  const counter=c.steer*lateral>0?Math.min(1,Math.abs(lateral)/4):0;
+  const limit=Math.atan(2*t.wb*t.mu*9.81/(speed*speed))+.09;
+  lock-=Math.max(0,baseLock-limit)*Math.min(1,(speed-12)/12)*(1-counter);
  }
- const steerRate=7+(c.steerT===0?5*recovery:0);
- c.steer+=(c.steerT-c.steer)*Math.min(1,h*steerRate);
- let delta=(c.steer*t.steer+(c.pull||0)*Math.min(1,Math.abs(vfB)/4))/(1+Math.abs(vfB)/24); /* v5 r12: c.pull = roda entortada puxa a direção */
+ let delta=c.steer*lock+(c.pull||0)*Math.min(1,speed/4)/(1+speed/24);
  /* r40: especial da Claire ao volante (câmera lenta) — esterço 2× e um empurrão de giro na direção da curva */
  if(c===PL.car&&SPEC.on&&CHAR.cur===1&&!t.boat){delta*=2;c.w+=c.steer*Math.min(1,Math.abs(vfB)/8)*Math.sign(vfB||1)*2.4*h}
  c.delta=delta;
- const Nw=c.m*9.81/4;let Fx=0,Fz=0,T=0;
+ const tireAngle=roadCar?(c.tireAngle||(c.tireAngle=[0,0,0,0])):null;let Fx=0,Fz=0,T=0;
  /* v1 r24: carro parado de freio de mão sem jogador (estacionado, trânsito parado) segura nas 4 rodas (antes só as de trás, a 48%:
     um carro fraco empurrava uma fileira inteira). Freio de pé também vale com o carro de lado (antes só com vfB>0,8 → girando, S virava ré). */
  const park=c.hand&&c!==PL.car&&!c.donut,spB=Math.hypot(c.vx,c.vz),brk=c.thr<0&&(vfB>.8||(spB>4&&vfB>-spB*.5));
  for(let k=0;k<4;k++){
   const front=k<2,lx=front?t.wb:-t.wb,lz=(k%2?1:-1)*t.tw;
-  const rx=lx*ca-lz*sa,rz=lx*sa+lz*ca;
+  const Nw=c.m*9.81*(roadCar?(front?t.frontLoad:1-t.frontLoad)/2:.25);
+  const lever=roadCar?lx-(2*t.frontLoad-1)*t.wb:lx;
+  const rx=lever*ca-lz*sa,rz=lever*sa+lz*ca;
   const pvx=c.vx-c.w*rz,pvz=c.vz+c.w*rx;
   const wa=c.a+(front?delta:0),wx=Math.cos(wa),wz=Math.sin(wa),nx=-wz,nz=wx;
   const vf=pvx*wx+pvz*wz,vl=pvx*nx+pvz*nz;
   const hb=c.hand&&(!front||park);
   let ks=t.ks,mu=t.mu;const wet=c===PL.car?Math.max(WX.f,(c.dirt||0)*.6):0;if(wet>.05){mu*=1-.2*wet;ks*=1-.18*wet}if(c.mudG>.01){mu*=1-.45*c.mudG;ks*=1-.4*c.mudG}if(hb&&!park){ks*=.22;mu*=.48}
   let fl=-ks*vl;const cap=mu*Nw;let slip=0;
+  if(roadCar){
+   const absV=Math.abs(vf),blend=clamp((absV-2)/5,0,1);
+   const angle=Math.atan2(vl,Math.max(3,absV));
+   tireAngle[k]+=(angle-tireAngle[k])*Math.min(1,h*(absV+3)/.22);
+   const demand=tireAngle[k]*10*(ks/t.ks)*(t.mu/mu);
+   fl=(1-blend)*clamp(fl,-cap,cap)-blend*cap*Math.tanh(demand);
+   slip=Math.abs(demand)>.95?Math.abs(vl):0;
+   c.tireSound=Math.max(c.tireSound,clamp((Math.abs(demand)-.55)/1.35,0,1)*Math.min(1,Math.abs(vl)/2));
+  }
   if(Math.abs(fl)>cap){fl=Math.sign(fl)*cap;slip=Math.abs(vl)}
   let ff=-t.kr*(c.turbo?.5:1)*vf;
   if(c.thr>0&&!front&&c.alive){ff+=c.thr*t.eng*drive/2*(c.nitro?1.75:1);if(!hb)ff=Math.min(ff,cap*1.25)}
@@ -415,15 +427,15 @@ function carStep(c,h){
   const tot=Math.hypot(ff,fl),cap2=cap*1.3;if(tot>cap2){const s=cap2/tot;ff*=s;fl*=s;slip=Math.max(slip,!front&&c.thr>.5&&Math.abs(vfB)<14?6:Math.abs(vl)+1)}
   if(c.ws[k]<slip)c.ws[k]=slip;
   const fx=ff*wx+fl*nx,fz=ff*wz+fl*nz;Fx+=fx;Fz+=fz;T+=rx*fz-rz*fx;
-  c.wp[k][0]=c.x+rx;c.wp[k][1]=c.z+rz;
+  c.wp[k][0]=c.x+lx*ca-lz*sa;c.wp[k][1]=c.z+lx*sa+lz*ca;
  }
  const sp=Math.hypot(c.vx,c.vz),cdk=t.cd*(c.turbo?.25:1)/dmgK;Fx-=(cdk*sp+c.m*mud*.75)*c.vx;Fz-=(cdk*sp+c.m*mud*.75)*c.vz;
  c.ax=Fx/c.m;c.az=Fz/c.m;
  c.vx+=c.ax*h;c.vz+=c.az*h;c.w+=T/c.I*h;c.w*=1-.6*h;
  /* v1 r24: controle de estabilidade do carro do jogador: giro muito acima do que o volante pede (raspão a 130 km/h, batida de lado) é freado.
     Freio de mão, zerinho, especial da Claire e moto ficam de fora; a roda torta (c.pull) entra no esterço, então o carro continua puxando. */
- if(c===PL.car&&!c.hand&&!c.donut&&c.type!=='moto'&&!(SPEC.on&&CHAR.cur===1)&&spB>6){const w0=vfB*Math.tan(delta)/(2*t.wb),e=c.w-w0,ex=Math.abs(e)-.35;if(ex>0)c.w-=Math.sign(e)*ex*Math.min(1,h*4)}
- if(recovery>0&&c.steerT*c.w<=0)c.w*=1-Math.min(1,h*5*recovery);
+ if(!roadCar&&c===PL.car&&!c.hand&&!c.donut&&c.type!=='moto'&&!(SPEC.on&&CHAR.cur===1)&&spB>6){const w0=vfB*Math.tan(delta)/(2*t.wb),e=c.w-w0,ex=Math.abs(e)-.35;if(ex>0)c.w-=Math.sign(e)*ex*Math.min(1,h*4)}
+
  if(c.donut){c.w+=(c.donut-c.w)*Math.min(1,h*5);c.vx*=1-1.1*h;c.vz*=1-1.1*h}
  c.x+=c.vx*h;c.z+=c.vz*h;c.a+=c.w*h;
 }
