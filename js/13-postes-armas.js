@@ -903,7 +903,7 @@ function vinylTick(dt){if(VINYL.got.size<VINYL.N||city.haze||S.style==='inverted
  const cx=s.x+s.nx*4.6,cz=s.z+s.nz*4.6,c=VINYL.car;if(c&&c.alive&&Math.hypot(c.x-cx,c.z-cz)<6)return;if(PL.car&&PL.car===c&&dp<40)return;if(dp<40&&VINYL.carInit)return;
  if(carsNear(cx,cz,3).length)return;const v=makeVehicle('sports',cx,cz,Math.atan2(tz,tx),'#ff3ea5');v.hand=true;v.sleep=true;v.hasNitro=true;v.vinylCar=true;VINYL.car=v;VINYL.carInit=true}
 
-function heldGunTick(){const hw=GUN.has?GUN.w:meleeW(),melee=!GUN.has&&hw!=='fist',show=(GUN.has||melee)&&!PL.car&&!PL.heli&&!PL.dead&&!(PL.down>0)&&!PARA.active&&!TVM.on&&(camMode==='top'||VIEW.tp||typeof c3Fp==='function'&&c3Fp())&&running;HELD.melee=melee;
+function heldGunTick(){const hw=GUN.has?GUN.w:meleeW(),melee=!GUN.has&&hw!=='fist',show=(GUN.has||melee)&&!PL.car&&!PL.heli&&!PL.dead&&!(PL.down>0)&&!(typeof swimOn==='function'&&swimOn())&&!PARA.active&&!TVM.on&&(camMode==='top'||VIEW.tp||typeof c3Fp==='function'&&c3Fp())&&running;HELD.melee=melee;
  if(!show||HELD.w!==hw){if(HELD.g){scene.remove(HELD.g);HELD.g.traverse(o=>{if(o.userData.shared)return;if(o.geometry&&!o.isSprite)o.geometry.dispose();if(o.material)o.material.dispose()});HELD.g=null;HELD.w=null}if(!show)return}
  if(!HELD.g){const p=hw==='flame'?{g:ammoShowcaseWeapon('flame')}:makePickup('__held',0,0,0,{pickups:[]},hw==='pistol'?'gun':hw);const i=pickups.indexOf(p);if(i>=0)pickups.splice(i,1);
   // O brilho agora é independente da arma/ícone: não deve seguir a mão do jogador.
@@ -1040,7 +1040,7 @@ function rayHit(o,d,maxD,ignoreCar,cop,animals=false){
   if(cop&&!PL.car&&!PL.dead&&Math.abs(PL.x-x)<.55&&Math.abs(PL.z-z)<.55&&y<2.1)return{pt:new THREE.Vector3(x,y,z),player:true}}
  return animal||air||{pt:new THREE.Vector3(o.x+d.x*maxD,o.y+d.y*maxD,o.z+d.z*maxD)}}
 const mouseNDC=new THREE.Vector2(),_ray=new THREE.Raycaster();
-function playerShoot(useFace){if(PL.heli){GUN.firing=false;return}if(!GUN.has||PL.dead||menuOpen||GUN.cd>0)return;
+function playerShoot(useFace){if(PL.heli||typeof swimOn==='function'&&swimOn()){GUN.firing=false;return} /* v1 r152: nadando não atira */if(!GUN.has||PL.dead||menuOpen||GUN.cd>0)return;
  if(PL.car&&!vehicleWeaponAllowed(GUN.w)){GUN.firing=false;GUN.cd=.5;toast('ARMA INDISPONÍVEL NESTE ASSENTO');return}if(GUN.w==='jammer'){GUN.cd=.8;GUN.firing=false;if(GUN.ammo<=0&&!CHEAT.ammo){toast('SEM JAMMERS');return}if(jammerFire()&&!CHEAT.ammo){GUN.ammo=Math.max(0,GUN.ammo-1);if(GUN.inv.jammer)GUN.inv.jammer.ammo=GUN.ammo}return}if((GUN.w==='grenade'&&(PL.car||PL.heli||PL.inside))||(GUN.w==='remote'&&(PL.car||PL.heli))){GUN.firing=false;toast(GUN.w==='grenade'?'GRANADA · ARREMESSE A PÉ':'BOMBA PROGRAMADA · PLANTE A PÉ');GUN.cd=.8;return}const W=WPN[GUN.w];GUN.cd=W.cd*(1-.10*ammoUpgrade(GUN.w,'rate'));GUN.kickAt=performance.now();
  if(GUN.ammo<=0){GUN.firing=false;toast('SEM MUNIÇÃO');clang(.12);return}GUN.ammo--;dualShot(GUN.w);if(GUN.inv[GUN.w])GUN.inv[GUN.w].ammo=GUN.ammo;if(GUN.w==='grenade'||GUN.w==='remote')rumble(.3,.35,100);else if(GUN.w==='rpg')rumble(.9,.5,230);else if(GUN.w==='magnum')rumble(.7,.6,160);else if(GUN.w==='smg')rumble(.08,.5,55);else rumble(.25,.55,90);
  const src=PL.car||PL,o=new THREE.Vector3(),d=new THREE.Vector3();const by=PL.car?PL.car.gy+1.2:PL.gy+1.15;

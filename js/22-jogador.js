@@ -71,7 +71,7 @@ function enterExit(){if(ONLINE.on&&netEnterHook())return;if(PL.inside==='ammo'){
  if(camMode==='fps'){chasePos.set(best.x-Math.cos(best.a)*9,4,best.z-Math.sin(best.a)*9)}
  initAudio();
 }
-function plJump(){if(SKATE.ride){skJump();return}if(PL.car||PL.dead||PL.down>0||PL.jy>.05&&PL.jv!==0)return;if(PL.jy>.05&&PL.jv===0){PL.jv=6.2;return}PL.jv=7.4;PL.jy=.001}
+function plJump(){if(SKATE.ride){skJump();return}if(typeof swimOn==='function'&&swimOn())return; /* v1 r152: nadando não pula */if(PL.car||PL.dead||PL.down>0||PL.jy>.05&&PL.jv!==0)return;if(PL.jy>.05&&PL.jv===0){PL.jv=6.2;return}PL.jv=7.4;PL.jy=.001}
 /* Beach rooftop jumps: resident access points and a small shared parachute model. */
 const PARA={sites:[],active:null,npcs:[],timer:15,lastNpcMin:-1e9,group:null,approachCd:0,approachArmed:true};
 /* v1 r74: paraquedistas NPC vivos (o boneco 3D precisa de c3Place a cada quadro, como os pedestres) */
@@ -209,7 +209,7 @@ function paraPlayer(dt){
  }else if(a.freefall){
   {const nx=PL.x+a.vx*dt,nz=PL.z+a.vz*dt,b=bldAt(nx,nz,.3);if(b&&b.skyTier!=null&&b.top>PL.gy+.05){a.vx=a.vz=0}else{PL.x=nx;PL.z=nz}} /* v1 r26: na queda, a parede do recuo segura */a.fallSpeed+=9.8*dt;PL.gy-=a.fallSpeed*dt;
   {const b=bldAt(PL.x,PL.z);if(b&&b.skyTier!=null&&PL.gy<=b.top+.05&&PL.gy+a.fallSpeed*dt*2>=b.top){paraTargetClear();if(a.fallSpeed>17&&!maskSafe()){PL.gy=b.top;PARA.active=null;PL.hp=0;killPlayer('QUEDA');return true}standOnRoof(b);try{thud(Math.min(9,a.fallSpeed*.6))}catch(e){}if(a.fallSpeed>9&&!maskSafe()){PL.hp-=armorHit(Math.round((a.fallSpeed-9)*6));if(PL.hp<=0){PARA.active=null;killPlayer('QUEDA')}}return true}} /* v1 r26: queda do topo da Sunset Tower para no recuo de baixo (antes atravessava até o chão) */
-  const floor=groundY(PL.x,PL.z);if(PL.gy<=floor){PL.gy=floor;paraTargetClear();PARA.active=null;if(drownAt(PL.x,PL.z))drown();else{PL.hp=0;killPlayer('QUEDA');}return true;}
+  const floor=groundY(PL.x,PL.z);if(PL.gy<=floor){PL.gy=floor;paraTargetClear();PARA.active=null;if(drownAt(PL.x,PL.z))swimEnter();else{PL.hp=0;killPlayer('QUEDA');}return true;}
  }else{
   if(!a.g)a.g=paraModel(false);
   paraFlightStep(a,clamp(x,-1,1),clamp(z,-1,1),dt);
@@ -218,7 +218,7 @@ function paraPlayer(dt){
   a.g.rotation.set(0,-a.heading,0);a.g.rotateZ(a.pitch);a.g.rotateX(a.bank);PL.face=[Math.cos(a.heading),Math.sin(a.heading)];setFrame(PL.tex,pickDir(PL.face[0],PL.face[1],PL.x,PL.z),0);
   if(PL.gy<=(shipAt(PL.x,PL.z)?shipSupportY(PL.x,PL.z,PL.gy):groundY(PL.x,PL.z))+.1){
    PL.gy=shipAt(PL.x,PL.z)?shipSupportY(PL.x,PL.z,PL.gy):groundY(PL.x,PL.z);paraDrop(a.g);paraTargetClear();PARA.active=null;
-   if(drownAt(PL.x,PL.z))drown();
+   if(drownAt(PL.x,PL.z))swimEnter(); /* v1 r152: cai na água = nada (js/84) */
    else{const td=Math.hypot(PL.x-a.target.x,PL.z-a.target.z);if(td<=3.1){const v=td<=.6?300:td<=1.55?150:60,lb=td<=.6?'NA MOSCA!':td<=1.55?'ANEL DO MEIO':'NA BORDA';if(!CHEAT.used)money(v,lb+' · +$'+v);else toast(lb+' · RECOMPENSA BLOQUEADA (CHEAT)')}}
   }
  }
@@ -317,10 +317,11 @@ function updatePlayer(dt){
   else{const f=clamp(((keys.KeyW||keys.ArrowUp)?1:0)-((keys.KeyS||keys.ArrowDown)?1:0)-PAD.ly,-1,1),s=clamp((keys.KeyD?1:0)-(keys.KeyA?1:0)+PAD.lx,-1,1);
    if(keys.ArrowLeft)PL.yaw+=dt*2.2;if(keys.ArrowRight)PL.yaw-=dt*2.2;
    const fx=-Math.sin(PL.yaw),fz=-Math.cos(PL.yaw),rx=Math.cos(PL.yaw),rz=-Math.sin(PL.yaw);mx=fx*f+rx*s;mz=fz*f+rz*s}
-  const l=Math.hypot(mx,mz);const pm=Math.hypot(PAD.lx,PAD.ly),spd=(keys.ShiftLeft||keys.ShiftRight||(PAD.on&&PAD.run))&&!STAM.ex?7.8:(pm>0&&pm<.5&&!(keys.KeyW||keys.KeyS||keys.KeyA||keys.KeyD||keys.ArrowUp||keys.ArrowDown))?4.3*Math.max(.45,pm*2):4.3;let spdM=maskOn()?3:1;if(spdM===1&&!PL.car){const wd=wadeDepth(PL.x,PL.z);if(wd>.05){spdM=1-.5*Math.min(1,wd/WADE_D);if(l&&Math.random()<dt*7)emit(PL.x,waterLevel(PL.x,PL.z)+.05,PL.z,(Math.random()-.5)*2,1+Math.random()*1.5,(Math.random()-.5)*2,.5,.3,.1,0xd8ecff,false,.7)}} /* v4 r29: no raso anda mais devagar e espirra água */
- if(spdM!==3){stamTick(dt,spd===7.8&&l>.1,l>.1);if(STAM.ex)spdM*=.72} /* v4 r36: fôlego */ /* v78: Maskara = supervelocidade a pé */
+  const l=Math.hypot(mx,mz);const pm=Math.hypot(PAD.lx,PAD.ly);let spd=(keys.ShiftLeft||keys.ShiftRight||(PAD.on&&PAD.run))&&!STAM.ex?7.8:(pm>0&&pm<.5&&!(keys.KeyW||keys.KeyS||keys.KeyA||keys.KeyD||keys.ArrowUp||keys.ArrowDown))?4.3*Math.max(.45,pm*2):4.3;let spdM=maskOn()?3:1;if(spdM===1&&!PL.car){const wd=wadeDepth(PL.x,PL.z);if(wd>.05){spdM=1-.5*Math.min(1,wd/WADE_D);if(l&&Math.random()<dt*7)emit(PL.x,waterLevel(PL.x,PL.z)+.05,PL.z,(Math.random()-.5)*2,1+Math.random()*1.5,(Math.random()-.5)*2,.5,.3,.1,0xd8ecff,false,.7)}} /* v4 r29: no raso anda mais devagar e espirra água */
+ if(swimOn()){const run=!!(keys.ShiftLeft||keys.ShiftRight||(PAD.on&&PAD.run));spd=(run?SWIM.spF:SWIM.spN)*(spd<4.3?spd/4.3:1);spdM=1;swimStam(dt,run&&l>.1,l>.1)} /* v1 r152: nado (js/84) — fôlego próprio */
+ else if(spdM!==3){stamTick(dt,spd===7.8&&l>.1,l>.1);if(STAM.ex)spdM*=.72} /* v4 r36: fôlego */ /* v78: Maskara = supervelocidade a pé */
   const tx=l?mx/l*spd*spdM:0,tz=l?mz/l*spd*spdM:0;PL.vx+=(tx-PL.vx)*Math.min(1,dt*12);PL.vz+=(tz-PL.vz)*Math.min(1,dt*12);
-  if(l){plFace(mx/l,mz/l);PL.anim+=dt*(spd>5?11:7)}else PL.anim=0;
+  if(l){plFace(mx/l,mz/l);PL.anim+=dt*(swimOn()?(spd>3.5?7:4.5):spd>5?11:7)}else PL.anim=swimOn()?PL.anim+dt*1.6:0;
   const bx=PL.x,bz=PL.z;PL.x+=PL.vx*dt;PL.z+=PL.vz*dt;circleVsWorld(PL,.4);shipPlayerVsContainers(PL,.38);
   if(!PL.inside)dbWallActor(PL,bx,bz,dt,.36);
   bumpBeachSkater(bx,bz);
@@ -335,13 +336,14 @@ function updatePlayer(dt){
   else if(h&&h.v>4.2){const dmg=Math.round((h.v-3)*4.5);PL.hp-=armorHit(dmg);rumble(.8,.8,300);PL.down=1.4;PL.vx=h.pvx*.8+h.nx*4;PL.vz=h.pvz*.8+h.nz*4;PL.rot=Math.PI/2;thud(h.v);
   if(h.c.ai&&h.v>6)h.c.ai.stun=1.2;
   if(PL.hp<=0){NEWS.cause='ATROPELADO';if(!storyMissionFail('VOCÊ MORREU ATROPELADO')){PL.hp=0;PL.dead=true;PL.deadT=5;$('#ko').hidden=false}}}}
- const es=maskOn()?null:estuaryAt(PL.x,PL.z,true);if(es&&!PL.car&&!PL.dead&&!JP.ride){const pk=(1-es.edge)*5*clamp((es.bank-1.2)/1.6,0,1)*clamp(es.sl/.2,0,1)*dt;PL.x+=es.dx*pk;PL.z+=es.dz*pk;if(es.wet&&drownAt(PL.x,PL.z)&&plTouchWater(PL.x,PL.z,(PL.gy||0)+(PL.jy||0)))drown()} /* v3 r27: escorrega só nas margens altas (perto da ponte, como antes); na corneta rasa perto do mar, não */{const lk=(city.lake&&!maskOn())?lakeAt(PL.x,PL.z,true):null;if(lk&&!lk.wet&&!PL.car&&!PL.dead&&!JP.ride&&lk.edge<.999&&lk.sl>.05){const pk=(1-lk.edge*.6)*3.8*clamp(lk.sl/.25,0,1)*dt;PL.x+=lk.dx*pk;PL.z+=lk.dz*pk}} /* v1 r129: rampa da lagoa — a pé escorrega para a água (js/81) */if(JP.ride&&PL.down<=0&&!PL.dead){PL.gy=JP.y;PL.jy=0;PL.jv=0} /* v1 r28: jetpack = altura absoluta JP.y */else if(!worldPlGy(dt)){let sy=shipAt(PL.x,PL.z)?shipSupportY(PL.x,PL.z,PL.gy+PL.jy):groundY(PL.x,PL.z);{ /* v79r2: Maskara correndo na água passa POR BAIXO das pontes — segue no nível da água, ignora a mureta baixa e some sob a laje (balão 1x por passagem) */
+ const es=maskOn()?null:estuaryAt(PL.x,PL.z,true);if(es&&!PL.car&&!PL.dead&&!JP.ride){const pk=(1-es.edge)*5*clamp((es.bank-1.2)/1.6,0,1)*clamp(es.sl/.2,0,1)*dt;PL.x+=es.dx*pk;PL.z+=es.dz*pk;if(es.wet&&drownAt(PL.x,PL.z)&&plTouchWater(PL.x,PL.z,(PL.gy||0)+(PL.jy||0)))swimEnter()} /* v3 r27: escorrega só nas margens altas (perto da ponte, como antes); na corneta rasa perto do mar, não */{const lk=(city.lake&&!maskOn())?lakeAt(PL.x,PL.z,true):null;if(lk&&!lk.wet&&!PL.car&&!PL.dead&&!JP.ride&&lk.edge<.999&&lk.sl>.05){const pk=(1-lk.edge*.6)*3.8*clamp(lk.sl/.25,0,1)*dt;PL.x+=lk.dx*pk;PL.z+=lk.dz*pk}} /* v1 r129: rampa da lagoa — a pé escorrega para a água (js/81) */if(JP.ride&&PL.down<=0&&!PL.dead){PL.gy=JP.y;PL.jy=0;PL.jv=0} /* v1 r28: jetpack = altura absoluta JP.y */else if(!worldPlGy(dt)){let sy=shipAt(PL.x,PL.z)?shipSupportY(PL.x,PL.z,PL.gy+PL.jy):groundY(PL.x,PL.z);{ /* v79r2: Maskara correndo na água passa POR BAIXO das pontes — segue no nível da água, ignora a mureta baixa e some sob a laje (balão 1x por passagem) */
   const mk=maskOn()&&!PL.car&&!PL.inside,wet=mk&&inWater(PL.x,PL.z),dk=(m)=>(city.decks||[]).some(r=>PL.x>r[0]-m&&PL.x<r[2]+m&&PL.z>r[1]-m&&PL.z<r[3]+m);
   PL.ubr=mk&&!wet&&PL.gy<-1&&dk(1.2);PL.ubrIn=PL.ubr&&dk(-.3);if(PL.ubrIn&&!PL.ubrSaid){PL.ubrSaid=true;think(PL,'Gostoso esse concreto todo',2.6)}if(!PL.ubr&&!dk(3))PL.ubrSaid=false;
-  if(wet||PL.ubr)sy=waterLevel(PL.x,PL.z)+.02} /* v78: só fora de interiores (o lab fica em coordenada de mar) */ /* v78: Maskara corre por cima de rio e mar */if(SKATE.ride)sy=SKATE.ride.dbFlight?skRideHeight():sy+skRideHeight();if(sy<PL.gy-.8&&!PL.jy&&!PL.jv&&!SKATE.ride&&inWater(PL.x,PL.z)&&!shipAt(PL.x,PL.z)){PL.jy=PL.gy-sy;PL.gy=sy;PL.jv=0} /* v1 r43: saiu da margem para a água: cai de verdade (gravidade do pulo) e só afoga ao tocar a superfície */else PL.gy+=(sy-PL.gy)*Math.min(1,dt*10)}
+  if(wet||PL.ubr)sy=waterLevel(PL.x,PL.z)+.02} /* v78: só fora de interiores (o lab fica em coordenada de mar) */ /* v78: Maskara corre por cima de rio e mar */if(SKATE.ride)sy=SKATE.ride.dbFlight?skRideHeight():sy+skRideHeight();if(sy<PL.gy-.8&&!PL.jy&&!PL.jv&&!SKATE.ride&&!swimOn()&&!(SWIM.outT>0)&&inWater(PL.x,PL.z)&&!shipAt(PL.x,PL.z)){PL.jy=PL.gy-sy;PL.gy=sy;PL.jv=0} /* v1 r43: saiu da margem para a água: cai de verdade (gravidade do pulo) e só afoga ao tocar a superfície */else{if(swimOn())sy=waterLevel(PL.x,PL.z)+SWIM.Y;PL.gy+=(sy-PL.gy)*Math.min(1,dt*10)}}
  const moving=Math.hypot(PL.vx,PL.vz)>.5&&PL.down<=0;const ph=Math.floor(PL.anim)%4;const fr=PL.jy>.05||JP.ride&&JP.air?1:moving?(ph===1?1:ph===3?2:0):0;
  setFrame(PL.tex,pickDir(PL.face[0],PL.face[1],PL.x,PL.z),fr);
  placeSprite(PL);const vis=(camMode!=='fps'||VIEW.tp||typeof c3Fp==='function'&&c3Fp())&&!PL.ubrIn&&!(typeof PHOTO!=='undefined'&&PHOTO.hidePl);PL.sp.visible=vis;PL.sh.visible=vis;
+ swimSprite(); /* v1 r152: nado (js/84) */
 }
 
 /* ================= PARTICLES & SKIDS ================= */

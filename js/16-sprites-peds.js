@@ -213,7 +213,7 @@ function charModel3D(p0,face={}){const p={...p0};if(!p.shirt){p.shirt=p0.skin;p.
  if(p.headphone){box(h,12.4,1.6,2,0,11.8,0,p.headphone);for(const sx of[-1,1])box(h,1.6,4,4,sx*6.2,6,0,p.headphone)}
  if(p.necklace)box(g,8,1,7.6,0,28.4,.1,p.necklace);if(p0.pack||p0.bag)box(g,10,11,3,0,22,-5,p0.bag||(typeof PACK_C!=='undefined'?PACK_C:'#5a3a24'));
  const pose=f=>{const a=f===1?.45:f===2?-.45:0;legs[0].rotation.x=a;legs[1].rotation.x=-a;arms[0].rotation.x=-a*.8;arms[1].rotation.x=a*.8};
- return {g,pose,setFace:f=>{paint(f);ft.needsUpdate=true},dispose:()=>{geos.forEach(x=>x.dispose());mats.forEach(x=>x.dispose());tex.forEach(x=>x.dispose())}}}
+ return {g,pose,arms,legs,setFace:f=>{paint(f);ft.needsUpdate=true},dispose:()=>{geos.forEach(x=>x.dispose());mats.forEach(x=>x.dispose());tex.forEach(x=>x.dispose())}}}
 // v78: versão queimada (p.burnt) — 2D: passa o quadro pelo burnFrame; 3D: escurece os materiais do boneco (olhos claros no rosto continuam)
 drawCharFrame=(f=>function(g,ox,oy,dir,fr,p0){f.apply(this,arguments);if(p0&&p0.burnt)burnFrame(g,ox,oy)})(drawCharFrame);
 atlas8Build=(f=>function(p0){const c=f.apply(this,arguments);if(p0&&p0.burnt&&c&&c.getContext){const g=c.getContext('2d'),W=c.width,H=c.height;for(let y=0;y<H;y+=48)for(let x=0;x<W;x+=32)burnFrame(g,x,y,true)}return c})(atlas8Build); // 3D: carboniza o atlas já assado (não mexe em luz/shader)

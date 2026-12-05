@@ -92,6 +92,7 @@ mecânicas houver (20, 30…). Coisas pequenas podem dividir canal (ex.: eclipse
 | EVENTOS DE PEDESTRES | alt | pedev · scn_chase+traçantes · car_dmc |
 | CARROS: DANO E DIREÇÃO | 2 | car_dmg · car_spin · car_pneu (r139) |
 | PESCA NA LAGOA | 2 | pesca_briga (r141) |
+| NADO | 1 | nado (v1 r153) |
 | POSTO E CONVENIÊNCIA | 2 | gas_pump+menu da bomba · gas_shop+"ASSALTO!" |
 | ASSALTO A RESIDÊNCIAS | 2 | heist_out · heist_in+barra de 15 s |
 | RAMPAS E SALTOS | 1 | ramp |
