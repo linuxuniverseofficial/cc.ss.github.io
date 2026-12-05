@@ -115,12 +115,30 @@ function hazeCliff(x,z){const T=city.hzT||hazeHInit();return _sstep(40,24,Math.h
 function hazeBaseCol(){if(city.hzBase&&city.hzBaseK===city.hzSeed)return city.hzBase;const g=COL(city.st.grass),dry=COL('#8c7a50'),grn=COL('#6c7346'),c=new THREE.Color(),a=new THREE.Color(0,0,0),E=city.ext;let n=0;
  for(let i=0;i<16;i++)for(let j=0;j<16;j++){const x=E*(.3+.4*i/15),z=E*(.3+.4*j/15),n1=hzN(x*.035,z*.035),n2=hzN(x*.14+7,z*.14+3);c.copy(g).lerp(dry,clamp(n1*1.4-.45,0,1)*.35).lerp(grn,clamp((n2-.6)*2.5,0,1)*.25).multiplyScalar(.92+.08*n2);a.r+=c.r;a.g+=c.g;a.b+=c.b;n++}
  a.multiplyScalar(1/n);city.hzBase=a;city.hzBaseK=city.hzSeed;return a}
+/* v1 r164 (José: "ilha toda uniforme, areia da praia = areia do centro"): cor da areia da Point Haze num ponto qualquer — a MESMA
+   fórmula no hazeTerrain (miolo) e no hazeShore (borda + praia até a linha d'água), então não há mais faixa/moldura de outra cor. */
+const HZG={g:null,dry:null,grn:null};
+function hazeGroundCol(x,z,out){if(!HZG.g||HZG.k!==city.st){HZG.g=COL(city.st.grass);HZG.dry=COL('#8c7a50');HZG.grn=COL('#6c7346');HZG.k=city.st}const n1=hzN(x*.035,z*.035),n2=hzN(x*.14+7,z*.14+3);
+ return (out||new THREE.Color()).copy(HZG.g).lerp(HZG.dry,clamp(n1*1.4-.45,0,1)*.35).lerp(HZG.grn,clamp((n2-.6)*2.5,0,1)*.25).multiplyScalar(.92+.08*n2)}
+/* v1 r164: espalhamento uniforme da mata seca da Point Haze. A ilha = grade 3×3 (quarteirões + metade da rua em volta, |u|≤RW/2) + anel de
+   areia até a água. Antes: árvores só dentro de cada quarteirão (faixas vazias entre eles) e os enfeites (js/80) só num anel de ~10 m na
+   borda. Agora: mesma densidade em toda a terra; o TOTAL de árvores é o mesmo de antes (Σ quarteirões antigos + 260 do js/80). */
+const HZ_LAND_U=SHORE-2.5; /* até onde vai a mata: 2,5 m antes da linha d'água */
+function hazeLandArea(){if(city.hzLand&&city.hzLandK===city.hzSeed)return city.hzLand;const E=city.ext,M=SHORE+20,st=2;let n=0;
+ for(let x=-M;x<E+M;x+=st)for(let z=-M;z<E+M;z+=st)if(hazeU(x+1,z+1)<HZ_LAND_U)n++;city.hzLand=n*st*st;city.hzLandK=city.hzSeed;return city.hzLand}
+function hazeSafeKeep(m){const r=city.safeRi>=0&&city.rects[city.safeRi];if(!r)return null;const cx=(r[0]+r[2])/2,cz=(r[1]+r[3])/2;m=m||0;return[cx-19-m,cz-17-m,cx+19+m,r[3]+m]}
+function hazeTreePlan(){if(city.hzTP&&city.hzTPK===city.hzSeed)return city.hzTP;let old=260,blk=0;const A=hazeLandArea(),k=hazeSafeKeep(0),ka=k?(k[2]-k[0])*(k[3]-k[1]):0;
+ city.rects.forEach((r,ri)=>{const f=city.info[ri];if(!f||f.kind!=='haze')return;const BW=r[2]-r[0],BH=r[3]-r[1];old+=Math.round(BW*BH/(f.safe?300:140))});
+ const D=old/A,nb={};city.rects.forEach((r,ri)=>{const f=city.info[ri];if(!f||f.kind!=='haze')return;const a=(r[2]-r[0]+RW)*(r[3]-r[1]+RW)-(f.safe?ka:0);nb[ri]=Math.round(D*a);blk+=nb[ri]});
+ city.hzTP={D,total:old,blk:nb,out:Math.max(0,old-blk)};city.hzTPK=city.hzSeed;return city.hzTP}
+/* posição do alçapão do laboratório (mesma conta do hazeHatchBuild, js/43) — a mata não nasce em cima dele */
+function hazeHatchXZ(){const T=city.hzT||hazeHInit(),E=city.ext;let dx=E/2-T.cor[0],dz=E/2-T.cor[1];const L=Math.hypot(dx,dz)||1;dx/=L;dz/=L;
+ let d=24;for(;d<70;d+=.5){if(hazeH(T.cor[0]+dx*d,T.cor[1]+dz*d)<.6)break}return[T.cor[0]+dx*(d+1.2),T.cor[1]+dz*(d+1.2)]}
 function hazeTerrain(){const E=city.ext,o=RW/2,stp=2,n=Math.ceil((E+2*o)/stp),x0=-o,N1=n+1,pos=new Float32Array(N1*N1*3),col=new Float32Array(N1*N1*3),uvs=new Float32Array(N1*N1*2),idx=[];
- const g=COL(city.st.grass),dry=COL('#8c7a50'),grn=COL('#6c7346'),sand=COL('#b3a066'),rock=COL('#6e6a62'),c=new THREE.Color(),H=(x,z)=>.2+hazeH(x,z);
+ const rock=COL('#6e6a62'),c=new THREE.Color(),H=(x,z)=>.2+hazeH(x,z);
  for(let j=0;j<=n;j++)for(let i=0;i<=n;i++){const x=Math.min(E+o,x0+i*stp),z=Math.min(E+o,x0+j*stp),y=H(x,z),k=(j*N1+i)*3;pos[k]=x;pos[k+1]=y;pos[k+2]=z;uvs[(j*N1+i)*2]=x/7;uvs[(j*N1+i)*2+1]=z/7;
-  const sl=Math.hypot(H(x+1,z)-H(x-1,z),H(x,z+1)-H(x,z-1))/2,n1=hzN(x*.035,z*.035),n2=hzN(x*.14+7,z*.14+3);
-  c.copy(g).lerp(dry,clamp(n1*1.4-.45,0,1)*.35).lerp(grn,clamp((n2-.6)*2.5,0,1)*.25).multiplyScalar(.92+.08*n2);
-  const ed=clamp((hazeU(x,z)+12)/12,0,1);c.lerp(hazeBaseCol(),ed); /* borda = mesma cor da faixa de terra do hazeShore (v79r2: tom do miolo da ilha) */c.lerp(rock,Math.max(clamp((sl-.35)*2,0,1),hazeCliff(x,z)*.3));col[k]=c.r;col[k+1]=c.g;col[k+2]=c.b}
+  const sl=Math.hypot(H(x+1,z)-H(x-1,z),H(x,z+1)-H(x,z-1))/2;
+  hazeGroundCol(x,z,c); /* v1 r164: mesma areia na ilha toda (sem a moldura da borda) */c.lerp(rock,Math.max(clamp((sl-.35)*2,0,1),hazeCliff(x,z)*.3));col[k]=c.r;col[k+1]=c.g;col[k+2]=c.b}
  for(let j=0;j<n;j++)for(let i=0;i<n;i++){const a=j*N1+i,b=a+1,d=a+N1,e=d+1;idx.push(a,d,b,b,d,e)}
  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('color',new THREE.BufferAttribute(col,3));geo.setAttribute('uv',new THREE.BufferAttribute(uvs,2));geo.setIndex(idx);geo.computeVertexNormals();
  const mat=surfPatch(new THREE.MeshStandardMaterial({map:worldSandTex(),vertexColors:true,roughness:1,metalness:0}),'sand'); /* v3 r33 SURF · v79r2: mesma textura/rugosidade da faixa do hazeShore — antes o miolo liso e a borda texturizada davam 2 tons com quina reta */city.mats.push(mat);const m=new THREE.Mesh(geo,mat);m.receiveShadow=true;m.name='hazeTerrain';city.group.add(m);city.hazeTerrainMesh=m;return m}

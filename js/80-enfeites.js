@@ -72,9 +72,15 @@ function enfBuild(){ENF.n={};if(!ENF.on||!city||!city.chunks||typeof TIMP==='und
    put('lixo',x,y,z,.8+s*.5,.8+s*.5,true,one());col(x,z,.8,'rock',.9);for(let j=0;j<4;j++){const a=yaw(),dd=1.2+rnd()*1.5;put('pedra',x+Math.cos(a)*dd,y-.02,z+Math.sin(a)*dd,.12+rnd()*.15,.2+rnd()*.25,false,[.78,.74,.7])}}}
  ENF.ms=Math.round(performance.now()-t0)}
 /* Point Haze: ilha mais cheia — árvores secas (colisor), rochas, tocos, galhos, pedras e musgo */
-function enfHaze(rnd,put,col,blocked){if(typeof hazeRay!=='function')return;const cm=city.hazeCalm,lim={seca:260,rocha:90,toco:70,galhos:110,pedra:320,musgo:420};const got={};
- for(let i=0;i<40000;i++){const a=rnd()*6.2832,u=RW/2+3+rnd()*(SAND0-RW/2-4.5),p=hazeRay(a,u),x=p[0],z=p[1];if(inWater(x,z))continue;if(cm&&Math.hypot(x-cm[0],z-cm[1])<18)continue;
+/* v1 r164 (José: "a sujeira concentrada na borda espalhada proporcionalmente pela ilha toda"): antes tudo saía num anel de ~10 m entre
+   a grade e a praia. Agora o sorteio é uniforme por ÁREA em toda a terra (até 2,5 m da água), mesmas quantidades; as árvores secas
+   daqui só preenchem fora da grade (a grade recebe as do buildChunk, na mesma densidade — hazeTreePlan). Fora do castelo e do alçapão. */
+function enfHaze(rnd,put,col,blocked){if(typeof hazeRay!=='function')return;const cm=city.hazeCalm,TP=hazeTreePlan(),lim={seca:TP.out,rocha:90,toco:70,galhos:110,pedra:320,musgo:420};const got={};
+ const E=city.ext,M=SHORE+2,kp=hazeSafeKeep(1.5),hh=hazeHatchXZ();
+ for(let i=0;i<60000;i++){const x=-M+rnd()*(E+2*M),z=-M+rnd()*(E+2*M),u=hazeU(x,z);if(u>HZ_LAND_U)continue;if(inWater(x,z))continue;if(cm&&Math.hypot(x-cm[0],z-cm[1])<18)continue;
+  if(kp&&x>kp[0]&&x<kp[2]&&z>kp[1]&&z<kp[3])continue;if(Math.hypot(x-hh[0],z-hh[1])<6)continue;
   const ks=Object.keys(lim).filter(k=>(got[k]||0)<lim[k]);if(!ks.length)break;const k=ks[Math.floor(rnd()*ks.length)],y=groundY(x,z),s=rnd();
+  if(k==='seca'&&u<=RW/2)continue;if(query(x,z,.6).some(q=>!q.dead&&q.kind==='bld'))continue;
   if(blocked(x,z,k==='seca'||k==='rocha'?1.8:.8))continue;if((k==='seca'||k==='rocha'||k==='toco')&&query(x,z,1.6).some(q=>!q.dead&&(q.x1-q.x0)<4&&Math.hypot(x-(q.x0+q.x1)/2,z-(q.z0+q.z1)/2)<1.6+(q.x1-q.x0)/2))continue; /* não encosta em outra árvore/rocha */
   if(k==='seca'){put('seca',x,y,z,3.2+s*2.4,1.5+s*1.1,true,[.62+rnd()*.1,.58+rnd()*.08,.55]);col(x,z,.35)}
   else if(k==='rocha'){put('rocha',x,y-.15,z,1.2+s*1.4,1.6+s*1.6,true,[.75,.75,.76]);col(x,z,1+s*.9)}

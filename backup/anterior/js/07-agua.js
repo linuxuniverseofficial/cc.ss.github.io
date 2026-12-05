@@ -467,7 +467,7 @@ vec4 sfDirt(vec2 p,float px){float P=sfStK.x,hw=sfStK.z;float t=mix(.92,1.06,sfV
    Tamanhos batem com o SURF: asfalto/calçada/areia/reboco 2 m, tijolo 2×1,36 m (4 tijolos × 8 fiadas), concreto 2,4 m (juntas da fôrma).
    Antes da imagem chegar fica uma textura neutra de 4×4 (relevo zero). Chave: a mesma do SURF (sfOn); força em SURF.U.sfPb
    (x = relevo, y = oclusão, z = aspereza). Remover: tirar o bloco PB do surfPatch (CONTEXT §2b). */
-const PBR={files:{asph:'asfalto',side:'calcada',sand:'areia',brick:'tijolo',plast:'reboco',conc:'concreto',gen:'generico'},T:{}}; /* gen = relevo genérico (js/64) */
+const PBR={files:{asph:'asfalto',side:'calcada',sand:'areia',brick:'tijolo',plast:'reboco',conc:'concreto'},T:{}}; /* v1 r163: saiu o gen (relevo genérico projetado, js/64) */
 SURF.U.sfPb={value:new THREE.Vector4(1,1,1,0)};
 (function pbrLoad(){const c=document.createElement('canvas');c.width=c.height=4;const x=c.getContext('2d');x.fillStyle='rgba(128,128,255,.5)';x.fillRect(0,0,4,4);
  let an=1;try{an=Math.min(4,renderer.capabilities.getMaxAnisotropy()||1)}catch(e){}

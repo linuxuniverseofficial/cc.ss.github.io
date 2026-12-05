@@ -1774,9 +1774,12 @@ function buildChunk(ci,cj){const key=ci+','+cj;if(city.chunks.has(key))return;if
      for(let t=a;t<b-.5;){const L=Math.min(rr(3,7),b-t);if(R()<.72){if(horiz)wl(t,c-.5,t+L,c+.5);else wl(c-.5,t,c+.5,t+L)}else{const p=horiz?[t+L/2,c]:[c,t+L/2];rock(p[0]+rr(-1,1),p[1]+rr(-1,1),rr(.8,1.4),'#7a7468')}t+=L}}
     side.flat(cx0-1.8,kz1+.3,cx0+1.8,bz1,.208,dirtC);
     setSafeDoor(cx0,kz1+.35,'s')}
-   const nT=Math.round(BW*BH/(info.safe?300:140));for(let k=0,t=0;k<nT&&t<nT*5;t++){const x=rr(bx0+3,bx1-3),z=rr(bz0+3,bz1-3);if(!free(x,z,2))continue;worldDeadTree(plants,x,z,rr(1.1,1.8),bark,true);addCol(x-.35,z-.35,x+.35,z+.35,'rock');k++}
-   for(let k=0,kn=3+Math.floor(R()*3);k<kn;k++){const x=rr(bx0+5,bx1-5),z=rr(bz0+5,bz1-5);if(!free(x,z,3))continue;boulder(x,z,rr(1.6,3.4));if(R()<.5)boulder(x+rr(-3,3),z+rr(-3,3),rr(.8,1.5))}
-   for(let k=0;k<6;k++){const x=rr(bx0+3,bx1-3),z=rr(bz0+3,bz1-3);if(free(x,z,1))rock(x,z,rr(.6,1.1),'#6e6a5a')}
+   /* v1 r164 (José: ilha uniforme): o sorteio cobre o quarteirão + metade da rua em volta (sem as faixas vazias entre quarteirões nem a
+      "estrada" limpa na borda da grade) e a quantidade sai da densidade única da ilha (hazeTreePlan, js/04 — total igual ao de antes) */
+   const hw=RW/2-.5,qx0=bx0-hw,qx1=bx1+hw,qz0=bz0-hw,qz1=bz1+hw,hh=hazeHatchXZ(),okH=(x,z,m)=>Math.hypot(x-hh[0],z-hh[1])>5+m;
+   const nT=hazeTreePlan().blk[ri]||0;for(let k=0,t=0;k<nT&&t<nT*5;t++){const x=rr(qx0,qx1),z=rr(qz0,qz1);if(!free(x,z,2)||!okH(x,z,0))continue;worldDeadTree(plants,x,z,rr(1.1,1.8),bark,true);addCol(x-.35,z-.35,x+.35,z+.35,'rock');k++}
+   for(let k=0,kn=3+Math.floor(R()*3);k<kn;k++){const x=rr(qx0+2,qx1-2),z=rr(qz0+2,qz1-2);if(!free(x,z,3)||!okH(x,z,4))continue;boulder(x,z,rr(1.6,3.4));if(R()<.5)boulder(x+rr(-3,3),z+rr(-3,3),rr(.8,1.5))}
+   for(let k=0;k<6;k++){const x=rr(qx0,qx1),z=rr(qz0,qz1);if(free(x,z,1)&&okH(x,z,1))rock(x,z,rr(.6,1.1),'#6e6a5a')}
    hzLift();return}
   if(info.kind==='rural'&&info.lake&&!city.haze&&typeof lakeBlock==='function'){lakeBlock({night,cGrass,side,bed:bedMb,wat,wave:waveMb,det});return} /* v1 r129: LAGOA (js/81) */
   if(info.kind==='rural'&&info.corn&&!city.haze){ /* v4 r84: MILHARAL — terra arada com sulcos; o milho em si é instanciado em js/59-milharal.js (cornBuildAll) */
@@ -2541,8 +2544,8 @@ function buildChunk(ci,cj){const key=ci+','+cj;if(city.chunks.has(key))return;if
  R=mulberry32((S.seed*7+ci*7919+cj*104729+17)>>>0);
  const TU=(s,t,u)=>s===0?[t,-u]:s===1?[t,E+u]:s===2?[-u,t]:[E+u,t];
  const rTU=(s,t0,t1,u0,u1)=>{const a=TU(s,t0,u0),b=TU(s,t1,u1);return[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1])]};
-  if(city.haze){const bark=COL('#4a3f36'),cm=city.hazeCalm;for(let k=0;k<70;k++){const a=R()*6.2832,u=SAND0-6+R()*(SHORE+2-SAND0+6),p=hazeRay(a,u);if(!own(clamp(p[0],0,E-1),clamp(p[1],0,E-1)))continue;if(cm&&Math.hypot(p[0]-cm[0],p[1]-cm[1])<16)continue;
-    if(u<SAND0-1&&R()<.5){const s2=rr(1,1.6);worldDeadTree(IMPV?new MB(false):plants,p[0],p[1],s2,bark,true);if(IMPV)timpProp('seca',p[0],groundY(p[0],p[1]),p[1],3.6*s2,1.7*s2,(p[0]*3.1+p[1]*1.7)%6.283,[.66,.62,.58],true);addCol(p[0]-.35,p[1]-.35,p[0]+.35,p[1]+.35,'rock');continue}
+  if(city.haze){const bark=COL('#4a3f36'),cm=city.hazeCalm;for(let k=0;k<70;k++){const a=R()*6.2832,u=RW/2+.5+R()*(HZ_LAND_U-RW/2-.5),p=hazeRay(a,u);if(!own(clamp(p[0],0,E-1),clamp(p[1],0,E-1)))continue;if(cm&&Math.hypot(p[0]-cm[0],p[1]-cm[1])<16)continue; /* v1 r164: espalhado por toda a areia fora da grade (antes: árvores só numa faixa de 5 m e pedras até dentro d'água) */
+    if(R()<.07){const s2=rr(1,1.6);worldDeadTree(IMPV?new MB(false):plants,p[0],p[1],s2,bark,true);if(IMPV)timpProp('seca',p[0],groundY(p[0],p[1]),p[1],3.6*s2,1.7*s2,(p[0]*3.1+p[1]*1.7)%6.283,[.66,.62,.58],true);addCol(p[0]-.35,p[1]-.35,p[0]+.35,p[1]+.35,'rock');continue}
     const sc=rr(1.3,3.6),y=groundY(p[0],p[1]),hx=sc*rr(1,1.5),hy=sc*rr(.55,.95),hz=sc*rr(1,1.5),h1=rr(0,3),h2=rr(0,6),h3=rr(0,3),hc=COL(pick(['#8a8a8e','#6e6e72','#a2a09a'])).multiplyScalar(rr(.8,1));
     if(IMPV)rockImp(p[0],y-.15+sc*.3-hy*.8,p[1],hx,hy,hz,hc,true);else det.geo(GEO.ico,mtx(p[0],y-.15+sc*.3,p[1],hx,hy,hz,h1,h2,h3),hc);addCol(p[0]-sc*.95,p[1]-sc*.95,p[0]+sc*.95,p[1]+sc*.95,'rock')}}
  for(let s=0;s<4;s++){const onEdge=s===0?cj===0:s===1?cj===NC-1:s===2?ci===0:ci===NC-1;if(!onEdge||city.haze)continue;

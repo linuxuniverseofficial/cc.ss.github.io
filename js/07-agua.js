@@ -673,15 +673,15 @@ function seaWrecks(grp,night){const E=city.ext,c=city.coast,r=mulberry32((S.seed
   if(r()<.6)part(BOXG,Lh*.05,.78,Bh*.51,Lh*.35,.12,.05,0,0,0,'#6a3c26')}                              /* faixa de ferrugem */
  const m=mb.mesh(new THREE.MeshLambertMaterial({vertexColors:true}),false,false);if(m){m.frustumCulled=true;grp.add(m)}}
 function wtrSwell(k){const u=city.waterMat&&city.waterMat.userData.wSw;if(u)u.value.set(AQ.inl[0],AQ.inl[1],k)}
-function hazeShore(grp){const K=240,us=[RW/2-.02,RW/2,RW/2+4,RW/2+8,SAND0-.5,SAND0+.5];for(let u=SAND_FLAT;u<SHORE+8;u+=2.5)us.push(u);for(let u=SHORE+8;u<=SHORE+140;u+=9)us.push(u);
- const grass=hazeBaseCol().clone(),sand=COL('#b3a066'),bed=COL('#6a6248'),deep=COL('#24383a'),pos=[],col=[],uv=[],idx=[],nu=us.length;
- const hy=u=>u<RW/2?0:u<SAND0?.2:u<=SHORE+2?beachProfile(u)+.02:seabedY(u);
+function hazeShore(grp){const K=240,us=[RW/2-1.5,RW/2,RW/2+4,RW/2+8,SAND0-.5,SAND0+.5];for(let u=SAND_FLAT;u<SHORE+8;u+=2.5)us.push(u);for(let u=SHORE+8;u<=SHORE+140;u+=9)us.push(u);
+ const bed=COL('#6a6248'),deep=COL('#24383a'),pos=[],col=[],uv=[],idx=[],nu=us.length;
+ const hy=u=>u<RW/2?.12:u<SAND0?.2:u<=SHORE+2?beachProfile(u)+.02:seabedY(u);
  for(let k=0;k<K;k++){const a=k/K*6.2832;for(let j=0;j<nu;j++){const u=us[j],p=hazeRay(a,u),n=Math.sin(p[0]*.37)*Math.cos(p[1]*.29)*.5+Math.sin(p[0]*.11+p[1]*.13)*.5;let c;
-   if(u<SAND0-.4)c=grass.clone().multiplyScalar(.97+.06*n);else if(u<=SHORE)c=wetSand(sand.clone().multiplyScalar(.9+.1*n).lerp(grass,clamp((SAND0+3-u)/4,0,1)*.5),u);
+   if(u<=SHORE)c=wetSand(hazeGroundCol(p[0],p[1]),u); /* v1 r164: mesma areia do miolo da ilha até a água (sem a faixa de terra em volta) */
    else{const y0=beachProfile(SHORE+2),f=clamp((y0-hy(u))/(y0-SEABED.floor),0,1);c=bed.clone().lerp(deep,f<.12?f/.12*.45:.45+.55*Math.pow((f-.12)/.88,.55))} /* v3 r32: escurece pela profundidade (talude) */
    pos.push(p[0],hy(u),p[1]);col.push(c.r,c.g,c.b);uv.push(p[0]/7,p[1]/7)}}
  {const E=city.ext,R=new Float32Array(K*nu);for(let i=0;i<K*nu;i++)R[i]=Math.hypot(pos[i*3]-E/2,pos[i*3+2]-E/2);city.hzShore={K,nu,us,R,hy:us.map(hy),c:E/2}} // v78: colisão da areia = a própria malha
- for(let k=0;k<K;k++){const k2=(k+1)%K;for(let j=0;j<nu-1;j++){const a=k*nu+j,b=k2*nu+j,c=a+1,d=b+1;idx.push(a,c,b,b,c,d)}}
+ for(let k=0;k<K;k++){const k2=(k+1)%K;for(let j=0;j<nu-1;j++){const a=k*nu+j,b=k2*nu+j,c=a+1,d=b+1;idx.push(a,b,c,b,d,c)}} /* v1 r164: a 1ª volta (por baixo do hazeTerrain) agora desce só 8 cm em 1,5 m — antes caía 20 cm em 2 cm e a quina aparecia como risco escuro na emenda. Normais para CIMA (antes apontavam para baixo: o relevo de ondulação da areia do SURF, que só vale em chão virado para cima, sumia na praia e a areia do miolo ficava com outra textura — a "borda") */
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
  const m=surfPatch(causticPatch(new THREE.MeshStandardMaterial({map:worldSandTex(),vertexColors:true,roughness:1,side:THREE.DoubleSide}),SEA_Y),'sand'); /* v3 r35: mesma textura da praia (SURF) */const mesh=new THREE.Mesh(g,m);mesh.receiveShadow=true;grp.add(mesh)}
 function aqTick(dt){waterTick(dt);waterBoatPatches();shfxTick(dt);if(typeof floatTick==='function')floatTick(); /* v1 r159: lixo boiando (js/85) */if(AQ.seaWave){AQ.seaWave.offset.x+=dt*.004;AQ.seaWave.offset.y+=dt*.012}const M=city.M;if(M&&M.wave&&M.wave.map){M.wave.map.offset.x+=dt*.01;M.wave.map.offset.y+=dt*.006}
