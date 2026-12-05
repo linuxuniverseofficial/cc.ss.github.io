@@ -280,6 +280,7 @@ function riftViewDraw(i){const A=PGUN.p[i],B=PGUN.p[1-i],rt=PGUN.rt[i],c=PGV.cam
  if(city.chunks)for(const ch of city.chunks.values()){if(ch.group.visible)continue;const dd=Math.hypot(Math.max(ch.x0-pos.x,0,pos.x-ch.x1),Math.max(ch.z0-pos.z,0,pos.z-ch.z1));if(dd>70)continue;PGV.bx.min.set(ch.x0-12,-5,ch.z0-12);PGV.bx.max.set(ch.x1+12,(ch.y1||60)+8,ch.z1+12);if(PGV.fr.intersectsBox(PGV.bx))ch.group.visible=true}
  /* plano oblíquo deforma o plano de fundo: esconde raízes da cena longe da câmera virtual (interiores no vazio, a 1,5 km) */
  const hid=riftHideFar(pos);
+ try{cbatSync()}catch(e){} /* v1 r172: lotes (js/86) */
  const prev=renderer.getRenderTarget(),cc0=renderer.getClearColor(PGV.cc).clone(),ca0=renderer.getClearAlpha();
  try{renderer.setRenderTarget(rt);renderer.setClearColor(scene.fog?scene.fog.color:skyMat.uniforms.hor.value,1);renderer.autoClear=false;renderer.clear();renderer.render(scene,c)}
  finally{renderer.setRenderTarget(prev);renderer.setClearColor(cc0,ca0);renderer.autoClear=ar;sky.position.copy(sp);renderer.shadowMap.autoUpdate=sm;if(typeof rain!=='undefined')rain.visible=rv;PGUN.g[0].userData.parts.vw.visible=v0;PGUN.g[1].userData.parts.vw.visible=v1;for(const o of hid)o.visible=true;hid.length=0;if(city.chunks)cullChunks()}}
@@ -305,6 +306,7 @@ function riftSnap(j){const P=PGUN.p[j];PGUN.cDirty[j]=0;if(!riftSame(P))return;c
  const sp=sky.position.clone(),sm=renderer.shadowMap.autoUpdate,rv=typeof rain!=='undefined'&&rain.visible,g0=PGUN.g[0].visible,g1=PGUN.g[1].visible,ar=renderer.autoClear;
  sky.position.copy(pos);renderer.shadowMap.autoUpdate=false;if(typeof rain!=='undefined')rain.visible=false;PGUN.g[0].visible=PGUN.g[1].visible=false;
  if(city.chunks)for(const ch of city.chunks.values()){if(ch.group.visible)continue;const dd=Math.hypot(Math.max(ch.x0-pos.x,0,pos.x-ch.x1),Math.max(ch.z0-pos.z,0,pos.z-ch.z1));if(dd<=90)ch.group.visible=true}
+ try{cbatSync()}catch(e){} /* v1 r172: lotes (js/86) */
  const hid=riftHideFar(pos),dyn=riftHideDyn(),snu=renderer.shadowMap.needsUpdate,cc0=renderer.getClearColor(PGV.cc).clone(),ca0=renderer.getClearAlpha();renderer.shadowMap.needsUpdate=false;riftShadowClear();
  try{renderer.setClearColor(scene.fog?scene.fog.color:skyMat.uniforms.hor.value,1);renderer.autoClear=true;cc.update(renderer,scene);PGUN.cOk[j]=1;PGUN.cTod[j]=DN.tod||0}
  catch(e){console.warn('portal snap',e)}

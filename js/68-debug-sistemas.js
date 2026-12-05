@@ -22,6 +22,7 @@ const DBGK_DEF=[
  ['chao','Chão e ruas (asfalto, calçadas, areia)','Ground and streets (asphalt, sidewalks, sand)','MUNDO'],
  ['grama','Grama (tufos nos gramados)','Grass (tufts on lawns)','MUNDO'],
  ['longe','Cidade distante (HLOD)','Distant city (HLOD)','MUNDO'],
+ ['lotes','Lotes por material (desligado = cada chunk desenha sozinho, como antes)','Material batches (off = each chunk draws on its own, as before)','MUNDO'],
  ['peds','Pedestres','Pedestrians','VIDA','personagens','characters'],
  ['carros','Veículos (trânsito e estacionados)','Vehicles (traffic and parked)','VIDA','veículos','vehicles'],
  ['bichos','Animais (cães, gatos, aves)','Animals (dogs, cats, birds)','VIDA','bichos','animals'],
@@ -37,7 +38,7 @@ const DBGK_PROF=[['update','Mundo (update total)','World (update total)'],['rend
  ['updatePlayer','Jogador','Player'],['updatePeds','Pedestres','Pedestrians','peds'],['populate','Nascimento do trânsito','Traffic spawn','carros'],
  ['writeInstances','Carros instanciados','Instanced cars','carros'],['occIssue','Oclusão (pedidos à GPU)','Occlusion (GPU queries)'],['occPoll','Oclusão (respostas)','Occlusion (results)'],['updatePolice','Polícia','Police'],['aqTick','Água','Water','agua'],['riverBoatsTick','Lanchas do rio','River boats','agua'],
  ['updateWeather','Clima','Weather','clima'],['updateLightning','Raios','Lightning','clima'],['renderReflection','Reflexo das poças','Puddle reflection','clima'],['csTick','Nuvens','Clouds','nuvens'],
- ['updateDayNight','Dia/noite','Day/night'],['cullChunks','Chunks (LOD/culling)','Chunks (LOD/culling)'],['grassTick','Grama','Grass','grama'],['hlodTick','HLOD','HLOD','longe'],
+ ['updateDayNight','Dia/noite','Day/night'],['cullChunks','Chunks (LOD/culling)','Chunks (LOD/culling)'],['grassTick','Grama','Grass','grama'],['hlodTick','HLOD','HLOD','longe'],['cbatSync','Lotes por material','Material batches','lotes'],
  ['updatePickups','Coletáveis','Pickups','colet'],['animalsTick','Animais de rua','Street animals','bichos'],['petsTick','Pets','Pets','bichos'],['birdsTick','Aves','Birds','bichos'],
  ['updateParts','Partículas','Particles','part'],['drawMinimap','Minimapa','Minimap','mini'],['drawBigmap','Mapa grande','Big map'],
  ['weaponTick','Armas','Weapons'],['updateNearbyLampLights','Luz dos postes','Lamp lights'],['updateHeadlights','Faróis','Headlights'],
@@ -88,7 +89,7 @@ function dkKeep(o){if(!o||o.isLight||o===sky||o===rain||o===camera||o===city.gro
  if(PL.sp){let p=PL.sp;while(p){if(p===o)return true;p=p.parent}}return false} /* ancestral do jogador (o sprite dele não some) */
 function dkResto(){const chunkG=new Set();for(const ch of city.chunks.values())if(ch.group)chunkG.add(ch.group);
  const hideTop=o=>{if(dkKeep(o))return;if(PL.sp&&o.getObjectById&&o.getObjectById(PL.sp.id)){for(const c of o.children)hideTop(c);return} /* contém o jogador: desce um nível */dkHide('resto',o)};
- for(const o of scene.children)hideTop(o);if(city.group)for(const o of city.group.children)if(!chunkG.has(o))hideTop(o)}
+ for(const o of scene.children)hideTop(o);if(city.group)for(const o of city.group.children)if(!chunkG.has(o)&&!(typeof CBAT!=='undefined'&&o===CBAT.group))hideTop(o)}
 /* ---------- embrulhos (medir + cortar) ---------- */
 function dkWrap(name,label,key,kill){const f0=globalThis[name];if(typeof f0!=='function')return false;const P=DBGK.prof[name]={label,key,ms:0};
  const w=function(){const k=kill&&key&&DBGK.k[key];if(k){const r=kill.apply(this,arguments);if(r!==undefined)return r===DK_SKIP?undefined:r}

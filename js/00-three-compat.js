@@ -100,3 +100,6 @@ const FSP={on:true};
 Object.defineProperty(THREE.Material.prototype,'forceSinglePass',{configurable:true,
  get(){return this._fspOwn===true||(FSP.on&&(this.depthWrite===false||this.blending===THREE.AdditiveBlending))},
  set(v){this._fspOwn=!!v}});
+/* v1 r172: lotes por material (js/86) — as malhas originais dos chunks saem da câmera principal pela camada e ganham a
+   camada 3; todo Raycaster do jogo enxerga a 3, então colisão de raio, mira e chão continuam acertando nelas. */
+{const RC0=THREE.Raycaster;THREE.Raycaster=class extends RC0{constructor(...a){super(...a);this.layers.enable(3)}}}

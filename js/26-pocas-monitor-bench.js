@@ -123,6 +123,7 @@ function renderReflection(){const m=WET.mesh;if(!m)return;const cp=camera.positi
  // culling dos chunks: a câmera principal esconde chunks fora da tela, mas o reflexo mostra o que está acima/atrás -> união com o frustum espelhado
  WET.pm.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse);WET.fr.setFromProjectionMatrix(WET.pm);
  if(city.chunks)for(const ch of city.chunks.values()){const dd=Math.hypot(Math.max(ch.x0-cp.x,0,cp.x-ch.x1),Math.max(ch.z0-cp.z,0,cp.z-ch.z1));if(dd>80){ch.group.visible=false;continue}if(ch.group.visible)continue;WET.bx.min.set(ch.x0-12,-5,ch.z0-12);WET.bx.max.set(ch.x1+12,(ch.y1||60)+8,ch.z1+12);if(WET.fr.intersectsBox(WET.bx))ch.group.visible=true}
+ try{cbatSync()}catch(e){} /* v1 r172: lotes (js/86) com os chunks que o reflexo liga */
  renderer.clippingPlanes=WET.clip;renderer.setRenderTarget(WET.rt);const cc0=renderer.getClearColor(WET.cc||(WET.cc=new THREE.Color())).clone(),ca0=renderer.getClearAlpha();renderer.setClearColor(skyMat.uniforms.hor.value.clone().lerp(skyMat.uniforms.top.value,.5).multiplyScalar(.8),1);renderer.clear();renderer.render(scene,c);renderer.setRenderTarget(null);renderer.setClearColor(cc0,ca0);renderer.clippingPlanes=[];
  if(city.chunks)cullChunks();
  sky.position.copy(sp);renderer.shadowMap.autoUpdate=sm;rain.visible=rv;m.visible=true;if(WET.mesh2)WET.mesh2.visible=true;

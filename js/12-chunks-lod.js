@@ -192,5 +192,7 @@ function cullChunks(){camera.updateMatrixWorld();_pm.multiplyMatrices(camera.pro
   if(visible&&!ch._hlodOn)chunkLod(ch,d)
  }
  syncFarMaterials();
+ /* v1 r172: lotes por material (js/86) — lista de pedaços com os chunks visíveis */
+ try{cbatSync()}catch(e){console.error(e);CBAT.on=false}
 }
 

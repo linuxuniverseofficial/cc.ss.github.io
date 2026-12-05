@@ -518,7 +518,7 @@ async function warmCityGPU(){
  // A zero-vertex offscreen render still lets Three upload all BufferAttributes.
  // No extra copy of the resident geometry is kept; ranges and visibility are restored afterwards.
  const target=new THREE.WebGLRenderTarget(8,8,{depthBuffer:false,stencilBuffer:false}),previous=renderer.getRenderTarget(),visible=new Map(),frustum=new Map(),ranges=new Map(),autoShadow=renderer.shadowMap.autoUpdate,shadowDirty=renderer.shadowMap.needsUpdate,layers=camera.layers.mask;
- try{renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=false;camera.layers.enableAll();
+ try{renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=false;camera.layers.enableAll();camera.layers.disable(3);camera.layers.disable(4); /* v1 r172: originais dos lotes (js/86) que não fazem sombra não sobem para a GPU */
   // O THREE.Sprite usa uma geometria compartilhada (inclusive com sprites de outros mundos).
   // Nunca zerar drawRange dos sprites: esse estado pode sobreviver à troca de cidade.
   scene.traverse(o=>{visible.set(o,o.visible);if(o.isMesh||o.isSprite||o.isLine||o.isPoints){frustum.set(o,o.frustumCulled);o.frustumCulled=false;if(!o.isSprite&&o.geometry&&!ranges.has(o.geometry)){ranges.set(o.geometry,{...o.geometry.drawRange});o.geometry.setDrawRange(0,0)}}});
