@@ -737,8 +737,10 @@ async function generateCity(){GENP.steps=[];GENP.on=true;GENP.cur='início (limp
  {const cr=mulberry32(((S.seed>>>0)^0x6c0a7e11)>>>0);city.cornLots=[];city.houseBig=[];
   const ok=(f,r)=>f.kind==='rural'&&!f.forest&&!f.reservedSpecial&&!f.airRestricted&&!f.isle&&!f.safe&&!f.para&&!f.tour&&!f.beachReserve&&r[2]-r[0]>=30&&r[3]-r[1]>=30;
   const cand=[];city.info.forEach((f,i)=>{const r=city.rects[i];if(ok(f,r))cand.push(i)});
-  const want=Math.min(6,Math.max(cand.length?1:0,Math.round(cand.length*.22)));
-  for(let k=0;k<want&&cand.length;k++){const j=Math.floor(cr()*cand.length),i=cand.splice(j,1)[0];city.info[i].corn=true;city.cornLots.push(i)}}
+  /* v1 r146 (José, REGRA): UM milharal por mapa, sempre, de 1 ou 2 quadras (antes até 6 lotes espalhados: com 2–3 na tela o
+     quadro desandava). Sorteio de 50% entre lote de 1 quadra e lote de 2 quadras (mesmo critério de área da lagoa, js/81). */
+  if(cand.length){const area=i=>{const r=city.rects[i];return(r[2]-r[0])*(r[3]-r[1])},one=cand.filter(i=>area(i)<=BS*BS*1.3),two=cand.filter(i=>area(i)>BS*BS*1.6&&area(i)<=BS*BS*2.4);
+   const want2=cr()<.5,pool=(want2&&two.length)?two:(one.length?one:(two.length?two:cand)),i=pool[Math.floor(cr()*pool.length)];city.info[i].corn=true;city.cornLots.push(i)}}
  /* v1 r129 (José): LAGOA — 1 lote rural livre de 1 ou 2 quarteirões (gerador próprio, js/81) */
  try{if(typeof lakeChoose==='function')lakeChoose();else city.lake=null}catch(e){console.error('[lagoa]',e);city.lake=null}
  // v245: TODOS os terrenos efetivamente classificados como casas usam a
