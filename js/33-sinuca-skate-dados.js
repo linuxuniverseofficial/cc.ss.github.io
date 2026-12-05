@@ -194,8 +194,21 @@ function skBoard(L){const g=new THREE.Group(),d=COL(L.deck),top=new THREE.MeshLa
  for(const s of[-1,1]){const kick=new THREE.Mesh(new THREE.BoxGeometry(.13,.022,.21),[side,side,top,side,side,side]);kick.position.set(s*.37,.1,0);kick.rotation.z=s*.3;g.add(kick);
   const nose=new THREE.Mesh(new THREE.CylinderGeometry(.105,.105,.022,12,1,false,0,Math.PI),side);nose.position.set(s*.43,.118,0);nose.rotation.y=s>0?0:Math.PI;nose.rotation.z=s*.3;g.add(nose);
   const tr=new THREE.Mesh(new THREE.BoxGeometry(.05,.03,.17),grey);tr.position.set(s*.22,.058,0);g.add(tr);for(const z of[-1,1]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.027,.027,.032,12),wh);w.rotation.x=Math.PI/2;w.position.set(s*.22,.028,z*.1);g.add(w)}}
- skScaleBoard(g);g.position.set(0,-9999,0);
+ skMergeBoard(g);skScaleBoard(g);g.position.set(0,-9999,0);
  g.traverse(o=>{if(o.isMesh)o.castShadow=true});g.userData.skate=true;return g}
+/* v1 r168: as 11 peças do skate (shape, kicks, bicos, trucks, 4 rodas; shape e kicks com 2 materiais) eram 14 desenhos por skate,
+   na tela e na sombra. Agora junta por material (mesmos 4 materiais, nenhum shader novo): 4 desenhos. SKMERGE.on=false desliga. */
+const SKMERGE={on:true};
+function skMergeBoard(g){if(!SKMERGE.on||!THREE.BufferGeometryUtils)return;const by=new Map();
+ try{g.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(g.matrixWorld).invert(),M=new THREE.Matrix4();
+  for(const o of g.children){if(!o.isMesh)return;M.multiplyMatrices(inv,o.matrixWorld);const src=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();
+   const mats=Array.isArray(o.material)?o.material:[o.material],groups=Array.isArray(o.material)&&src.groups.length?src.groups:[{start:0,count:src.attributes.position.count,materialIndex:0}];
+   for(const gr of groups){const m=mats[gr.materialIndex];const part=new THREE.BufferGeometry();
+    for(const k of ['position','normal','uv']){const A=src.attributes[k];part.setAttribute(k,new THREE.BufferAttribute(A.array.slice(gr.start*A.itemSize,(gr.start+gr.count)*A.itemSize),A.itemSize))}
+    part.applyMatrix4(M);(by.get(m)||by.set(m,[]).get(m)).push(part)}
+   if(src!==o.geometry)src.dispose()}
+  const out=[];for(const [m,parts] of by){const geo=THREE.BufferGeometryUtils.mergeGeometries(parts,false);if(!geo)return;out.push(new THREE.Mesh(geo,m))}
+  for(const o of [...g.children]){g.remove(o);o.geometry.dispose()}for(const o of out)g.add(o)}catch(e){console.warn('[skMergeBoard]',e)}}
 function skDisposeG(g){if(!g)return;if(g.parent)g.parent.remove(g);g.traverse(o=>{if(o.isMesh)o.geometry.dispose()})}
 function skAdd(x,z,a,look,quiet){const it={x,z,a,look:{...look},seed:S.seed,style:S.style,g:skBoard(look)};it.g.position.set(x,groundY(x,z)+.005,z);it.g.rotation.y=-a;scene.add(it.g);SKATE.items.push(it);if(!quiet)try{clang(.08)}catch(e){}return it}
 function skRemove(it){skDisposeG(it.g);const i=SKATE.items.indexOf(it);if(i>=0)SKATE.items.splice(i,1)}

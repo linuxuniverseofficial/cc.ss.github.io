@@ -107,6 +107,7 @@ function lodSoftStep(s,target,k){
  if(s.mesh.visible!==vis)s.mesh.visible=vis;
  if(vis)lodSoftAssignMat(s.mesh,s.alpha>=.999?s.srcMat:s.ditherMat);
 }
+const CABLOD={on:true};
 function chunkLod(ch,d,immediate=false){
  // v241: mantém a grade 2x2 e os limites da v240.
  // Desktop 50/70/100m; mobile 16/40/80m. Fade espacial + temporal.
@@ -133,6 +134,9 @@ function chunkLod(ch,d,immediate=false){
   ch._lodFadeT=performance.now();
   ch._geoShadow=undefined;
  }
+ /* v1 r168: fios/cabos (linhas soltas no grupo do chunk) somem junto com os postes (faixa "far"); antes ficavam até o fim da
+    névoa, flutuando sem poste a 400–700 m (no ALTO), 1–2 desenhos por chunk. CABLOD.on=false desliga. */
+ if(CABLOD.on||ch._cabOff){const L=ch._cables||(ch._cables=ch.group.children.filter(o=>o.isLine||o.isLineSegments)),v=!CABLOD.on||far>.02;ch._cabOff=!v;for(const o of L)if(o.visible!==v)o.visible=v}
  if(ch._far!==farMat){for(const e of ch._lodMeshes)lodSoftAssignMat(e.o,farMat?farMaterial(e.near):e.near);ch._far=farMat}
  const t=performance.now(),dt=clamp((t-ch._lodFadeT)/1000,0,.05);ch._lodFadeT=t;
  // Aproximadamente 0,3 s para acompanhar a nova faixa, até em teleporte.

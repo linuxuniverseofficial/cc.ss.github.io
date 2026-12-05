@@ -381,8 +381,11 @@ skMesh.material.customProgramCacheKey=()=>'skidFade-v78';
 function skidY(x,z,y){const g=groundY(x,z);return Math.abs(g-.2)<.01?g+.052:Math.abs(g)<.01?.03:Math.max(g+.03,Math.min(y,g+.06))}
 function addSkid(x0,z0,x1,z1,y){const dx=x1-x0,dz=z1-z0,l=Math.hypot(dx,dz);if(l<.05||l>3)return;const nx=-dz/l*.14,nz=dx/l*.14;const o=skI*18;const ya=skidY(x0,z0,y),yb=skidY(x1,z1,y);
  const v=skPos;v[o]=x0-nx;v[o+1]=ya;v[o+2]=z0-nz;v[o+3]=x0+nx;v[o+4]=ya;v[o+5]=z0+nz;v[o+6]=x1+nx;v[o+7]=yb;v[o+8]=z1+nz;v[o+9]=x0-nx;v[o+10]=ya;v[o+11]=z0-nz;v[o+12]=x1+nx;v[o+13]=yb;v[o+14]=z1+nz;v[o+15]=x1-nx;v[o+16]=yb;v[o+17]=z1-nz;
- skAge.fill(SKCLK.t,skI*6,skI*6+6);skGeo.attributes.aT.needsUpdate=true;skI=(skI+1)%SKMAX;skN=Math.min(SKMAX,skN+1);skGeo.attributes.position.needsUpdate=true;skGeo.setDrawRange(0,skN*6)}
-function clearSkids(){skI=0;skN=0;skGeo.setDrawRange(0,0);skAge.fill(-999);skGeo.attributes.aT.needsUpdate=true}
+ skAge.fill(SKCLK.t,skI*6,skI*6+6);skRange(skGeo.attributes.aT,skI*6,6);skRange(skGeo.attributes.position,o,18);skI=(skI+1)%SKMAX;skN=Math.min(SKMAX,skN+1);skGeo.setDrawRange(0,skN*6)}
+/* v1 r168: só o pedaço novo sobe para a placa. Antes cada marca nova reenviava o buffer inteiro (4000 marcas = 288 KB de posição
+   + 96 KB de idade) a cada quadro de derrapagem, de cada carro derrapando. */
+function skRange(at,start,count){at.addUpdateRange(start,count);at.needsUpdate=true} /* o three junta as faixas e limpa depois do envio */
+function clearSkids(){skI=0;skN=0;skGeo.setDrawRange(0,0);skAge.fill(-999);skGeo.attributes.aT.clearUpdateRanges();skGeo.attributes.aT.needsUpdate=true} /* sem faixa = buffer inteiro */
 
 
 /* v4 r36 · FÔLEGO: correr gasta (≈14 s de corrida contínua), esgotado = sem corrida até 35% e andar 28% mais lento.

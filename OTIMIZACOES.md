@@ -53,6 +53,13 @@ Na geração, todas as caixas, molduras, calçadas e detalhes de um chunk que us
 
 Objetos repetidos e móveis usam `InstancedMesh`: a mesma forma desenhada várias vezes de uma vez só, cada cópia com sua posição e cor. Exemplos: postes, semáforos, fios, rodas dos carros, partículas, sombras dos pedestres, coletáveis no chão (`PKI`, `js/69`), guarda-sóis da praia.
 
+### Nada de desenho à toa (v1 r168)
+- **Brilho dos postes de dia:** cada chunk tinha um desenho para o brilho das lâmpadas mesmo com tudo apagado. Agora some quando nenhum poste do chunk está aceso (`lampGlowSync`, `js/13`).
+- **Fios longe:** os cabos somem junto com os postes na faixa de longe do LOD (`CABLOD.on=false` desliga, `js/12`).
+- **Skate:** 11 peças viraram 4 malhas, uma por material (`SKMERGE.on=false` desliga, `js/33`). De 14 para 4 desenhos por skate, na tela e na sombra.
+- **Marcas de pneu:** cada marca nova envia só o pedaço novo para a placa, não o buffer inteiro de 384 KB (`skRange`, `js/22`).
+- **Ganho medido:** ~22 desenhos a menos de dia na vista pesada da seed 724200 (586 → 564), mais 10 por skate visível.
+
 ### Só recalcular o que se mexeu
 - **MXF:** o three recalcula a posição de cada objeto todo quadro; o jogo só faz isso quando o objeto realmente mexeu (`js/71`).
 - **MXH (v1 r165):** o que está escondido (`visible=false`: interiores fechados, peças trocadas pelo LOD, objetos guardados) não entra na conta das posições a cada quadro. A conta é refeita quando ele volta a aparecer ou ganha uma peça nova. Ganho medido no SwiftShader: 1,05 → 0,53 ms por quadro. Desligar: `MXH.on=false` no console (`js/71`).

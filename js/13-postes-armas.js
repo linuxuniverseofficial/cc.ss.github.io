@@ -108,7 +108,11 @@ function buildChunkLamps(ch){const M=city.M,n=ch.lamps.length;if(!n)return;const
  const pole=new THREE.InstancedMesh(M.poleGeo,M.pole,n),head=new THREE.InstancedMesh(M.headGeo,M.head,n),glow=new THREE.InstancedMesh(M.glowGeo,M.lglow,n);
  pole.castShadow=true;pole.receiveShadow=true;glow.renderOrder=2;
  ch.lamps.forEach((l,i)=>{l.i=i;const m=mtx(l.x,.2,l.z,1,1,1,0,Math.atan2(-l.dz,l.dx),0);pole.setMatrixAt(i,m);head.setMatrixAt(i,m);l.on=Math.max(DN.nightF,LAMPF)>l.th&&!jammerBlocked(l.x,l.z);head.setColorAt(i,l.on?lampOnCol(l):LAMP_OFF);glow.setColorAt(i,lampKind(l)===1?LAMP_GB:LAMP_GW);glow.setMatrixAt(i,l.on&&S.lampLighting!==false?lampGlowM(l):ZM);l.fo=false;if(l.kd===2)(ch.lampFlk||(ch.lampFlk=[])).push(l)});
- for(const m of [pole,head,glow]){m.frustumCulled=false;ch.group.add(m)}ch.lampIM={pole,head,glow}}
+ for(const m of [pole,head,glow]){m.frustumCulled=false;ch.group.add(m)}ch.lampIM={pole,head,glow};lampGlowSync(ch)}
+/* v1 r168: o brilho dos postes (InstancedMesh por chunk) era desenhado o dia inteiro com todas as cópias zeradas (1 desenho por chunk
+   visível, até nos chunks em HLOD: ~17 desenhos à toa de dia na seed 724200). Agora some quando nenhum poste do chunk está aceso.
+   Chamar depois de mexer em l.on / l.broken / S.lampLighting. */
+function lampGlowSync(ch){const IM=ch&&ch.lampIM;if(!IM||!IM.glow)return;let v=false;if(S.lampLighting!==false)for(const l of ch.lamps)if(l.on&&!l.broken){v=true;break}IM.glow.visible=v}
 function cablePts(ax,ay,az,bx,by,bz,sag,arr,off){for(let k=0;k<10;k++){for(const[t,oo] of [[k/10,0],[(k+1)/10,3]]){arr[off+oo]=ax+(bx-ax)*t;arr[off+oo+1]=ay+(by-ay)*t-sag*4*t*(1-t);arr[off+oo+2]=az+(bz-az)*t}off+=6}}
 // Fiação por região: campo 1, cidade 2, distrito industrial 3.
 // Pequenos isoladores retangulares prendem os cabos ao topo reto do poste.
@@ -350,7 +354,7 @@ function dropCables(l){
  ch.cableGeo.attributes.position.needsUpdate=true;
 }
 function breakPole(b,c){b.dead=true;const l=b.lamp;if(!l||l.broken)return;l.broken=true;try{crashSound(Math.max(9,Math.hypot(c.vx,c.vz)),'pole')}catch(e){}invalidateStaticShadows();const IM=l.ch&&l.ch.lampIM,M=city.M;
- if(IM){for(const m of [IM.pole,IM.head,IM.glow]){m.setMatrixAt(l.i,ZM);m.instanceMatrix.needsUpdate=true}}
+ if(IM){for(const m of [IM.pole,IM.head,IM.glow]){m.setMatrixAt(l.i,ZM);m.instanceMatrix.needsUpdate=true}lampGlowSync(l.ch)}
  const g=new THREE.Group();g.position.set(l.x,.2,l.z);const inner=new THREE.Group();inner.rotation.y=Math.atan2(-l.dz,l.dx);
  const pm=new THREE.Mesh(M.poleGeo,M.pole);pm.castShadow=true;inner.add(pm);inner.add(new THREE.Mesh(M.headGeo,deadHeadMat));g.add(inner);city.group.add(g);
  let dx=c.vx,dz=c.vz;const sp=Math.hypot(dx,dz)||1;dx/=sp;dz/=sp;
@@ -398,7 +402,7 @@ function debrisCables(l,gone){const ch=l.ch;if(!ch||!ch.cableGeo)return;const ar
  ch.cableGeo.attributes.position.needsUpdate=true}
 function debrisGone(f){city.group.remove(f.g);invalidateStaticShadows();const r=f.ref;if(!r)return;if(f.kind==='lamp'){r._gone=true;debrisCables(r)}DEBRIS.restore.push(f)}
 function debrisRestore(f){const r=f.ref,ch=r&&r.ch;if(!ch||!city.chunks||![...city.chunks.values()].includes(ch))return;invalidateStaticShadows();
- if(f.kind==='lamp'){const IM=ch.lampIM;if(IM&&r._mx){[IM.pole,IM.head,IM.glow].forEach((m,k)=>{m.setMatrixAt(r.i,r._mx[k]);m.instanceMatrix.needsUpdate=true})}
+ if(f.kind==='lamp'){const IM=ch.lampIM;if(IM&&r._mx){[IM.pole,IM.head,IM.glow].forEach((m,k)=>{m.setMatrixAt(r.i,r._mx[k]);m.instanceMatrix.needsUpdate=true});IM.glow.visible=true}
   if(ch.wireIns&&r._wm){r._wm.forEach((m,j)=>ch.wireIns.setMatrixAt(r.insStart+j,m));ch.wireIns.instanceMatrix.needsUpdate=true}
   r.broken=false;r._gone=false;debrisCables(r)}
  else if(f.kind==='tree'&&r.imp){timpSetScale(r,r.imp.sc);try{if(r.toy)r.toy.visible=true}catch(e){}r.broken=false}

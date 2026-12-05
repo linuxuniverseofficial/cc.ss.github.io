@@ -132,7 +132,7 @@ function refreshLampLighting(){
  for(const ch of city.chunks.values()){
   const IM=ch.lampIM;if(!IM)continue;
   for(const l of ch.lamps)IM.glow.setMatrixAt(l.i,l.on&&!l.broken&&S.lampLighting!==false?lampGlowM(l):ZM);
-  IM.glow.instanceMatrix.needsUpdate=true;
+  IM.glow.instanceMatrix.needsUpdate=true;lampGlowSync(ch);
  }
 }
 function syncLampCountUI(){/* v78: slider LUZES REAIS DOS POSTES removido (postes sem PointLight) */}
