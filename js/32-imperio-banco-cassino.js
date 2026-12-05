@@ -52,13 +52,13 @@ function empGangTick(e,dt){for(const q of e.gang){if(!peds.includes(q)||hostileH
    q.at.z=Math.min(q.doorOutZ,q.at.z+4.6*dt);q.x=q.at.x;q.z=q.at.z;
    if(q.at.z<q.doorOutZ-.04)continue;q.doorOutZ=undefined}
   const target=e.alley?(PL.car||PL):PL,dx=target.x-q.x,dz=target.z-q.z,d=Math.hypot(dx,dz)||1;q.mx=dx;q.mz=dz;if(PL.dead||PL.car&&q.wpn!=='smg'&&q.wpn!=='pistol')continue;
-  if(q.wpn==='bat'||q.wpn==='fist'){if(d>1.2){const v=Math.min(d-1.1,3.6*dt);if(e.alley)gangMove(q,e.alley,dx,dz,v);else{q.at.x+=dx/d*v;q.at.z+=dz/d*v}}else{q.hitT-=dt;if(q.hitT<=0){q.hitT=q.wpn==='bat'?1.1:.8;if(!CHEAT.hp&&!PL.car){PL.hp-=armorHit(q.wpn==='bat'?11:6);punchSnd&&punchSnd();rumble(.3,.6,120);if(PL.hp<=0){killPlayer('ESPANCADO PELA GANGUE');return}}}}}
+  if(q.wpn==='bat'||q.wpn==='fist'){if(d>1.2){const v=Math.min(d-1.1,3.6*dt);if(e.alley)gangMove(q,e.alley,dx,dz,v);else{q.at.x+=dx/d*v;q.at.z+=dz/d*v}}else{q.hitT-=dt;if(q.hitT<=0){q.hitT=q.wpn==='bat'?1.1:.8;if(!CHEAT.hp&&!PL.car){if(e.alley)copHuntAttacker(q);PL.hp-=armorHit(q.wpn==='bat'?11:6);punchSnd&&punchSnd();rumble(.3,.6,120);if(PL.hp<=0){killPlayer('ESPANCADO PELA GANGUE');return}}}}}
   else{const want=q.wpn==='smg'?9:12;if(d>want+2){const v=Math.min(d-want,3*dt);if(e.alley)gangMove(q,e.alley,dx,dz,v);else{q.at.x+=dx/d*v;q.at.z+=dz/d*v}}q.shootT-=dt;if(q.shootT<=0&&d<40){if(typeof c3Fire==='function')c3Fire(q,target.x,target.z);q.shootT=q.wpn==='smg'?.45+Math.random()*.3:1.1+Math.random()*.7;let hit=Math.random()<(q.shootAcc??(q.wpn==='smg'?.22:.28));
    const eye=e.alley?gangEye(q):{x:q.x,y:1.3,z:q.z},aim=e.alley?gangEye(target,1.2):{x:PL.x,y:1.2,z:PL.z};
    const o=new THREE.Vector3(eye.x,eye.y,eye.z),e2=new THREE.Vector3(aim.x+(hit?0:(Math.random()-.5)*3),aim.y,aim.z+(hit?0:(Math.random()-.5)*3));
    if(e.alley){const wall=gangObstacle(o,e2);if(wall!==Infinity){e2.lerp(o,1-wall);hit=false}}
    tracer(o,e2,0xffb070);gunSound(.7,.9);
-   if(hit){if(PL.car&&PL.car.alive){PL.car.hp-=5*VEH_DUR;if(PL.car.hp<=0)setOnFire(PL.car)}else if(!CHEAT.hp){PL.hp-=armorShot(q.wpn==='smg'?5:7);rumble(.3,.6,120);if(PL.hp<=0){killPlayer('ABATIDO PELA GANGUE');return}}}}}}}
+   if(hit){if(PL.car&&PL.car.alive){PL.car.hp-=5*VEH_DUR;if(PL.car.hp<=0)setOnFire(PL.car)}else if(!CHEAT.hp){if(e.alley)copHuntAttacker(q);PL.hp-=armorShot(q.wpn==='smg'?5:7);rumble(.3,.6,120);if(PL.hp<=0){killPlayer('ABATIDO PELA GANGUE');return}}}}}}}
 function empNear(){if(PL.inside||PL.dead)return null;let b=null,bd=2.2;for(const e of EMP.sites){const d=Math.hypot(PL.x-e.x,PL.z-e.z);if(d<bd){bd=d;b=e}}return b}
 function empHint(){if(PL.car)return '';if(PL.inside==='emp'){const g=empGoodNear();return g?'<kbd>E</kbd><kbd>F</kbd><kbd>→</kbd><span style="color:#ff8a1a">QUEBRAR '+EMP_INFO[EMP.cur.id].good+'</span>':''}const e=empNear();if(!e)return '';const I=EMP_INFO[e.id];
  if(!storyOK('empire'))return I.nm+' · império indisponível por enquanto';if(e.phase==='sale')return '<kbd>E</kbd><kbd>F</kbd><kbd>→</kbd>COMPRAR '+I.nm+' · $'+I.price.toLocaleString(S.lang==='en'?'en-US':'pt-BR');

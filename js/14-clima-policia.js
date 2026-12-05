@@ -153,6 +153,13 @@ function startWanted(force){if(RAMP.on||ONLINE.on)return;if(!force&&simT<POL.tru
 function polCap(){const l=POL.level||1;return l>=3?3:l>=2?2:1} // v78: nível 3 = 3 viaturas (+ helicóptero)
 function wantedUp(lv){if(!POL.wanted)return;if(lv>(POL.level||1)){POL.level=Math.min(3,lv);POL.lvT=0;POL.boomW=0;toast('<span style="color:#ffd200">'+'★'.repeat(POL.level)+'</span> NÍVEL '+POL.level+'<br><small style="font-size:11px;color:#fff">'+(POL.level===2?'mais uma viatura na perseguição':'helicóptero da polícia no ar · ele atira!')+'</small>');const pc=PL.car||PL;const ps=vehicles.filter(c=>policeTrafficCar(c)&&!c.chase&&!c.blitz&&c!==PL.car).sort((a,b)=>Math.hypot(a.x-pc.x,a.z-pc.z)-Math.hypot(b.x-pc.x,b.z-pc.z));for(const c of ps.slice(0,polCap()-vehicles.filter(c=>c.chase&&c.alive&&!c.target&&!c.loan).length))if(Math.hypot(c.x-pc.x,c.z-pc.z)<200)startChase(c)}}
 function polTgt(){return PL.inside==='mall'&&MALL.out?MALL.out:(PL.car||PL)}
+/* r144 (José): NPC que ataca o jogador perto de uma viatura que vê (mesmo raio do copSees) vira alvo dela: a viatura liga a
+   sirene e vai até ele; chegando perto e devagar, o agressor é preso (sai de cena). Só sem procurado; se o jogador ficar procurado,
+   a viatura larga o agressor e vai atrás dele. c.pedTgt = ped alvo (não conta como perseguição ao jogador). */
+function copHuntAttacker(q){if(!q||q.cop||q.state==='dead'||q.copHunt||POL.wanted||ONLINE.on||PL.inside||!peds.includes(q))return false;
+ const R=P/2;let best=null,bd=R;for(const c of vehicles){if(c===PL.car||!c.alive||c.chase||c.pedTgt||!policeTrafficCar(c)||c.playerStolen)continue;const d=Math.hypot(c.x-q.x,c.z-q.z);if(d<bd){bd=d;best=c}}
+ if(!best)return false;q.copHunt=true;best.pedTgt=q;startChase(best);try{say(best,translatePlain('PARADO! POLÍCIA!'),2.4)}catch(e){}toast(translatePlain('A POLÍCIA FOI ATRÁS DO AGRESSOR'));return true}
+function copHuntEnd(c){const q=c.pedTgt;c.pedTgt=null;c.chase=false;c.sirenOn=false;c.thr=0;c.ai={kx:0,kz:0,d:0,li:0,nd:null,vmax:c.vmax,stun:0,blockT:0,ignore:0};if(q)q.copHunt=false}
 function startChase(c){if(c.mode==='rail')toPhys(c);c.chase=true;if(c.police||c.polBoat){c.lightsOff=false;c.sirenOn=true;c.stationParked=false}c.ai=null;c.sleep=false;c.hand=false;c.path=null;c.pathT=0;c.stuckT=0;c.revT=0}
 function registerKill(p,byPlayer){if(byPlayer&&p&&p.gangT!==undefined&&!p.raid){const t=GANG.T.find(t=>t.g===p.gangT&&t.peds.includes(p));if(t){t.byPl++}}if(!byPlayer||(p&&(p.demo||p.gang||p.tommy!==undefined||p.scnBad)))return;
  if(p.x9){x9Silenced();return}
@@ -174,7 +181,7 @@ function x9Tick(dt){const q=X9.p;if(!q)return;if(POL.wanted||PL.dead){x9Clear();
  if(!gone){const dx=q.x-PL.x,dz=q.z-PL.z,d=Math.hypot(dx,dz)||1;q.state='flee';q.timer=1;q.rot=0;const sp=d<14?4.2:2.4;q.vx=dx/d*sp;q.vz=dz/d*sp;
   X9.sayT-=dt;if(X9.sayT<=0){X9.sayT=2.6;say(q,translatePlain(X9_LINES[Math.floor(Math.random()*X9_LINES.length)])+' ('+Math.max(1,Math.ceil(X9.t))+')',2.5)}}
  if(X9.t<=0||gone){x9Clear();startWanted(true);toast('<span style="color:#ff4a4a">'+translatePlain('O X9 CHAMOU A POLÍCIA')+'</span>')}}
-function endWanted(silent,quiet){if(!silent&&POL.wanted)wzEscape();else{WZ.crime=null;WZ.fromZone=null;WZ.list.length=0}POL.wanted=false;POL.level=0;POL.boomW=0;POL.escT=0;for(const c of vehicles)if(c.alive&&c.chase&&!c.target&&!c.loan){c.chase=false;c.thr=0;c.ai={kx:0,kz:0,d:0,li:0,nd:null,vmax:c.vmax,stun:0,blockT:0,ignore:0};if(!reacquire(c)){c.ai=null;c.hand=true}}
+function endWanted(silent,quiet){if(!silent&&POL.wanted)wzEscape();else{WZ.crime=null;WZ.fromZone=null;WZ.list.length=0}POL.wanted=false;POL.level=0;POL.boomW=0;POL.escT=0;for(const c of vehicles)if(c.alive&&c.chase&&!c.target&&!c.pedTgt&&!c.loan){c.chase=false;c.thr=0;c.ai={kx:0,kz:0,d:0,li:0,nd:null,vmax:c.vmax,stun:0,blockT:0,ignore:0};if(!reacquire(c)){c.ai=null;c.hand=true}}
  if(!silent&&!quiet)toast('A POLÍCIA DESISTIU')}
 function nodeOf(x,z){const N=city.N;return[clamp(Math.round(x/P),0,N),clamp(Math.round(z/P),0,N)]}
 function bfsNext(a,b,mao){const N=city.N,key=(x,z)=>x*64+z;if(a[0]===b[0]&&a[1]===b[1])return null;const prev=new Map([[key(a[0],a[1]),-1]]);const q=[a];
@@ -187,9 +194,11 @@ function aheadNode(c){const N=city.N,ca=Math.cos(c.a),sa=Math.sin(c.a),kx=Math.r
 function policeDrive(c,dt){if(!c.alive){c.thr=0;return}
   if(c.playerStolen){c.thr=0;c.hand=true;c.steerT=0;return} // v78k: viatura roubada pelo jogador fica parada quando ele desce
  if(c.copsOut&&c.copsOut.length){c.thr=0;c.hand=true;c.steerT=0;return}
+ if(c.pedTgt){const q=c.pedTgt;if(POL.wanted){c.pedTgt=null;q.copHunt=false}else if(!peds.includes(q)||q.state==='dead'||Math.hypot(q.x-c.x,q.z-c.z)>180){copHuntEnd(c);return}
+  else if(Math.hypot(q.x-c.x,q.z-c.z)<7&&Math.abs(c.fwd||0)<4){try{say(q,translatePlain('TÁ BOM, TÁ BOM!'),2)}catch(e){}const qq=q;setTimeout(()=>{try{if(peds.includes(qq))removePed(qq)}catch(e){}},1200);copHuntEnd(c);c.hand=true;toast(translatePlain('AGRESSOR PRESO'));return}}
  if(c.copsAboard===0){driverlessMark(c);return} /* v1 r35: os policiais desceram e morreram/sumiram = viatura vazia, não sai andando sozinha */
- {const pt=polTgt();if((c.copsAboard??2)>0&&!c.target&&!PL.car&&!PL.dead&&Math.hypot(pt.x-c.x,pt.z-c.z)<17&&Math.abs(c.fwd)<3.5&&simT>(c.nextDeploy||0)){c.nextDeploy=simT+20;deployCops(c);c.thr=0;c.hand=true;return}}
- if(c.target&&(!c.target.alive||!vehicles.includes(c.target))){c.chase=false;c.target=null;c.thr=0;c.hand=true;return}const tgt=c.target||polTgt(),tx=tgt.x+(tgt.vx||0)*.5,tz=tgt.z+(tgt.vz||0)*.5,dist=Math.hypot(tx-c.x,tz-c.z);let wx=tx,wz=tz,turnAhead=0;
+ {const pt=polTgt();if((c.copsAboard??2)>0&&!c.target&&!c.pedTgt&&!PL.car&&!PL.dead&&Math.hypot(pt.x-c.x,pt.z-c.z)<17&&Math.abs(c.fwd)<3.5&&simT>(c.nextDeploy||0)){c.nextDeploy=simT+20;deployCops(c);c.thr=0;c.hand=true;return}}
+ if(c.target&&(!c.target.alive||!vehicles.includes(c.target))){c.chase=false;c.target=null;c.thr=0;c.hand=true;return}const tgt=c.target||c.pedTgt||polTgt(),tx=tgt.x+(tgt.vx||0)*.5,tz=tgt.z+(tgt.vz||0)*.5,dist=Math.hypot(tx-c.x,tz-c.z);let wx=tx,wz=tz,turnAhead=0;
  const ca=Math.cos(c.a),sa=Math.sin(c.a);
  if(dist>30){c.pathT-=dt;if(c.pathT<=0||!c.path||!c.path.length){c.pathT=.8;const a=aheadNode(c);c.path=bfsNext(a,nodeOf(tx,tz))||[a]}
   while(c.path.length){const n=c.path[0],ex=n[0]*P-c.x,ez=n[1]*P-c.z,d=Math.hypot(ex,ez);if(d<7||(d<22&&ex*ca+ez*sa<0))c.path.shift();else break}
@@ -227,7 +236,7 @@ function updatePolice(dt){const pc=PL.car||PL;
   return;
  }
  const inMall=PL.inside==='mall'&&!!MALL.out,pw=inMall?MALL.out:PL.inside==='bank'&&bankDoor()?bankDoor():pc;
- const chasers=POL_CHASERS;chasers.length=0;for(let i=0;i<vehicles.length;i++){const c=vehicles[i];if(c.chase&&c.alive&&!c.target)chasers.push(c)}let md=1e9;for(const c of chasers)md=Math.min(md,Math.hypot(c.x-pw.x,c.z-pw.z));
+ const chasers=POL_CHASERS;chasers.length=0;for(let i=0;i<vehicles.length;i++){const c=vehicles[i];if(c.chase&&c.alive&&!c.target&&!c.pedTgt)chasers.push(c)}let md=1e9;for(const c of chasers)md=Math.min(md,Math.hypot(c.x-pw.x,c.z-pw.z));
  // A fuga agora depende da distancia ao LOCAL DO CRIME, nao da viatura.
  if(WZ.crime&&Math.hypot(pw.x-WZ.crime.x,pw.z-WZ.crime.z)>wzEscapeDistance()){endWanted();return}
  const psp=PL.car?Math.abs(PL.car.fwd):Math.hypot(PL.vx,PL.vz);

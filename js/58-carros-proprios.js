@@ -42,10 +42,8 @@ function ownTick(dt){if(!played||ONLINE.on||!city.safe||PL.dead)return;OWN.t-=dt
   const sl=city.safe.slots&&city.safe.slots[i];if(sl&&Math.hypot(c.x-sl.x,c.z-sl.z)<4){OWN.leftT[i]=0;continue} /* na própria vaga está em casa */
   const away=Math.hypot(PL.x-c.x,PL.z-c.z)>40||(PL.car&&PL.car!==c),still=Math.hypot(c.vx||0,c.vz||0)<.5,driven=(typeof DUO!=='undefined'&&DUO.car===c)||c.ai||c.mode==='rail';
   if(away&&still&&!driven&&ownInSearch(c.x,c.z)){OWN.leftT[i]+=step;if(OWN.leftT[i]>=20&&ownUnseen(c.x,c.z)&&city.polYard)ownImpound(i,c)}else OWN.leftT[i]=0}
- /* invadir o pátio com carro apreendido lá = 2 estrelas na hora */
- const inY=city.polYard&&!PL.inside&&ownInYard(pc.x,pc.z,.4)&&(OWN.imp[0]||OWN.imp[1]);
- if(inY&&!OWN.yardHot){OWN.yardHot=true;if(!POL.wanted||(POL.level||1)<2){startWanted(true);wantedUp(2);toast('<span style="color:#ff4a4a">'+translatePlain('INVADIU O PÁTIO DA POLÍCIA!')+'</span>')}}
- else if(!inY&&OWN.yardHot&&!(city.polYard&&ownInYard(pc.x,pc.z,6)))OWN.yardHot=false}
+ /* r144 (José): recuperar o próprio carro no pátio NÃO dá mais estrela (antes: invadir o pátio = 2 estrelas na hora) */
+}
 /* calçada perto do jogador para estacionar o carro dele (rua existente, fora do cruzamento, sem carro em volta, em terra firme) */
 function ownParkNear(x,z){for(let k=0;k<14;k++){const sx=k%2?1:-1,step=Math.floor((k+1)/2)*9;for(const ax of [0,1]){
   const kx=Math.round(x/P),kz=Math.round(z/P);let px,pz,a;
