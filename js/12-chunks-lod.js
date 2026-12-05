@@ -90,7 +90,8 @@ function lodSoftBind(mesh,initAlpha,reverse=false){
  city.mats.push(mat);
  const vis=initAlpha>0.004;mesh.visible=vis;
  mesh.material=initAlpha>=0.999?src:mat;
- return {mesh,srcMat:src,ditherMat:mat,uni,alpha:initAlpha,target:initAlpha};
+ /* v1 r174: o lote por material (js/86) lê o alfa do fade direto deste registro */
+ const rec={mesh,srcMat:src,ditherMat:mat,uni,alpha:initAlpha,target:initAlpha,rev:!!reverse};mesh._cbLS=rec;return rec;
 }
 const lodSmooth=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
 function lodSoftAssignMat(mesh,m){

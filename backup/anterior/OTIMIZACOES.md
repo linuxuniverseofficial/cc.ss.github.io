@@ -60,6 +60,14 @@ Objetos repetidos e móveis usam `InstancedMesh`: a mesma forma desenhada vária
 - **Marcas de pneu:** cada marca nova envia só o pedaço novo para a placa, não o buffer inteiro de 384 KB (`skRange`, `js/22`).
 - **Ganho medido:** ~22 desenhos a menos de dia na vista pesada da seed 724200 (586 → 564), mais 10 por skate visível.
 
+### Lotes por material: vários chunks num desenho só (v1 r173, etapa 1)
+- **O que é:** antes cada chunk visível mandava um desenho por material (paredes, telhados, calçadas, detalhes...). Agora, no loading, as peças fixas de todos os chunks que usam o mesmo material viram uma malha grande só (`BatchedMesh`). A cada quadro o jogo monta a lista dos pedaços dos chunks visíveis e a placa recebe **um desenho por material** com todos eles (multi-draw).
+- **Por que ajuda:** o custo de CPU é por desenho, não por triângulo. Paredes de 20 chunks custavam 20 desenhos; agora custam 1.
+- **Onde mora:** `js/86-lotes-material.js` (`CBAT`, `cbatBuild`, `cbatSync`). O material do lote é uma "vista ao vivo" do original (`cbatLiveMat`): cor, textura, dia/noite e efeitos mudam junto, sem cópia. As malhas originais continuam lá para colisão, sombra e HLOD, só saem da câmera principal pela camada; as que não fazem sombra nem sobem para a placa.
+- **Como desligar:** `CBAT.on=false` no console (volta na hora) ou DEBUG › "Lotes por material".
+- **Ganho medido:** vista pesada da cidade na seed 724200: 488 → 413 desenhos; Synthwave 304 → 273 (teste por software). As etapas 2 e 3 levam para os lotes o que tem transição de LOD (postes, placas, plantas, janelas de longe) e o que é instanciado.
+- **Memória:** a cópia do lote na RAM é solta depois de subir para a placa; na placa ficam o lote mais as originais que fazem sombra (~+20–30 MB numa cidade grande).
+
 ### Só recalcular o que se mexeu
 - **MXF:** o three recalcula a posição de cada objeto todo quadro; o jogo só faz isso quando o objeto realmente mexeu (`js/71`).
 - **MXH (v1 r165):** o que está escondido (`visible=false`: interiores fechados, peças trocadas pelo LOD, objetos guardados) não entra na conta das posições a cada quadro. A conta é refeita quando ele volta a aparecer ou ganha uma peça nova. Ganho medido no SwiftShader: 1,05 → 0,53 ms por quadro. Desligar: `MXH.on=false` no console (`js/71`).
