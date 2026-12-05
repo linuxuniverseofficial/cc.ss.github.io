@@ -238,6 +238,11 @@ body.touch #money{top:calc(14px + env(safe-area-inset-top,0px));left:calc(160px 
 #cfg.searching .cfg-stitle{display:block;margin:0 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line);font-family:var(--f-disp);font-size:12px;letter-spacing:.22em;color:var(--acc)}
 #cfg.searching .cfg-tabs .ctab.on{background:transparent;color:inherit}
 #cfg .cfg-miss,#cfg.searching .msec.cfg-miss{display:none!important}
+#cfg .cfg-group{margin:0 0 16px;padding:12px 14px 4px;border:1px solid var(--line);border-radius:10px;background:#ffffff05}
+#cfg .cfg-gt{margin:0 0 10px;font-family:var(--f-disp);font-size:12px;letter-spacing:.22em;color:var(--acc);font-weight:400}
+#cfg .cfg-group .checks{margin-bottom:8px}
+#cfg .cfg-group>p{margin-bottom:10px!important}
+#cfg .field .checks label{font-family:inherit;letter-spacing:normal;color:inherit;justify-content:flex-start}
 #cfg.searching .msec h2:not(:first-child),#cfg.searching .cfg-sub h2,#cfg.searching .msec>p,#cfg.searching .cfg-sub>p,#cfg.searching .radiobox>h2{display:none!important}
 #cfg.searching .cfg-sub{border-top:0;padding-top:0;margin:6px 0}
 #cfg.searching .msec+.msec{margin-top:18px}
