@@ -127,22 +127,37 @@ function railPose(c){const r=c.rail;if(r&&r.nr){nrRailPose(c);return}let x,z,a;
   const tx=2*m*(T.p1[0]-T.p0[0])+2*t*(T.p2[0]-T.p1[0]),tz=2*m*(T.p1[1]-T.p0[1])+2*t*(T.p2[1]-T.p1[1]);a=Math.atan2(tz,tx)}
  if(!r.turn){const q=checkpointPose(c,x,z,a);x=q[0];z=q[1];a=q[2]}
  c.x=x;c.z=z;c.a=a;c.fwd=r.v;c.vx=Math.cos(a)*r.v;c.vz=Math.sin(a)*r.v;c.w=0;c.gy=0;c.roll=c.pitch=0}
+/* v1 r152: cruzamento da roça (sem semáforo, sigT 3) — um carro por vez. Antes todos entravam juntos, os que viravam se
+   travavam no meio (cada um esperando o outro: xGap/aiChk) e a fila crescia para sempre (seed 716540, lagoa: 55 carros parados em 4 min).
+   O 1º da fila pega a vez quando entra na distância de frenagem; os outros param na faixa até ele sair do miolo (ou 4 s sem entrar, 10 s no máximo). */
+const XROAD=new Map(),XR_SP=new THREE.Sphere();
+function xrRural(bx,bz){return !!(city.core&&city.deg&&city.deg[bx]&&city.deg[bx][bz]>=3&&isRural(bx*P,bz*P))}
+function xrTake(c,bx,bz,front,dist,v){const k=bx*1000+bz,h=XROAD.get(k);if(h&&h.c===c)return true;
+ if(h){const o=h.c,a=simT-h.t;if(a>=0&&a<10&&o.alive&&vehicles.includes(o)&&(a<4||Math.hypot(o.x-bx*P,o.z-bz*P)<RW/2+o.t.L/2+3))return false}
+ if(!front)return false; /* só o 1º da fila pega a vez (senão o de trás pegava e travava o da frente) */
+ if(dist>Math.max(10,v*v/24+6))return true; /* livre e ainda longe: segue sem reservar; a 40 m já freia se estiver ocupado (a 20 m/s não dava para parar em 16 m) */
+ XROAD.set(k,{c,t:simT});return true}
+/* carro de fila travado há muito tempo e fora da tela some (o populate repõe); rede de segurança para qualquer trava que sobrar */
+function xrSeen(c){XR_SP.center.set(c.x,(c.gy||0)+1,c.z);XR_SP.radius=c.t.L/2+1.5;return _fr.intersectsSphere(XR_SP)}
 function railUpdate(c,dt){if(c.rail&&c.rail.nr){nrRailUpdate(c,dt);return}const r=c.rail,t=c.t;let vt=c.vmax;const gap=leaderGap(c),cp=checkpointFor(c);if(cp)vt=Math.min(vt,checkpointSpeed(c,cp));
  if(!r.turn){const bx=r.kx+D[r.d][0],bz=r.kz+D[r.d][1];const stopS=SEG_END-4.4-t.L/2,dist=stopS-r.s;
-  if(dist>-.6){const sg=sigT(bx,bz,r.d);if(sg===2||(sg===1&&dist>2.5))vt=Math.min(vt,Math.max(0,dist)*1.1)}
+  if(dist>-.6){const sg=sigT(bx,bz,r.d);if(sg===2||(sg===1&&dist>2.5)||(sg===3&&dist<40&&xrRural(bx,bz)&&!xrTake(c,bx,bz,gap>dist+2&&(c.xGap||999)>Math.max(4,dist),dist,r.v)))vt=Math.min(vt,Math.max(0,dist)*1.1)}
   if(r.nd!==r.d&&SEG_END-r.s<18)vt=Math.min(vt,6.5)}
  else if(r.nd!==r.d)vt=Math.min(vt,6.5);
  if(city.dbs&&city.dbs.length){const sd=dbStopFor(r,t);if(sd!==null)vt=Math.min(vt,Math.max(0,sd)*1.1)}
  // In a checkpoint, original lane indices no longer describe the merged path.
  if(!cp)vt=Math.min(vt,Math.max(0,(gap-3.2)*1.0));
  if((c.xT=(c.xT||0)-dt)<=0){c.xT=.12;const ca=Math.cos(c.a),sa=Math.sin(c.a),fx=c.x+ca*(t.L/2+5),fz=c.z+sa*(t.L/2+5);c.xGap=999;
-  for(const o of carsNearTmp(fx,fz,12)){if(o===c||!o.alive)continue;const dx=o.x-c.x,dz=o.z-c.z,along=dx*ca+dz*sa,side=-dx*sa+dz*ca;
+  for(const o of carsNearTmp(fx,fz,12)){if(o===c||!o.alive)continue;if(c.xPush>0&&(Math.cos(o.a-c.a)<.87||o.mode==='rail'&&o.rail&&(o.rail.li!==r.li||o.rail.d!==r.d||!!o.rail.turn!==!!r.turn)))continue;const dx=o.x-c.x,dz=o.z-c.z,along=dx*ca+dz*sa,side=-dx*sa+dz*ca;
    if(along>0&&Math.abs(side)<(t.W+o.t.W)/2+.65){const gap=along-(o.t.L+t.L)/2;c.xGap=Math.min(c.xGap,gap)}}
   c.xBlock=c.xGap<8;
  }
  // Desacelerar de maneira progressiva ANTES de encostar na fila (inclusive carros físicos).
  if(c.xGap<999)vt=Math.min(vt,Math.max(0,(c.xGap-3)*1.6));
  if(c.xBlock){c.xWait=(c.xWait||0)+dt}else c.xWait=0;
+ /* v1 r152: travado 6 s por carro atravessado (outra direção: cruzando, virando) → força passagem por 2,5 s ignorando os atravessados
+    e os de trilho de outra faixa/virando (2 carros virando lado a lado se travavam). Fila na mesma faixa continua respeitada. Era o que deixava cruzamento travado para sempre na cidade toda. */
+ if(c.xPush>0)c.xPush-=dt;else if(c.xBlock&&(c.xPw=(c.xPw||0)+dt)>6){c.xPush=2.5;c.xPw=0}else if(!c.xBlock)c.xPw=0
  // Frenagem firme na fila; volta a acelerar só depois que a pista ficou livre.
  r.v+=clamp(vt-r.v,-(c.xBlock?24:15)*dt,3*dt);if(r.v<0)r.v=0;const adv=r.v*dt;
  if(!r.turn){r.s+=adv;if(r.s>=SEG_END)startTurn(r,r.s-SEG_END)}
@@ -255,7 +270,7 @@ function trafficCalm(x,z,r,sec){TRAFFIC_CALM={x,z,r,until:simT+sec};for(const c 
 function trafficCalmAt(x,z){const T=TRAFFIC_CALM;if(!T)return false;if(simT>T.until){TRAFFIC_CALM=null;return false}return Math.hypot(x-T.x,z-T.z)<T.r}
 function roadTrafficFactor(x,z,dx,dz){
  const side=RW/2+2;
- return isRural(x+dz*side,z-dx*side)||isRural(x-dz*side,z+dx*side)?.5:1;
+ return isRural(x+dz*side,z-dx*side)||isRural(x-dz*side,z+dx*side)?.35:1; /* v1 r145: roça .5 → .35 (r152) */
 }
 function populate(initial){const ctr=TVM.on?TVM.foc:PL.car||PL;const Rp=3*P;const viewR=camMode==='top'?camH*1.3+25:150;
  const want=trafficDensity()*(SEG_END-RW/2);let budget=initial?100000:90;
@@ -264,7 +279,8 @@ function populate(initial){const ctr=TVM.on?TVM.foc:PL.car||PL;const Rp=3*P;cons
  if(!POL.wanted&&!WZ.list.length&&vehicles.filter(c=>c.police&&!c.stationParked&&c.alive&&Math.hypot(c.x-ctr.x,c.z-ctr.z)<Rp).length<policeTarget())spawnPoliceCar(initial?40:viewR+20,Rp);
  for(const c of vehicles.slice()){
   if(c.fleeAbandoned&&simT-c.fleeAbandoned>20&&Math.hypot(c.x-ctr.x,c.z-ctr.z)>120){removeVehicle(c);continue}
-  if(c===PL.car||c.chase||c.npcId||(c.g&&!c.police))continue;if(!(c.mode==='rail'||c.ai))continue;if(Math.hypot(c.x-ctr.x,c.z-ctr.z)>Rp+45)removeVehicle(c)}
+  if(c===PL.car||c.chase||c.npcId||(c.g&&!c.police))continue;if(!(c.mode==='rail'||c.ai))continue;
+  if(c.mode==='rail'&&(c.xWait||0)>25&&!c.police&&!c.keep&&!checkpointFor(c)&&Math.hypot(c.x-ctr.x,c.z-ctr.z)>40&&!xrSeen(c)){removeVehicle(c);continue}if(Math.hypot(c.x-ctr.x,c.z-ctr.z)>Rp+45)removeVehicle(c)}
  if(!initial)for(const a of laneMap.values()){
   const rail=a.find(c=>c.rail)?.rail;if(!rail)continue;
   const {kx,kz,d}=rail,dir=D[d];
@@ -350,13 +366,13 @@ function aiUpdate(c,dt){
  if(!straight&&s>P-RW/2-22)vt=Math.min(vt,panic?6.8:5.5);
  if(city.dbs&&city.dbs.length){const q=AI_DBQ;q.kx=ai.kx;q.kz=ai.kz;q.d=ai.d;q.turn=ai.turn;q.s=s;const stop=dbStopFor(q,c.t);if(stop!==null)vt=Math.min(vt,Math.max(0,stop)*1.1)}
  // traffic light
- if(s<SEG_END-1&&!c.crim&&!c.npcAmb&&!c.emg&&!panic){const stopS=SEG_END-4.4-c.t.L/2,dist=stopS-s;if(dist>-.6){const sg=sigT(bkx,bkz,ai.d);if(sg===2||(sg===1&&dist>2.5))vt=Math.min(vt,Math.max(0,dist)*1.1)}}
+ if(s<SEG_END-1&&!c.crim&&!c.npcAmb&&!c.emg&&!panic){const stopS=SEG_END-4.4-c.t.L/2,dist=stopS-s;if(dist>-.6){const sg=sigT(bkx,bkz,ai.d);if(sg===2||(sg===1&&dist>2.5)||(sg===3&&dist<40&&xrRural(bkx,bkz)&&!xrTake(c,bkx,bkz,(ai.blk??99)>Math.max(4,dist),dist,Math.abs(c.fwd))))vt=Math.min(vt,Math.max(0,dist)*1.1)}}
  const ca=Math.cos(c.a),sa=Math.sin(c.a);let block=99;
  const scan=panic?30:20,nearbyCars=carsNearTmp(c.x,c.z,scan+3);
- for(const o of nearbyCars)if(o!==c&&o.alive)block=aiChk(c,ca,sa,scan,o.x,o.z,o.t.L/2,block);
- if(!PL.car&&!PL.dead)block=aiChk(c,ca,sa,scan,PL.x,PL.z,.4,block);
- for(const p of peds)if(p.state==='flee'||p.state==='down'||p.blitzCop)block=aiChk(c,ca,sa,scan,p.x,p.z,.4,block);
- if(c.crim&&block<14){ai.dodge=Math.max(ai.dodge||0,.5);ai.side=ai.side||(off>3?-1:off<-3?1:(R2()<.5?1:-1))}
+ let blkO=null;for(const o of nearbyCars)if(o!==c&&o.alive){const nb=aiChk(c,ca,sa,scan,o.x,o.z,o.t.L/2,block);if(nb<block){block=nb;blkO=o}}
+ if(!PL.car&&!PL.dead){const nb=aiChk(c,ca,sa,scan,PL.x,PL.z,.4,block);if(nb<block){block=nb;blkO=null}}
+ for(const p of peds)if(p.state==='flee'||p.state==='down'||p.blitzCop){const nb=aiChk(c,ca,sa,scan,p.x,p.z,.4,block);if(nb<block){block=nb;blkO=null}}
+ ai.blk=block;ai.blkO=blkO;if(c.crim&&block<14){ai.dodge=Math.max(ai.dodge||0,.5);ai.side=ai.side||(off>3?-1:off<-3?1:(R2()<.5?1:-1))}
  const emgPass=c.emg&&block<18&&block>0; /* v1 r27: ambulância/viatura em ocorrência tenta a outra faixa do mesmo sentido; sem espaço, corta pela contramão (dodge pro lado do canteiro central) */
  if((panic||emgPass)&&block<17&&block>0&&s>RW/2+9&&s<SEG_END-20&&(ai.panicLaneCd||0)<=0){
   // Só ultrapassa pela OUTRA faixa do MESMO sentido e se houver espaço lateral.
@@ -389,8 +405,15 @@ function aiUpdate(c,dt){
  }
  if(vt<.5&&block<99&&block<4){ai.blockT+=dt;const near=Math.hypot(c.x-PL.x,c.z-PL.z)<40;
   if(ai.blockT>2.2&&(ai.hornT=(ai.hornT||0)-dt)<=0){ai.hornT=3+R2()*2.5;if(near)horn(.16)}
-  if(!ai.patience)ai.patience=10+R2()*5;
-  if(!panic&&!checkpoint&&ai.blockT>ai.patience){ai.blockT=0;ai.patience=0;ai.side=off>3?-1:off<-3?1:(R2()<.5?1:-1);ai.rev=1.1;if(near)horn(.22);return}}else{ai.blockT=0;ai.hornT=0}
+  /* v1 r152: menos buzina eterna. Carro atravessado na frente há 2,5 s → vai passando devagar (ignore: 4 m/s, empurra se encostar);
+     carro parado que não anda sozinho (estacionado/largado/batido) → desvia em 3–5 s em vez de 10–15 */
+  const bX=blkO&&Math.cos(blkO.a-c.a)<.87,bDead=blkO&&!blkO.ai&&blkO.mode!=='rail'&&blkO!==PL.car&&Math.abs(blkO.fwd||0)<.5;
+  if(bX&&!panic&&!checkpoint&&ai.blockT>2.5&&!(ai.ignore>0)){
+   const mutual=blkO.ai&&blkO.ai.blkO===c;if(c._tb==null)c._tb=R2();if(blkO._tb==null)blkO._tb=R2();
+   if(mutual&&c._tb>blkO._tb){ai.blockT=0;ai.patience=0;ai.side=off>3?-1:off<-3?1:(R2()<.5?1:-1);ai.rev=1.1;return} /* os dois se olhando: um só dá ré */
+   if(!mutual)ai.ignore=2}
+  if(!ai.patience)ai.patience=bDead?3+R2()*2:10+R2()*5;
+  if(!panic&&!checkpoint&&ai.blockT>ai.patience){ai.blockT=0;ai.patience=0;ai.side=off>3?-1:off<-3?1:(R2()<.5?1:-1);ai.rev=1.1;if(near)horn(.22);return}}else{ai.blockT=0;ai.hornT=0;ai.patience=0}
  if(ai.dodge>0){ai.dodge-=dt;if(!panic){const lim=RW/2-1.5,sh=clamp(off+ai.side*3.4,-lim,lim)-off;tx+=rx*sh;tz+=rz*sh}} /* v5 r19: o desvio não passa da guia (antes: faixa de fora 5,6 m + 3,4 m = 9 m, na calçada) */
  if(ai.ignore>0)ai.ignore-=dt;
  if(checkpoint){const b=checkpoint.b,along=checkpoint.a+Math.max(5,Math.abs(c.fwd)*.5),k=checkpointOffset(along),lat=off+(2.8-off)*k;tx=b.x+b.ux*along-b.uz*lat;tz=b.z+b.uz*along+b.ux*lat;vt=Math.min(vt,checkpointSpeed(c,checkpoint));ai.rev=0;ai.dodge=0;}
