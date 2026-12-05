@@ -130,6 +130,13 @@ A esteira dos barcos é uma malha só, desenhada de uma vez, sem shader próprio
 
 ---
 
+### AMD FSR 1 (ampliar resolução menor com bordas nítidas)
+Com a RESOLUÇÃO INTERNA abaixo de 100%, o jogo desenha menos pixels e o navegador esticava a imagem (borrada, ou em blocos abaixo de 45%). Com o botão **AMD FSR 1** (logo abaixo da barra) a imagem pequena é ampliada pelo FSR 1 da AMD: EASU (amplia seguindo as bordas, 12 amostras por pixel) e RCAS (nitidez adaptativa, 5 amostras). O resultado fica bem mais perto da resolução nativa do que o esticado.
+- **Por que ajuda:** deixa usar resolução interna menor (menos trabalho de GPU por pixel) sem a imagem ficar mole. **Não acelera a CPU**, que é o gargalo do jogo hoje (≈12,9 ms de CPU contra 7,6 ms de GPU na RX 6600): o ganho de FPS só aparece quando a GPU é quem segura.
+- **Onde:** `js/54-fsr.js` (shaders, redireciono do alvo "tela" para o alvo pequeno `FSR.rt` durante o `render()`); `applyRenderScale` em `js/02-render.js` (canvas na resolução da tela, composer/bloom na resolução interna).
+- **Custo:** 2 desenhos de tela cheia na resolução da tela + o alvo pequeno com MSAA 4×. CPU medida: ≈0,1 ms por quadro (média, teste por software). GPU não deu para medir no teste por software; estimativa para RX 6600 em 1080p: ≈0,2–0,4 ms.
+- **Como desligar:** desmarcar a opção (`S.fsr=false`). Sem a opção, ou a 100%, o caminho de desenho é exatamente o de antes.
+
 ## 3. Gastar menos memória (RAM e VRAM)
 
 ### Vértices repetidos soldados (r88)

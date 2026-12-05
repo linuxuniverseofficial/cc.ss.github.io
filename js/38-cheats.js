@@ -202,7 +202,7 @@ function itsFor(o,obj){if(!o)return o;if(o.userData&&o.userData.its)return o;let
 function itsSwap(obj){if(!(obj.isMesh||obj.isSprite||obj.isPoints||obj.isLine))return;const m=obj.material;if(!m)return;
  if(Array.isArray(m)){if(m.every(x=>x&&x.userData&&x.userData.its))return;if(!obj.userData.itsOrig||obj.userData.itsOrig!==m)obj.userData.itsOrig=m;obj.material=m.map(x=>itsFor(x,obj));ITS.objs.add(obj);return}
  if(m.userData&&m.userData.its)return;obj.userData.itsOrig=m;obj.material=itsFor(m,obj);ITS.objs.add(obj)}
-function itsSync(){if(!ITS.on)return;ITS.K.value=2*Math.tan(THREE.MathUtils.degToRad(camera.fov)/2)/Math.max(1,renderer.domElement.height)*1.25;
+function itsSync(){if(!ITS.on)return;ITS.K.value=2*Math.tan(THREE.MathUtils.degToRad(camera.fov)/2)/Math.max(1,fsrInH())*1.25;
  /* v2 r3.1: relógio de verdade continua andando por baixo do meio-dia forçado. Salto grande = alguém acertou a hora (troca de mundo:
     Fenda, Point Haze, DeLorean) → adota a hora nova; antes, ao desligar depois de trocar de mundo, voltava a hora do mundo anterior. */
  {const d=DN.tod-720;if(ITS.save){if(Math.abs(d)>5)ITS.save.tod=DN.tod;else ITS.save.tod=((ITS.save.tod+d)%1440+1440)%1440}}DN.tod=720;

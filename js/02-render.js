@@ -36,7 +36,7 @@ async function glRestoreInPlace(){const t0=performance.now();
  try{if(composer)composer._ccMsaa=-1}catch(_){}
  try{renderer.compile(scene,camera)}catch(e){console.warn('[gl] compilação',e)}
  /* mesma pré-carga do fim do loading (js/56): variantes de luz, palcos, pontes, barro, bonecos 3D */
- for(const f of ['mudPreload','miscPreload','stagePreload','dbPreload','c3LightPreload'])try{if(typeof window[f]==='function')window[f]()}catch(e){console.warn('[gl] '+f,e)}
+ for(const f of ['fsrPreload','mudPreload','miscPreload','stagePreload','dbPreload','c3LightPreload'])try{if(typeof window[f]==='function')window[f]()}catch(e){console.warn('[gl] '+f,e)}
  try{await ccProgramsReady(8000)}catch(_){}
  GL_LOST=false;try{sessionStorage.removeItem('glRescue')}catch(_){}try{const el=document.getElementById('glLost');if(el)el.remove()}catch(_){}
  try{toast(translatePlain('Gráficos restaurados'))}catch(_){}console.warn('[gl] contexto restaurado no lugar em',Math.round(performance.now()-t0),'ms')}
@@ -47,18 +47,20 @@ const camera=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,0.1,2500);cam
 camera.position.set(0,60,0);
 let composer=null,bloomPass=null,lensPass=null;
 /* Bloom sempre em meia resolucao (reduz ~75% do fill-rate dos 11 passes sem perda perceptivel; bloomHalf -1 = recalcular) */
-let bloomHalf=-1;function bloomResFit(){if(!composer||!bloomPass)return;const pr=renderer.getPixelRatio(),w=Math.max(1,Math.round(innerWidth*pr*.5)),h=Math.max(1,Math.round(innerHeight*pr*.5)),key=w*65536+h;if(key===bloomHalf)return;bloomHalf=key;bloomPass.setSize(w,h)}
+let bloomHalf=-1;function bloomResFit(){if(!composer||!bloomPass)return;const pr=RENDER_PR,w=Math.max(1,Math.round(innerWidth*pr*.5)),h=Math.max(1,Math.round(innerHeight*pr*.5)),key=w*65536+h;if(key===bloomHalf)return;bloomHalf=key;bloomPass.setSize(w,h)}
 function renderScale01(){return Math.max(.12,(S.renderScale??100)/100)}
+let RENDER_PR=BASE_PIXEL_RATIO; /* v1 r154: resolução interna real (com FSR o canvas fica na resolução da tela e o jogo desenha em RENDER_PR, js/54) */
 function applyRenderScale(){
-  const sc=renderScale01(),pr=Math.max(.18,BASE_PIXEL_RATIO*sc);
-  renderer.setPixelRatio(pr);
+  const sc=renderScale01(),pr=Math.max(.18,BASE_PIXEL_RATIO*sc),fsr=typeof fsrWant==='function'&&fsrWant();RENDER_PR=pr;
+  renderer.setPixelRatio(fsr?BASE_PIXEL_RATIO:pr);
   renderer.setSize(innerWidth,innerHeight,false);
   renderer.domElement.style.width='100vw';
   renderer.domElement.style.height='100vh';
-  renderer.domElement.style.imageRendering=sc<=.45?'pixelated':'auto';
+  renderer.domElement.style.imageRendering=(sc<=.45&&!fsr)?'pixelated':'auto';
   camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
   if(composer){composer.setPixelRatio(pr);composer.setSize(innerWidth,innerHeight);bloomHalf=-1;}
-  const o=$('#renderScaleOut'); if(o)o.textContent=Math.round(S.renderScale??100)+'%';
+  if(typeof fsrResize==='function')try{fsrResize(fsr,pr)}catch(e){console.error('[fsr]',e)}
+  const o=$('#renderScaleOut'); if(o)o.textContent=Math.round(S.renderScale??100)+'%'+(typeof FSR!=='undefined'&&FSR.act?' · FSR':'');
 }
 applyRenderScale();
 try{ if(THREE.EffectComposer&&THREE.UnrealBloomPass&&THREE.RenderPass){

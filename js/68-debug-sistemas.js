@@ -200,7 +200,7 @@ function dkChunkAct(a){if(!city.chunks)return;const p=PL.car||PL,me=dkChunkAt(p.
  else if(a==='chAround'&&me){const cx=(me.x0+me.x1)/2,cz=(me.z0+me.z1)/2,w=(me.x1-me.x0)*1.6,h=(me.z1-me.z0)*1.6;for(const ch of city.chunks.values()){if(ch===me)continue;const x=(ch.x0+ch.x1)/2,z=(ch.z0+ch.z1)/2;if(Math.abs(x-cx)<=w&&Math.abs(z-cz)<=h)dkChunkSet(ch,true)}}
  CHEAT.used=true;dkChunkList(false)}
 /* ---------- painel ---------- */
-const DK_GFX=[['renderScale','Resolução interna','Internal resolution'],['drawDistance','Draw distance','Draw distance'],['objectDistance','Object distance','Object distance'],
+const DK_GFX=[['renderScale','Resolução interna','Internal resolution'],['optFsr','AMD FSR 1 (ampliação)','AMD FSR 1 (upscaling)'],['drawDistance','Draw distance','Draw distance'],['objectDistance','Object distance','Object distance'],
  ['shadowDistance','Shadow distance','Shadow distance'],['shadowQuality','Qualidade das sombras','Shadow quality'],['cloudQ','Nuvens','Clouds'],['grassQ','Grama','Grass'],['waterQ','Água','Water'],
  ['optShadows','Sombras','Shadows'],['optDetailedShadows','Sombras detalhadas','Detailed shadows'],['optPoleShadows','Sombras de postes','Pole shadows'],['optBloom','Bloom','Bloom'],
  ['optRefl','Reflexos nas poças','Puddle reflections'],['fxWet','Brilho do sol/lua no molhado','Sun/moon glint on wet'],['fxGlow','Brilho de janelas e neons','Window and neon glow'],

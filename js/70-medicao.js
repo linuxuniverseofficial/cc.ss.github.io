@@ -34,7 +34,7 @@ function lpPaint(){const box=document.getElementById('dkLoad');if(!box)return;co
 /* ================= TESTE SELETIVO DO BENCHMARK ================= */
 const BSEL={want:true,active:false,done:false,list:[],i:0,st:'',t:0,win:null,B:[],R:[],dkWas:null,cam:null,tod:1230,
  T:{base0:4,base0m:5,vw:2.5,offS:3,offM:5,onS:2,baseM:4}};
-const BSEL_GFX=[['renderScale','min'],['drawDistance','min'],['objectDistance','min'],['shadowDistance','min'],['shadowQuality','min'],['cloudQ','min'],['waterQ','min'],
+const BSEL_GFX=[['renderScale','min'],['optFsr',false],['drawDistance','min'],['objectDistance','min'],['shadowDistance','min'],['shadowQuality','min'],['cloudQ','min'],['waterQ','min'],
  ['optShadows',false],['optDetailedShadows',false],['optPoleShadows',false],['optBloom',false],['optRefl',false],['fxWet',false],['fxGlow',false],['fxPaint',false],['fxWin',false],['fxSurf',false],['optLampLighting',false],['optMobLite',true]];
 function bselCtlSet(el,v){if(el.type==='checkbox')el.checked=!!v;else el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))}
 function bselCtlGet(el){return el.type==='checkbox'?el.checked:el.value}

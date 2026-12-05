@@ -152,7 +152,7 @@ function startFromSaveData(d){{
   if(!saveVersionCompatible(d.gv,d.saveSeries)){showPsaveError('Este save é de outra versão do jogo ('+(d.gv?'v'+d.gv:'versão antiga')+'). A versão atual é v'+GAME_VER+' e não carrega saves de versões diferentes. Gere uma nova cidade.');return}
   if(!supportedCitySize(d.size||14)){showPsaveError('O tamanho da cidade deste save não está disponível. Use Mobile ou Normal.');return}
   S.seed=d.seed;if(STYLES[d.style])S.style=d.style;S.size=normalizeCitySize(d.size||S.size);S.hour=Math.floor((d.tod||480)/60)%24;
-  if(d.cfg){const gc={...d.cfg};for(const k of ['shadows','shadowQuality','bloom','refl','traffic','peds','fpsLimit','renderScale','drawDistance','objectDistance','shadowDistance','detailedShadows','lampLighting','lampCount'])delete gc[k];applyCfgObj(gc);saveCfg();applyVolumes();try{applyShadows()}catch(e){}} // v77: carregar save não troca os gráficos do aparelho
+  if(d.cfg){const gc={...d.cfg};for(const k of ['shadows','shadowQuality','bloom','refl','traffic','peds','fpsLimit','renderScale','fsr','drawDistance','objectDistance','shadowDistance','detailedShadows','lampLighting','lampCount'])delete gc[k];applyCfgObj(gc);saveCfg();applyVolumes();try{applyShadows()}catch(e){}} // v77: carregar save não troca os gráficos do aparelho
   if(d.wxs){S.rain=true;S.storm=true}
   SAVE.bedPending=!!d.bed;cfgUI();startGame(d);SAVE.fileT=simT;
  }}
