@@ -35,6 +35,7 @@ function enterExit(){if(ONLINE.on&&netEnterHook())return;if(PL.inside==='ammo'){
  let best=null,bd=5.5;for(const c of carsNearTmp(PL.x,PL.z,9)){if(!c.alive||c.display||c.net)continue;const d=Math.hypot(c.x-PL.x,c.z-PL.z)-c.t.W/2;if(d<bd){bd=d;best=c}}
  if(!best)return;
  const stolenRoadPolice=policeTrafficCar(best);
+ const ownBack=!!(best.pjackOwn&&best.pedevThief);best.pjackOwn=false; /* v1 r148 (José): carro seu que o ladrão levou — você o pega de volta: sem estrela, o ladrão só foge (não pede o carro de volta nem saca arma) */
  if(best.mode==='rail')toPhys(best);
  // v229: um visitante nao segue o sistema de raias; ao entrar ele passa a usar fisica normal.
  if(best.tempPark){if(best.tempPark.phase==='fade')return;best.tempPark.lot.nextVisit=simT+60+R2()*60;best.tempPark=null;best.mode='phys';best.rail=null;best.keep=false;best.ai=null;best.vx=best.vz=best.fwd=0;}
@@ -42,7 +43,7 @@ function enterExit(){if(ONLINE.on&&netEnterHook())return;if(PL.inside==='ammo'){
   const exitPed=(x,z,pal)=>{const dx=x-PL.x,dz=z-PL.z,l=Math.hypot(dx,dz)||1;
    const jp=spawnPed(null,{x,z,vx:dx/l*6.8,vz:dz/l*6.8,pal});if(jp){jp.timer=4.5;jp.spd=1.5;escaped.push(jp)}return jp};
   const x=best.x+sa*(best.t.W/2+.9),z=best.z-ca*(best.t.W/2+.9);
-  const job=jobOf(best),driver=exitPed(x,z,(job&&workPal(job.pal))||(best.occ&&best.occ[0]&&!best.occ[0].dead&&!best.occ[0].seat?best.occ[0].pal:best.rpal));if(driver){driver.job=job?job.k:null;say(driver,job?job.jack:SAY.jack)}if(driver&&best.type!=='pickup')pedevReact(driver,best,job); /* v1 r27: motorista com profissão (ônibus, táxi, ambulância, caminhão) */
+  const job=jobOf(best),driver=exitPed(x,z,(job&&workPal(job.pal))||(best.occ&&best.occ[0]&&!best.occ[0].dead&&!best.occ[0].seat?best.occ[0].pal:best.rpal));if(driver){driver.job=job?job.k:null;say(driver,ownBack?['Droga!','Tá bom, tá bom!','Fica com essa lata!']:job?job.jack:SAY.jack)}if(driver&&best.type!=='pickup'&&!ownBack)pedevReact(driver,best,job);if(ownBack){if(driver)driver.timer=6;toast(translatePlain('CARRO RECUPERADO'))} /* v1 r27: motorista com profissão (ônibus, táxi, ambulância, caminhão) */
   if(best.type==='pickup'&&best.bedN>0){
    // Dois caronas ja renderizados na caçamba saem junto com o motorista.
    const riders=best.bedRs||[];
@@ -62,8 +63,8 @@ function enterExit(){if(ONLINE.on&&netEnterHook())return;if(PL.inside==='ammo'){
  carOccDrag(best);
  if(RADIO.list.length){RADIO.lastCar=best}
  if(GUN.has&&GUN.ammo>0&&camMode==='fps')setTimeout(()=>toast('DRIVE-BY<br><small style="font-size:11px;color:#fff">mouse mira · clique atira · V troca 1ª/3ª pessoa</small>'),900);
- if(!best.owned&&!best.vinylCar&&!(SAFE.cars||[]).includes(best)&&!best.net)STATS.stolen++;
- duoJoinCar(best);if(!best.owned&&!best.vinylCar&&!(SAFE.cars||[]).includes(best)&&!POL.wanted&&(stolenRoadPolice||copSees(best.x,best.z,best))){setTimeout(()=>{if(STORYINTRO.active||STORYFAIL.active||!played)return;toast('<span style="color:#ff4a4a">A POLÍCIA TE VIU ROUBANDO O CARRO!</span>');startWanted()},300)}best.owned=true;
+ if(!ownBack&&!best.owned&&!best.vinylCar&&!(SAFE.cars||[]).includes(best)&&!best.net)STATS.stolen++;
+ duoJoinCar(best);if(!ownBack&&!best.owned&&!best.vinylCar&&!(SAFE.cars||[]).includes(best)&&!POL.wanted&&(stolenRoadPolice||copSees(best.x,best.z,best))){setTimeout(()=>{if(STORYINTRO.active||STORYFAIL.active||!played)return;toast('<span style="color:#ff4a4a">A POLÍCIA TE VIU ROUBANDO O CARRO!</span>');startWanted()},300)}best.owned=true;
  if(best.pedevThief){best.pedevThief=false;best.crim=false}if(best.evt&&EVT.cars[0]===best)evtEnd(); best.sleep=false;best.hand=false;PL.car=best;PL.sp.visible=false;PL.sh.visible=false;
   if(best.type==='moto'){ensureDetail(best);if(best.g)best.g.visible=true}
   $('#speed').hidden=false;$('#carbar').hidden=false;

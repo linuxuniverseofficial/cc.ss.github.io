@@ -604,7 +604,7 @@ function pedevTick(dt){
  if(e.kind==='pjack'){
   if(PL.car!==c||Math.hypot(c.x-e.x0,c.z-e.z0)>4||pedevSpeed(c)>3){say(p,['Droga!','Escapou...','Fica pra próxima!'],1.6);pedevEnd();return}
   const dp=pedevDoor(c,p);if(pedevRun(p,dp[0],dp[1],7)<1.4){const pal=p.pal0;removePed(p);PEDEV.cur=null;pedevEject(c);
-   toast('<span style="color:#ff4a4a">ROUBARAM SEU CARRO!</span>');pedevDrive(c,pal,true)}}
+   toast('<span style="color:#ff4a4a">ROUBARAM SEU CARRO!</span>');c.pjackOwn=true;pedevDrive(c,pal,true)}}
 }
 /* ================= r53 · OBRAS DE RUA (OBRA) =================
  Todo dia às 6h um trecho de rua (um lado de quarteirão = um segmento entre dois cruzamentos) é fechado para obra:
