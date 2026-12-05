@@ -609,6 +609,7 @@ function syncCar(c,dt){
    if(k<.002){if(u.air){w.piv.position.x=u.x0;w.piv.rotation.z=0;u.air=false}continue}u.air=true;
    const xl=u.x0,zl=(i%2?1:-1)*tw,y0=t.wr-.07,ax=xl*Math.cos(sp)-y0*Math.sin(sp),ay=xl*Math.sin(sp)+y0*Math.cos(sp)-zl*Math.sin(sr);
    w.piv.position.x=xl+(ax-xl)*k;w.piv.position.y+=(ay-w.piv.position.y)*k;w.piv.rotation.z=sp*k}}
- for(let i=0;i<c.wheels.length;i++){const w=c.wheels[i],bt=c.bent&&c.bent.k===i?c.bent:null;w.piv.rotation.y=(w.front?-c.delta:0)+(bt?bt.a:0);if(bt)w.piv.rotation.x=bt.cam;w.w.rotation.z=c.spin;if(c.type==='moto'){const u=w.piv.userData;if(u.y0==null){u.y0=w.piv.position.y;u.z0=w.piv.position.z}const r=c.roll;w.piv.rotation.x=r;w.piv.position.y=u.y0*Math.cos(r);w.piv.position.z=u.z0+u.y0*Math.sin(r)}}
+ if(c.flat)c.flatPh=(c.flatPh||0)+Math.min(28,Math.abs(c.fwd||0)*2)*dt; /* r143: fase do balanço da roda furada (até ~4,5 Hz) */
+ for(let i=0;i<c.wheels.length;i++){const w=c.wheels[i],bt=c.bent&&c.bent.k===i?c.bent:null;w.piv.rotation.y=(w.front?-c.delta:0)+(bt?bt.a:0)+(c.flat&&c.flat[i]?Math.sin(c.flatPh+i*1.7)*.08*Math.min(1,Math.abs(c.fwd||0)/4):0); /* r143: roda furada balança no eixo de esterço (só visual) */if(bt)w.piv.rotation.x=bt.cam;w.w.rotation.z=c.spin;if(c.type==='moto'){const u=w.piv.userData;if(u.y0==null){u.y0=w.piv.position.y;u.z0=w.piv.position.z}const r=c.roll;w.piv.rotation.x=r;w.piv.position.y=u.y0*Math.cos(r);w.piv.position.z=u.z0+u.y0*Math.sin(r)}}
 }
 
