@@ -21,7 +21,7 @@ function gadMats(){const M=wpnMats();if(!M.gadMag){const S=o=>{const m=new THREE
   M.gadMag=S({color:0x5a1050,metalness:.4,roughness:.1,emissive:0xff3ad8,emissiveIntensity:.9});
   M.gadCya=S({color:0x10404a,metalness:.4,roughness:.1,emissive:0x2ee8ff,emissiveIntensity:.9});
   M.gadJet=S({color:0x3a2010,metalness:.4,roughness:.3,emissive:0xff8a2a,emissiveIntensity:.7});
-  M.gadWhite=S({color:0xd8dce2,metalness:.25,roughness:.38})}return M}
+  M.gadWhite=S({color:0xd8dce2,metalness:.25,roughness:.38});wpnPbr(M)}return M} /* v1 r163: sem grão/relevo do mundo (wpnPbr, js/13) */
 wpnParts=(f=>function(kind){
  if(kind==='jetpack'){gadMats();
   /* v1 r98: menos lados (10/8) e sem tampa onde a ponta fica escondida (cilindro dentro de outra peça ou fechado por cúpula): 1864 → ~1000 triângulos; os tanques seguem com 14 lados porque o anel achatado em volta deles é justo */

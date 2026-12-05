@@ -684,7 +684,7 @@ function hazeShore(grp){const K=240,us=[RW/2-.02,RW/2,RW/2+4,RW/2+8,SAND0-.5,SAN
  for(let k=0;k<K;k++){const k2=(k+1)%K;for(let j=0;j<nu-1;j++){const a=k*nu+j,b=k2*nu+j,c=a+1,d=b+1;idx.push(a,c,b,b,c,d)}}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
  const m=surfPatch(causticPatch(new THREE.MeshStandardMaterial({map:worldSandTex(),vertexColors:true,roughness:1,side:THREE.DoubleSide}),SEA_Y),'sand'); /* v3 r35: mesma textura da praia (SURF) */const mesh=new THREE.Mesh(g,m);mesh.receiveShadow=true;grp.add(mesh)}
-function aqTick(dt){waterTick(dt);waterBoatPatches();shfxTick(dt);if(AQ.seaWave){AQ.seaWave.offset.x+=dt*.004;AQ.seaWave.offset.y+=dt*.012}const M=city.M;if(M&&M.wave&&M.wave.map){M.wave.map.offset.x+=dt*.01;M.wave.map.offset.y+=dt*.006}
+function aqTick(dt){waterTick(dt);waterBoatPatches();shfxTick(dt);if(typeof floatTick==='function')floatTick(); /* v1 r159: lixo boiando (js/85) */if(AQ.seaWave){AQ.seaWave.offset.x+=dt*.004;AQ.seaWave.offset.y+=dt*.012}const M=city.M;if(M&&M.wave&&M.wave.map){M.wave.map.offset.x+=dt*.01;M.wave.map.offset.y+=dt*.006}
  // cardumes
  if(!AQ.fish){const geo=new THREE.ConeGeometry(.09,.5,5);geo.rotateZ(-Math.PI/2);AQ.fish=new THREE.InstancedMesh(geo,new THREE.MeshBasicMaterial({color:0x14232e,transparent:true,opacity:.6,depthWrite:false}),96);AQ.fish.frustumCulled=false;AQ.fish.count=0;scene.add(AQ.fish)}
  const fm=AQ.fish;if(!played||PL.inside||!city.ext){fm.count=0;return}const pc=PL.car||PL,cx=camMode==='top'?pc.x:camera.position.x,cz=camMode==='top'?pc.z:camera.position.z;

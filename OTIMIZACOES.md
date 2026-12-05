@@ -267,3 +267,9 @@ Coisas que aparecem muito e quase sempre de longe agora têm uma versão de long
 - **Esferas pequenas** (lâmpadas, bolinhas) com menos lados.
 - **Como desligar:** trocar as distâncias das funções `c3Place`/`lampLodTick`/`pylonLodTick` por um valor enorme.
 
+
+### Relevo só do próprio desenho (v1 r163)
+- **O que é:** saiu o "relevo genérico" que era projetado em todo objeto sem textura (postes, bancos, armas...). Relevo e aspereza agora só vêm do desenho do próprio objeto, calculados no loading; objeto só com cor usa a aspereza do material.
+- **Por que ajuda:** uma leitura de textura e umas contas a menos em cada pixel desses objetos, e uma textura a menos na memória. Também tirou o efeito de "mofo" nas armas.
+- **Onde mora:** `js/64-pbr.js` (comentário da v1 r163) e `wpnPbr` em `js/13-postes-armas.js`.
+- **Ganho medido:** não medido no celular; no teste (headless) não muda o número de desenhos.

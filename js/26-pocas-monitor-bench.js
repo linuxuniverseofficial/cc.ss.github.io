@@ -290,7 +290,7 @@ function glbSurface(m){
  if(d.surf==='asph'||d.surf==='sand')return {packed:PBR.T[d.surf].value,scale:2,second:!!m.map};
  if(!m.map&&!m.normalMap&&!m.roughnessMap&&!m.metalnessMap&&!m.aoMap&&m.isMeshStandardMaterial&&!m.transparent&&!m.defines?.hasOwnProperty('NO_GZ')){
   const kind=d.surf==='paint'?'asph':d.surf;
-  const slot=typeof PBR!=='undefined'&&(PBR.T[kind]||PBR.T.gen);
+  const slot=typeof PBR!=='undefined'&&kind&&PBR.T[kind];
   if(slot)return {packed:slot.value,scale:kind?.length?2:1.5};
  }
  return {};

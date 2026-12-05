@@ -8,11 +8,9 @@
       e aspereza (vidro liso). Sai uma DataTexture RGBA do mesmo tamanho/arranjo do atlas (R,G = normal · B = oclusão · A = aspereza).
       mapPbrPatch(mat,tex,uv) lê ela no shader que o material já tem (mesmo programa, compilado no loading) e perturba a normal
       pela base tirada das derivadas da UV (como o three faz sem tangentes).
-   2) GENÉRICO (pbrGenericChunks): todo MeshStandard SEM textura (telhado plano, meio-fio, peitoril, poste, banco, placas…) ganha
-      relevo fino de reboco/concreto (tex/pbr/generico.png) projetado no plano do mundo mais perto da face. Entra direto no
-      ShaderChunk, igual ao GRÃO: nenhum programa novo. Fica de fora quem tem NO_GZ (SURF, lataria, água, boneco) ou map.
+   2) (v1 r163) o GENÉRICO projetado no mundo saiu: material sem desenho fica só com a aspereza/metal dele + GRÃO de cor.
    Chave: a mesma do SURF/GRÃO (Gráficos › Texturas de areia, asfalto e prédios → sfOn); força em SURF.U.sfPb.
-   Remover: tirar as chamadas mapPbrPatch no generateCity (js/10) e o bloco pbrGenericChunks daqui (CONTEXT §2b). */
+   Remover: tirar as chamadas mapPbrPatch no generateCity (js/10) (CONTEXT §2b). */
 
 /* ---------- mapas a partir da altura (mesma conta do tools/pbr-gen.js, versão rápida para o loading) ---------- */
 function pbrBox(src,w,h,r,wrap){if(r<1)return Float32Array.from(src);const tmp=new Float32Array(w*h),out=new Float32Array(w*h),n=2*r+1;
@@ -105,21 +103,7 @@ function pbrCityAtlases(wtMap,surTex,abTex){const t0=performance.now();for(const
  const ms=performance.now()-t0;if(typeof city!=='undefined'&&city&&city.mats)for(const k of ['win','sur','ab'])if(PBA[k].value&&PBA[k].value!==PBA_FLAT)city.mats.push(PBA[k].value);
  PBR.atlasMs=Math.round(ms);return ms}
 
-/* ---------- relevo genérico nas superfícies sem textura (ShaderChunk, sem programa novo) ---------- */
-(function pbrGenericChunks(){try{
- const C=THREE.ShaderChunk,L=THREE.ShaderLib,T=PBR.T.gen||null;if(!T)return;
- /* o three clona os uniforms do ShaderLib por material (e clonaria a textura = uma cópia na GPU por material): esta devolve ela mesma */
- T.value.clone=function(){return this};
- const G='#if defined(GZ_AUTO)&&!defined(NO_GZ)&&!defined(USE_MAP)&&defined(STANDARD)\n';
- C.color_pars_fragment+='\n'+G+'uniform sampler2D gpbT;uniform vec4 gpbK;float gpAO=1.;\n#endif\n';
- C.normal_fragment_maps+='\n'+G+`{float gk=step(.5,gzA.x)*(1.-smoothstep(40.,70.,length(vGzV)));if(gk>.01&&diffuseColor.a>.5){vec3 wn=inverseTransformDirection(normal,viewMatrix);vec3 a=abs(wn);
-  vec2 uv;vec3 Tw,Bw;if(a.y>=a.x&&a.y>=a.z){uv=vGzW.xz;Tw=vec3(1.,0.,0.);Bw=vec3(0.,0.,1.);}else if(a.x>=a.z){uv=vec2(vGzW.z,vGzW.y);Tw=vec3(0.,0.,1.);Bw=vec3(0.,1.,0.);}else{uv=vGzW.xy;Tw=vec3(1.,0.,0.);Bw=vec3(0.,1.,0.);}
-  vec4 q=texture2D(gpbT,uv*(1./1.5));vec2 d=(q.rg*2.-1.)*gk*gpbK.x*.8;vec3 nw=normalize(wn+Tw*d.x-Bw*d.y);
-  normal=normalize((viewMatrix*vec4(nw,0.)).xyz);gpAO=mix(1.,q.b,gk*gpbK.y*.8);diffuseColor.rgb*=mix(1.,gpAO,.4);roughnessFactor=clamp(roughnessFactor+(q.a-.5)*gk*gpbK.z,.04,1.);}}
-#endif\n`;
- C.aomap_fragment+='\n'+G+'reflectedLight.indirectDiffuse*=gpAO;\n#endif\n';
- for(const n of ['standard','physical']){const u=L[n]&&L[n].uniforms;if(u){u.gpbT=T;u.gpbK={value:SURF.U.sfPb.value}}}
- /* gpbK: o clone dos uniforms copiaria o Vector4; este clone devolve o próprio (segue SURF.U.sfPb). Liga/desliga pelo gzA.x (GRÃO, mesma chave) */
- SURF.U.sfPb.value.clone=function(){return this};
-}catch(e){console.warn('pbrGenericChunks',e)}})();
+/* v1 r163 (José): o relevo genérico projetado (pbrGenericChunks, tex/pbr/generico.png) saiu: em objeto que anda (arma) a textura
+   do mundo escorria por cima ("mofo") e em todo o resto era um relevo inventado. Agora relevo/aspereza só do PRÓPRIO desenho
+   (pbrFromCanvas + mapPbrPatch); material só com cor fica com a aspereza/metal dele + o GRÃO de cor (js/02). */
 if(typeof module!=='undefined')module.exports={pbrPackHeight};

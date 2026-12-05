@@ -634,7 +634,15 @@ function wpnMats(){if(WMOD.mats)return WMOD.mats;const S=(o)=>{const m=new THREE
  WMOD.mats={steel:S({color:0x50545e,metalness:.3,roughness:.42}),poly:S({color:0x303238,metalness:.1,roughness:.62}),edge:S({color:0x8a8e98,metalness:.4,roughness:.3}),
   chrome:S({color:0xd4d8e0,metalness:.35,roughness:.28}),wood:S({color:0xffffff,map:wood,roughness:.6}),tube:S({color:0xffffff,map:tube,roughness:.66,metalness:.1}),
   war:S({color:0xffffff,map:war,roughness:.55,metalness:.15}),red:S({color:0xa8341f,roughness:.42,metalness:.25}),brass:S({color:0xb8913e,roughness:.35,metalness:.45}),hose:S({color:0x1c1c1f,roughness:.85}),glass:S({color:0x1a3a4a,metalness:.4,roughness:.1,emissive:0x0a2030,emissiveIntensity:.6})};
- return WMOD.mats}
+ wpnPbr(WMOD.mats);return WMOD.mats}
+/* v1 r163 (José): arma sem o relevo/grão projetados no MUNDO (a arma anda e a textura do mundo "escorria" por cima: efeito de mofo).
+   Peça com desenho (madeira, tubo e ogiva da bazuca) ganha relevo/oclusão/aspereza tirados do PRÓPRIO desenho (pbrFromCanvas +
+   mapPbrPatch, js/64); peça só com cor fica lisa, com a aspereza/metal do próprio material (aço, polímero, latão, cromo).
+   Tudo montado no loading (PRELOAD.held, js/56). */
+function wpnPbr(M){for(const k in M){const m=M[k];if(!m||!m.isMaterial||m.userData.wpnPb)continue;m.userData.wpnPb=true;gzOff(m);
+  if(m.map&&m.map.image&&typeof pbrFromCanvas==='function'&&typeof mapPbrPatch==='function')try{
+   const o=k==='wood'?{mx:.02,my:.01,depth:.03}:{mx:.012,my:.02,depth:.02};
+   mapPbrPatch(m,{value:pbrFromCanvas(m.map.image,{height:pbrLumHeight,...o,soft:1,wrap:true,occ:.6})})}catch(e){console.warn('PBR arma',k,e)}}}
 /* peças: [material, geometria, x,y,z, rx,ry,rz, sx?,sy?,sz?] → uma geometria fundida por material */
 const _wpM=new THREE.Matrix4(),_wpQ=new THREE.Quaternion(),_wpE=new THREE.Euler(),_wpV=new THREE.Vector3(),_wpS=new THREE.Vector3();
 function wpnMerge(list){const P=[],N=[],U=[];for(const [g0,m] of list){const g=g0.index?g0.toNonIndexed():g0;g.applyMatrix4(m);const p=g.attributes.position.array,n=g.attributes.normal.array,uv=g.attributes.uv?g.attributes.uv.array:null,c=p.length/3;

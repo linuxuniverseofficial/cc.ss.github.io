@@ -50,7 +50,7 @@ Regras de edição e funções comuns: `CLAUDE.md`. Em conflito vale: pedido atu
 > - O que o cheat entrega também precisa funcionar nas 3 entradas (ex.: jetpack: Espaço / ✕ segurado / botão de pulo do toque; F / △ / botão de contexto).
 
 > ## ⚠️ REGRA OBRIGATÓRIA — OBJETO NOVO COM TEXTURA PBR (José, v1 r28)
-> **Todo objeto novo precisa de PBR** (relevo/oclusão/aspereza, §0b `js/64-pbr.js` e `tex/pbr/`): o jeito mais simples é usar `MeshStandardMaterial` **sem `map`** (ganha o PBR genérico `pbrGenericChunks` + o GRÃO sozinho, ex.: os materiais `WMOD` das armas, que o jetpack e a arma de portais usam). Material com `map` → `mapPbrPatch`/`pbrFromCanvas`. Só luz, neon, brilho, tela e vidro ficam de fora.
+> **Todo objeto novo precisa de PBR** (relevo/oclusão/aspereza, §0b `js/64-pbr.js` e `tex/pbr/`): relevo/aspereza vêm do **próprio desenho** (José, v1 r163): material com `map` de canvas → `pbrFromCanvas(canvas)` + `mapPbrPatch` no loading. Material só com cor (`MeshStandardMaterial` sem `map`) fica com a aspereza/metal dele + o GRÃO de cor — o relevo genérico projetado no mundo (`pbrGenericChunks`) SAIU. Objeto que se move (arma, gadget, item na mão) leva `gzOff` (grão/relevo em coordenada de mundo escorre por cima = "mofo"), como `wpnPbr` (js/13). Só luz, neon, brilho, tela e vidro ficam de fora.
 
 ---
 
