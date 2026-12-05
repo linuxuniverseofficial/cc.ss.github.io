@@ -395,7 +395,7 @@ function carStep(c,h){
   const limit=Math.atan(2*t.wb*t.mu*9.81/(speed*speed))+.09;
   lock-=Math.max(0,baseLock-limit)*Math.min(1,(speed-12)/12)*(1-counter);
  }
- let delta=c.steer*lock+(c.pull||0)*Math.min(1,speed/4)/(1+speed/24);
+ let delta=c.steer*lock+((c.pull||0)+(c.flatPull||0))*Math.min(1,speed/4)/(1+speed/24); /* r139: c.flatPull = pneu furado puxa para o lado dele */
  /* r40: especial da Claire ao volante (câmera lenta) — esterço 2× e um empurrão de giro na direção da curva */
  if(c===PL.car&&SPEC.on&&CHAR.cur===1&&!t.boat){delta*=2;c.w+=c.steer*Math.min(1,Math.abs(vfB)/8)*Math.sign(vfB||1)*2.4*h}
  c.delta=delta;
@@ -428,6 +428,7 @@ function carStep(c,h){
   const driven=roadCar?(t.drive==='4'||(t.drive==='F')===front):!front,dShare=roadCar&&t.drive==='4'?4:2;
   let ks=t.ks,mu=t.mu;const wet=c===PL.car?Math.max(WX.f,(c.dirt||0)*.6):0;if(wet>.05){mu*=1-.2*wet;ks*=1-.18*wet}if(c.mudG>.01){mu*=1-.45*c.mudG;ks*=1-.4*c.mudG}if(hb&&!park){ks*=.22;mu*=.48}
   if(roadCar)mu*=clamp(1-CARPH.loadSens*(Nw/(c.m*9.81/4)-1),.6,1.25);
+  const flatK=c.flat&&c.flat[k];if(flatK){mu*=.55;ks*=.5} /* r139: pneu furado */
   let fl=-ks*vl;const cap=mu*Nw;let slip=0;
   if(roadCar){
    const absV=Math.abs(vf),blend=clamp((absV-2)/5,0,1);
@@ -440,7 +441,7 @@ function carStep(c,h){
    c.tireSound=Math.max(c.tireSound,clamp((Math.abs(demand)-.55)/1.35,0,1)*Math.min(1,Math.abs(vl)/2));
   }
   if(Math.abs(fl)>cap){fl=Math.sign(fl)*cap;slip=Math.abs(vl)}
-  let ff=-t.kr*(c.turbo?.5:1)*vf;
+  let ff=-t.kr*(c.turbo?.5:1)*vf;if(flatK)ff-=Nw*.09*Math.tanh(vf/2);
   if(c.thr>0&&driven&&c.alive){ff+=c.thr*t.eng*drive/dShare*(c.nitro?1.75:1);if(!hb)ff=Math.min(ff,cap*1.25)}
   if(c.thr<0){ if(brk)ff+=-clamp(vf*c.m*3,-Nw*1.1,Nw*1.1)*(-c.thr); else if(driven&&c.alive)ff+=c.thr*t.eng*drive*.45/dShare*revK(-vfB); }
   if(hb)ff+=-clamp(vf*c.m*3,-Nw*(park?mu*.75:.85),Nw*(park?mu*.75:.85));
@@ -543,7 +544,23 @@ function bobTilt(c,k){const ca=Math.cos(c.a),sa=Math.sin(c.a);return[(BOB.gx*ca+
 /* v1 r24: altura da folha da ponte "prolongada" além da ponta, do lado onde está o carro (só para roda sobre o vão, antes do salto) */
 function dbLeafExt(c,x,z){const hc=dbAt(c.x,c.z);if(!hc)return -9;const d=hc[0],sd=hc[1]<0?-1:1,a=d.ang;if(a<.01)return -9;const s=(x-d.cx)*d.ux+(z-d.cz)*d.uz,l=-(x-d.cx)*d.uz+(z-d.cz)*d.ux;if(Math.abs(l)>RW/2)return -9;
  const dd=DB_G-s*sd;if(dd<=DB_G*Math.cos(a)||dd>DB_G*1.4)return -9;return dd*Math.tan(a)}
+/* r139 · PNEU FURADO (José): tiro baixo perto de uma roda fura o pneu (c.flat[k]). Física no carStep: atrito ×.55, rigidez ×.5, arrasto
+   de 9% da carga (perde velocidade final) e c.flatPull (puxa para o lado do furo). Visual no syncCar: canto da lataria desce
+   (c.flatR/c.flatP), roda achatada e faísca do aro rodando. Tiro da polícia no carro do jogador: 12% de furar um pneu ao acaso.
+   Oficina (repairCar) conserta. Não vai para o save nem para o online. Carro de rua com 4 rodas só (sem moto, barco, hover). */
+function carTireFlat(c,k){if(!c||!c.t||c.t.frontLoad===undefined||c.net||!c.alive)return false;c.flat=c.flat||[0,0,0,0];if(c.flat[k])return false;
+ c.flat[k]=1;const s=k%2?1:-1,front=k<2;c.flatPull=(c.flatPull||0)+s*(front?.05:.025);c.flatR=(c.flatR||0)+s*.045;c.flatP=(c.flatP||0)+(front?-.03:.03);c.sleep=false;
+ if(Math.hypot(c.x-PL.x,c.z-PL.z)<60){try{clang(.22);thud(4)}catch(e){}const p=c.wp&&c.wp[k];if(p)for(let i=0;i<8;i++)emit(p[0],(c.gy||0)+.3,p[1],(Math.random()-.5)*3,Math.random()*2,(Math.random()-.5)*3,.6,.25,.5,0x6a6a6a,false,.7)}
+ if(c===PL.car)toast('PNEU FURADO');return true}
+/* ponto do tiro (mundo) → roda atingida, ou -1 */
+function carTireAt(c,pt){if(!c||!c.t||!pt||c.t.frontLoad===undefined)return -1;const t=c.t,ca=Math.cos(c.a),sa=Math.sin(c.a),dx=pt.x-c.x,dz=pt.z-c.z,lx=dx*ca+dz*sa,lz=-dx*sa+dz*ca,ly=pt.y-(c.gy||0);
+ if(ly>t.wr*2+.12||Math.abs(lz)<t.tw-.45)return -1;for(let k=0;k<4;k++){const wx=k<2?t.wb:-t.wb;if(Math.abs(lx-wx)<t.wr+.3&&(lz>0)===(k%2===1))return k}return -1}
+/* faísca do aro: pneu furado rodando perto da câmera */
+function carFlatSparks(c,dt){if(!c.flat||!c.wp||c.airY>0)return;const sp=Math.abs(c.fwd||0);if(sp<4)return;const dx=c.x-camera.position.x,dz=c.z-camera.position.z;if(dx*dx+dz*dz>4900)return;
+ for(let k=0;k<4;k++){if(!c.flat[k]||Math.random()>sp*dt*1.2)continue;const p=c.wp[k],ca=Math.cos(c.a),sa=Math.sin(c.a);
+  for(let i=0;i<2;i++)emit(p[0],(c.gy||0)+.06,p[1],-ca*(c.fwd||0)*.25+(Math.random()-.5)*2,1+Math.random()*2,-sa*(c.fwd||0)*.25+(Math.random()-.5)*2,.25,.07,.02,0xffc060,true,1)}}
 function syncCar(c,dt){
+ try{if(c.flat&&dt>0)carFlatSparks(c,dt)}catch(e){}
  if(c.dmgDirty&&c.dentParts&&c.ch)carDmgApply(c);
  if(c.t.boat){const lv=waterLevel(c.x,c.z),sd=c.type==='jetski'&&!boatOK(c.x,c.z)?groundY(c.x,c.z)+.04:-1e9;const wb=waterBob(c.x,c.z,simT),calm=1-.6*clamp(Math.abs(c.fwd)/22,0,1),bt=bobTilt(c,calm*(c.type==='jetski'?1.3:1));c.gy=sd>lv?sd:lv+wb.h*calm+Math.sin(simT*2.1+c.id)*.02; /* v79r2: jet ski encalhando sobe na areia (na Haze afundava na praia antes de parar) */ /* v3 r27: sobe/desce e inclina com a ondulação (waterBob) */c.roll=(sd>lv?0:bt[1])+Math.sin(simT*1.7+c.id*2)*.015+clamp(-c.w*c.fwd*.01,-.15,.15);c.pitch=clamp(c.fwd/40,0,.12)+(sd>lv?0:bt[0])+Math.sin(simT*1.3+c.id)*.01;if(Math.abs(c.fwd)>3&&Math.random()<dt*30){const ca=Math.cos(c.a),sa=Math.sin(c.a);emit(c.x-ca*(c.t.L/2+.4)+(Math.random()-.5)*1.5*-sa,lv+.2,c.z-sa*(c.t.L/2+.4)+(Math.random()-.5)*1.5*ca,-ca*2+(Math.random()-.5)*2,.6+Math.random(),-sa*2+(Math.random()-.5)*2,1,.6,2,0xf4f8ff,false,.7)}}
  else if(c.t.hover){const wet=inWater(c.x,c.z);let base=wet?waterLevel(c.x,c.z):groundY(c.x,c.z);{const tg=[0,0];if(wet){const calm=1-.6*clamp(Math.abs(c.fwd)/22,0,1);base+=waterBob(c.x,c.z,simT).h*calm*.8;const bt=bobTilt(c,calm*.8);tg[0]=bt[0];tg[1]=bt[1]}const kq=Math.min(1,dt*4);c.wobP=(c.wobP||0)+(tg[0]-(c.wobP||0))*kq;c.wobR=(c.wobR||0)+(tg[1]-(c.wobR||0))*kq} /* v3 r27: hovercraft balança na água */c.gy+=(base+.18+Math.sin(simT*3+c.id)*.04-c.gy)*Math.min(1,dt*8);if(Math.abs(c.fwd)>3&&Math.random()<dt*24){const ca=Math.cos(c.a),sa=Math.sin(c.a);emit(c.x-ca*(c.t.L/2+.3)+(Math.random()-.5)*2*-sa,base+.2,c.z-sa*(c.t.L/2+.3)+(Math.random()-.5)*2*ca,-ca*3+(Math.random()-.5)*2,.5+Math.random(),-sa*3+(Math.random()-.5)*2,1,.6,2,wet?0xf4f8ff:0xd8c8a0,false,.6)}}
@@ -581,10 +598,10 @@ function syncCar(c,dt){
  if(c.rider)c.rider.visible=c!==PL.car&&(!!c.ai||c.mode==='rail'||c.chase);
  if(c.type==='taxi')taxiSignVisual(c);
  const lampsOn=carLampOn(c);if(c.lampMesh)c.lampMesh.visible=lampsOn;if(c.headBeam)c.headBeam.visible=lampsOn&&c!==PL.car;
- c.g.position.set(c.x,c.gy+(c.hopY||0)+(c.airY||0)+(c.rampY||0)+(c.dealLift||0),c.z);c.g.rotation.y=-c.a;c.ch.rotation.set(c.roll+(c.susp?c.susp.r:0)+(c.wobR||0),0,c.pitch+(c.susp?c.susp.p:0)+(c.wobP||0));
+ c.g.position.set(c.x,c.gy+(c.hopY||0)+(c.airY||0)+(c.rampY||0)+(c.dealLift||0),c.z);c.g.rotation.y=-c.a;c.ch.rotation.set(c.roll+(c.susp?c.susp.r:0)+(c.wobR||0)+(c.flatR||0),0,c.pitch+(c.susp?c.susp.p:0)+(c.wobP||0)+(c.flatP||0));
  // batente: a roda sobe no máximo até a folga do arco em relação ao canto da carroceria (o pneu "afunda" na calçada em vez de entrar na lataria)
  {const t=c.t,A=t.arch,sp=(c.pitch||0)+(c.susp?c.susp.p:0),sr=(c.roll||0)+(c.susp?c.susp.r:0),tw=t.vtw!==undefined?t.vtw:t.tw;
-  if(c.type!=='moto')for(let i=0;i<c.wheels.length;i++){const w=c.wheels[i];let off=c.wh?c.wh[i]-c.gy:0;if(A&&c.wh){const xl=i<2?t.wb:-t.wb,zl=(i%2?1:-1)*tw,cy=xl*Math.sin(sp)-zl*Math.sin(sr),cap=i<2?A.capF:A.capR,up=Math.min(A.r0-t.wr,(cap>5?9:cap)-2*t.wr)-.008;off=clamp(off,cy-.22,cy+up)}w.piv.position.y=t.wr+clamp(off,-.25,.3)}
+  if(c.type!=='moto')for(let i=0;i<c.wheels.length;i++){const w=c.wheels[i];let off=c.wh?c.wh[i]-c.gy:0;if(A&&c.wh){const xl=i<2?t.wb:-t.wb,zl=(i%2?1:-1)*tw,cy=xl*Math.sin(sp)-zl*Math.sin(sr),cap=i<2?A.capF:A.capR,up=Math.min(A.r0-t.wr,(cap>5?9:cap)-2*t.wr)-.008;off=clamp(off,cy-.22,cy+up)}w.piv.position.y=t.wr+clamp(off,-.25,.3)-(c.flat&&c.flat[i]?t.wr*.3:0);w.piv.scale.y=c.flat&&c.flat[i]?.7:1}
   /* v5 r13 (José): no ar (salto da ponte levadiça/rampa) as rodas acompanham a inclinação da carroceria (antes ficavam retas no
      grupo do carro enquanto a lataria inclinava → roda "solta"/entrando na lataria) e penduram um pouco (suspensão estendida). */
   const air=(c.airY>0||c.rampY>0)&&c.type!=='moto';c.whAir=(c.whAir||0)+((air?1:0)-(c.whAir||0))*Math.min(1,dt*(air?14:9));const k=c.whAir;

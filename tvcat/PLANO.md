@@ -90,7 +90,7 @@ mecânicas houver (20, 30…). Coisas pequenas podem dividir canal (ex.: eclipse
 |---|---|---|
 | ARMAS | 4 | weap_wheel · weap_melee (faca/taco na fatia de objetos, v4 r29) · weap_bat (taco derruba, v4 r29) · gang_alley+traçantes · weap_boom · cartão da bomba remota |
 | EVENTOS DE PEDESTRES | alt | pedev · scn_chase+traçantes · car_dmc |
-| CARROS: DANO E DIREÇÃO | 2 | car_dmg · car_spin |
+| CARROS: DANO E DIREÇÃO | 2 | car_dmg · car_spin · car_pneu (r139) |
 | POSTO E CONVENIÊNCIA | 2 | gas_pump+menu da bomba · gas_shop+"ASSALTO!" |
 | ASSALTO A RESIDÊNCIAS | 2 | heist_out · heist_in+barra de 15 s |
 | RAMPAS E SALTOS | 1 | ramp |
