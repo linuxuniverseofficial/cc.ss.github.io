@@ -56,12 +56,12 @@ function dkRestore(key){const S2=DBGK.hid[key];if(!S2)return;const others=Object
 function dkMatSet(key){const M=city.M||{},s=new Set();const add=(...a)=>{for(const m of a)if(m)s.add(m)};
  if(key==='agua')add(M.water,M.wave,M.foam);
  else if(key==='predios')add(M.wall,M.abWall,M.surface2,M.hwin,M.hwinSoft);
- else if(key==='detalhes')add(M.sign,M.signB,M.neon,M.neonSt,M.neonDN,M.glow,M.fence,M.cloth,M.signal,M.tl);if(typeof TIMP!=='undefined')add(TIMP.ledMat);
+ else if(key==='detalhes')add(M.sign,M.signB,M.neon,M.neonSt,M.neonDN,M.neonDNSt,M.glow,M.fence,M.cloth,M.signal,M.tl);if(typeof TIMP!=='undefined')add(TIMP.ledMat);
  else if(key==='veg'){add(M.plant);if(typeof CORN!=='undefined')add(CORN.mat)}
  else if(key==='chao')add(M.surface,M.mark,M.sand,M.bed,city.groundMat);
  return s}
 const DK_CHF={predios:['actorWallMesh','actorAbWallMesh','actorRoofMesh','flatRoofMesh','roofDetMesh','lodNearMesh','lodMidMesh','lodFarWindowMesh','hazeCastleMesh'],
- detalhes:['detMesh','binMesh','tlpMesh','fenceMesh','neonMesh','neonStMesh','neonDNMesh','glowMesh','adMesh','grafMesh','magMesh'],veg:['plantMesh','forestTreeMesh']};
+ detalhes:['detMesh','binMesh','tlpMesh','fenceMesh','neonMesh','neonStMesh','neonDNMesh','neonDNFixMesh','glowMesh','adMesh','grafMesh','magMesh'],veg:['plantMesh','forestTreeMesh']};
 /* varredura: aplica as chaves desligadas no que existe agora (chunks novos, cidade nova, peds/carros que nasceram) */
 function dkSweep(){if(!city||!city.chunks)return;
  for(const key of ['agua','predios','detalhes','veg','chao']){if(!dkOn(key))continue;const ms=dkMatSet(key),F=DK_CHF[key]||[];

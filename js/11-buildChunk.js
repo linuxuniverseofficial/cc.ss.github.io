@@ -128,8 +128,8 @@ function buildChunk(ci,cj){const key=ci+','+cj;if(city.chunks.has(key))return;if
  city.chunks.set(key,ch);curChunk=ch;let gunN=0,garaged=0,curRi=-1,curI=null;const pendingParkingSidewalk=[];if(!city.doors)city.doors=new Map();
  const regDoor=(dx,dz,f,u,house)=>{if(curRi<0)return;const r=city.rects[curRi];let ox,oz;if(f==='n'||f==='s'){ox=clamp(u,r[0]+2.5,r[2]-2.5);oz=f==='n'?r[1]+2:r[3]-2}else{oz=clamp(u,r[1]+2.5,r[3]-2.5);ox=f==='w'?r[0]+2:r[2]-2}
   city.doors.get(curRi).push({x:dx,z:dz,ox,oz,ri:curRi,td:perimNearest(perim(curRi),ox,oz),house,f})};
- const lodNear=new MB(),lodMid=new MB(),lodFarWindow=new MB(),signs=new MB(),signsB=new MB(),clothes=new MB(),clothPins=[],sandMb=new MB(),towelMb=new MB(),foamMb=new MB(),wat=new MB(),fence=new MB(),walls=new MB(),abWalls=new MB(),roofs=new MB(),det=new MB(),roofD=new MB(),neonDN=new MB(),neon=new MB(),neonSt=new MB(),side=new MB(),forestFloor=new MB(),roadGround=new MB(),marks=new MB(),glow=new MB(),plants=new MB(),forestPlants=new MB(),roofs2=new MB(),hwin=new MB(),hwinS=new MB(),bins=new MB(),tlp=new MB(),bedMb=new MB(),waveMb=new MB(),hazeCastle=new MB();det.ab=1;lodNear.ab=1;lodMid.ab=1;neon.ab=1;neonSt.ab=1;tlp.ab=1;
- const isoBuilders=[walls,abWalls,roofs,roofs2,det,roofD,neonDN,lodNear,lodMid,lodFarWindow,hwin,hwinS,neon,neonSt,glow,signs,signsB];
+ const lodNear=new MB(),lodMid=new MB(),lodFarWindow=new MB(),signs=new MB(),signsB=new MB(),clothes=new MB(),clothPins=[],sandMb=new MB(),towelMb=new MB(),foamMb=new MB(),wat=new MB(),fence=new MB(),walls=new MB(),abWalls=new MB(),roofs=new MB(),det=new MB(),roofD=new MB(),neonDN=new MB(),neonDNFix=new MB(),neon=new MB(),neonSt=new MB(),side=new MB(),forestFloor=new MB(),roadGround=new MB(),marks=new MB(),glow=new MB(),plants=new MB(),forestPlants=new MB(),roofs2=new MB(),hwin=new MB(),hwinS=new MB(),bins=new MB(),tlp=new MB(),bedMb=new MB(),waveMb=new MB(),hazeCastle=new MB();det.ab=1;lodNear.ab=1;lodMid.ab=1;neon.ab=1;neonSt.ab=1;tlp.ab=1;
+ const isoBuilders=[walls,abWalls,roofs,roofs2,det,roofD,neonDN,neonDNFix,lodNear,lodMid,lodFarWindow,hwin,hwinS,neon,neonSt,glow,signs,signsB];
  const isoCapture=fn=>(...args)=>{const starts=isoBuilders.map(b=>b.p.length),result=fn(...args);isoRecord(isoBuilders,starts);return result};
  const cMark=COL(st.mark),cCenter=COL(st.center),cSide=COL(st.side),cGrass=COL(st.grass),cDet=COL(st.detail);
  const own=(x,z)=>{const c=chunkOf(x,z);return c[0]===ci&&c[1]===cj};
@@ -2168,9 +2168,9 @@ function buildChunk(ci,cj){const key=ci+','+cj;if(city.chunks.has(key))return;if
    rb(marks,-L/2+12,L/2-12,A.rl-9.5,A.rl-7,0,.245,asph);rb(marks,-L/2+12,L/2-12,A.ap-6,A.rl-9.5,0,.243,ap);for(let s0=-L/2+14;s0<L/2-14;s0+=3)rb(marks,s0,s0+1.5,A.rl-8.4,A.rl-8.1,0,.25,yl);
    // terminal, torre de controle e hangar
    const term=COL(night?'#3a4252':'#e6e2d6'),glass=COL(night?'#3ad6ff':'#7fb8d8'),roof=COL(night?'#151a24':'#5a5f68');
-   rb(det,-22,22,-Wd/2+4.5,A.ap-4,.24,8,term,true);rb(neonDN,-21,21,A.ap-4.05,A.ap-3.9,1.2,6.8,COL('#6aa8c4'));rb(det,-23,23,-Wd/2+.5,A.ap-3,8,8.5,roof);
+   rb(det,-22,22,-Wd/2+4.5,A.ap-4,.24,8,term,true);rb(neonDNFix,-21,21,A.ap-4.05,A.ap-3.9,1.2,6.8,COL('#6aa8c4'));rb(det,-23,23,-Wd/2+.5,A.ap-3,8,8.5,roof);
    {const c=pt(0,A.ap-3.7);signPlane(ch.group,mallSignMat('AEROPORTO DE WINDFIELD','#0d1420','#ffd21a',512,80),c[0]+(ax?0:.01),9.6,c[1]+(ax?.01:0),14,1.6,ax?0:Math.PI/2)}
-   rb(det,30,34,-Wd/2+2,-Wd/2+6,.24,20,term,true);rb(neonDN,29,35,-Wd/2+1,-Wd/2+7,20,23.5,COL('#6fbccc'));rb(det,28.6,35.4,-Wd/2+.6,-Wd/2+7.4,23.5,24.2,roof);
+   rb(det,30,34,-Wd/2+2,-Wd/2+6,.24,20,term,true);rb(neonDNFix,29,35,-Wd/2+1,-Wd/2+7,20,23.5,COL('#6fbccc'));rb(det,28.6,35.4,-Wd/2+.6,-Wd/2+7.4,23.5,24.2,roof);
    rb(det,-L/2+6,-L/2+30,-Wd/2+1,A.hd,.24,10,COL(night?'#3a3f4c':'#9aa0a8'),true);rb(det,-L/2+7,-L/2+29,A.hd-.05,A.hd+.1,.3,8,COL('#2a2c34'));rb(det,-L/2+5.6,-L/2+30.4,-Wd/2+.6,A.hd+.4,10,10.6,COL(night?'#151a24':'#5a5f68'));
    /* v78 · AEROPORTO completo — tudo nos lotes do chunk (det/neonDN/roofD/marks), sem draw call novo além da placa EMBARQUE.
       Terminal com fachada de vidro em curva + marquise de embarque; torre com passarela, mastro e luz vermelha; 2–3 jatos parados
@@ -2183,7 +2183,7 @@ function buildChunk(ci,cj){const key=ci+','+cj;if(city.chunks.has(key))return;if
     // terminal: fachada de vidro em curva voltada pra rua (o corpo antigo vai até a borda; o vidro fica na frente dele, por fora)
     {const N=14,S0=-22,S1=22,lf=s0=>a0+4.5-3.3*(1-(s0/22)**2),gl=COL('#6aa8c4');
      rb(det,-22,22,a0+1,a0+4.5,.24,.3,COL(night?'#4a4a56':'#c8c4b8'));
-     for(let k=0;k<N;k++){const s0=S0+(S1-S0)*k/N,s1=S0+(S1-S0)*(k+1)/N,l0=lf(s0),l1=lf(s1);rbr(NE,s0,l0,s1,l1,.3,7.9,.06,gl);rbr(det,s0,l0-.05,s1,l1-.05,3.95,4.1,.1,dark);
+     for(let k=0;k<N;k++){const s0=S0+(S1-S0)*k/N,s1=S0+(S1-S0)*(k+1)/N,l0=lf(s0),l1=lf(s1);rbr(neonDNFix,s0,l0,s1,l1,.3,7.9,.06,gl);rbr(det,s0,l0-.05,s1,l1-.05,3.95,4.1,.1,dark);
       const pm=pt(s0,l0-.04);det.box(pm[0]-.07,.3,pm[1]-.07,pm[0]+.07,7.9,pm[1]+.07,dark);col2(s0,s1,Math.min(l0,l1)-.05,a0+4.5)}
      rb(det,-1.6,1.6,a0+1.02,a0+1.1,.3,2.7,dark);rb(det,-1.68,1.68,a0+1.0,a0+1.12,2.7,2.85,steel)}
     // marquise de embarque sobre a calçada, com pilares na guia, faixa de luz embaixo e placa
@@ -2968,7 +2968,7 @@ function buildChunk(ci,cj){const key=ci+','+cj;if(city.chunks.has(key))return;if
  // a copa original fica visível e segue o LOD. Fora da lista de castShadow.
  ch.forestTreeMesh=add(forestPlants,M.plant,false,false);
  prepareSurfaceMesh(add(forestFloor,M.surface,false,false),'ground',st);
- if(ch.palmLeds&&ch.palmLeds.length&&typeof timpLedMesh==='function'){const lm=timpLedMesh(ch.palmLeds,night);if(lm){ch.group.add(lm);ch.palmLedMesh=lm}ch.palmLeds=null}ch.neonMesh=add(neon,M.neon,false,false);ch.neonStMesh=add(neonSt,M.neonSt||M.neon,false,false);if(ch.ads&&ch.ads.length&&!city.haze){ch.adMesh=adsMesh(ch.ads);if(ch.adMesh)ch.group.add(ch.adMesh)}if(ch.graf&&ch.graf.length){ch.grafMesh=grafMesh(ch.graf);if(ch.grafMesh)ch.group.add(ch.grafMesh)}if(ch.mags&&ch.mags.length){ch.magMesh=magsMesh(ch.mags);if(ch.magMesh)ch.group.add(ch.magMesh)}ch.neonDNMesh=add(neonDN,M.neonDN,false,false);ch.glowMesh=st.noLamps?null:add(glow,M.glow,false,false,2);
+ if(ch.palmLeds&&ch.palmLeds.length&&typeof timpLedMesh==='function'){const lm=timpLedMesh(ch.palmLeds,night);if(lm){ch.group.add(lm);ch.palmLedMesh=lm}ch.palmLeds=null}ch.neonMesh=add(neon,M.neon,false,false);ch.neonStMesh=add(neonSt,M.neonSt||M.neon,false,false);if(ch.ads&&ch.ads.length&&!city.haze){ch.adMesh=adsMesh(ch.ads);if(ch.adMesh)ch.group.add(ch.adMesh)}if(ch.graf&&ch.graf.length){ch.grafMesh=grafMesh(ch.graf);if(ch.grafMesh)ch.group.add(ch.grafMesh)}if(ch.mags&&ch.mags.length){ch.magMesh=magsMesh(ch.mags);if(ch.magMesh)ch.group.add(ch.magMesh)}ch.neonDNMesh=add(neonDN,M.neonDN,false,false);ch.neonDNFixMesh=add(neonDNFix,M.neonDNSt||M.neonDN,false,false); /* v1 r167: vidro grande que acende à noite (aeroporto) — cor do neonDN em material fixo (M.neonDNSt), fora do dither da faixa "mid" do chunkLod (o pontilhado do LOD sobre a fachada parecia z-fight) */ch.glowMesh=st.noLamps?null:add(glow,M.glow,false,false,2);
  // v264: registrar a geometria estrutural de oclusao dos atores NA GERACAO.
  // O SHADOW DISTANCE (v259) altera castShadow dinamicamente; se o raycaster
  // montar o cache DEPOIS dessa alteracao, paredes de prédios largos e em L
