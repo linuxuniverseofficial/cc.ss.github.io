@@ -181,7 +181,7 @@ float csF(vec2 p){return csN(p)*.55+csN(p*2.+vec2(17.,9.))*.3+csN(p*4.+vec2(5.,3
  const C=THREE.ShaderChunk,L=THREE.ShaderLib,G='#ifdef CS_LIT\n';
  for(const n of ['lambert','phong','standard','physical']){const l=L[n];if(l){l.vertexShader='#define CS_LIT\n'+l.vertexShader;l.fragmentShader='#define CS_LIT\n'+l.fragmentShader}}
  C.shadowmap_pars_vertex+='\n'+G+'varying vec2 vCsW;uniform vec4 csB;\n#endif\n';
- C.worldpos_vertex+='\n'+G+'{vec4 csw=vec4(transformed,1.);\n#ifdef USE_INSTANCING\ncsw=instanceMatrix*csw;\n#endif\ncsw=modelMatrix*csw;vCsW=csw.xz-csw.y*csB.zw;}\n#endif\n';
+ C.worldpos_vertex+='\n'+G+'{vec4 csw=vec4(transformed,1.);\n#ifdef USE_INSTANCING\ncsw=instanceMatrix*csw;\n#endif\n#ifdef USE_BATCHING\ncsw=batchingMatrix*csw;\n#endif\ncsw=modelMatrix*csw;vCsW=csw.xz-csw.y*csB.zw;}\n#endif\n';
  C.shadowmap_pars_fragment+='\n'+G+'varying vec2 vCsW;uniform vec4 csA,csB;\n'+CS_GLSL+'float csShadeF(){if(csA.x<=0.)return 1.;return 1.-csA.x*smoothstep(csA.z,csA.z+csA.w,csF(vCsW*csA.y+csB.xy));}\n#endif\n';
  const k='getDirectionalDirectLightIrradiance( directionalLight, geometry, directLight );';
  if(C.lights_fragment_begin.includes(k))C.lights_fragment_begin=C.lights_fragment_begin.replace(k,k+'\n'+G+'directLight.color*=csShadeF();\n#endif\n');
@@ -209,7 +209,7 @@ vec3 gzApply(vec3 c){if(gzA.x<=0.)return c;float d=length(vGzV);if(d>150.)return
  const C=THREE.ShaderChunk,L=THREE.ShaderLib,G='#if (defined(GZ_AUTO)||defined(GZ_ON))&&!defined(NO_GZ)&&!defined(USE_MAP)\n';
  for(const n of ['lambert','phong','standard','physical']){const l=L[n];if(l){l.vertexShader='#define GZ_AUTO\n'+l.vertexShader;l.fragmentShader='#define GZ_AUTO\n'+l.fragmentShader}}
  C.color_pars_vertex+='\n'+G+'varying vec3 vGzW,vGzV;\n#endif\n';
- C.worldpos_vertex+='\n'+G+'{vec4 gzw=vec4(transformed,1.);\n#ifdef USE_INSTANCING\ngzw=instanceMatrix*gzw;\n#endif\nvGzW=(modelMatrix*gzw).xyz;vGzV=(viewMatrix*vec4(vGzW,1.)).xyz;}\n#endif\n';
+ C.worldpos_vertex+='\n'+G+'{vec4 gzw=vec4(transformed,1.);\n#ifdef USE_INSTANCING\ngzw=instanceMatrix*gzw;\n#endif\n#ifdef USE_BATCHING\ngzw=batchingMatrix*gzw;\n#endif\nvGzW=(modelMatrix*gzw).xyz;vGzV=(viewMatrix*vec4(vGzW,1.)).xyz;}\n#endif\n';
  C.color_pars_fragment+='\n'+G+'varying vec3 vGzW,vGzV;uniform vec4 gzA,gzB;\n'+GZ_GLSL+'#endif\n';
  C.color_fragment+='\n'+G+'if(diffuseColor.a>.5)diffuseColor.rgb=gzApply(diffuseColor.rgb);\n#endif\n';
  for(const n of ['basic','lambert','phong','standard','physical']){const u=L[n]&&L[n].uniforms;if(u){u.gzA={value:GRAO.A};u.gzB={value:GRAO.B}}}

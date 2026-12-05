@@ -66,7 +66,8 @@ Objetos repetidos e móveis usam `InstancedMesh`: a mesma forma desenhada vária
 - **Onde mora:** `js/86-lotes-material.js` (`CBAT`, `cbatBuild`, `cbatSync`). O material do lote é uma "vista ao vivo" do original (`cbatLiveMat`): cor, textura, dia/noite e efeitos mudam junto, sem cópia. As malhas originais continuam lá para colisão, sombra e HLOD, só saem da câmera principal pela camada; as que não fazem sombra nem sobem para a placa.
 - **Como desligar:** `CBAT.on=false` no console (volta na hora) ou DEBUG › "Lotes por material".
 - **Ganho medido:** vista pesada da cidade na seed 724200: 488 → 413 desenhos; Synthwave 304 → 273 (teste por software). As etapas 2 e 3 levam para os lotes o que tem transição de LOD (postes, placas, plantas, janelas de longe) e o que é instanciado.
-- **Memória:** a cópia do lote na RAM é solta depois de subir para a placa; na placa ficam o lote mais as originais que fazem sombra (~+20–30 MB numa cidade grande).
+- **Etapa 2 (v1 r174):** o que some com o pontilhado do LOD (postes de rua não instanciados, placas, plantas, lixeiras, janelas de longe...) também entrou nos lotes. O pontilhado agora lê a transparência de cada pedaço dentro do lote, sem uma cópia de material por chunk. A sombra também sai do lote: as malhas originais não sobem mais para a placa. Vista pesada da seed 724200: 502 → 350 desenhos.
+- **Memória:** a cópia do lote na RAM é solta depois de subir para a placa (os lotes com coisa que cai, como lixeira e árvore, guardam só a posição). Desde a etapa 2 a placa guarda só o lote, não as originais.
 
 ### Só recalcular o que se mexeu
 - **MXF:** o three recalcula a posição de cada objeto todo quadro; o jogo só faz isso quando o objeto realmente mexeu (`js/71`).
