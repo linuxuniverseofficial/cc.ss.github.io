@@ -251,13 +251,35 @@ function carParts(type,colHex,st,body,li,cargoHex,riderMB,detail=false){
   body.cbox(-L/2+.08,.5,-hw+.06,L/2-.7,.64,hw-.06,col,.08);body.geo(CARG.sph,mtx(L/2-.75,.6,0,.5,.14,hw*.8),col);
   body.cbox(-L/2+.3,.64,-.24,.2,.86,.24,blk,.09);body.cbox(.3,.62,-.14,.62,1.0,.14,col,.06);body.geo(CARG.rod,mtx(.52,1.04,0,.03,.78,.03,Math.PI/2,0,0),blk);
   for(const zs of [-1,1])body.cbox(-L/2+.4,.5,zs*(hw-.02)-.06,.4,.56,zs*(hw-.02)+.06,blk,.02);li.geo(CARG.lamp,mtx(L/2-.3,.5,0,.05,.05,.12),hl);
- }else if(type==='canoe'){const wd=COL(st.synth?'#4a3a5a':'#8a5a34'),wd2=COL(st.synth?'#2e2440':'#5e3c22'),pl=COL(st.synth?'#6a5a7a':'#c49a62'); /* v1 r131: casco + bancos + remos (inspirado no barquinho do Pesca Mansa) */
-  body.cbox(-L/2+.45,.04,-hw+.22,L/2-.45,.16,hw-.22,wd2,.05);body.cbox(-L/2+.5,.16,-hw+.16,L/2-.5,.2,hw-.16,pl,.02);
-  for(const zs of [-1,1]){body.cbox(-L/2+.4,.1,zs>0?hw-.12:-hw,L/2-.4,.56,zs>0?hw:-hw+.12,col,.04);body.cbox(-L/2+.4,.54,zs>0?hw-.16:-hw-.02,L/2-.4,.6,zs>0?hw+.02:-hw+.16,wd,.03)}
-  for(const xs of [-1,1])body.geo(CARG.sph,mtx(xs*(L/2-.5),.33,0,.55,.26,hw*.98),col);
-  body.cbox(-.75,.38,-hw+.1,-.5,.44,hw-.1,pl,.02);body.cbox(.55,.38,-hw+.1,.8,.44,hw-.1,pl,.02);
-  for(const zs of [-1,1]){body.geo(CARG.rod,mtx(-.1,.62,zs*(hw+.25),.035,1.5,.035,Math.PI/2-zs*.25,0,0),wd2);body.cbox(-.28,.5,zs*(hw+.82)-.06,.08,.56,zs*(hw+.82)+.06,wd2,.02)}
-  body.geo(CARG.rod,mtx(L/2-.55,.75,0,.02,.35,.02),wd2);li.geo(CARG.lamp,mtx(L/2-.55,.95,0,.05,.06,.05),hl); /* lampião na proa (o lote de luzes não pode ficar vazio) */
+ }else if(type==='canoe'){const wd=COL(st.synth?'#4a3a5a':'#9a6a3e'),wd2=COL(st.synth?'#2e2440':'#5e3c22'),pl=COL(st.synth?'#6a5a7a':'#c49a62'),bot=COL(st.synth?'#1e1a2a':'#2e3a40'),wh=COL(st.synth?'#cfc8e0':'#eeeae0');
+  /* v1 r176 (José: "parece um cachorro-quente"): bote a remo no desenho da lancha, mais simples — casco em V com popa reta e proa fina
+     e alta (mesmo perfil hull() da lancha, em escala), ABERTO por dentro (piso de tábua, costado interno, borda de madeira), faixa na cor
+     do barco e fundo escuro; 2 bancos, remos nas forquetas, lampião na proa. Normais: casco para fora, interior para dentro (qa com ref). */
+  const FS=[0,.08,.2,.35,.5,.62,.72,.8,.87,.93,.97,1],tk=.045,yfl=.2;
+  const hu=f=>{const b=Math.max(0,(f-.42)/.58),h=Math.max(.02,hw*(1-Math.pow(b,1.8)*.97)),ysh=.56+.2*Math.pow(b,1.7),yk=.04+.4*Math.pow(b,2.2),yc=.2+.12*b;return{b,h,ysh,yk,yc}};
+  const OUT=f=>{const{h,ysh,yk,yc}=hu(f),yv=yk+(yc-yk)*.45;return[[h,ysh],[h*.97,yc+.06],[h*.88,yc],[h*.42,yv],[0,yk],[-h*.42,yv],[-h*.88,yc],[-h*.97,yc+.06],[-h,ysh]]};
+  const X=f=>-L/2+f*L,cb=(i,n)=>i===0||i===n-2?col:(i>=2&&i<=5)?bot:wh; /* faixa colorida em cima, fundo escuro */
+  for(let k=0;k<FS.length-1;k++){const A=OUT(FS[k]),B=OUT(FS[k+1]),xa=X(FS[k]),xb=X(FS[k+1]),xm=(xa+xb)/2,ref=[xm,(hu(FS[k]).ysh+hu(FS[k]).yk)/2,0];
+   for(let i=0;i<A.length-1;i++)body.qa([xa,A[i][1],A[i][0]],[xa,A[i+1][1],A[i+1][0]],[xb,B[i+1][1],B[i+1][0]],[xb,B[i][1],B[i][0]],cb(i,A.length),ref)}
+  /* popa reta (espelho) */
+  {const A=OUT(0),x=X(0),c=[x,(hu(0).ysh+hu(0).yk)/2,0];for(let i=0;i<A.length-1;i++)body.qa(c,[x,A[i][1],A[i][0]],[x,A[i+1][1],A[i+1][0]],[x,A[i+1][1],A[i+1][0]],i===0||i===A.length-2?col:wh,[x+1,c[1],0]);
+   body.qa([x,hu(0).ysh,-hu(0).h],[x,hu(0).ysh,hu(0).h],[x,hu(0).ysh+.001,hu(0).h],[x,hu(0).ysh+.001,-hu(0).h],wh,[x+1,0,0])}
+  /* interior: costado interno, piso e borda (até onde a proa ainda tem largura) */
+  const FI=FS.filter(f=>f<=.87);
+  for(let k=0;k<FI.length-1;k++){const A=hu(FI[k]),B=hu(FI[k+1]),xa=X(FI[k])+(k===0?tk:0),xb=X(FI[k+1]),ia=A.h-tk,ib=B.h-tk,fa=Math.max(yfl,A.yk+.08),fb=Math.max(yfl,B.yk+.08),xm=(xa+xb)/2;
+   for(const zs of [-1,1]){body.qa([xa,A.ysh,zs*ia],[xb,B.ysh,zs*ib],[xb,fb,zs*ib*.86],[xa,fa,zs*ia*.86],wd,[xm,(A.ysh+fa)/2,zs*5]);
+    body.qa([xa,A.ysh+.03,zs*(A.h+.012)],[xb,B.ysh+.03,zs*(B.h+.012)],[xb,B.ysh+.03,zs*(ib-.01)],[xa,A.ysh+.03,zs*(ia-.01)],wd2,[xm,-5,0]);
+    body.qa([xa,A.ysh-.03,zs*(A.h+.014)],[xb,B.ysh-.03,zs*(B.h+.014)],[xb,B.ysh+.03,zs*(B.h+.014)],[xa,A.ysh+.03,zs*(A.h+.014)],wd2,[xm,A.ysh,0])}
+   body.qa([xa,fa,-ia*.86],[xb,fb,-ib*.86],[xb,fb,ib*.86],[xa,fa,ia*.86],pl,[xm,-5,0])}
+  {const A=hu(0),x=X(0)+tk,ia=A.h-tk,fa=Math.max(yfl,A.yk+.08);body.qa([x,fa,-ia*.86],[x,fa,ia*.86],[x,A.ysh,ia],[x,A.ysh,-ia],wd,[x-5,.4,0]);body.cbox(X(0)-.02,A.ysh-.02,-A.h-.02,X(0)+tk+.02,A.ysh+.04,A.h+.02,wd2,.01)}
+  /* proa coberta (tampa triangular de madeira entre .87 e a ponta) */
+  {const f0=.87,A=hu(f0),x0=X(f0),ia=A.h-tk,fa=Math.max(yfl,A.yk+.08);body.qa([x0,fa,-ia*.86],[x0,fa,ia*.86],[x0,A.ysh,ia],[x0,A.ysh,-ia],wd,[x0+5,.4,0]);
+   for(let k=FS.indexOf(f0);k<FS.length-1;k++){const P=hu(FS[k]),Q=hu(FS[k+1]),xa=X(FS[k]),xb=X(FS[k+1]);body.qa([xa,P.ysh+.02,-P.h],[xb,Q.ysh+.02,-Q.h],[xb,Q.ysh+.02,Q.h],[xa,P.ysh+.02,P.h],wd2,[(xa+xb)/2,-5,0])}}
+  /* 2 bancos e forquetas com remos recolhidos */
+  for(const f of [.22,.6]){const P=hu(f),x=X(f),w=P.h-tk-.01;body.cbox(x-.14,.38,-w,x+.14,.44,w,pl,.015);body.cbox(x-.05,yfl,-.05,x+.05,.38,.05,wd2,.01)}
+  for(const zs of [-1,1]){const P=hu(.45),x=X(.45),z=zs*(P.h+.02);body.cbox(x-.03,P.ysh,z-.03,x+.03,P.ysh+.1,z+.03,wd2,.01);
+   body.geo(CARG.rod,mtx(x-.25,P.ysh+.1,zs*(P.h-.08),.028,1.9,.028,0,0,Math.PI/2-.06),wd2);body.cbox(x-1.25,P.ysh+.05,zs*(P.h-.08)-.08,x-.95,P.ysh+.09,zs*(P.h-.08)+.08,wd,.02)}
+  {const P=hu(.9);body.geo(CARG.rod,mtx(X(.9),P.ysh+.2,0,.02,.36,.02),wd2);li.geo(CARG.lamp,mtx(X(.9),P.ysh+.42,0,.05,.06,.05),hl)} /* lampião na proa (o lote de luzes não pode ficar vazio) */
  }else if(type==='moto'){const blk=COL('#18181c'),chr=COL('#b8bcc4'),skin=COL('#e0b08a'),jak=COL(st.synth?'#3a2a5a':'#2a2a30'),pnt=COL('#22283a');
   body.cbox(-.22,.38,-.15,.42,.78,.15,COL('#3a3a40'),.08);body.geo(CARG.cyl,mtx(.1,.55,0,.13,.32,.13,Math.PI/2,0,0),COL('#55555c'));body.geo(CARG.sph,mtx(.32,.9,0,.33,.15,.21),col);body.cbox(-.58,.84,-.17,.14,.97,.17,blk,.06);body.geo(CARG.sph,mtx(-.66,.78,0,.36,.12,.12),col);body.geo(CARG.sph,mtx(.95,.62,0,.22,.05,.12),col);
   for(const zs of [-.08,.08])body.geo(CARG.rod,mtx(.82,.72,zs,.03,.62,.03,0,0,.42),chr);body.geo(CARG.sph,mtx(.73,1.0,0,.13,.12,.16),col);body.geo(CARG.rod,mtx(.68,1.13,0,.025,.74,.025,Math.PI/2,0,0),blk);for(const zs of [-1,1])body.geo(CARG.rod,mtx(.68,1.13,zs*.36,.035,.12,.035,Math.PI/2,0,0),COL('#222'));body.geo(CARG.cyl,mtx(-.22,.4,.17,.05,.75,.05,0,0,Math.PI/2-.08),chr);

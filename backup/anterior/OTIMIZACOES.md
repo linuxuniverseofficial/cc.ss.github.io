@@ -67,6 +67,7 @@ Objetos repetidos e móveis usam `InstancedMesh`: a mesma forma desenhada vária
 - **Como desligar:** `CBAT.on=false` no console (volta na hora) ou DEBUG › "Lotes por material".
 - **Ganho medido:** vista pesada da cidade na seed 724200: 488 → 413 desenhos; Synthwave 304 → 273 (teste por software). As etapas 2 e 3 levam para os lotes o que tem transição de LOD (postes, placas, plantas, janelas de longe) e o que é instanciado.
 - **Etapa 2 (v1 r174):** o que some com o pontilhado do LOD (postes de rua não instanciados, placas, plantas, lixeiras, janelas de longe...) também entrou nos lotes. O pontilhado agora lê a transparência de cada pedaço dentro do lote, sem uma cópia de material por chunk. A sombra também sai do lote: as malhas originais não sobem mais para a placa. Vista pesada da seed 724200: 502 → 350 desenhos.
+- **Etapa 3 (v1 r175):** postes, luminárias, lentes dos semáforos e fios (antes um grupo de cópias por chunk) também entraram: cada cópia vira um pedaço do lote com a posição e a cor dela. Vista pesada da seed 724200: de dia 499 → 287 desenhos, à noite 628 → 377.
 - **Memória:** a cópia do lote na RAM é solta depois de subir para a placa (os lotes com coisa que cai, como lixeira e árvore, guardam só a posição). Desde a etapa 2 a placa guarda só o lote, não as originais.
 
 ### Só recalcular o que se mexeu

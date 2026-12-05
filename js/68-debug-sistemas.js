@@ -30,7 +30,7 @@ const DBGK_DEF=[
  ['part','Partículas (fumaça, faíscas)','Particles (smoke, sparks)','EFEITOS'],
  ['mini','Minimapa','Minimap','INTERFACE'],
  ['interiores','Interiores','Interiors','VIDA','interiores','interiors'],
- ['pesca','Pesca (vara, boia, peixes da lagoa, compradores)','Fishing (rod, bobber, pond fish, buyers)','VIDA'],
+ ['pesca','Pesca (vara, boia, peixes, cardumes, compradores)','Fishing (rod, bobber, fish, schools, buyers)','VIDA'],
  ['nado','Nado (desligado = afoga ao entrar na água funda, como antes)','Swimming (off = drown in deep water, as before)','VIDA'],
  ['resto','Resto do cenário (casa segura, missões, especiais, marcadores)','Everything else (safe house, missions, specials, markers)','VIDA']];
 /* sistemas medidos (CPU, ms/quadro): função global → rótulo. 'k' = chave de sistema que ela pertence (mostra o ms na linha da chave) */
