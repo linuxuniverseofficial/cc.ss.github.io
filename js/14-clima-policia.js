@@ -61,6 +61,10 @@ const WX_LP={arr:[],pool:[],n:0};
 function wxLp(a,b,c,d,e,f,g,h){const P=WX_LP;let q=P.pool[P.n];if(!q)q=P.pool[P.n]=[0,0,0,0,0,0,0,0];q[0]=a;q[1]=b;q[2]=c;q[3]=d;q[4]=e;q[5]=f;q[6]=g;q[7]=h;P.arr[P.n++]=q}
 /* ordena por [0] (inserção; dezenas de itens, sem closure nem área temporária do sort) */
 function laneSortD0(a){for(let i=1;i<a.length;i++){const v=a[i],s=v[0];let j=i-1;while(j>=0&&a[j][0]>s){a[j+1]=a[j];j--}a[j+1]=v}}
+/* v1 r172: especular do sol/lua no asfalto molhado (SURF.U.sfGl, js/07). Chuva/tempestade = céu fechado: a luz direta chega difusa, então o reflexo duro
+   cai para 5% com o astro no horizonte e 18% com ele alto. Seco = 1 (asfalto já é áspero). */
+function wetGlareTick(){if(typeof SURF==='undefined')return;const w=clamp(Math.max((WX.f||0)*1.4,WX.gloom||0),0,1),d=sun.position.y-sun.target.position.y,L=Math.hypot(sun.position.x-sun.target.position.x,d,sun.position.z-sun.target.position.z)||1,e=d/L;
+ SURF.U.sfGl.value=1-w*(1-(.05+.13*clamp((e-.05)/.35,0,1)))}
 function updateWeather(dt){const st=STYLES[S.style];if(S.style==='inverted'){invertWeather(dt);return}
  if(st.noWeather){CELLS.length=0;WX.f=0;WX.wet=false;WX.pre=0;WX.gloom=0;skyMat.uniforms.sunDim.value=1;WX.storm=0;WX.stormAmt=0;WX.stormCell=null;WX.stormEta=null;WX.cover=0;WX.coverMsg=false;rain.visible=false;
   WX.wx=.18;WX.wz=.08;skyMat.uniforms.camP.value.copy(camera.position);skyMat.uniforms.cloud.value=.16;skyMat.uniforms.time.value=simT;skyMat.uniforms.fair.value=.08;skyMat.uniforms.cloudCol.value.setRGB(.52,.52,.56);
@@ -345,7 +349,7 @@ function updateDayNight(dt,force){dt=eclipseStep(dt);if(ECLIPSE.on)force=true;co
  }city.sunOff=[dir.x*150,dir.y*150,dir.z*150];skyMat.uniforms.sunDir.value.set(...sunRot(Math.cos(ph)*.85,elev,-.38));skyMat.uniforms.night.value=nf;meteorTick(dt,nf);
  if(st.night&&elev<.08)skyMat.uniforms.sunDir.value.lerp(_v4.set(-1,.11,0),clamp((.08-elev)/.25,0,1));
  const low=clamp(1-elev*2.2,0,1),SY=st.night;sun.color.set(SY?'#ffd9ec':'#ffe9c8') /* v3 r62: sol do dia um pouco mais amarelado (era #fff0d8) */.lerp(_c1.set(SY?'#ff6aa0':'#ff8a3a'),low*dayF).lerp(_c2.set(SY?'#b09aff':'#8aa0ff'),nf);
- sun.intensity=(.98*clamp(elev*3.5,0,1)+.27*nf*(DN.moonL==null?1:DN.moonL))*(1-Math.max(.7*WX.f,.77*(WX.gloom||0)))*(1-.55*WLD.cem.f)*(1-.22*clamp(WX.ind||0,0,1)); /* v3 r12: zona industrial sempre um pouco mais escura */
+ wetGlareTick();sun.intensity=(.98*clamp(elev*3.5,0,1)+.27*nf*(DN.moonL==null?1:DN.moonL))*(1-Math.max(.7*WX.f,.77*(WX.gloom||0)))*(1-.55*WLD.cem.f)*(1-.22*clamp(WX.ind||0,0,1)); /* v3 r12: zona industrial sempre um pouco mais escura */
  hemi.intensity=(.2+.38*dayF+.21*nf*(DN.moonL==null?1:DN.moonL))*(1-Math.max(.22*WX.f,.26*(WX.gloom||0)))*(1-.3*WLD.cem.f)*(1-.08*clamp(WX.ind||0,0,1));hemi.color.set(SY?'#c8b8ff':'#dde9ff').lerp(_c1.set(SY?'#5a3aa8':'#5266a0'),nf);ACTOR_LIGHT.value.copy(hemi.color).multiplyScalar(hemi.intensity*.9).add(_c1.copy(sun.color).multiplyScalar(sun.intensity*.65));ACTOR_LIGHT.value.r=clamp(ACTOR_LIGHT.value.r,.08,1);ACTOR_LIGHT.value.g=clamp(ACTOR_LIGHT.value.g,.08,1);ACTOR_LIGHT.value.b=clamp(ACTOR_LIGHT.value.b,.08,1);hemi.groundColor.set(SY?'#5a4a6a':'#5f564c').lerp(_c2.set(SY?'#1a0c28':'#232838'),nf);
  skyAt(h,skyMat.uniforms.top.value,skyMat.uniforms.hor.value);{const gf=Math.max(city.haze?.8:0,WX.f*(1-.7*(WX.stormAmt||0)));skyMat.uniforms.top.value.lerp(_c1.set(nf>.5?'#15171e':'#6a7078'),gf*.65);skyMat.uniforms.hor.value.lerp(_c2.set(nf>.5?'#24262e':'#9aa0a6'),gf*.6)}
  {const e=ECLIPSE,u=skyMat.uniforms;u.eclipse.value.set(e.on?1:0,e.sep,e.dark,e.fade);u.eclipsePrep.value=e.stage==='clock'?clamp(e.t/10,0,1):1;

@@ -60,9 +60,10 @@ function buildWet(st){if(WET.mesh){scene.remove(WET.mesh);WET.mesh.geometry.disp
      float s=exp(-pe*pe/(.10+.012*abs(al)))*exp(-max(0.,-al)*2.5)*exp(-max(0.,al)/(l.y*.4+.75))*l.w;r+=LC[i]*s*2.6;}
     /* v3 r25 (SHFX fxK.x): sol/lua refletidos (rastro esticado pela distorção das gotas) e, à noite, o brilho da cidade no horizonte do reflexo */
     if(fxK.x>.5){vec3 rv=normalize(vec3(-dv.x,dv.y,-dv.z));rv.xz+=dist*9.;rv=normalize(rv);vec3 sd=normalize(sunDir);
-     float su=smoothstep(-.04,.08,sd.y)*sunDim*(1.-.85*csSun)*skyK;float gold=smoothstep(.02,.4,sd.y);float sdt=max(dot(rv,sd),0.);
-     r+=mix(vec3(1.,.55,.25),vec3(1.,.95,.85),gold)*(pow(sdt,mix(90.,260.,gold))*3.+pow(sdt,12.)*.18)*su*mix(1.,.6,syn);
-     vec3 md=normalize(moonD.xyz);float mdt=max(dot(rv,md),0.);r+=vec3(.75,.82,1.)*(pow(mdt,200.)*1.6+pow(mdt,20.)*.06)*smoothstep(-.04,.08,md.y)*nightK*(1.-syn)*skyK;
+     /* v1 r172: astro baixo atravessa mais atmosfera (mais fraco) e nuvem/chuva apagam o brilho (skyK ao quadrado); a lua segue a fase (lua nova não brilha) */
+     float sk2=skyK*skyK;float su=smoothstep(-.04,.08,sd.y)*sunDim*(1.-.85*csSun)*sk2;float gold=smoothstep(.02,.4,sd.y);float sdt=max(dot(rv,sd),0.);
+     r+=mix(vec3(1.,.55,.25),vec3(1.,.95,.85),gold)*(pow(sdt,mix(90.,260.,gold))*mix(1.3,3.,gold)+pow(sdt,12.)*.18)*su*mix(1.,.6,syn);
+     vec3 md=normalize(moonD.xyz);float mdt=max(dot(rv,md),0.);float mlf=abs(moonD.w);r+=vec3(.75,.82,1.)*(pow(mdt,200.)*1.1+pow(mdt,20.)*.05)*smoothstep(-.04,.08,md.y)*mix(.3,1.,smoothstep(.05,.4,md.y))*mlf*nightK*(1.-syn)*sk2;
      r+=mix(vec3(1.,.62,.32),vec3(1.,.3,.7),syn)*.16*nightK*fr*(.6+.4*n);}}
    else{vec4 pr=tm*vec4(vW.x,0.,vW.z,1.);pr.xy+=dist*pr.w*mix(.5,1.,pud);r=texture2DProj(refl,pr).rgb*mix(.32+.68*skyK,1.,nightK);}
    float aRoad=road*w*(.1+.38*fr)*(1.-pud)+road*pud*min(1.,w*1.4)*(.6+.35*fr);

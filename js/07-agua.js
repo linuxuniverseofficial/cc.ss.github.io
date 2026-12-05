@@ -360,7 +360,9 @@ function fxNeonPatch(mat,steady){if(!mat||mat.userData.fxNeon||!mat.isMeshBasicM
    Só na parede lisa (a moldura e o vidro das janelas ficam como estavam). Detalhe fino some sozinho com a distância
    (pegada do pixel por fwidth = sem chiado/moiré) e tudo corta a 170 m. Chave: Gráficos › Texturas de areia, asfalto e
    prédios (S.fxSurf → uniform sfOn, sem recompilar). Remover de vez: tirar as chamadas surfPatch(...) (ver CONTEXT §2b). */
-const SURF={U:{sfOn:{value:1},sfSeed:{value:0},sfSt:{value:null},sfStK:{value:new THREE.Vector4(76,1,8,0)},sfPaint:{value:new THREE.Vector3(.886,.71,.227)},sfPaintW:{value:new THREE.Vector3(.92,.91,.875)},sfAge:{value:new THREE.Vector3(.86,.85,.8)}}};
+/* v1 r172: sfGl = quanto do brilho especular da luz direcional (sol/lua) sobra no asfalto e nas faixas (wetGlareTick, js/14). Com chuva o asfalto fica liso (rugosidade .33) e o
+   sol/lua baixo virava uma coluna branca no meio da rua; sob nuvem de chuva a luz direta vem difusa, então só o especular dela cai (o difuso e os postes não mudam). */
+const SURF={U:{sfGl:{value:1},sfOn:{value:1},sfSeed:{value:0},sfSt:{value:null},sfStK:{value:new THREE.Vector4(76,1,8,0)},sfPaint:{value:new THREE.Vector3(.886,.71,.227)},sfPaintW:{value:new THREE.Vector3(.92,.91,.875)},sfAge:{value:new THREE.Vector3(.86,.85,.8)}}};
 const SURF_GLSL=`uniform float sfOn;uniform float sfSeed;uniform sampler2D sfSt;uniform vec4 sfStK;uniform vec3 sfPaint;uniform vec3 sfPaintW;uniform vec3 sfAge;varying vec3 sfW;varying vec3 sfN;
 float sfH(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float sfV(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(sfH(i),sfH(i+vec2(1.,0.)),f.x),mix(sfH(i+vec2(0.,1.)),sfH(i+vec2(1.,1.)),f.x),f.y);}
@@ -566,6 +568,8 @@ function surfPatch(mat,kind){if(!mat||mat.userData.surf)return mat;mat.userData.
     normal=normalize(normal+(pv-gv)*min(1.,pbK*sfPb.x));}`); /* v1 r21: soma o desvio (não substitui): o relevo do atlas (mapPbrPatch) continua por baixo */
    fs=fs.replace('#include <aomap_fragment>',`#include <aomap_fragment>
    reflectedLight.indirectDiffuse*=mix(1.,pbAO,sfPb.y);`)}
+  if(kind==='asph'||kind==='paint'){sh.uniforms.sfGl=SURF.U.sfGl;const lc=THREE.ShaderChunk.lights_fragment_begin,di=lc.indexOf('NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )'),ri=di<0?-1:lc.indexOf('RE_Direct(',di),re=ri<0?-1:lc.indexOf(');',ri)+2;
+   if(re>ri&&ri>0&&fs.includes('#include <lights_fragment_begin>'))fs='uniform float sfGl;\n'+fs.replace('#include <lights_fragment_begin>',lc.slice(0,ri)+'{vec3 sfGs=reflectedLight.directSpecular;'+lc.slice(ri,re)+'reflectedLight.directSpecular=sfGs+(reflectedLight.directSpecular-sfGs)*sfGl;}'+lc.slice(re))}
   sh.fragmentShader=fs};
  mat.customProgramCacheKey=()=>key+'|surf-'+kind;mat.needsUpdate=true;return mat}
 function surfApply(){SURF.U.sfOn.value=S.fxSurf!==false?1:0;GRAO.A.x=S.fxSurf!==false?1:0} /* v1 r14: o GRÃO segue a mesma chave */
