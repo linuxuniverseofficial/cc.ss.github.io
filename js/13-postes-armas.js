@@ -85,8 +85,28 @@ function updateNearbyLampLights(dt){
 }
 // Halo rente ao asfalto, com pequena folga para evitar z-fighting.
 let LAMPF=0;
+/* v1 r170: onde fica a guia de cada poste. O halo tem a dobra calçada→rua fixa a .8 m do poste; nas calçadas largas (bairros, ~5 m
+   do poste até a guia) a parte do asfalto ficava embaixo da calçada e saía na rua, e a parte da calçada terminava numa linha reta no
+   meio dela = "luz atravessando a calçada". Agora mede no chão (groundY, sem R()) até achar a rua, uma vez por poste. */
+function lampCurb(l){if(l.curbOffset!=null)return l.curbOffset;let c=.8;
+ try{if(groundY(l.x,l.z)>.1)for(let t=.2;t<=9;t+=.1)if(groundY(l.x+l.dx*t,l.z+l.dz*t)<.1){c=Math.max(.3,t-.05);break}}catch(e){}
+ return l.curbOffset=c}
+/* v1 r170: halo com a calçada do tamanho certo. O halo (calçada 4,5 m atrás da guia, rua 9 m à frente) foi feito para o poste a ~.8 m
+   da guia; no poste de calçada larga (~5 m) a luz ficava longe dele. Cada chunk ganha a sua cópia da geometria com a distância da
+   guia por cópia (aCurb); o shader puxa a borda de trás e a da frente pelo excesso (aCurb − .8) e refaz o v da textura, então a mancha
+   fica na mesma posição em relação ao poste e a dobra calçada→rua fica na guia de verdade. Mesmo material para todos (1 programa). */
+function lampGlowChunkGeo(ch){const g=city.M.glowGeo.clone(),a=new Float32Array(Math.max(1,ch.lamps.length));ch.lamps.forEach((l,i)=>{a[i]=lampCurb(l)});
+ g.setAttribute('aCurb',new THREE.InstancedBufferAttribute(a,1));return g}
+function lampGlowMat(M){const m=M.lglow;if(m.userData.curbPatch)return m;m.userData.curbPatch=true;
+ m.onBeforeCompile=sh=>{sh.vertexShader='attribute float aCurb;\n'+sh.vertexShader.replace('#include <begin_vertex>',
+  `#include <begin_vertex>
+  float lcS=max(aCurb-.8,0.);if(position.z<-4.4||position.z>8.9)transformed.z-=lcS;
+  #ifdef USE_MAP
+  vMapUv.y=(transformed.z+4.5+lcS)/13.5;
+  #endif`)};
+ m.customProgramCacheKey=()=>'lampGlowCurb1';return m}
 function lampGlowM(l){
- const curb=l.curbOffset??.8;
+ const curb=lampCurb(l);
  return mtx(l.x+l.dx*curb,0,l.z+l.dz*curb,1,1,1,0,Math.atan2(l.dx,l.dz),0);
 }
 // Z local aponta para a rua. As três faixas compartilham o mesmo halo na guia.
@@ -105,7 +125,7 @@ function lampGlowGeometry(){
  return mb.mesh(null).geometry;
 }
 function buildChunkLamps(ch){const M=city.M,n=ch.lamps.length;if(!n)return;const night=city.st.night;
- const pole=new THREE.InstancedMesh(M.poleGeo,M.pole,n),head=new THREE.InstancedMesh(M.headGeo,M.head,n),glow=new THREE.InstancedMesh(M.glowGeo,M.lglow,n);
+ const pole=new THREE.InstancedMesh(M.poleGeo,M.pole,n),head=new THREE.InstancedMesh(M.headGeo,M.head,n),glow=new THREE.InstancedMesh(lampGlowChunkGeo(ch),lampGlowMat(M),n);
  pole.castShadow=true;pole.receiveShadow=true;glow.renderOrder=2;
  ch.lamps.forEach((l,i)=>{l.i=i;const m=mtx(l.x,.2,l.z,1,1,1,0,Math.atan2(-l.dz,l.dx),0);pole.setMatrixAt(i,m);head.setMatrixAt(i,m);l.on=Math.max(DN.nightF,LAMPF)>l.th&&!jammerBlocked(l.x,l.z);head.setColorAt(i,l.on?lampOnCol(l):LAMP_OFF);glow.setColorAt(i,lampKind(l)===1?LAMP_GB:LAMP_GW);glow.setMatrixAt(i,l.on&&S.lampLighting!==false?lampGlowM(l):ZM);l.fo=false;if(l.kd===2)(ch.lampFlk||(ch.lampFlk=[])).push(l)});
  for(const m of [pole,head,glow]){m.frustumCulled=false;ch.group.add(m)}ch.lampIM={pole,head,glow};lampGlowSync(ch)}
