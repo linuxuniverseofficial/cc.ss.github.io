@@ -371,9 +371,9 @@ function mapInfoLayout(W,H,v){
 }
 /* v4 r87 (José): 4 janelinhas de borda amarela no mapa cheio — 1) hora; 2) Bolso e Conta; 3) vida, fôlego e sorte;
    4) veículo atual (saúde e gasolina). Tudo encolhe junto (k) quando a tela é baixa (celular deitado). */
-function mapInfoBoxes(){return[46,56,80,60]}
+function mapInfoBoxes(){return PL.car?[46,56,80,168-((PL.car.t.boat||PL.car.t.hover&&PL.car.wet)?23:0)-((PL.car.t.boat||!Number.isFinite(PL.car.fuel))?23:0)]:[46,56,80]}
 function drawMapClockUI(g,W,H,v){
- const q=mapInfoLayout(W,H,v),en=S.lang==='en',B=mapInfoBoxes(),gap=6,tot=B.reduce((a,b)=>a+b,0)+gap*(B.length-1),k=Math.max(.62,Math.min(1,(H-q.y-12)/tot)),w=q.w/k;
+ const q=mapInfoLayout(W,H,v),en=S.lang==='en',B=mapInfoBoxes(),gap=6,tot=B.reduce((a,b)=>a+b,0)+gap*(B.length-1),k=Math.max(.1,Math.min(1,(H-q.y-12)/tot)),w=q.w/k;
  const loc=en?'en-US':'pt-BR',fmt=n=>'$ '+Math.max(0,Math.round(n||0)).toLocaleString(loc);
  g.save();g.translate(q.x,q.y);g.scale(k,k);g.textBaseline='top';
  const box=(y,h)=>{g.fillStyle='rgba(9,8,16,.91)';g.strokeStyle='#f4e4b0';g.lineWidth=2;roundRectPath(g,0,y,w,h,10);g.fill();g.stroke()};
@@ -390,11 +390,24 @@ function drawMapClockUI(g,W,H,v){
  /* 3 · status */
  box(y,B[2]);bar(y+8,'❤️',en?'HEALTH':'VIDA',(PL.hp||0)/100,'#e8453c');bar(y+31,'💨',en?'STAMINA':'FÔLEGO',typeof STAM!=='undefined'?STAM.v:1,'#f2f2f2');bar(y+54,'🍀',en?'LUCK':'SORTE',typeof LUCK!=='undefined'?LUCK.v/100:.5,'#4fd26a');
  y+=B[2]+gap;
- /* 4 · veículo atual (ou o último usado, apagado) */
- box(y,B[3]);{const c=PL.car||lastVehicleForMap(),cur=!!PL.car;g.globalAlpha=c&&!cur?.6:1;
-  if(c){const fu=c.fuel,fuOk=Number.isFinite(fu)&&!(c.t&&(c.t.boat||c.t.heli));bar(y+8,'🔧',(en?'VEHICLE':'VEÍCULO')+(cur?'':en?' (LAST)':' (ÚLTIMO)'),Math.max(0,c.hp||0)/100,'#ffb347',null); /* v5 r1: sem % (José: já tem a barra) */
-   bar(y+32,'⛽',en?'FUEL':'GASOLINA',fuOk?fu/100:null,'#f2c21a',fuOk?null:'—')}
-  else{g.textAlign='center';g.fillStyle='#8a83a0';g.font='12px Segoe UI,Arial,sans-serif';g.fillText(en?'NO VEHICLE':'SEM VEÍCULO',w/2,y+B[3]/2-7)}g.globalAlpha=1}
+ const c=PL.car;
+ if(c){
+  const t=c.t,water=t.boat||(t.hover&&c.wet),layout=t.frontLoad===undefined?'':REAR_ENGINE_TYPES.has(c.type)?'RR':'FR';
+  box(y,B[3]);g.textAlign='left';g.fillStyle='#f3d66a';g.font='bold 13px Segoe UI,Arial,sans-serif';
+  g.fillText(VMODEL[c.type]||VNAME[c.type]||c.type,10,y+7,w-(layout?48:20));
+  if(layout){g.textAlign='right';g.fillText(layout,w-10,y+7)}
+  // Índices nominais em piso seco. Freada reta pelo limite do freio e do pneu, sem arrasto.
+  const rear=1-(t.frontLoad??.5);
+  const launch=water?t.acc:Math.min(t.acc,rear*1.25*t.mu*9.81);
+  const brake=water?t.acc*.55+.8*10:9.81*Math.min(1.1,t.mu*1.3);
+  bar(y+28,'⚡',en?'ACCELERATION':'ACELERAÇÃO',launch/13,'#69bff5');
+  bar(y+51,'◆',en?'BRAKING':'FRENAGEM',brake/13,'#69bff5');
+  bar(y+74,'➤',en?'TOP SPEED':'VELOCIDADE FINAL',(t.top||t.vmax)*3.6/160,'#69bff5');
+  if(!water)bar(y+97,'↪',en?'GRIP':'ADERÊNCIA',t.mu/1.6,'#69bff5');
+  bar(y+(water?97:120),'🔧',en?'CONDITION':'CONDIÇÃO',(c.hp||0)/100,'#ffb347');
+  const fuel=Number.isFinite(c.fuel)&&!t.boat;
+  if(fuel)bar(y+(water?120:143),'⛽',en?'FUEL':'GASOLINA',c.fuel/100,'#f2c21a');
+ }
  g.restore();drawNorth(g,q.northX,q.northY,q.r,0);
 }
 // Nome da região no topo do mapa completo, numa fonte com a cara de cada mundo.

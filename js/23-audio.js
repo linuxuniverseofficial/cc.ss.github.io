@@ -553,7 +553,7 @@ function updateAudio(dt){hornTick();updateRadio();if(!AC)return;const t=AC.curre
   a.rf+=(want-a.rf)*(1-Math.exp(-dtc*k));const rf=a.rf,idle=sp<1.2?Math.sin(t*2.3+c.id)*.012:0,rpmV=(K.idle+(K.red-K.idle)*Math.min(1.02,Math.max(0,rf+idle)))*(c.nitro?1.03:1);
   const shift=a.ramp>0?Math.sin(Math.PI*a.ramp/.22):0; /* troca de marcha: alívio curto do acelerador (camada sem carga) */
   if(ENGV)motorApply(ENGV,{rpm:rpmV,load:c.alive?a.load*(1-shift):0,lim:c.alive&&rf>1.01&&a.load>.5,turbo:c.turbo?.7:0,nitro:c.nitro,vary:vt,gain:1},t,dtc);
-  engG.gain.setTargetAtTime(c.alive?.65*(RADIO.el.paused?1:.72):0,t,.06);scrG.gain.setTargetAtTime(sl>3.5?Math.min(.16,(sl-3.5)*.022)*(c.dirt?.3:1):0,t,.05)}
+  engG.gain.setTargetAtTime(c.alive?.65*(RADIO.el.paused?1:.72):0,t,.06);scrG.gain.setTargetAtTime(Math.max(Math.min(.16,Math.max(0,sl-3.5)*.022),.14*(c.tireSound||0))*(c.dirt?.3:1),t,.05)}
  else{engG.gain.setTargetAtTime(0,t,.1);scrG.gain.setTargetAtTime(0,t,.1);if(ENGV&&!menuOpen)motorIdleTick(ENGV,t,dt)}}
 function horn(v=.3){if(!AC)return;const t=AC.currentTime;const g=AC.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v*.42,t+.02);g.gain.setTargetAtTime(0,t+.38,.05);
  const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=900;lp.Q.value=1.2;const pk=AC.createBiquadFilter();pk.type='peaking';pk.frequency.value=320;pk.gain.value=6;g.connect(lp);lp.connect(pk);pk.connect(master);

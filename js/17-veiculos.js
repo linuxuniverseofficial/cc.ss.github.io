@@ -37,14 +37,18 @@ const VT={
 /* v4 r80: tipo "pai" dos carros novos (tabelas antigas por tipo — câmera de capô, grade etc. — caem no pai) */
 const VBASE={longnose:'sports',muscle:'sports',coupe:'sedan',regent:'sedan',suv7:'suv',offroad:'suv',bubble:'mini',hothatch:'hatch'};
 function vbase(k){return VBASE[k]||k}
-for(const k in VT){const t=VT[k];t.eng=t.m*t.acc;t.ks=t.m*12;t.kr=t.m*.1;t.cd=t.eng/(t.vmax*t.vmax);t.R=Math.hypot(t.L/2,t.W/2);t.tw=t.W/2-.2;
+// Fração estática no eixo dianteiro. FR e RR têm tração traseira.
+const REAR_ENGINE_TYPES=new Set(['super','sports','bubble','mini','bus','van','roadster']);
+for(const k in VT){const t=VT[k];
+ if(k!=='moto'&&!t.boat&&!t.hover)t.frontLoad=REAR_ENGINE_TYPES.has(k)?.44:.53;
+ t.eng=t.m*t.acc;t.ks=t.m*12;t.kr=t.m*.1;t.cd=t.eng/(t.vmax*t.vmax);t.R=Math.hypot(t.L/2,t.W/2);t.tw=t.W/2-.2;
  const n=Math.max(2,Math.round(t.L/t.W));t.circ=[];for(let i=0;i<n;i++)t.circ.push(-(t.L/2-t.W/2)+i*(t.L-t.W)/(n-1));t.I=t.m*(t.L*t.L+t.W*t.W)/12}
 /* r40 · DESEMPENHO REAL: velocidade final e 0–100 por tipo (o teto antigo era a resistência de rolamento: ~60–105 km/h).
    [final km/h, 0–100 s, marchas, curva das marchas]. Escala: o mais rápido do jogo ficou ~1,5× o anterior (106 → 160).
    A física continua a mesma (força = motor − rolamento − arrasto); só kr/cd/acc são recalculados para bater esses números. */
 const VPERF={super:[160,4.6,6,1.35],sports:[150,5.6,6,1.25],roadster:[148,5.9,6,1.25],police:[150,6.2,6,1.2],conv:[140,6.9,5,1.2],moto:[140,4.9,6,1.3],
  crossover:[132,9,5,1.05],longnose:[155,5.3,6,1.3],muscle:[146,5.9,5,1.15],coupe:[136,7.8,6,1.15],regent:[140,7.9,6,1.1],suv7:[128,10.2,5,1],offroad:[118,11.6,5,.95],bubble:[105,13.2,4,1],hothatch:[138,7.2,6,1.2],suv:[130,9.6,5,1],sedan:[128,9.6,5,1.1],wagon:[125,10.2,5,1.1],taxi:[125,10.2,5,1.1],pickup:[125,10.6,5,.95],hatch:[122,10.6,5,1.05],mini:[115,11.4,4,1],van:[110,13.5,5,.95],truck:[95,19,8,.9],bus:[85,23,6,.85]};
-for(const k in VPERF){const t=VT[k],[top,t100,ng,gp]=VPERF[k],vt=top/3.6,capA=2*1.25*t.mu*9.81/4;
+for(const k in VPERF){const t=VT[k],[top,t100,ng,gp]=VPERF[k],vt=top/3.6,capA=(1-(t.frontLoad??.5))*1.25*t.mu*9.81;
  const sim=acc=>{const thr=Math.min(acc,capA),kk=.6*thr/(4*vt),cd=.4*thr/(vt*vt);let v=0,tt=0;const goal=Math.min(27.78,vt*.92);while(v<goal&&tt<60){const a=Math.min(acc,capA)-4*kk*v-cd*v*v;v+=a*.02;tt+=.02}return tt*(27.78/goal)};
  let lo=1,hi=40;for(let i=0;i<28;i++){const mid=(lo+hi)/2;if(sim(mid)>t100)lo=mid;else hi=mid}const acc=(lo+hi)/2,thr=Math.min(acc,capA);
  t.acc=acc;t.eng=t.m*acc;t.kr=t.m*.6*thr/(4*vt);t.cd=t.m*.4*thr/(vt*vt);t.top=vt;t.gears=ng;t.gp=gp}
