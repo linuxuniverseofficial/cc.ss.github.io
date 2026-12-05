@@ -17,7 +17,7 @@
         de um carro atrás do prédio continua no chão da rua).
       - Conservador: parte da caixa fora do leque, câmera dentro da caixa, câmera olhando muito para baixo (vista de cima) = desenha.
       Desligar: OCR.on=false. Diagnóstico: OCR.stats. */
-const MXF={on:true};
+const MXF={on:true},MXH={on:true,lvl:0,n:0}; /* MXH: ver o comentário v1 r165 abaixo */
 {const P=THREE.Object3D.prototype,orig=P.updateMatrixWorld;MXF.orig=orig;
  P.updateMatrixWorld=function(force){
   if(!MXF.on)return orig.call(this,force);
@@ -28,7 +28,21 @@ const MXF={on:true};
     c[0]=p.x;c[1]=p.y;c[2]=p.z;c[3]=q.x;c[4]=q.y;c[5]=q.z;c[6]=q.w;c[7]=s.x;c[8]=s.y;c[9]=s.z}}
   if(this.matrixWorldNeedsUpdate||force){if(this.parent===null)this.matrixWorld.copy(this.matrix);else this.matrixWorld.multiplyMatrices(this.parent.matrixWorld,this.matrix);
    this.matrixWorldNeedsUpdate=false;force=true}
-  const ch=this.children;for(let i=0,l=ch.length;i<l;i++)ch[i].updateMatrixWorld(force)}}
+  const ch=this.children;
+  if(MXH.on&&!force&&(MXH.lvl>0||this.isScene)){MXH.lvl++;try{for(let i=0,l=ch.length;i<l;i++){const c=ch[i];
+    if(!c.visible&&c._mxSeen===true){MXH.n++;continue}
+    if(!c.visible)c._mxSeen=true;c.updateMatrixWorld(false)}}finally{MXH.lvl--}return}
+  if(MXH.lvl>0&&force){for(let i=0,l=ch.length;i<l;i++){const c=ch[i];if(!c.visible&&c._mxSeen===true){c.matrixWorldNeedsUpdate=true;MXH.n++;continue}if(!c.visible)c._mxSeen=true;c.updateMatrixWorld(true)}return}
+  const l0=MXH.lvl;MXH.lvl=0;try{for(let i=0,l=ch.length;i<l;i++)ch[i].updateMatrixWorld(force)}finally{MXH.lvl=l0}}}
+/* v1 r165: MXH — grupo escondido (visible=false) não percorre as matrizes no quadro (José: "lista enxuta"; medido: 65% dos ~3.800
+   objetos da cena ficam em grupos escondidos — chunks longe, LOD, interiores — e o updateMatrixWorld da cena passava por todos).
+   - Só no passeio da CENA (scene.updateMatrixWorld do render). Chamada à mão num objeto (c.g.updateMatrixWorld(), ...(true))
+     percorre tudo como antes: quem lê matrixWorld de peça escondida (rodas instanciadas, HLOD, caixa do chunk) continua certo.
+   - O escondido é percorrido 1× ao aparecer pela 1ª vez escondido (_mxSeen) e de novo quando ganha filho (add); se o pai mudou
+     enquanto ele estava escondido, fica marcado (matrixWorldNeedsUpdate) e recalcula no quadro em que voltar a aparecer.
+   - O que muda de lugar escondido recalcula sozinho ao aparecer (a comparação do MXF pega a mudança da matriz local).
+   Desligar: MXH.on=false. Diagnóstico: MXH.n (escondidos pulados, acumulado). */
+{const P=THREE.Object3D.prototype,add0=P.add;P.add=function(){for(let q=this;q&&q._mxSeen===true;q=q.parent)q._mxSeen=false;return add0.apply(this,arguments)}}
 /* updateMatrix() chamado à mão continua valendo: ele compõe e marca matrixWorldNeedsUpdate; a cópia fica velha e o próximo
    quadro compõe de novo uma vez (mesmo valor). */
 

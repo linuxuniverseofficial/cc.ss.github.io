@@ -55,6 +55,7 @@ Objetos repetidos e móveis usam `InstancedMesh`: a mesma forma desenhada vária
 
 ### Só recalcular o que se mexeu
 - **MXF:** o three recalcula a posição de cada objeto todo quadro; o jogo só faz isso quando o objeto realmente mexeu (`js/71`).
+- **MXH (v1 r165):** o que está escondido (`visible=false`: interiores fechados, peças trocadas pelo LOD, objetos guardados) não entra na conta das posições a cada quadro. A conta é refeita quando ele volta a aparecer ou ganha uma peça nova. Ganho medido no SwiftShader: 1,05 → 0,53 ms por quadro. Desligar: `MXH.on=false` no console (`js/71`).
 - **Sem lixo por quadro:** os valores só são gravados quando mudam e os objetos temporários são reaproveitados. Isso evita que o coletor de lixo do navegador trave o jogo de tempos em tempos.
 
 ### Ordem de desenho esperta
