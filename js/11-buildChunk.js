@@ -116,6 +116,7 @@ function magAtlas(){if(MAG.mat)return MAG.mat;const c=cv(MAG.W,MAG.H),g=c.getCon
   g.globalAlpha=.16;g.fillStyle='#c8a050';g.fillRect(0,384,672,128);g.globalAlpha=1;sp(0,384,672,128,30,'#8a6a30',.05,.14,3,12); /* jornais amarelados */
   {const x=672,y=388,W=352,H=80;g.globalAlpha=.2;g.fillStyle='#d8d0b0';g.fillRect(x,y,W,H);g.globalAlpha=1;sp(x,y,W,H,60,'#e8e0c8',.35,.7,.6,2.2);sp(x,y,W,8,24,'#1e5a38',.5,.9,1,3.5);
    g.globalAlpha=.22;g.fillStyle='#3a2a1a';for(let k=0;k<14;k++){const sx=x+ar()*W;g.fillRect(sx,y+H*.55+ar()*H*.2,1+ar()*2,H*.25+ar()*H*.2)}g.globalAlpha=1;sp(x,y+H-10,W,10,30,'#5a3a1a',.2,.45,1,3)}}
+ try{pbrBakeCanvas(c,.8)}catch(e){} /* v1 r166 (José): relevo assado nas capas, jornais e letreiro da banca, igual placas/outdoors (js/64) */
  const t=new THREE.CanvasTexture(c);t.anisotropy=4;MAG.tex=t;const m=dnSignMat(t,.3);m.polygonOffset=true;m.polygonOffsetFactor=-1;m.polygonOffsetUnits=-2;m.userData.cached=true;MAG.mat=m;return m}
 function magsMesh(list){if(!list||!list.length)return null;const pos=[],uv=[],idx=[];list.forEach((q,n)=>{const u=q.uv;for(const p of q.pts)pos.push(...p);uv.push(u[0],u[1],u[2],u[1],u[2],u[3],u[0],u[3]);const b=n*4;idx.push(b,b+1,b+2,b,b+2,b+3)});
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
