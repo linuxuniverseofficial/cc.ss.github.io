@@ -11,7 +11,7 @@
 
 **r135 — direção em alta.** O esterço dos carros considera velocidade, entre-eixos e aderência. O contraesterço recupera autoridade durante o deslizamento.
 
-**r138 — pneus e arranjo.** Carro de rua: carga por roda = estática + transferência (`CARPH.transfer`); atrito cai com a carga (`loadSens`); aderência lateral cai um pouco depois do pico (`fall`). O arranjo (FF/FR/MR/RR/4x4) vem de `VLAYOUT` e decide peso estático e rodas com tração. Não voltar a escalar rigidez e atrito juntos só pela carga estática: isso deixa todo carro neutro.
+**r138 — pneus e arranjo (DESLIGADO na r140: o José preferiu a sensação da r137; não religar sem ele pedir e sem comparar com a r137).** Carro de rua: carga por roda = estática + transferência (`CARPH.transfer`); atrito cai com a carga (`loadSens`); aderência lateral cai um pouco depois do pico (`fall`). O arranjo (FF/FR/MR/RR/4x4) vem de `VLAYOUT` e decide peso estático e rodas com tração. Não voltar a escalar rigidez e atrito juntos só pela carga estática: isso deixa todo carro neutro.
 
 Documento de trabalho: mecânicas atuais, travas, delimitações das missões, regras de render e bugs que já existiram (para não voltarem).
 O histórico completo antigo (PixelCity v1–v301, v26–v78 e v79 r1–r24, ~690 KB) foi arquivado em `backup/CONTEXT.historico.md`: consultar por `grep` só quando precisar da origem de uma decisão.

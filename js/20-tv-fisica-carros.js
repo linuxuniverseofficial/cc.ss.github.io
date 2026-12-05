@@ -376,7 +376,7 @@ function carsNear(x,z,r){const out=[];for(let gx=Math.floor((x-r)/CH);gx<=Math.f
 /* r138: ajustes dos carros de rua (zerar um valor desliga a parte).
    transfer = escala da transferência de carga (frenagem/aceleração/curva); loadSens = queda do atrito com a carga da roda;
    fall = perda de aderência lateral depois do pico; drift = ajuda de giro no freio de mão do jogador. */
-const CARPH={transfer:.7,loadSens:.15,fall:.1,drift:1};
+const CARPH={transfer:0,loadSens:0,fall:0,drift:0}; /* r140: zerados a pedido do José (volta a sensação da r137) */
 function carStep(c,h){
  if(c.airY>0){c.tireSound=0;if(c.tireAngle)c.tireAngle.fill(0);c.x+=c.vx*h;c.z+=c.vz*h;c.a+=c.w*h;c.w*=1-.4*h;c.ax=c.az=0;c.fwd=c.vx*Math.cos(c.a)+c.vz*Math.sin(c.a);return}
  const t=c.t,ca=Math.cos(c.a),sa=Math.sin(c.a);
@@ -425,7 +425,7 @@ function carStep(c,h){
   const vf=pvx*wx+pvz*wz,vl=pvx*nx+pvz*nz;
   const hb=c.hand&&(!front||park);
   /* r138: rodas com tração pelo arranjo do carro (FF, 4x4 ou traseira) */
-  const driven=roadCar?(t.drive==='4'||(t.drive==='F')===front):!front,dShare=roadCar&&t.drive==='4'?4:2;
+  const driven=!front,dShare=2; /* r140: tração traseira em todos de novo (sensação da r137); t.drive fica só na ficha */
   let ks=t.ks,mu=t.mu;const wet=c===PL.car?Math.max(WX.f,(c.dirt||0)*.6):0;if(wet>.05){mu*=1-.2*wet;ks*=1-.18*wet}if(c.mudG>.01){mu*=1-.45*c.mudG;ks*=1-.4*c.mudG}if(hb&&!park){ks*=.22;mu*=.48}
   if(roadCar)mu*=clamp(1-CARPH.loadSens*(Nw/(c.m*9.81/4)-1),.6,1.25);
   const flatK=c.flat&&c.flat[k];if(flatK){mu*=.55;ks*=.5} /* r139: pneu furado */
