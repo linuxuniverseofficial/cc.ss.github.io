@@ -10,13 +10,13 @@
 <meta name="apple-mobile-web-app-title" content="Coastal Chaos">
 <link rel="icon" type="image/png" sizes="180x180" href="./appicons/icon-180.png">
 <link rel="apple-touch-icon" href="./appicons/icon-180.png">
-<script src="js/inicio-pwa.js?v=r156"></script>
-<script src="js/inicio-versao.js?v=r156"></script>
+<script src="js/inicio-pwa.js?v=r157"></script>
+<script src="js/inicio-versao.js?v=r157"></script>
 <link rel="stylesheet" href="lib/fonts.css">
-<link rel="stylesheet" href="css/01-base.css?v=r156">
-<link rel="stylesheet" href="css/02-menus.css?v=r156">
-<link rel="stylesheet" href="css/03-hud-toque.css?v=r156">
-<link rel="stylesheet" href="css/04-menus-ux.css?v=r156">
+<link rel="stylesheet" href="css/01-base.css?v=r157">
+<link rel="stylesheet" href="css/02-menus.css?v=r157">
+<link rel="stylesheet" href="css/03-hud-toque.css?v=r157">
+<link rel="stylesheet" href="css/04-menus-ux.css?v=r157">
 
 <canvas id="gl"></canvas>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="vhsF" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceGraphic" stdDeviation="1 0" result="soft"/><feColorMatrix in="soft" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="r"/><feOffset in="r" dx="-2" result="r2"/><feColorMatrix in="soft" type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0" result="g"/><feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" result="b"/><feGaussianBlur in="b" stdDeviation="3.5 0" result="b1"/><feOffset in="b1" dx="3" result="b2"/><feBlend in="r2" in2="g" mode="screen" result="rg"/><feBlend in="rg" in2="b2" mode="screen"/></filter></svg>
@@ -183,8 +183,8 @@
       <div class="cfg-group"><h3 class="cfg-gt">CIDADE E PERSONAGENS</h3><div class="grid2" style="margin-bottom:12px">
       <div class="field"><label for="traffic">TRÂNSITO <output id="trafficOut">50%</output></label><input id="traffic" type="range" min="0" max="100" value="50"></div>
       <div class="field"><label for="peds">PEDESTRES <output id="pedsOut">50%</output></label><input id="peds" type="range" min="0" max="100" value="50"></div>
-    </div><p style="margin:8px 0 15px;color:var(--mute);font-size:16px">Trânsito e pedestres são atualizados durante a partida.</p><div class="checks"><label style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span>Visual dos personagens:</span><select id="optCharMode" style="font:inherit;font-size:18px;background:#171625;color:#fff;border:1px solid #777;padding:4px 6px"><option value="2d">2D (pixel art)</option><option value="25d">2.5D</option><option value="3d">3D</option></select></label></div></div>
-      <div class="cfg-group"><h3 class="cfg-gt">SOMBRAS</h3><div class="field" style="margin:0 0 14px"><label for="shadowQuality">QUALIDADE DAS SOMBRAS <output id="shadowQualityOut">1× (padrão)</output></label><input id="shadowQuality" type="range" min="0" max="2" step="1" value="0"><div style="display:flex;justify-content:space-between;color:var(--mute);font-size:13px"><span>1×</span><span>2×</span><span>4×</span></div><p style="margin:7px 0 0;color:var(--mute);font-size:15px">Padrão: resolução original (PC 1024², mobile 512²). 2× melhora os contornos; 4× exige muito da GPU. A escolha é guardada nas configurações e no save.</p></div><div class="field" style="margin-bottom:14px"><label for="shadowDistance">SHADOW DISTANCE <output id="shadowDistanceOut">50 · 125 m</output></label><input id="shadowDistance" type="range" min="0" max="100" step="1" value="50"><div style="display:flex;justify-content:space-between;color:var(--mute);font-size:13px;margin-top:5px"><span>PERTO</span><span>PADRÃO</span><span>LONGE</span></div><p style="margin:7px 0 0;color:var(--mute);font-size:15px">Alcance próprio das sombras estáticas dos quarteirões (prédios, árvores e postes), independente de OBJECT DISTANCE. Não reduz a visibilidade dos objetos nem altera sombras de carros e personagens. O DRAW DISTANCE continua limitando os chunks visíveis.</p></div><div class="checks"><label><input type="checkbox" id="optShadows" checked>Sombras</label><label><input type="checkbox" id="optDetailedShadows">Sombras Detalhadas</label><label><input type="checkbox" id="optPoleShadows">Sombras de Postes</label></div></div>
+    </div><p style="margin:8px 0 15px;color:var(--mute);font-size:16px">Trânsito e pedestres são atualizados durante a partida.</p><div class="checks"><label style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span>Visual dos personagens:</span><select id="optCharMode" style="font:inherit;font-size:18px;background:#171625;color:#fff;border:1px solid #777;padding:4px 6px"><option value="2d">2D</option><option value="25d">2.5D</option><option value="3d">3D</option></select></label></div></div>
+      <div class="cfg-group"><h3 class="cfg-gt">SOMBRAS</h3><div class="field" style="margin:0 0 14px"><label for="shadowQuality">QUALIDADE DAS SOMBRAS <output id="shadowQualityOut">1×</output></label><input id="shadowQuality" type="range" min="0" max="2" step="1" value="0"><div style="display:flex;justify-content:space-between;color:var(--mute);font-size:13px"><span>1×</span><span>2×</span><span>4×</span></div><p style="margin:7px 0 0;color:var(--mute);font-size:15px">Padrão: resolução original (PC 1024², mobile 512²). 2× melhora os contornos; 4× exige muito da GPU. A escolha é guardada nas configurações e no save.</p></div><div class="field" style="margin-bottom:14px"><label for="shadowDistance">SHADOW DISTANCE <output id="shadowDistanceOut">50 · 125 m</output></label><input id="shadowDistance" type="range" min="0" max="100" step="1" value="50"><div style="display:flex;justify-content:space-between;color:var(--mute);font-size:13px;margin-top:5px"><span>PERTO</span><span>PADRÃO</span><span>LONGE</span></div><p style="margin:7px 0 0;color:var(--mute);font-size:15px">Alcance próprio das sombras estáticas dos quarteirões (prédios, árvores e postes), independente de OBJECT DISTANCE. Não reduz a visibilidade dos objetos nem altera sombras de carros e personagens. O DRAW DISTANCE continua limitando os chunks visíveis.</p></div><div class="checks"><label><input type="checkbox" id="optShadows" checked>Sombras</label><label><input type="checkbox" id="optDetailedShadows">Sombras Detalhadas</label><label><input type="checkbox" id="optPoleShadows">Sombras de Postes</label></div></div>
       <div class="cfg-group"><h3 class="cfg-gt">LUZES E BRILHO</h3><div class="checks"><label><input type="checkbox" id="optLampLighting">Iluminação dos postes</label><label><input type="checkbox" id="optBloom" checked>Bloom</label><label><input type="checkbox" id="fxGlow" checked>Brilho de janelas e neons à noite</label><label><input type="checkbox" id="fxMsaa">Bordas lisas com bloom (MSAA)</label></div></div>
       <div class="cfg-group"><h3 class="cfg-gt">REFLEXOS</h3><div class="checks"><label><input type="checkbox" id="optRefl" checked>Reflexos nas poças e no asfalto molhado</label><label><input type="checkbox" id="fxWet" checked>Brilho do sol e da lua no asfalto molhado</label><label><input type="checkbox" id="fxPaint" checked>Reflexo do céu na lataria</label><label><input type="checkbox" id="fxWin" checked>Reflexo e cômodos nas janelas</label><label style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span>Vista pelos portais da arma de portais:</span><select id="optPortalView" style="font:inherit;font-size:18px;background:#171625;color:#fff;border:1px solid #777;padding:4px 6px"><option value="off">Desligada</option><option value="snap">Foto com paralaxe</option><option value="live">Ao vivo</option></select></label></div></div>
       <div class="cfg-group"><h3 class="cfg-gt">NATUREZA E CÉU</h3><div class="field" style="margin:0 0 14px"><label for="grassQ">GRAMA <output id="grassQOut">MÉDIO</output></label><input id="grassQ" type="range" min="0" max="2" step="1" value="1"><div style="display:flex;justify-content:space-between;color:var(--mute);font-size:13px"><span>DESLIGADO</span><span>MÉDIO</span><span>ALTO</span></div><p style="margin:6px 0 0;color:var(--mute);font-size:15px">Tufos de capim nos gramados, perto da câmera.</p></div><div class="field" style="margin:0 0 14px"><label for="cloudQ">NUVENS <output id="cloudQOut">MÉDIO</output></label><input id="cloudQ" type="range" min="0" max="2" step="1" value="1"><div style="display:flex;justify-content:space-between;color:var(--mute);font-size:13px"><span>BAIXO</span><span>MÉDIO</span><span>ALTO</span></div><p style="margin:7px 0 0;color:var(--mute);font-size:15px">Altura das nuvens: 1×, 2× ou 4×. ALTO pesa mais na GPU.</p></div><div class="field" style="margin:0 0 14px"><label for="waterQ">ÁGUA <output id="waterQOut">MÉDIO</output></label><input id="waterQ" type="range" min="0" max="2" step="1" value="1"><div style="display:flex;justify-content:space-between;color:var(--mute);font-size:13px"><span>BAIXO</span><span>MÉDIO</span><span>ALTO</span></div><p style="margin:7px 0 0;color:var(--mute);font-size:15px">Ondas, reflexo do céu e luz no fundo de rios e mar.</p></div></div>
@@ -199,7 +199,7 @@
       <div class="field"><label for="pad_vib">VIBRAÇÃO <output id="pad_vib_o">100%</output></label><input id="pad_vib" type="range" min="0" max="100" value="100"></div>
       <div class="field"><label for="pad_sens">SENSIBILIDADE DA CÂMERA <output id="pad_sens_o">100%</output></label><input id="pad_sens" type="range" min="30" max="200" value="100"></div>
       <div class="field"><label for="pad_dz">ZONA MORTA DOS ANALÓGICOS <output id="pad_dz_o">15%</output></label><input id="pad_dz" type="range" min="4" max="35" value="15"></div>
-      <div class="field" style="grid-column:1/-1"><label for="pad_scheme">ESQUEMA DE BOTÕES</label><select id="pad_scheme" style="width:100%"><option value="classic">Clássico: ✕ corre, □ pula (padrão)</option><option value="modern">Moderno: L3 corre, ✕ pula, □ soco</option></select></div>
+      <div class="field" style="grid-column:1/-1"><label for="pad_scheme">ESQUEMA DE BOTÕES</label><select id="pad_scheme" style="width:100%"><option value="classic">Clássico: ✕ corre, □ pula</option><option value="modern">Moderno: L3 corre, ✕ pula, □ soco</option></select></div>
     </div><div class="row" style="margin-top:12px;gap:18px"><div class="checks"><label><input type="checkbox" id="pad_inv">Inverter eixo vertical da câmera</label></div><button class="btn" type="button" id="padTest" style="margin-left:auto">TESTAR VIBRAÇÃO</button></div>
     <section id="dualPanel">
       <header><h2>RECURSOS DO CONTROLE</h2><span>GATILHOS · ÁUDIO · BARRA LUMINOSA</span></header>
@@ -220,9 +220,9 @@
       <p>2. Desconecte e reconecte o controle (USB ou Bluetooth).</p><p>3. Feche todas as janelas do navegador e abra novamente. Volte aqui e autorize o DualSense e a saída de áudio.</p><p>A regra libera o acesso aos gatilhos e à luz. Para o alto-falante, prefira USB e selecione a saída de áudio do controle acima.</p></details>
     </section>
     <section id="touchPanel" class="msec" style="margin-top:18px;padding:16px;border:1px solid #49415f;border-radius:10px"><h2>CONTROLES DE TOQUE</h2>
-    <label for="touchSteer">DIREÇÃO NO VEÍCULO</label><select id="touchSteer" style="width:100%"><option value="arrows">Setas ← → e pedais (padrão)</option><option value="stick">Analógico e pedais</option></select>
+    <label for="touchSteer">DIREÇÃO NO VEÍCULO</label><select id="touchSteer" style="width:100%"><option value="arrows">Setas ← → e pedais</option><option value="stick">Analógico e pedais</option></select>
     <p style="font-size:13px;color:var(--mute)">A pé o analógico continua igual. Com a direção por movimento do celular ligada, quem vira é o sensor.</p>
-    <label for="touchHide">BOTÕES NA TELA</label><select id="touchHide" style="width:100%"><option value="auto">Somem 3 s depois do último toque (padrão)</option><option value="fade">Sempre translúcidos</option><option value="off">Sempre visíveis</option></select>
+    <label for="touchHide">BOTÕES NA TELA</label><select id="touchHide" style="width:100%"><option value="auto">Somem 3 s depois do último toque</option><option value="fade">Sempre translúcidos</option><option value="off">Sempre visíveis</option></select>
     <p style="font-size:13px;color:var(--mute)">Botões de ação perto de carro, loja ou porta continuam acesos.</p>
     <button class="btn" type="button" id="touchEditBtn" style="width:100%">EDITAR BOTÕES</button></section>
     <section id="motionPanel" class="msec" style="margin-top:18px;padding:16px;border:1px solid #49415f;border-radius:10px"><h2>DIREÇÃO POR MOVIMENTO</h2>
@@ -494,101 +494,101 @@
  <div id="mapLegendList" tabindex="0" aria-label="Lista dos símbolos do mapa"></div>
  <div id="mapLegendFoot">Toque num item para marcar o mais perto · L: ocultar</div>
 </aside>
-<link rel="stylesheet" href="css/05-fenda.css?v=r156">
+<link rel="stylesheet" href="css/05-fenda.css?v=r157">
 <div id="timeFade" hidden></div>
 <div id="rotatePhone" role="dialog" aria-modal="true" hidden><strong class="rpV">Gire o celular para jogar</strong><span class="rpV">Coastal Chaos usa a tela em modo paisagem.</span><strong class="rpH">Este jogo requer tela cheia para ser jogado.</strong><button type="button" class="btn" id="landscapeBtn"><span class="rpV">GIRAR E JOGAR</span><span class="rpH">ABRIR EM TELA CHEIA</span></button></div>
-<script src="js/inicio-orientacao.js?v=r156"></script>
+<script src="js/inicio-orientacao.js?v=r157"></script>
 <div id="psaveErrorDialog" role="alertdialog" aria-modal="true" aria-labelledby="psaveErrorTitle" aria-describedby="psaveErrorMessage" hidden><div id="psaveErrorBox"><h2 id="psaveErrorTitle">Erro no carregamento do arquivo:</h2><p id="psaveErrorMessage">Save inválido, corrompido ou adulterado detectado.</p><button type="button" class="btn" id="psaveErrorOk">OK</button></div></div>
 <div id="paraPrompt" hidden style="position:fixed;bottom:24%;left:50%;transform:translateX(-50%);padding:10px;background:#080810dd;color:#fff;z-index:12;font:700 16px system-ui;pointer-events:none"></div>
 <div id="loading" hidden><canvas id="loadMap" width="1" height="1" hidden aria-hidden="true"></canvas><div id="loadText">GERANDO CIDADE…</div><div id="loadTrack" role="progressbar" aria-label="Progresso do carregamento" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="loadFill"></div></div><div id="loadPercent">0%</div></div>
 
 <!-- MIGRAÇÃO three: bundle local (tools/migrate/three-bundle.sh) = three + addons, publica window.THREE -->
-<script src="lib/three/three.r187.js?v=r156"></script>
-<script>window.THREE_GLTF="lib/three/gltf-exporter.r187.js?v=r156";</script>
+<script src="lib/three/three.r187.js?v=r157"></script>
+<script>window.THREE_GLTF="lib/three/gltf-exporter.r187.js?v=r157";</script>
 <!-- Jogo: scripts clássicos em ordem (mesmo escopo global). Mapa dos arquivos em CONTEXT.md §0. -->
-<script src="js/00-three-compat.js?v=r156"></script>
-<script src="js/00-carga.js?v=r156"></script>
-<script src="js/01-base.js?v=r156"></script>
-<script src="js/02-render.js?v=r156"></script>
-<script src="js/03-texturas-malhas.js?v=r156"></script>
-<script src="js/04-cidade-costa.js?v=r156"></script>
-<script src="js/05-mundo-placas.js?v=r156"></script>
-<script src="js/06-posto-rodas.js?v=r156"></script>
-<script src="js/07-agua.js?v=r156"></script>
-<script src="js/08-shopping.js?v=r156"></script>
-<script src="js/09-cemiterio-pointhaze.js?v=r156"></script>
-<script src="js/10-cidade-geracao.js?v=r156"></script>
-<script src="js/11-buildChunk.js?v=r156"></script>
-<script src="js/12-chunks-lod.js?v=r156"></script>
-<script src="js/13-postes-armas.js?v=r156"></script>
-<script src="js/14-clima-policia.js?v=r156"></script>
-<script src="js/15-mapa.js?v=r156"></script>
-<script src="js/16-sprites-peds.js?v=r156"></script>
-<script src="js/17-veiculos.js?v=r156"></script>
-<script src="js/18-barcos-ceu-personagens.js?v=r156"></script>
-<script src="js/19-celular-eventos.js?v=r156"></script>
-<script src="js/20-tv-fisica-carros.js?v=r156"></script>
-<script src="js/21-transito-peds.js?v=r156"></script>
-<script src="js/22-jogador.js?v=r156"></script>
-<script src="js/23-audio.js?v=r156"></script>
-<script src="js/24-camera-input.js?v=r156"></script>
-<script src="js/25-controle.js?v=r156"></script>
-<script src="js/26-pocas-monitor-bench.js?v=r156"></script>
-<script src="js/27-ui.js?v=r156"></script>
-<script src="js/28-save-carga.js?v=r156"></script>
-<script src="js/29-campanha-abertura.js?v=r156"></script>
-<script src="js/30-toque-missoes.js?v=r156"></script>
-<script src="js/31-casa-segura-assalto.js?v=r156"></script>
-<script src="js/32-imperio-banco-cassino.js?v=r156"></script>
-<script src="js/33-sinuca-skate-dados.js?v=r156"></script>
-<script src="js/34-aeroporto-pontes.js?v=r156"></script>
-<script src="js/35-historia-missoes.js?v=r156"></script>
-<script src="js/36-municao-cadeia.js?v=r156"></script>
-<script src="js/37-save-garagem.js?v=r156"></script>
-<script src="js/38-cheats.js?v=r156"></script>
-<script src="js/39-online.js?v=r156"></script>
-<script src="js/40-console-cheats.js?v=r156"></script>
-<script src="js/41-lang-en.js?v=r156"></script>
-<script src="js/42-idioma-config.js?v=r156"></script>
-<script src="js/43-interiores-lab.js?v=r156"></script>
-<script src="js/44-backrooms.js?v=r156"></script>
-<script src="js/45-atualizacao-hud.js?v=r156"></script>
-<script src="js/46-campanha-missoes.js?v=r156"></script>
-<script src="js/47-laco-principal.js?v=r156"></script>
-<script src="js/48-tvcat.js?v=r156"></script>
-<script src="js/49-personagens-3d.js?v=r156"></script>
-<script src="js/50-pets-3d.js?v=r156"></script>
-<script src="js/51-caixas-rua.js?v=r156"></script>
-<script src="js/52-onibus.js?v=r156"></script>
-<script src="js/53-metro.js?v=r156"></script>
-<script src="js/54-fsr.js?v=r156"></script>
-<script src="js/55-sorte.js?v=r156"></script>
-<script src="js/56-precarga.js?v=r156"></script>
-<script src="js/57-tuning-pecas.js?v=r156"></script>
-<script src="js/58-carros-proprios.js?v=r156"></script>
-<script src="js/59-milharal.js?v=r156"></script>
-<script src="js/60-lente.js?v=r156"></script>
-<script src="js/61-trincado.js?v=r156"></script>
-<script src="js/62-marcas.js?v=r156"></script>
-<script src="js/63-motor-som.js?v=r156"></script>
-<script src="js/64-pbr.js?v=r156"></script>
-<script src="js/65-gadgets.js?v=r156"></script>
-<script src="js/66-hlod.js?v=r156"></script>
-<script src="js/67-oclusao.js?v=r156"></script>
-<script src="js/68-debug-sistemas.js?v=r156"></script>
-<script src="js/69-coletaveis-inst.js?v=r156"></script>
-<script src="js/70-medicao.js?v=r156"></script>
-<script src="js/71-desempenho.js?v=r156"></script>
-<script src="js/72-grafico-auto.js?v=r156"></script>
-<script src="js/73-hud-barato.js?v=r156"></script>
-<script src="js/75-leve.js?v=r156"></script>
-<script src="js/76-esteira.js?v=r156"></script>
-<script src="js/77-grama.js?v=r156"></script>
-<script src="js/78-arvores-impostor.js?v=r156"></script>
-<script src="js/79-mato.js?v=r156"></script>
-<script src="js/80-enfeites.js?v=r156"></script>
-<script src="js/81-lagoa.js?v=r156"></script>
-<script src="js/82-ilha-mar.js?v=r156"></script>
-<script src="js/83-pesca.js?v=r156"></script>
-<script src="js/84-nado.js?v=r156"></script>
-<script src="js/99-pos-carga.js?v=r156"></script>
+<script src="js/00-three-compat.js?v=r157"></script>
+<script src="js/00-carga.js?v=r157"></script>
+<script src="js/01-base.js?v=r157"></script>
+<script src="js/02-render.js?v=r157"></script>
+<script src="js/03-texturas-malhas.js?v=r157"></script>
+<script src="js/04-cidade-costa.js?v=r157"></script>
+<script src="js/05-mundo-placas.js?v=r157"></script>
+<script src="js/06-posto-rodas.js?v=r157"></script>
+<script src="js/07-agua.js?v=r157"></script>
+<script src="js/08-shopping.js?v=r157"></script>
+<script src="js/09-cemiterio-pointhaze.js?v=r157"></script>
+<script src="js/10-cidade-geracao.js?v=r157"></script>
+<script src="js/11-buildChunk.js?v=r157"></script>
+<script src="js/12-chunks-lod.js?v=r157"></script>
+<script src="js/13-postes-armas.js?v=r157"></script>
+<script src="js/14-clima-policia.js?v=r157"></script>
+<script src="js/15-mapa.js?v=r157"></script>
+<script src="js/16-sprites-peds.js?v=r157"></script>
+<script src="js/17-veiculos.js?v=r157"></script>
+<script src="js/18-barcos-ceu-personagens.js?v=r157"></script>
+<script src="js/19-celular-eventos.js?v=r157"></script>
+<script src="js/20-tv-fisica-carros.js?v=r157"></script>
+<script src="js/21-transito-peds.js?v=r157"></script>
+<script src="js/22-jogador.js?v=r157"></script>
+<script src="js/23-audio.js?v=r157"></script>
+<script src="js/24-camera-input.js?v=r157"></script>
+<script src="js/25-controle.js?v=r157"></script>
+<script src="js/26-pocas-monitor-bench.js?v=r157"></script>
+<script src="js/27-ui.js?v=r157"></script>
+<script src="js/28-save-carga.js?v=r157"></script>
+<script src="js/29-campanha-abertura.js?v=r157"></script>
+<script src="js/30-toque-missoes.js?v=r157"></script>
+<script src="js/31-casa-segura-assalto.js?v=r157"></script>
+<script src="js/32-imperio-banco-cassino.js?v=r157"></script>
+<script src="js/33-sinuca-skate-dados.js?v=r157"></script>
+<script src="js/34-aeroporto-pontes.js?v=r157"></script>
+<script src="js/35-historia-missoes.js?v=r157"></script>
+<script src="js/36-municao-cadeia.js?v=r157"></script>
+<script src="js/37-save-garagem.js?v=r157"></script>
+<script src="js/38-cheats.js?v=r157"></script>
+<script src="js/39-online.js?v=r157"></script>
+<script src="js/40-console-cheats.js?v=r157"></script>
+<script src="js/41-lang-en.js?v=r157"></script>
+<script src="js/42-idioma-config.js?v=r157"></script>
+<script src="js/43-interiores-lab.js?v=r157"></script>
+<script src="js/44-backrooms.js?v=r157"></script>
+<script src="js/45-atualizacao-hud.js?v=r157"></script>
+<script src="js/46-campanha-missoes.js?v=r157"></script>
+<script src="js/47-laco-principal.js?v=r157"></script>
+<script src="js/48-tvcat.js?v=r157"></script>
+<script src="js/49-personagens-3d.js?v=r157"></script>
+<script src="js/50-pets-3d.js?v=r157"></script>
+<script src="js/51-caixas-rua.js?v=r157"></script>
+<script src="js/52-onibus.js?v=r157"></script>
+<script src="js/53-metro.js?v=r157"></script>
+<script src="js/54-fsr.js?v=r157"></script>
+<script src="js/55-sorte.js?v=r157"></script>
+<script src="js/56-precarga.js?v=r157"></script>
+<script src="js/57-tuning-pecas.js?v=r157"></script>
+<script src="js/58-carros-proprios.js?v=r157"></script>
+<script src="js/59-milharal.js?v=r157"></script>
+<script src="js/60-lente.js?v=r157"></script>
+<script src="js/61-trincado.js?v=r157"></script>
+<script src="js/62-marcas.js?v=r157"></script>
+<script src="js/63-motor-som.js?v=r157"></script>
+<script src="js/64-pbr.js?v=r157"></script>
+<script src="js/65-gadgets.js?v=r157"></script>
+<script src="js/66-hlod.js?v=r157"></script>
+<script src="js/67-oclusao.js?v=r157"></script>
+<script src="js/68-debug-sistemas.js?v=r157"></script>
+<script src="js/69-coletaveis-inst.js?v=r157"></script>
+<script src="js/70-medicao.js?v=r157"></script>
+<script src="js/71-desempenho.js?v=r157"></script>
+<script src="js/72-grafico-auto.js?v=r157"></script>
+<script src="js/73-hud-barato.js?v=r157"></script>
+<script src="js/75-leve.js?v=r157"></script>
+<script src="js/76-esteira.js?v=r157"></script>
+<script src="js/77-grama.js?v=r157"></script>
+<script src="js/78-arvores-impostor.js?v=r157"></script>
+<script src="js/79-mato.js?v=r157"></script>
+<script src="js/80-enfeites.js?v=r157"></script>
+<script src="js/81-lagoa.js?v=r157"></script>
+<script src="js/82-ilha-mar.js?v=r157"></script>
+<script src="js/83-pesca.js?v=r157"></script>
+<script src="js/84-nado.js?v=r157"></script>
+<script src="js/99-pos-carga.js?v=r157"></script>

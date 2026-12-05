@@ -91,7 +91,7 @@ function selectCfgCategory(cat,focus){if(cat==='1'||cat==='4'||cat===1||cat===4)
  if(acts){const d=wrap();const h=document.createElement('h2');h.textContent='COMANDOS E ATALHOS';d.appendChild(h);d.appendChild(acts);g.appendChild(d)}
  // rodapé
  const foot=document.createElement('div');foot.className='cfg-foot';
- foot.innerHTML='<label><input type="checkbox" id="cfgHelpT"> Mostrar explicações</label><span class="grow"></span>';
+ foot.innerHTML='<label><input type="checkbox" id="cfgHelpT"> Detalhar</label><span class="grow"></span>';
  const reset=$('#cfgReset'),msg=$('#cfgResetMsg');if(msg)foot.appendChild(msg);if(reset)foot.appendChild(reset);
  const done=document.createElement('button');done.className='btn';done.type='button';done.id='cfgDone';done.textContent='PRONTO';done.addEventListener('click',()=>closeCfg());foot.appendChild(done);
  card.appendChild(foot);
