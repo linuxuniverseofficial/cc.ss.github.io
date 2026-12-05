@@ -377,7 +377,15 @@ function carsNear(x,z,r){const out=[];for(let gx=Math.floor((x-r)/CH);gx<=Math.f
    transfer = escala da transferência de carga (frenagem/aceleração/curva); loadSens = queda do atrito com a carga da roda;
    fall = perda de aderência lateral depois do pico; drift = ajuda de giro no freio de mão do jogador. */
 const CARPH={transfer:0,loadSens:0,fall:0,drift:0}; /* r140: zerados a pedido do José (volta a sensação da r137) */
+/* v1 r169 (José): nitro ligado dobra na hora a velocidade que o carro tem (só para a frente, a partir de ~11 km/h). Teto NITRO_KICK_MAX
+   (≈324 km/h) e recarga de NITRO_KICK_CD s entre um tranco e outro (soltar e apertar SHIFT seguido não multiplica sem fim). Depois do
+   tranco o arrasto (que cresce com o quadrado da velocidade) traz o carro de volta à final de nitro aos poucos. Vale para o jogador e
+   para o rival da arrancada. Desligar: NITRO_KICK_MAX=0. */
+let NITRO_KICK_MAX=90;const NITRO_KICK_CD=2.5;
+function nitroKick(c){if(!(NITRO_KICK_MAX>0)||(c._nkCd||0)>0)return;const ca=Math.cos(c.a),sa=Math.sin(c.a),vf=c.vx*ca+c.vz*sa;if(vf<3)return;
+ const nf=Math.min(vf*2,Math.max(vf,NITRO_KICK_MAX)),dv=nf-vf;if(dv<=0)return;c.vx+=ca*dv;c.vz+=sa*dv;c.fwd=nf;c._nkCd=NITRO_KICK_CD}
 function carStep(c,h){
+ if(c._nkCd>0)c._nkCd-=h;if(c.nitro&&!c._nkOn&&c.alive)nitroKick(c);c._nkOn=!!c.nitro;
  if(c.airY>0){c.tireSound=0;if(c.tireAngle)c.tireAngle.fill(0);c.x+=c.vx*h;c.z+=c.vz*h;c.a+=c.w*h;c.w*=1-.4*h;c.ax=c.az=0;c.fwd=c.vx*Math.cos(c.a)+c.vz*Math.sin(c.a);return}
  const t=c.t,ca=Math.cos(c.a),sa=Math.sin(c.a);
  const mud=carMud(c),dmgK=carDmgK(c),drive=(1-mud*.92)*dmgK;c.mud=mud;
