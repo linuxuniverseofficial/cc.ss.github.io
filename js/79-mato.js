@@ -17,6 +17,9 @@ const MATO={on:true,leaf:true,nT:0,nB:0,nL:0,leafMesh:null,leafMat:null,
 function matoBlocked(x,z,r){for(const k of city.matoKeep||[]){if(Math.hypot(x-k[0],z-k[1])<9.4+r||(x<k[0]&&x>k[2]-1&&Math.abs(z-k[1])<3.2+r))return true}
  for(const q of query(x,z,r)){if(q.dead)continue;const k=q.kind;if(!(k==='bld'||k==='house'||k==='roof'||k==='jail'||k==='bin'||k==='pole'||k==='tlight'||q.top||(k==='rock'&&(q.x1-q.x0)*(q.z1-q.z0)<40)))continue;
   const cx=clamp(x,q.x0,q.x1),cz=clamp(z,q.z0,q.z1);if(Math.hypot(x-cx,z-cz)<r)return true}return false}
+/* v1 r171 (José: "remova as árvores dentro do lote do aeroporto, com certeza atrapalham"): lote do aeroporto (miolo, sem a calçada
+   em volta) não recebe árvore extra nem de rua; arbusto e capim só nos canteiros verdes (tampas do grassCov, js/77). */
+function matoNoTree(x,z,m){const A=city.air;return !!A&&x>A.ix0-m&&x<A.ix1+m&&z>A.iz0-m&&z<A.iz1+m}
 function matoBuild(){MATO.nT=MATO.nB=MATO.nS=0;if(!MATO.on||!city||!city.chunks||city.haze||typeof TIMP==='undefined'||!TIMP.on)return;const inv=S.style==='inverted'; /* r110: Invertido também (mata seca) */
  const t0=performance.now(),rnd=mulberry32(((S.seed*2246822519)^0x3a70f1)>>>0),night=!!(city.st&&city.st.synth);
  /* grade de 8 m com as árvores (as de antes e as que vão entrando) */
@@ -32,6 +35,7 @@ function matoBuild(){MATO.nT=MATO.nB=MATO.nS=0;if(!MATO.on||!city||!city.chunks|
    for(let i=0;i<NT+NB;i++){let u=rnd(),w=rnd();if(u+w>1){u=1-u;w=1-w}const x=ax+e1x*u+e2x*w,y=ay+e1y*u+e2y*w,z=az+e1z*u+e2z*w,isT=i<NT,s=rnd(),s2=rnd();
     const dn=near(x,z);if(dn>(isT?(rural?9:14):(rural?7:9)))continue; /* r106: cidade aceita até 14 m de uma árvore (mais árvores nos parques/quintais) */if(dn<(isT?(rural?2.6:3.2):1.5))continue;
     if(matoBlocked(x,z,isT?2.4:1.4))continue;if(Math.abs(groundY(x,z)-y)>.06)continue;
+    if(grassCov(g,k,x,y,z)||(isT&&matoNoTree(x,z,2)))continue; /* v1 r171: nada em cima de pista/pátio; árvore nenhuma no aeroporto */
     if(isT){if(MATO.nT>=MATO.MAXT)continue;const sc=(rural?.85:.8)+s*(rural?.6:.4);
      const tr={x,z,y0:y,s:sc,big:false,v0:0,v1:0,night:false,ch,crown:y+4.1*sc,forest:rural,leaf:null,extra:true};ch.trees.push(tr);put(tr);
      timpAdd(tr,inv?{k:'seca',crown:tr.crown,tint:[.42,.38,.4]}:{palm:false,rural,night,crown:tr.crown});const tc=addCol(x-.3,z-.3,x+.3,z+.3,'tree');tc.tree=tr;ch.cols.push(tc);MATO.nT++}
@@ -41,7 +45,7 @@ function matoBuild(){MATO.nT=MATO.nB=MATO.nS=0;if(!MATO.on||!city||!city.chunks|
   for(let k=0;k<pv.length;k+=7){const ax=pv[k],az=pv[k+1],e1x=pv[k+2]-ax,e1z=pv[k+3]-az,e2x=pv[k+4]-ax,e2z=pv[k+5]-az,y=pv[k+6],area=Math.abs(e1x*e2z-e1z*e2x)/2;
    let n=area*.06;n=Math.floor(n)+(rnd()<n-Math.floor(n)?1:0);
    for(let i=0;i<n&&MATO.nT<MATO.MAXT;i++){let u=rnd(),w=rnd();if(u+w>1){u=1-u;w=1-w}const x=ax+e1x*u+e2x*w,z=az+e1z*u+e2z*w,sc=.85+rnd()*.35;
-    if(isRural(x,z)||near(x,z)<8||Math.abs(groundY(x,z)-y)>.03)continue;
+    if(isRural(x,z)||near(x,z)<8||Math.abs(groundY(x,z)-y)>.03||matoNoTree(x,z,2))continue;
     let road=false;for(const [dx,dz] of [[1.6,0],[-1.6,0],[0,1.6],[0,-1.6]]){const gy=groundY(x+dx,z+dz);if(gy<.05&&gy>-.5&&!inWater(x+dx,z+dz)){road=true;break}}if(!road)continue;
     if(matoBlocked(x,z,1.5))continue;
     const tr={x,z,y0:y,s:sc,big:false,v0:0,v1:0,night:false,ch,crown:y+4.1*sc,forest:false,leaf:null,extra:true,street:true};ch.trees.push(tr);put(tr);

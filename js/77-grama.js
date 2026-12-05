@@ -58,7 +58,9 @@ function grassScan(ch){if(!ch||ch.grass!==undefined)return;ch.grass=null;if(!ch.
  const T=[],v0=new THREE.Vector3(),v1=new THREE.Vector3(),v2=new THREE.Vector3(),e1=new THREE.Vector3(),e2=new THREE.Vector3(),nn=new THREE.Vector3(),I4=new THREE.Matrix4();
  let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9;ch.group.updateMatrixWorld(true);
  const F=[],PV=[],sandM=city.M&&city.M.sand,co=city.coast;
- ch.group.traverse(o=>{if(!o.isMesh||!o.geometry)return;const G=o.geometry,K=G.attributes.surfaceKind,P=G.attributes.position,C=G.attributes.color;const orla=!K&&sandM&&o.material===sandM&&co>=0&&typeof orlaMix==='function';if((!K&&!orla)||!P||!C)return;
+ const CV=[]; /* v1 r171: tampas (chão de outra coisa por cima da grama) */
+ ch.group.traverse(o=>{if(!o.isMesh||!o.geometry)return;const G=o.geometry,K=G.attributes.surfaceKind,P=G.attributes.position,C=G.attributes.color;
+  if(P&&!o.isInstancedMesh&&o!==ch.flatRoofMesh&&o!==ch.actorRoofMesh)grassCovScan(o,G,K,P,CV);const orla=!K&&sandM&&o.material===sandM&&co>=0&&typeof orlaMix==='function';if((!K&&!orla)||!P||!C)return;
   if(o===ch.flatRoofMesh||o===ch.actorRoofMesh)return;const idx=G.index,nt=idx?idx.count/3:P.count/3,mw=o.matrixWorld,ident=mw.equals(I4);
   for(let t=0;t<nt;t++){const a=idx?idx.getX(t*3):t*3,b=idx?idx.getX(t*3+1):t*3+1,c=idx?idx.getX(t*3+2):t*3+2;
    if(!orla&&K.getX(a)===2&&K.getX(b)===2&&K.getX(c)===2&&o!==ch.flatRoofMesh){v0.fromBufferAttribute(P,a);v1.fromBufferAttribute(P,b);v2.fromBufferAttribute(P,c);if(!ident){v0.applyMatrix4(mw);v1.applyMatrix4(mw);v2.applyMatrix4(mw)}
@@ -71,10 +73,38 @@ function grassScan(ch){if(!ch||ch.grass!==undefined)return;ch.grass=null;if(!ch.
    x0=Math.min(x0,v0.x,v1.x,v2.x);x1=Math.max(x1,v0.x,v1.x,v2.x);z0=Math.min(z0,v0.z,v1.z,v2.z);z1=Math.max(z1,v0.z,v1.z,v2.z)}});
  if(PV.length)ch.pave=new Float32Array(PV);
  if(!T.length)return;
+ const cov=grassCovLink(T,F,CV);if(!T.length)return;
  /* o que barra tufo: prédio, cadeia, lixeira e objeto pequeno ('rock' também é usado para caixas grandes de área: essas não barram) */
  const B=[];for(const q of (ch.cols||[]))if(!q.dead&&(q.kind==='bld'||q.kind==='jail'||q.kind==='bin'||(q.kind==='rock'&&(q.x1-q.x0)*(q.z1-q.z0)<40)))B.push(q.x0-.1,q.z0-.1,q.x1+.1,q.z1+.1);
  const cij=String(ch.key||'').split(',').map(Number);
- ch.grass={t:new Float32Array(T),f:new Uint8Array(F),n:T.length/18,b:new Float32Array(B),x0,z0,x1,z1,h:((S.seed*2654435761)^((cij[0]|0)*73856093)^((cij[1]|0)*19349663))>>>0}}
+ ch.grass={t:new Float32Array(T),f:new Uint8Array(F),n:T.length/18,b:new Float32Array(B),cv:cov.cv,co:cov.co,cl:cov.cl,x0,z0,x1,z1,h:((S.seed*2654435761)^((cij[0]|0)*73856093)^((cij[1]|0)*19349663))>>>0}}
+/* v1 r171 (José: "aeroporto virou um matagal"): o aeroporto (e qualquer lote montado assim) tem UMA laje de grama embaixo do lote
+   inteiro e a pista, o pátio, o heliponto e o estacionamento desenhados POR CIMA, uns milímetros acima. O grassScan via a laje inteira
+   como gramado: tufos, mato (js/79) e enfeites (js/80) nasciam no asfalto. Agora cada triângulo de grama guarda as "tampas" que o
+   cobrem: triângulo virado para cima que não é grama, mais alto que ela (até 35 cm), com pelo menos 2 m² (faixinha pintada não conta).
+   Ponto sorteado embaixo de tampa = descartado (grassCov); triângulo todo embaixo de uma tampa só = nem entra. */
+function grassCovScan(o,G,K,P,CV){const idx=G.index,nt=idx?idx.count/3:P.count/3,mw=o.matrixWorld,ident=mw.elements[0]===1&&mw.elements[5]===1&&mw.elements[10]===1&&mw.elements[1]===0&&mw.elements[2]===0&&mw.elements[4]===0&&mw.elements[6]===0&&mw.elements[8]===0&&mw.elements[9]===0,ty=mw.elements[13];
+ const v=GRASS._cv||(GRASS._cv=[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3()]);
+ for(let t=0;t<nt;t++){const a=idx?idx.getX(t*3):t*3,b=idx?idx.getX(t*3+1):t*3+1,c=idx?idx.getX(t*3+2):t*3+2;
+  if(K&&K.getX(a)===1&&K.getX(b)===1&&K.getX(c)===1)continue;
+  if(ident){const y=P.getY(a)+ty;if(y<.17||y>.75)continue}
+  v[0].fromBufferAttribute(P,a);v[1].fromBufferAttribute(P,b);v[2].fromBufferAttribute(P,c);if(!ident){v[0].applyMatrix4(mw);v[1].applyMatrix4(mw);v[2].applyMatrix4(mw)}else{v[0].y+=ty;v[1].y+=ty;v[2].y+=ty;v[0].x+=mw.elements[12];v[1].x+=mw.elements[12];v[2].x+=mw.elements[12];v[0].z+=mw.elements[14];v[1].z+=mw.elements[14];v[2].z+=mw.elements[14]}
+  const y=Math.min(v[0].y,v[1].y,v[2].y);if(y<.17||y>.75||Math.max(v[0].y,v[1].y,v[2].y)-y>.02)continue;
+  const ux=v[1].x-v[0].x,uz=v[1].z-v[0].z,wx=v[2].x-v[0].x,wz=v[2].z-v[0].z,ar=Math.abs(ux*wz-uz*wx)/2;if(ar<1)continue; /* metade de um retângulo de 2 m² */
+  CV.push(Math.min(v[0].x,v[1].x,v[2].x),Math.min(v[0].z,v[1].z,v[2].z),Math.max(v[0].x,v[1].x,v[2].x),Math.max(v[0].z,v[1].z,v[2].z),y)}}
+function grassCovLink(T,F,CV){const nc=CV.length/5,co=[0],cl=[],keepT=[],keepF=[],seen=new Set(),cv=[];let m=0;
+ /* tira repetidas (os 2 triângulos de um retângulo têm a mesma caixa) */
+ for(let i=0;i<nc;i++){const o=i*5,k=CV[o].toFixed(2)+','+CV[o+1].toFixed(2)+','+CV[o+2].toFixed(2)+','+CV[o+3].toFixed(2)+','+CV[o+4].toFixed(3);if(seen.has(k))continue;seen.add(k);cv.push(CV[o],CV[o+1],CV[o+2],CV[o+3],CV[o+4]);m++}
+ const n=T.length/18;
+ for(let k=0;k<n;k++){const o=k*18,tx0=Math.min(T[o],T[o+3],T[o+6]),tx1=Math.max(T[o],T[o+3],T[o+6]),tz0=Math.min(T[o+2],T[o+5],T[o+8]),tz1=Math.max(T[o+2],T[o+5],T[o+8]),ty0=Math.min(T[o+1],T[o+4],T[o+7]),ty1=Math.max(T[o+1],T[o+4],T[o+7]);
+  const L=[];let full=false;
+  for(let i=0;i<m;i++){const c=i*5;if(cv[c+4]<=ty0+.003||cv[c+4]>ty1+.35||cv[c+2]<=tx0||cv[c]>=tx1||cv[c+3]<=tz0||cv[c+1]>=tz1)continue;
+   if(cv[c]<=tx0+.01&&cv[c+2]>=tx1-.01&&cv[c+1]<=tz0+.01&&cv[c+3]>=tz1-.01&&cv[c+4]>ty1+.003){full=true;break}L.push(i)}
+  if(full)continue;for(let j=0;j<18;j++)keepT.push(T[o+j]);keepF.push(F[k]);for(const i of L)cl.push(i);co.push(cl.length)}
+ T.length=0;for(const x of keepT)T.push(x);F.length=0;for(const x of keepF)F.push(x);
+ return {cv:new Float32Array(cv),co:new Int32Array(co),cl:new Int32Array(cl)}}
+/* ponto (x,y,z) do triângulo k de ch.grass está embaixo de uma tampa? */
+function grassCov(g,k,x,y,z){if(!g||!g.co)return false;const c=g.cv,L=g.cl;for(let j=g.co[k];j<g.co[k+1];j++){const i=L[j]*5;if(x>c[i]&&x<c[i+2]&&z>c[i+1]&&z<c[i+3]&&c[i+4]>y+.003)return true}return false}
 function grassScanAll(){if(!city||!city.chunks)return 0;let n=0;for(const ch of city.chunks.values()){if(ch.grass===undefined)grassScan(ch);if(ch.grass)n+=ch.grass.n}return n}
 
 /* ---------- por quadro ---------- */
@@ -94,6 +124,7 @@ function grassTick(dt){const q=GRASS.ON?(S.grassQ|0):0;const m=GRASS.mesh;
    const rnd=mulberry32((g.h^Math.imul(k+1,0x9E3779B1))>>>0);let cnt=area*D;cnt=Math.floor(cnt)+(rnd()<cnt-Math.floor(cnt)?1:0);
    for(let i=0;i<cnt&&n<cap;i++){let u=rnd(),w=rnd();const sd=rnd();if(u+w>1){u=1-u;w=1-w}const x=ax+e1x*u+e2x*w,z=az+e1z*u+e2z*w,dx=x-cx,dz=z-cz;if(dx*dx+dz*dz>R2)continue;
     let hit=false;for(let j=0;j<bl.length;j+=4)if(x>bl[j]&&x<bl[j+2]&&z>bl[j+1]&&z<bl[j+3]){hit=true;break}if(hit)continue;
+    if(g.co&&g.co[k+1]>g.co[k]&&grassCov(g,k,x,ay+e1y*u+e2y*w,z))continue; /* v1 r171: embaixo de pista/pátio/caminho */
     if(g.f&&g.f[k]===1){const m=orlaMix(x,z);if(sd<m*1.15)continue} /* orla: tufo rareia conforme vira areia */
     const s0=1-u-w,po=n*4,co=n*3;pa[po]=x;pa[po+1]=ay+e1y*u+e2y*w;pa[po+2]=z;pa[po+3]=sd;
     ca[co]=t[o+9]*s0+t[o+12]*u+t[o+15]*w;ca[co+1]=t[o+10]*s0+t[o+13]*u+t[o+16]*w;ca[co+2]=t[o+11]*s0+t[o+14]*u+t[o+17]*w;n++}}}

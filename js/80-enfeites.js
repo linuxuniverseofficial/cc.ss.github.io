@@ -35,7 +35,7 @@ function enfBuild(){ENF.n={};if(!ENF.on||!city||!city.chunks||typeof TIMP==='und
    const D=rural?{capim:.012,flores:inv?0:.005,pedra:.004,rocha:.0005,tronco:.0012,toco:.002,galhos:.003}:{flores:inv?0:.003,pedra:.0008};
    for(const kk in D){let n=area*D[kk];n=Math.floor(n)+(rnd()<n-Math.floor(n)?1:0);
     for(let i=0;i<n;i++){let u=rnd(),w=rnd();if(u+w>1){u=1-u;w=1-w}const x=ax+e1x*u+e2x*w,y=ay+e1y*u+e2y*w,z=az+e1z*u+e2z*w;
-     if(Math.abs(groundY(x,z)-y)>.06)continue;const resto=kk==='tronco'||kk==='toco'||kk==='galhos';if(resto&&nearTree(x,z)>8)continue;
+     if(Math.abs(groundY(x,z)-y)>.06||grassCov(g,k,x,y,z))continue;const resto=kk==='tronco'||kk==='toco'||kk==='galhos';if((resto||kk==='rocha')&&matoNoTree(x,z,1))continue; /* v1 r171: nada em cima de pista/pátio; aeroporto sem tronco/rocha */if(resto&&nearTree(x,z)>8)continue;
      const r0=kk==='rocha'?2:kk==='tronco'?2:1;if(blocked(x,z,r0))continue;const s=rnd();
      if(kk==='capim')put('capim',x,y,z,.7+s*.6,.4+s*.3,false,inv?[.8,.66,.42]:[.9+rnd()*.2,.95+rnd()*.15,.85]);
      else if(kk==='flores')put('flores',x,y,z,.35+s*.2,.35+s*.2,false,[1,1,1]);
@@ -67,7 +67,7 @@ function enfBuild(){ENF.n={};if(!ENF.on||!city||!city.chunks||typeof TIMP==='und
   const b=sides[front^1],L2=Math.hypot(b[2]-b[0],b[3]-b[1]),n=Math.max(1,Math.round(L2/1.5)),M=TIMP.meta.sebe,ya=Math.atan2(-(b[3]-b[1]),b[2]-b[0]),tint=W([.95+rnd()*.1,1,.95]);
   for(let i=0;i<n;i++){const t=(i+.5)/n,x=b[0]+(b[2]-b[0])*t-b[4]*.45,z=b[1]+(b[3]-b[1])*t-b[5]*.45;if(blocked(x,z,.4))continue;timpAddProp('sebe',x,y,z,(L2/n/2+.06)/M.wr,1.05/M.height,ya,tint,true);cnt('sebe')}}
  /* 6) terrenos baldios: lixo amontoado e entulho */
- for(let ri=0;ri<(city.info||[]).length;ri++){const f=city.info[ri],r=city.rects[ri];if(!f||!r||f.kind!=='lot')continue;const n=1+Math.floor(rnd()*3);
+ for(let ri=0;ri<(city.info||[]).length;ri++){const f=city.info[ri],r=city.rects[ri];if(!f||!r||f.kind!=='lot')continue;const n=1+Math.floor(rnd()*3);if(f.airport||f.casino||f.club||f.deal||f.dealgas)continue; /* v1 r171: lote especial (aeroporto, cassino, boate, concessionária) não é terreno baldio: sem monte de lixo */
   for(let i=0;i<n;i++){const x=r[0]+2+rnd()*Math.max(.1,r[2]-r[0]-4),z=r[1]+2+rnd()*Math.max(.1,r[3]-r[1]-4);if(blocked(x,z,1.4))continue;const y=groundY(x,z),s=rnd();
    put('lixo',x,y,z,.8+s*.5,.8+s*.5,true,one());col(x,z,.8,'rock',.9);for(let j=0;j<4;j++){const a=yaw(),dd=1.2+rnd()*1.5;put('pedra',x+Math.cos(a)*dd,y-.02,z+Math.sin(a)*dd,.12+rnd()*.15,.2+rnd()*.25,false,[.78,.74,.7])}}}
  ENF.ms=Math.round(performance.now()-t0)}
