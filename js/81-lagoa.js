@@ -5,7 +5,7 @@
      a cidade da seed não muda fora do lote da lagoa.
    - Sem muro de rio: margem de gramado que desce para a água (rampa); a pé, quem pisa na rampa escorrega para a água (como a foz da praia).
      Água em LAKE_Y (abaixo do chão), leito fundo no meio. Forma: superelipse dentro do lote (cantos arredondados).
-   - 1 píer de madeira com 1 jet ski atracado (spot no JET, js/31). Sem barco/jet ski com piloto andando na lagoa.
+   - 1 píer de madeira; só a lagoa grande (2 quarteirões) tem a canoa atracada (spot no JET, js/31; v1 r160: a pequena ficou sem). Sem barco/jet ski com piloto andando na lagoa.
    - Suja se cair na mancha de outono da indústria (vegAut, js/04): água marrom e lixo boiando.
    Funções: lakeChoose (geração, js/10), lakeH/lakeAt/lakeWet/lakeIn (chão, água, escorregar), lakeBlock (montagem, js/11),
    lakeRecut (corta o plano de asfalto sob o lote), lakeMap (mapa, js/15). Desligar: LAKE.on=false antes de gerar. */
@@ -73,4 +73,4 @@ function lakeNoTrees(x,z){return lakeIn(x,z)}
 /* mapa: água da lagoa por cima do lote (desenha a superelipse em faixas) */
 function lakeMap(fr,colW,colB){const L=city.lake;if(!L)return;const r=L.r;fr(r[0],r[1],r[2],r[3],colB);for(let x=r[0];x<r[2];x+=2)for(let z=r[1];z<r[3];z+=2){const h=lakeH(x+1,z+1);if(h!==null&&h<LAKE_Y)fr(x,z,x+2.05,z+2.05,colW)}}
 /* jet ski atracado no píer: um spot a mais na lista do JET (js/31) */
-{const f0=typeof jetInit==='function'?jetInit:null;if(f0)jetInit=function(){const r=f0.apply(this,arguments);try{const L=city.lake;if(L&&L.jet&&!city.haze)JET.spots.push({x:L.jet.x,z:L.jet.z,a:L.jet.a,v:null,cd:0,lake:true,canoe:true})}catch(e){}return r}}
+{const f0=typeof jetInit==='function'?jetInit:null;if(f0)jetInit=function(){const r=f0.apply(this,arguments);try{const L=city.lake;if(L&&L.jet&&!city.haze&&L.blocks>=2)JET.spots.push({x:L.jet.x,z:L.jet.z,a:L.jet.a,v:null,cd:0,lake:true,canoe:true})}catch(e){}return r}}

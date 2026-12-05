@@ -42,7 +42,7 @@ function fishReset(){FISH.rod=false;FISH.bag=[];FISH.seed=S.seed;fishStop(true)}
 function fishInLot(x,z){const L=city.lake;if(!L)return false;const r=L.r;return x>r[0]-1&&x<r[2]+1&&z>r[1]-1&&z<r[3]+1}
 /* ---------- onde dá para pescar ---------- */
 function fishSpot(){const L=fishLake();if(!L||!FISH.rod||PL.dead||PL.inside||PL.heli)return null;
- const c=PL.car;if(c){if(c.type!=='canoe'||!c.alive||Math.abs(c.fwd||0)>1.6)return null;const ca=Math.cos(c.a),sa=Math.sin(c.a);return{x:c.x,z:c.z,y:(c.gy||LAKE_Y)+.95,dir:[ca,sa],boat:true}}
+ const c=PL.car;if(c){if(c.type!=='canoe'||!c.alive)return null; /* r160: pesca em qualquer velocidade (a canoa freia sozinha) */const ca=Math.cos(c.a),sa=Math.sin(c.a);return{x:c.x,z:c.z,y:(c.gy||LAKE_Y)+.95,dir:[ca,sa],boat:true}}
  if((typeof JP!=='undefined'&&JP.ride)||(typeof SKATE!=='undefined'&&SKATE.ride))return null;
  const px=PL.x,pz=PL.z;if(!fishInLot(px,pz)||lakeWet(px,pz,.1))return null;
  const qx=clamp(px,L.cx-L.hx+1,L.cx+L.hx-1),qz=clamp(pz,L.cz-L.hz+1,L.cz+L.hz-1);let dx=qx-px,dz=qz-pz,d=Math.hypot(dx,dz);if(d<.01){dx=L.cx-px;dz=L.cz-pz;d=Math.hypot(dx,dz)||1}dx/=d;dz/=d;
@@ -102,7 +102,11 @@ function fishHudSet(title,frac,col,sub,side,fat){const d=fishHud();const tb=FISH
 /* ---------- entrada (só conta durante a pesca) ---------- */
 addEventListener('keydown',e=>{if(e.code==='KeyE')FISH.rep=!!e.repeat},true);addEventListener('keyup',e=>{if(e.code==='KeyE')FISH.rep=false},true);addEventListener('blur',()=>{FISH.mE=FISH.tE=false});
 /* glifos dos botões conforme o aparelho: ação (clique/✕/🎣), lado da vara (mouse/analógico/direcional) e guardar (E/□/INTERAGIR) */
-function fishG(k){const pad=typeof padActive==='function'&&padActive(),tch=typeof TOUCH!=='undefined'&&TOUCH.on;if(k==='w')return pad?'L2':'SHIFT';return k==='a'?(tch?'🎣':pad?'✕':'🖱'):k==='s'?(tch?'↔':pad?'L↔':'🖱↔'):(tch?'☝':pad?'□':'E')}
+function fishG(k){const pad=typeof padActive==='function'&&padActive(),tch=typeof TOUCH!=='undefined'&&TOUCH.on;if(k==='w')return pad?'L2':'SHIFT';return k==='a'?(tch?'🎣':pad?'✕':'🖱'):k==='s'?(tch?'↔':pad?'L↔':'🖱↔'):(tch?(fishInCanoe()?'BUZINA':'☝'):pad?'□':'E')}
+/* v1 r160 (José): canoa — embarcar com a vara na mão e alternar NAVEGAR/PESCAR de cima dela */
+function fishInCanoe(){const c=PL.car;return!!(c&&c.type==='canoe'&&c.alive)}
+function fishCanoeNear(){if(PL.car||PL.dead||PL.inside)return null;let best=null,bd=4;for(const c of carsNearTmp(PL.x,PL.z,8)){if(c.type!=='canoe'||!c.alive||c.net)continue;const d=Math.hypot(c.x-PL.x,c.z-PL.z)-c.t.W/2;if(d<bd){bd=d;best=c}}return best}
+function fishBoatToggle(){if(!fishInCanoe())return false;if(FISH.st!=='off'){fishStop();return true}const sp=fishSpot();if(sp){fishStart(sp);return true}return false}
 function fishPadDown(){try{if(typeof PAD==='undefined'||!PAD.on||typeof padGetRaw!=='function')return false;const g=padGetRaw();return!!(g&&g.buttons&&g.buttons[0]&&g.buttons[0].pressed)}catch(e){return false}}
 function fishSideIn(){const r=FISH.raw;return clamp(((r.KeyD||r.ArrowRight)?1:0)-((r.KeyA||r.ArrowLeft)?1:0)+(r.lx||0)+FISH.mX,-1,1)}
 function fishWalkMod(){const r=FISH.raw;if(r.ShiftLeft||r.ShiftRight)return true;try{if(typeof PAD!=='undefined'&&PAD.on&&typeof padGetRaw==='function'){const g=padGetRaw();return!!(g&&g.buttons&&g.buttons[6]&&g.buttons[6].pressed)}}catch(e){}return false}
@@ -140,8 +144,9 @@ function fishBuyerNear(){if(PL.car||PL.dead||PL.inside||!FISH.bag.length)return 
 function fishValue(){let v=0;for(const f of FISH.bag)v+=f.v;return v}
 function fishAct(){if(!FISH.on||fishOff())return false;if(FISH.st!=='off'){if(!FISH.rep)fishStop();return true} /* E de novo = guarda a vara e sai da pesca */
  if(FISH.rep)return false;
- if(fishRackNear()){FISH.rod=true;FISH.seed=S.seed;toast(fishT('VARA DE PESCA','FISHING ROD')+'<br><small style="font-size:11px;color:#fff">'+fishT('na margem ou na canoa: E para pescar','on the bank or in the canoe: E to fish')+'</small>');clang(.4);try{syncSave()}catch(e){}return true}
+ if(fishRackNear()){FISH.rod=true;FISH.seed=S.seed;toast(fishT('VARA DE PESCA','FISHING ROD')+'<br><small style="font-size:11px;color:#fff">'+((city.lake&&city.lake.blocks>=2)?fishT('na margem ou na canoa: E para pescar','on the bank or in the canoe: E to fish'):fishT('na margem: E para pescar','on the bank: E to fish'))+'</small>');clang(.4);try{syncSave()}catch(e){}return true}
  const b=fishBuyerNear();if(b){const v=fishValue(),dirty=FISH.bag.some(f=>f.dirty);money(v,fishT('PEIXES','FISH'));FISH.bag=[];try{say(b.p,fishT(dirty?pick2(['Hmm, da lagoa suja… levo assim mesmo.','Cheiro de fábrica, mas serve.']):pick2(['Que peixão!','Hoje tem peixe frito!','Volta amanhã com mais!','Fresquinho, hein?']),dirty?pick2(['Hmm, from the dirty pond… I\'ll take it.','Smells like the factory, but okay.']):pick2(['What a fish!','Fried fish tonight!','Bring more tomorrow!','Nice and fresh!'])),3)}catch(e){}try{syncSave()}catch(e){}return true}
+ if(fishCanoeNear()){enterExit();return true} /* r160: ao lado da canoa, E/△/INTERAGIR embarca (antes começava a pescar no píer e nunca entrava) */
  const sp=fishSpot();if(sp){fishStart(sp);return true}return false}
 function fishStart(sp){if(FISH.bag.length>=FISH_BAG){toast(fishT('SACOLA CHEIA','BAG FULL')+'<br><small style="font-size:11px;color:#fff">'+fishT('venda nas casas da roça','sell at the farm houses')+'</small>');return}
  FISH.sp=sp;FISH.dir=sp.dir.slice();FISH.boat=sp.boat;FISH.aim=0;FISH.side=0;FISH.mX=0;FISH.t=0;FISH.down=FISH.prev=true;FISH.holdT=0;FISH.mE=false;
@@ -170,7 +175,9 @@ function fishLand(){const f=FISH.fish;FISH.st='show';FISH.show=2;FISH.ch=-1;cons
  const kgT=(S.lang==='en'?f.kg.toFixed(2):f.kg.toFixed(2).replace('.',','))+' kg';toast(fishT(f.s[1],f.s[2])+' · '+kgT+' · $'+f.v+'<br><small style="font-size:11px;color:#fff">'+fishT('sacola','bag')+' '+FISH.bag.length+'/'+FISH_BAG+(f.dirty?' · '+fishT('da lagoa suja','from the dirty pond'):'')+'</small>');try{syncSave()}catch(e){}}
 function fishLose(msg,en,snap){FISH.ch=-1;FISH.fish=null;FISH.st='ready';FISH.msg=msg;FISH.msgT=simT+2.2;toast(fishT(msg,en));if(snap){fishSnd('snap');try{rumble(.6,.6,200)}catch(e){}}}
 /* ---------- quadro ---------- */
+function fishPadSq(){try{if(typeof PAD==='undefined'||!PAD.on||typeof padGetRaw!=='function')return false;const g=padGetRaw();return!!(g&&g.buttons&&g.buttons[2]&&g.buttons[2].pressed)}catch(e){return false}}
 function fishTick(dt){if(!played)return;const L=fishLake();
+ {const sq=fishPadSq(),ed=sq&&!FISH.sqPrev;FISH.sqPrev=sq;if(ed&&!menuOpen&&L&&FISH.rod&&fishInCanoe())fishBoatToggle()} /* r160: □ na canoa alterna navegar/pescar */
  if(FISH.seed!==S.seed&&FISH.seed!==null&&!FISH.loaded)fishReset();FISH.loaded=false;
  if(fishOff()||!L){if(FISH.st!=='off')fishStop(true);if(FISH.meshes)FISH.meshes.g.visible=false;buyersTick(dt,true);return}
  const pc=PL.car||PL,near=Math.hypot(pc.x-L.cx,pc.z-L.cz)<Math.max(L.hx,L.hz)+160;const M=fishMeshes();M.g.visible=near;
@@ -181,6 +188,7 @@ function fishTick(dt){if(!played)return;const L=fishLake();
  if(!FISH.sp)FISH.sp=sp;if(!FISH.boat&&Math.hypot(sp.x-FISH.sp.x,sp.z-FISH.sp.z)>1.2){fishStop();return}
  if(fishWalkIn()&&!FISH.walk&&FISH.st!=='show'){fishStop();return}
  if(FISH.boat||FISH.st==='ready')FISH.dir=sp.dir;FISH.sp=sp;FISH.t+=dt;
+ if(FISH.boat){const c=PL.car,k=Math.exp(-1.4*dt);c.thr=0;c.steerT=0;c.vx*=k;c.vz*=k;c.w*=k} /* r160: pescando, a canoa vai parando sozinha (sem remo) e segue ondulando na água */
  /* ação: segurar/soltar */
  FISH.prev=FISH.down;{const raw=FISH.tE||FISH.mE||fishPadDown();if(!raw)FISH.lockDown=false;FISH.down=raw&&!FISH.lockDown} /* r150: o clique que arremessa não vira molinete se continuar apertado */
  const pressed=FISH.down&&!FISH.prev,released=!FISH.down&&FISH.prev,held=FISH.holdT;if(FISH.down)FISH.holdT+=dt;else FISH.holdT=0;
@@ -188,7 +196,7 @@ function fishTick(dt){if(!played)return;const L=fishLake();
  {const ld=fishLineDir();if(!FISH.boat&&!FISH.walk)plFace(ld[0],ld[1])}
  {const M=fishMeshes();const mkOn=FISH.st==='charge';if(M.mark)M.mark.visible=mkOn;if(mkOn&&M.mark){const q=fishCastPoint();M.mark.position.set(q.x,q.y,q.z);M.mark.material.color.set(q.wet?'#e3fff1':'#ffcf8a')}}
  const st=FISH.st;
- if(st==='ready'){if(pressed){FISH.st='charge';FISH.p=0;FISH.pDir=1}fishHudSet(FISH.msgT>simT?FISH.msg:'SEGURE PARA ARREMESSAR',null,null,fishG('a')+' SEGURE E SOLTE · '+fishG('s')+' MIRA A VARA · '+fishG('e')+' GUARDA A VARA')}
+ if(st==='ready'){if(pressed){FISH.st='charge';FISH.p=0;FISH.pDir=1}fishHudSet(FISH.msgT>simT?FISH.msg:'SEGURE PARA ARREMESSAR',null,null,fishG('a')+' SEGURE E SOLTE · '+fishG('s')+' MIRA A VARA · '+fishG('e')+(FISH.boat?' VOLTA A NAVEGAR':' GUARDA A VARA'))}
  else if(st==='charge'){FISH.p+=FISH.pDir*dt/FT.powerT;if(FISH.p>=1){FISH.p=1;FISH.pDir=-1}if(FISH.p<=0){FISH.p=0;FISH.pDir=1}FISH.aim=clamp(FISH.aim+sideIn*FT.aimLim*dt/FT.aimT,-FT.aimLim,FT.aimLim);
   if(released){fishCast();FISH.mX=0}fishHudSet('FORÇA DO ARREMESSO',FISH.p,FISH.p>.85?'#ffcf3a':'#7fd36a',fishG('a')+' SOLTE PARA LANÇAR · '+(FT.min+FISH.p*(FT.max-FT.min)).toFixed(0)+' m · '+fishG('s')+' MIRA A VARA',[0,FISH.aim/.61,false])}
  else if(st==='cast'){/* r149: voo balístico da boia (Pesca Mansa): gravidade FT.grav; na água vira boia, na terra quica e fica ('land') */
@@ -239,7 +247,7 @@ function fishFloat(dt,pressed,released,held,L){const b=FISH.bob,sp=FISH.sp,st0=F
  const msg=FISH.msgT>simT?FISH.msg:null;
  if(FISH.st==='bite')fishHudSet('FISGAR!',FISH.win/1.6,'#ff5a3a',fishG('a')+' FISGA O PEIXE');
  else if(FISH.st==='nibble')fishHudSet('BELISCANDO… NÃO MEXA',null);
- else fishHudSet(msg||(FISH.walk?'ANDANDO COM A LINHA':reeling?'RECOLHENDO':FISH.ch>=0?'UM PEIXE VEM VINDO…':'ESPERANDO O PEIXE'),null,null,fishG('a')+' TOQUE DÁ UM PUXÃO (ATRAI) · SEGURE E RECOLHE · '+fishG('s')+' RÁPIDO PUXA DE LADO'+(typeof TOUCH!=='undefined'&&TOUCH.on?'':' · '+fishG('w')+' ANDA COM A LINHA'))}
+ else fishHudSet(msg||(FISH.walk?'ANDANDO COM A LINHA':reeling?'RECOLHENDO':FISH.ch>=0?'UM PEIXE VEM VINDO…':'ESPERANDO O PEIXE'),null,null,fishG('a')+' TOQUE DÁ UM PUXÃO (ATRAI) · SEGURE E RECOLHE · '+fishG('s')+' RÁPIDO PUXA DE LADO'+(FISH.boat||(typeof TOUCH!=='undefined'&&TOUCH.on)?'':' · '+fishG('w')+' ANDA COM A LINHA'))}
 function fishScare(){const F=FISH.fishS;if(FISH.ch>=0&&F[FISH.ch]){const f=F[FISH.ch];f.flee=2.5;f.a=Math.atan2(f.z-FISH.bob.z,f.x-FISH.bob.x)}if(FISH.st==='nibble'){FISH.msg='ASSUSTOU O PEIXE';FISH.msgT=simT+1.6}FISH.ch=-1;FISH.st='float'}
 /* briga — balanço copiado do Pesca Mansa (FIGHT_BALANCE): calmo → aviso (1 s) → arrancada; clique recolhe;
    na arrancada, vara no lado oposto (≥80%) cansa o peixe e alivia a linha. Só cliques recolhem (segurar não). */
@@ -335,11 +343,12 @@ function fishHint(){FISH.h='';if(!FISH.on||fishOff()||!city.lake||city.haze)retu
  const K='<kbd>E</kbd><kbd>F</kbd><kbd>→</kbd>';
  const r=fishRackNear();if(r){ctxAt(r,1.6);return FISH.h=K+'PEGAR A VARA DE PESCA'}
  const b=fishBuyerNear();if(b){ctxAt(b.p,2.2);return FISH.h=K+'VENDER PEIXES · '+FISH.bag.length+' · $'+fishValue()}
- if(FISH.st==='off'){const sp=fishSpot();if(sp)return FISH.h=K+'PESCAR'+(FISH.bag.length?' · '+FISH.bag.length+'/'+FISH_BAG:'')}
+ if(fishInCanoe()){const KB='<kbd>'+fishG('e')+'</kbd>';if(FISH.st!=='off')return FISH.h=KB+'VOLTAR A NAVEGAR';const sp=fishSpot();return sp?FISH.h=KB+'PESCAR'+(FISH.bag.length?' · '+FISH.bag.length+'/'+FISH_BAG:''):''}
+ if(FISH.st==='off'){const cn=fishCanoeNear();if(cn){ctxAt(cn,1.2);return FISH.h=K+'ENTRAR NA CANOA'}const sp=fishSpot();if(sp)return FISH.h=K+'PESCAR'+(FISH.bag.length?' · '+FISH.bag.length+'/'+FISH_BAG:'')}
  else return FISH.h=K+'GUARDAR A VARA';
  return''}
 /* E no carro é a buzina: na canoa parada, vira pescar (e na pesca é lido direto) */
-{const d0=typeof hornDown==='function'?hornDown:null;if(d0)hornDown=function(src){try{if(PL.car&&PL.car.type==='canoe'){if(FISH.rep&&(FISH.st!=='off'||fishSpot()))return;if(FISH.st!=='off'){fishStop();return}const sp=fishSpot();if(sp){fishStart(sp);return}}}catch(e){console.error(e)}return d0.apply(this,arguments)}}
+{const d0=typeof hornDown==='function'?hornDown:null;if(d0)hornDown=function(src){try{if(PL.car&&PL.car.type==='canoe'){if(FISH.rep&&(FISH.st!=='off'||fishSpot()))return;if(fishBoatToggle())return}}catch(e){console.error(e)}return d0.apply(this,arguments)}}
 {const a0=typeof ctxAct==='function'?ctxAct:null;if(a0)ctxAct=function(n){try{if(n===1&&fishAct())return}catch(e){console.error(e)}return a0.apply(this,arguments)}}
 /* save */
 buildSave=(f=>function(){const d=f.apply(this,arguments);try{if(d)d.fish={rod:FISH.rod,bag:FISH.bag.slice(0,FISH_BAG)}}catch(e){}return d})(buildSave);
@@ -353,3 +362,6 @@ statsHtml=(f=>function(){const en=S.lang==='en';return f.apply(this,arguments)+'
 function fishBagTag(){let el=FISH.bagEl;if(!el){el=document.createElement('div');el.id='fishBag';el.style.cssText='position:fixed;right:14px;top:96px;z-index:30;pointer-events:none;font:700 13px monospace;color:#fff;background:rgba(10,30,40,.55);border:1px solid rgba(255,255,255,.5);border-radius:6px;padding:4px 8px;text-shadow:0 1px 2px #000';el.hidden=true;document.body.appendChild(el);FISH.bagEl=el}
  const show=!!(FISH.rod&&city.lake&&!city.haze&&!PL.inside&&(FISH.st!=='off'||(PL.car?PL.car.type==='canoe':fishInLot(PL.x,PL.z))));if(el.hidden===show)el.hidden=!show;if(!show)return;
  const t='🐟 '+FISH.bag.length+'/'+FISH_BAG+(FISH.bag.length?' · $'+fishValue():'');if(el.textContent!==t)el.textContent=t}
+
+/* r160: na canoa com a vara, o □ do controle é navegar/pescar (não dispara a arma) */
+playerShoot=(f=>function(){try{if(FISH.rod&&fishInCanoe()&&fishPadSq())return}catch(e){}return f.apply(this,arguments)})(playerShoot);
