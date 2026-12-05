@@ -77,16 +77,19 @@ function fishHud(){if(FISH.hud)return FISH.hud;const d=document.createElement('d
  d.innerHTML='<div class="ft" style="margin-bottom:5px;letter-spacing:.08em"></div>'+
   '<div class="fb" style="height:12px;border:2px solid #fff;background:rgba(0,0,0,.45);border-radius:3px;overflow:hidden"><div class="fi" style="height:100%;width:0%;background:#7fd36a"></div></div>'+
   '<div class="fw" style="position:relative;height:16px;margin-top:6px;border-bottom:2px solid rgba(255,255,255,.7)"><span class="ff" style="position:absolute;top:-2px;font-size:14px;transform:translateX(-50%)">🐟</span><span class="fr" style="position:absolute;top:-4px;width:4px;height:18px;background:#ffd23a;transform:translateX(-50%);box-shadow:0 0 3px #000"></span></div>'+
+  '<div class="fc" style="margin-top:6px" hidden><div class="fcl" style="font-size:10px;opacity:.85;margin-bottom:2px"></div><div style="height:6px;background:rgba(0,0,0,.45);border-radius:3px;overflow:hidden"><div class="fci" style="height:100%;width:0%;background:#9ecde1"></div></div></div>'+
   '<div class="fs" style="margin-top:5px;font-size:11px;opacity:.92"></div>';
  d.hidden=true;document.body.appendChild(d);
  const t=document.createElement('button');t.id='fishTouch';t.textContent='🎣';t.style.cssText='position:fixed;right:22px;bottom:150px;z-index:40;width:84px;height:84px;border-radius:50%;border:3px solid #fff;background:rgba(30,90,120,.55);color:#fff;font-size:34px;pointer-events:auto;touch-action:none';t.hidden=true;
  const dn=e=>{e.preventDefault();FISH.tE=true},up=e=>{e.preventDefault();FISH.tE=false};t.addEventListener('pointerdown',dn);t.addEventListener('pointerup',up);t.addEventListener('pointercancel',up);t.addEventListener('pointerleave',up);document.body.appendChild(t);FISH.touchBtn=t;
  FISH.hud=d;return d}
-function fishHudSet(title,frac,col,sub,side){const d=fishHud();const tb=FISH.touchBtn,tShow=!!(typeof TOUCH!=='undefined'&&TOUCH.on&&FISH.st!=='off');if(tb.hidden===tShow)tb.hidden=!tShow;
+function fishHudSet(title,frac,col,sub,side,fat){const d=fishHud();const tb=FISH.touchBtn,tShow=!!(typeof TOUCH!=='undefined'&&TOUCH.on&&FISH.st!=='off');if(tb.hidden===tShow)tb.hidden=!tShow;
  if(title===null){if(!d.hidden)d.hidden=true;return}if(d.hidden)d.hidden=false;
  const tt=translatePlain(title),ss=sub?translatePlain(sub):'';const a=d.querySelector('.ft'),s=d.querySelector('.fs'),b=d.querySelector('.fb'),i=d.querySelector('.fi'),w=d.querySelector('.fw');
  if(a.textContent!==tt)a.textContent=tt;if(s.textContent!==ss)s.textContent=ss;const show=frac!==null&&frac!==undefined;if(b.hidden===show)b.hidden=!show;if(show){i.style.width=Math.round(clamp(frac,0,1)*100)+'%';i.style.background=col||'#7fd36a'}
- const sw=!!side;if(w.hidden===sw)w.hidden=!sw;if(sw){const ff=w.querySelector('.ff');ff.style.left=(50+side[0]*42)+'%';ff.style.transform='translateX(-50%) scaleX('+(side[0]<0?1:-1)+')';ff.style.opacity=side[2]?1:.35;w.querySelector('.fr').style.left=(50+side[1]*45)+'%'}}
+ const sw=!!side;if(w.hidden===sw)w.hidden=!sw;if(sw){const ff=w.querySelector('.ff');ff.style.left=(50+side[0]*42)+'%';ff.style.transform='translateX(-50%) scaleX('+(side[0]<0?1:-1)+')';ff.style.opacity=side[2]?1:.35;w.querySelector('.fr').style.left=(50+side[1]*45)+'%'}
+ /* r140: cansaço do peixe (Pesca Mansa): enche quando a vara segura a arrancada do outro lado; verde forte = contra-força valendo */
+ const c=d.querySelector('.fc'),sc=!!fat;if(c.hidden===sc)c.hidden=!sc;if(sc){const ci=c.querySelector('.fci'),cl=c.querySelector('.fcl'),lt=translatePlain('CANSAÇO DO PEIXE');if(cl.textContent!==lt)cl.textContent=lt;ci.style.width=Math.round(clamp(fat[0],0,1)*100)+'%';ci.style.background=fat[1]?'#9dff6a':'#9ecde1'}}
 /* ---------- entrada (só conta durante a pesca) ---------- */
 addEventListener('keydown',e=>{if(e.code==='KeyE')FISH.rep=!!e.repeat},true);addEventListener('keyup',e=>{if(e.code==='KeyE')FISH.rep=false},true);addEventListener('blur',()=>{FISH.mE=FISH.tE=false});
 /* glifos dos botões conforme o aparelho: ação (clique/✕/🎣), lado da vara (mouse/analógico/direcional) e guardar (E/□/INTERAGIR) */
@@ -119,7 +122,7 @@ function fishStart(sp){if(FISH.bag.length>=FISH_BAG){toast(fishT('SACOLA CHEIA',
  FISH.st='ready';fishSnd('reel',.5);FISH.p=0;FISH.pDir=1}
 function fishStop(silent){const M=FISH.meshes;FISH.st='off';FISH.mE=false;FISH.mX=0;FISH.fish=null;FISH.ch=-1;if(M){M.rod.visible=M.reel.visible=M.bob.visible=M.held.visible=false;for(const s of M.seg)s.visible=false;for(const j of M.junk)j.visible=false}if(FISH.hud)fishHudSet(null);if(!silent)fishSnd('reel')}
 function fishCastDir(){const a=FISH.aim,d=FISH.dir,c=Math.cos(a),s=Math.sin(a);return[d[0]*c-d[1]*s,d[0]*s+d[1]*c]}
-function fishCast(){const sp=FISH.sp,dist=3+FISH.p*13,cd=fishCastDir();let x=null,z=null;
+function fishCast(){const sp=FISH.sp,dist=2+FISH.p*8,cd=fishCastDir();let x=null,z=null;
  for(let s=dist;s>=1.5;s-=.4){const qx=sp.x+cd[0]*s,qz=sp.z+cd[1]*s;if(lakeWet(qx,qz,.1)){x=qx;z=qz;break}}
  if(x===null){FISH.st='ready';FISH.msg='LONGE DEMAIS DA ÁGUA';FISH.msgT=simT+1.6;return}
  FISH.st='cast';FISH.t=0;FISH.from=fishTip();FISH.tgt={x,z};FISH.bob={x:FISH.from.x,z:FISH.from.z,y:FISH.from.y};fishSnd('tug',.7)}
@@ -190,14 +193,14 @@ const fishSm=x=>x*x*(3-2*x);
 function fishP(){const f=FISH.fish;return .4+(f.str||0)*1.3}
 function fishStr(){return clamp((fishP()-.65)/1.05,0,1)}
 function fishBurst(){if(FISH.ph!=='thrash')return 0;const pr=clamp(1-FISH.phT/FISH.burstDur,0,1);return Math.min(fishSm(clamp(pr/.15,0,1)),fishSm(clamp((1-pr)/.2,0,1)))}
-function fishFightStart(){const p=fishP(),k=fishStr();FISH.ph='calm';const first=(FISH.fish.str||0)<.2?2.6:1.95;FISH.phT=first+(FB.cue+.25-first)*k;FISH.burstDur=1;FISH.ten=FB.ten0;FISH.stam=1;FISH.idle=0;FISH.d0=FISH.dist;FISH.tgt=FISH.dist}
+function fishFightStart(){const p=fishP(),k=fishStr();FISH.ph='calm';const first=(FISH.fish.str||0)<.2?2.6:1.95;FISH.phT=first+(FB.cue+.25-first)*k;FISH.burstDur=1;FISH.ten=FB.ten0;FISH.stam=1;FISH.idle=0;FISH.d0=FISH.dist;FISH.tgt=FISH.dist;FISH.ft=1.4;FISH.turn=0;FISH.fr=0;FISH.bankT=0}
 function fishFightClick(){const p=fishP(),k=fishStr(),thr=FISH.ph==='thrash',fresh=1-k*FISH.stam*FB.fresh,gain=(FB.click+(1-FISH.stam)*FB.tired)*FB.rod*fresh/(1+p*FB.slope);
  FISH.tgt=Math.max(.8,FISH.tgt-gain*(thr?.15:1));const peak=FB.thrT+FB.thrX*k*FISH.stam,pen=FB.calmT+(peak-FB.calmT)*fishBurst();FISH.ten=Math.min(1,FISH.ten+pen);FISH.idle=0;fishSnd('reel');
  if(FISH.ten>=1)fishLose('A LINHA ARREBENTOU','THE LINE SNAPPED',true)}
 function fishFight(dt,pressed){const p=fishP(),k=fishStr();if(pressed){fishFightClick();if(FISH.st!=='fight')return}
  FISH.phT-=dt;if(FISH.phT<=0){const thr=FISH.ph!=='thrash';FISH.ph=thr?'thrash':'calm';
   if(thr){FISH.phT=(1.8+p*.65+k*.8)*(.75+FISH.stam*.25);FISH.burstDur=FISH.phT;FISH.tgt=Math.max(FISH.tgt,FISH.dist);fishSnd('splash');fishRing(FISH.bob.x,FISH.bob.z,true);try{rumble(.4,.4,150)}catch(e){}}
-  else{FISH.phT=Math.max(FB.cue+.25,2.15+Math.random()*1.05+(1-FISH.stam)*.9-k*FISH.stam*1.2);fishRing(FISH.bob.x,FISH.bob.z,false);if(Math.random()<.55)FISH.fsd=-FISH.fsd}}
+  else{FISH.phT=Math.max(FB.cue+.25,2.15+Math.random()*1.05+(1-FISH.stam)*.9-k*FISH.stam*1.2);fishRing(FISH.bob.x,FISH.bob.z,false);FISH.ft=.65}}
  if(FISH.ph==='calm'&&FISH.phT<=FB.cue&&!FISH.cueOn){FISH.cueOn=true;fishSnd('plip')}if(FISH.ph!=='calm'||FISH.phT>FB.cue)FISH.cueOn=FISH.ph==='calm'&&FISH.phT<=FB.cue;
  const thr=FISH.ph==='thrash',cue=FISH.ph==='calm'&&FISH.phT<=FB.cue,cn=Math.max(0,-FISH.fsd*FISH.side),bp=fishBurst();
  if(thr&&bp>=FB.peak&&cn>=FB.counter){FISH.stam=Math.max(0,FISH.stam-cn*FB.fatigue*(1-k*.25)*dt);FISH.idle=0}
@@ -207,13 +210,21 @@ function fishFight(dt,pressed){const p=fishP(),k=fishStr();if(pressed){fishFight
  if(FISH.idle>=FB.idle){fishLose('O PEIXE ESCAPOU','THE FISH GOT AWAY');return}
  const retS=(.22+p*.14+k*FB.retreat)*res*(thr?1:FB.calmRet),ret=retS*(1-cn*(.7+k*.24)),lim=FISH.d0+FB.give+k*FB.giveX;FISH.tgt=Math.max(FISH.tgt,Math.min(lim,FISH.tgt+ret*dt));
  FISH.dist+=(FISH.tgt-FISH.dist)*(1-Math.exp(-9*dt));
- if(FISH.dist<=1.2){fishLand();return}
- /* posição do peixe/boia: puxa para o lado dele */
- const tgtA=FISH.fsd*(thr?.7:cue?.15:.32)*(.4+.6*FISH.stam);FISH.ang+=(tgtA-FISH.ang)*(1-Math.exp(-(thr?2.5:1)*dt));const sp=FISH.sp,cd=fishCastDir(),base=Math.atan2(cd[1],cd[0])+FISH.ang;
- let nx=sp.x+Math.cos(base)*FISH.dist,nz=sp.z+Math.sin(base)*FISH.dist;if(!lakeWet(nx,nz,.2)){FISH.ang*=.9;FISH.tgt=Math.max(1,FISH.tgt-.6*dt);nx=sp.x+Math.cos(base)*FISH.dist;nz=sp.z+Math.sin(base)*FISH.dist}
- FISH.bob={x:nx,z:nz,y:LAKE_Y-.1};if(thr&&Math.random()<dt*4)fishRing(nx,nz,false);
+ const sp=FISH.sp,cd=fishCastDir(),a0=Math.atan2(cd[1],cd[0]);
+ /* r140: peixe forte e descansado arranca de novo perto da margem (Pesca Mansa) em vez de sair da água */
+ if(FISH.dist<=1.2){const run=Math.max(2.45,FISH.dist+.75),ra=a0+FISH.ang;
+  if(k>=.65&&FISH.stam>.4&&lakeWet(sp.x+Math.cos(ra)*run,sp.z+Math.sin(ra)*run,.1)){if(FISH.ph!=='thrash')FISH.phT=0;FISH.tgt=Math.max(FISH.tgt,run);FISH.bankT=simT+1.6}else{fishLand();return}}
+ /* r140: nado lateral do Pesca Mansa: velocidade em m/s virada em ângulo pela distância (antes o ângulo ia direto a ±0,7 rad e o peixe
+    cruzava metros de lado em meio segundo). Na calmaria o peixe troca de lado sozinho a cada 1,6–3,2 s; a contra-força (cn) segura o nado. */
+ if(!thr&&!cue&&(FISH.ft=(FISH.ft??1.4)-dt)<=0){FISH.fsd=Math.random()<.5?-1:1;FISH.ft=1.6+Math.random()*1.6}
+ const turn=FISH.fsd*(2+p)*(.4+.6*FISH.stam)*(thr?1.4:cue?.2:.44)*(1-.65*cn);FISH.turn=(FISH.turn||0)+(turn-(FISH.turn||0))*(1-Math.exp(-10*dt));
+ const na=FISH.ang+FISH.turn*dt/Math.max(2,FISH.dist);
+ if(Math.abs(na)<1.2&&lakeWet(sp.x+Math.cos(a0+na)*FISH.dist,sp.z+Math.sin(a0+na)*FISH.dist,.2))FISH.ang=na;else{if(Math.sign(FISH.turn)===FISH.fsd)FISH.fsd=-FISH.fsd;FISH.turn=0;FISH.ft=1.5}
+ const nx=sp.x+Math.cos(a0+FISH.ang)*FISH.dist,nz=sp.z+Math.sin(a0+FISH.ang)*FISH.dist;if(!lakeWet(nx,nz,.2))FISH.tgt=Math.max(1,FISH.tgt-.6*dt);
+ FISH.bob={x:nx,z:nz,y:LAKE_Y-.1};if((FISH.fr=(FISH.fr||0)-dt)<=0){FISH.fr=thr?.19:.75;fishRing(nx,nz,false)}
  const ten=FISH.ten,col=ten>.8?'#ff3a2a':ten>.55?'#ffb23a':'#7fd36a',side=[FISH.fsd*(thr?1:.5),FISH.side,thr||cue];
- fishHudSet(thr?'ARRANCADA! VARA PARA O OUTRO LADO':cue?'⚠ VAI PUXAR · PARE DE RECOLHER':'TENSÃO DA LINHA',ten,col,(thr?fishG('s')+' VARA PARA O OUTRO LADO':fishG('a')+' CLIQUES RECOLHEM A LINHA')+' · '+Math.max(0,FISH.dist).toFixed(0)+' m',side)}
+ const tiring=thr&&bp>=FB.peak&&cn>=FB.counter,bank=(FISH.bankT||0)>simT;
+ fishHudSet(bank?'ARRANCOU PERTO DA MARGEM':thr?(tiring?'ISSO! SEGURE A VARA AÍ':'ARRANCADA! VARA PARA O OUTRO LADO'):cue?'⚠ VAI PUXAR · PARE DE RECOLHER':'TENSÃO DA LINHA',ten,col,(thr?fishG('s')+' VARA PARA O OUTRO LADO':fishG('a')+' CLIQUES RECOLHEM A LINHA')+' · '+Math.max(0,FISH.dist).toFixed(0)+' m',side,[1-FISH.stam,tiring])}
 /* vara no ombro quando anda pelo quarteirão da lagoa (fora dele, guardada) */
 function fishCarry(){const M=FISH.meshes;if(!M)return;const show=FISH.rod&&!PL.car&&!PL.dead&&!PL.inside&&fishInLot(PL.x,PL.z);
  M.rod.visible=M.reel.visible=show;M.bob.visible=false;for(const s of M.seg)s.visible=false;M.held.visible=false;if(!show)return;
@@ -226,7 +237,7 @@ function fishDraw(dt){const M=fishMeshes(),st=FISH.st,sp=FISH.sp,tip=fishTip(),d
  FISH.dip=Math.max(0,(FISH.dip||0)-dt*.5);let b=null,sag=0;
  if(st==='ready'||st==='charge'){b={x:tip.x,y:tip.y-.65+Math.sin(simT*2.5)*.03,z:tip.z};sag=0}
  else if(st==='cast'){b=FISH.bob;sag=0}
- else if(st==='fight'){b={x:FISH.bob.x,y:LAKE_Y-.08+(FISH.ph==='thrash'?Math.sin(simT*22)*.05:0),z:FISH.bob.z};sag=(1-FISH.ten)*.05}
+ else if(st==='fight'){b={x:FISH.bob.x,y:LAKE_Y-.08+(FISH.ph==='thrash'?Math.sin(simT*20)*.025:0),z:FISH.bob.z};sag=(1-FISH.ten)*.05}
  else if(st==='bite'){b={x:FISH.bob.x,y:LAKE_Y-.2+Math.sin(simT*30)*.04,z:FISH.bob.z};sag=.02}
  else if(st==='float'||st==='nibble'){b={x:FISH.bob.x,y:LAKE_Y+Math.sin(simT*3)*.02-FISH.dip,z:FISH.bob.z};sag=FISH.reelV>.3?.015:.07}
  const show=!!b&&st!=='show';M.bob.visible=show;for(const s of M.seg)s.visible=show;
