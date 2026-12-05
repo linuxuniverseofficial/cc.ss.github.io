@@ -609,6 +609,9 @@ async function timeJump(){
   await delayTimeJump(100);
   // 100 ms: o Top Secret desaparece, incluindo barras e esfera branca.
   if(c.g)c.g.visible=false;
+  /* v1 r159 (José): o motorista visto pelo vidro (c.convRs, sprite/boneco fora do c.g) ficava na rua como um "mini eu": com TIMEJUMP.busy o
+     convRiderTick não roda e ninguém o escondia. Solta agora; ele volta sozinho quando o carro reaparece do outro lado. */
+  if(c.convRs){for(const r of c.convRs){CONVR.delete(r);riderFree(r)}c.convRs=null;c.convSign=null}
   if(c.timeGlow)for(const b of c.timeGlow)b.visible=false;
   if(c.timeBall)c.timeBall.visible=false;
   HEAD.spot.intensity=0;HEAD.beam.visible=false;
