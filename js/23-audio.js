@@ -139,7 +139,8 @@ function boomUpdate(dt){if(!AC||!canRoute)return;if(!boomLive()&&!RADIO.list.som
  if(!BOOM.slots.length){for(let i=0;i<2;i++){const el=new Audio();el.loop=false;el.preload='auto';try{const src=AC.createMediaElementSource(el);const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2600;
   const pn=AC.createPanner();pn.panningModel='HRTF';pn.distanceModel='inverse';pn.refDistance=5;pn.rolloffFactor=1.3;pn.maxDistance=80;const g=eqChain(lp,1.3),g7=AC.createGain();g7.gain.value=.7;src.connect(lp);g.connect(g7);g7.connect(pn);pn.connect(musicBus);const sl={el,pn,car:null};BOOM.slots.push(sl);el.addEventListener('ended',()=>{if(!sl.car||sl.live||!sl.st||!sl.st.songs.length)return;sl.i=(sl.i+1)%sl.st.songs.length;boomSet(sl,{url:sl.st.songs[sl.i].url,live:false},false);const pr=el.play();if(pr&&pr.catch)pr.catch(()=>{})})}catch(e){return}}}
  const cp=camera.position;const lx=camMode==='top'?PL.x:cp.x,lz=camMode==='top'?PL.z:cp.z;
- const active=!PL.car&&!PL.inside&&!menuOpen&&S.sound&&S.style==='modern';
+ /* v1 r146: qualquer rádio do jogador ligado (carro, táxi/ônibus de passageiro, helicóptero, fone, carona online) cala o som dos carros que passam — antes só PL.car calava e táxi/ônibus/fone tocava 2× */
+ const active=!PL.car&&!radioVeh()&&!(typeof netRideCar==='function'&&netRideCar())&&!PL.inside&&!menuOpen&&S.sound&&S.style==='modern';
  const liveNow=boomLive();for(const sl of BOOM.slots){const c=sl.car;if(c&&(!active||vehicles.indexOf(c)<0||!boomOk(c)||Math.hypot(c.x-lx,c.z-lz)>60||!!sl.live!==liveNow)){sl.el.pause();sl.car=null}
   if(sl.car){if(sl.pn.positionX){sl.pn.positionX.value=c.x;sl.pn.positionY.value=1;sl.pn.positionZ.value=c.z}else sl.pn.setPosition(c.x,1,c.z)}}
  BOOM.t-=dt;if(BOOM.t>0||!active)return;BOOM.t=.8;
