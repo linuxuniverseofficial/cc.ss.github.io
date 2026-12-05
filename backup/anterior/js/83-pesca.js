@@ -3,7 +3,8 @@
    Adaptado do "Pesca Mansa" (anexo do José), do jeito do Coastal Chaos. Os controles só respondem durante a pesca.
    AÇÃO = E ou clique esquerdo · □ (controle) · botão 🎣 (toque). LADO DA VARA = mouse (lateral) · A/D · ←/→ · analógico esquerdo.
    - VARA: pega no suporte ao lado do píer (E). Só aparece na mão dentro do quarteirão da lagoa. Vai no save.
-   - ARREMESSO: segure a ação (barra de força) e mire com o lado da vara (até 35°); solte para lançar.
+   - ARREMESSO: no mouse (r150), mover o mouse mira (lado = direção até 35°, frente/trás = distância 2–10 m, marcador na água) e um
+     clique lança. Controle/toque: segure a ação (barra de força) e mire com o lado da vara; solte para lançar.
    - BOIA NA ÁGUA (r149, física da linha do Pesca Mansa): apertar = PUXÃO (0,45 m enrolados rumo à ponta da vara, atrai o peixe);
      segurar = RECOLHER (molinete até 3,8 m/s); estilingada da vara (centro→borda em 0,16 s) ou toque duplo A/D = puxão de lado;
      varrer a vara devagar com a linha esticada arrasta a boia; SHIFT (L2) + andar = anda com a linha (a linha estica e arrasta a boia).
@@ -124,7 +125,11 @@ FISH.mX=0;FISH.mE=false;
 function fishMouseOn(){return FISH.st!=='off'&&!menuOpen&&!(typeof NAV!=='undefined'&&NAV.open)&&!(typeof WHL!=='undefined'&&WHL.open)&&!(typeof PHONE!=='undefined'&&PHONE.open)}
 addEventListener('mousedown',e=>{if(!fishMouseOn()||e.button!==0)return;if(e.target&&e.target.closest&&e.target.closest('button,a,input,select,#menu,#phone'))return;FISH.mE=true;e.preventDefault();e.stopImmediatePropagation()},true);
 addEventListener('mouseup',e=>{if(e.button===0)FISH.mE=false},true);
-addEventListener('mousemove',e=>{if(!fishMouseOn())return;const dx=e.movementX||0;if(dx)FISH.mX=clamp(FISH.mX+dx/260,-1,1);e.stopImmediatePropagation()},true);
+addEventListener('mousemove',e=>{if(!fishMouseOn())return;const dx=e.movementX||0,dy=e.movementY||0;if(FISH.st==='ready'){FISH.mDX+=dx;FISH.mDY+=dy}else if(dx)FISH.mX=clamp(FISH.mX+dx/260,-1,1);e.stopImmediatePropagation()},true);
+FISH.mDX=0;FISH.mDY=0;
+/* v1 r150 (José): com o mouse, a mira do arremesso anda só movendo o mouse (lado = direção até 35°, frente/trás = distância 2–10 m) e
+   um clique arremessa, sem segurar. Controle e toque continuam segurando para carregar a força. */
+function fishMouseMode(){return!(typeof padActive==='function'&&padActive())&&!(typeof TOUCH!=='undefined'&&TOUCH.on)}
 function fishWalkIn(){const r=FISH.raw;return!!(r.KeyW||r.KeyS||r.ArrowUp||r.ArrowDown)||Math.abs(r.ly||0)>.5}
 /* durante a pesca: A/D e o analógico mexem a vara (não andam nem viram a canoa); W/S saem da pesca */
 updatePlayer=(f=>function(dt){const R=FISH.raw;R.KeyA=keys.KeyA;R.KeyD=keys.KeyD;R.ArrowLeft=keys.ArrowLeft;R.ArrowRight=keys.ArrowRight;R.KeyW=keys.KeyW;R.KeyS=keys.KeyS;R.ArrowUp=keys.ArrowUp;R.ArrowDown=keys.ArrowDown;R.lx=PAD.lx;R.ly=PAD.ly;R.ShiftLeft=keys.ShiftLeft;R.ShiftRight=keys.ShiftRight;R.run=PAD.run;
@@ -144,7 +149,7 @@ function fishAct(){if(!FISH.on||fishOff())return false;if(FISH.st!=='off'){if(!F
  const sp=fishSpot();if(sp){fishStart(sp);return true}return false}
 function fishStart(sp){if(FISH.bag.length>=FISH_BAG){toast(fishT('SACOLA CHEIA','BAG FULL')+'<br><small style="font-size:11px;color:#fff">'+fishT('venda nas casas da roça','sell at the farm houses')+'</small>');return}
  FISH.sp=sp;FISH.dir=sp.dir.slice();FISH.boat=sp.boat;FISH.aim=0;FISH.side=0;FISH.mX=0;FISH.t=0;FISH.down=FISH.prev=true;FISH.holdT=0;FISH.mE=false;
- FISH.st='ready';fishSnd('reel',.5);FISH.p=0;FISH.pDir=1;fishLineReset()}
+ FISH.st='ready';fishSnd('reel',.5);FISH.p=.5;FISH.pDir=1;FISH.mDX=FISH.mDY=0;fishLineReset()}
 function fishLineReset(){FISH.pull=FISH.diag=FISH.diagS=FISH.tugCD=0;FISH.reelV=0;FISH.slack=null;FISH.wlen=null;FISH.prevYaw=null;FISH.flAge=null;FISH.shake=0;FISH.kick=0;FISH.sag=0}
 function fishStop(silent){const M=FISH.meshes;FISH.st='off';FISH.mE=false;FISH.mX=0;FISH.fish=null;FISH.ch=-1;if(M){M.rod.visible=M.reel.visible=M.bob.visible=M.held.visible=false;for(const s of M.seg)s.visible=false;for(const j of M.junk)j.visible=false}if(FISH.hud)fishHudSet(null);if(!silent)fishSnd('reel')}
 function fishCastDir(){const a=FISH.aim,d=FISH.dir,c=Math.cos(a),s=Math.sin(a);return[d[0]*c-d[1]*s,d[0]*s+d[1]*c]}
@@ -181,12 +186,17 @@ function fishTick(dt){if(!played)return;const L=fishLake();
  if(fishWalkIn()&&!FISH.walk&&FISH.st!=='show'){fishStop();return}
  if(FISH.boat||FISH.st==='ready')FISH.dir=sp.dir;FISH.sp=sp;FISH.t+=dt;
  /* ação: segurar/soltar */
- FISH.prev=FISH.down;FISH.down=FISH.tE||FISH.mE||fishPadDown();const pressed=FISH.down&&!FISH.prev,released=!FISH.down&&FISH.prev,held=FISH.holdT;if(FISH.down)FISH.holdT+=dt;else FISH.holdT=0;
+ FISH.prev=FISH.down;{const raw=FISH.tE||FISH.mE||fishPadDown();if(!raw)FISH.lockDown=false;FISH.down=raw&&!FISH.lockDown} /* r150: o clique que arremessa não vira molinete se continuar apertado */
+ const pressed=FISH.down&&!FISH.prev,released=!FISH.down&&FISH.prev,held=FISH.holdT;if(FISH.down)FISH.holdT+=dt;else FISH.holdT=0;
  const sideIn=fishSideIn();fishSideUpd(dt,FISH.walk);FISH.twitch=Math.max(0,FISH.twitch-dt);
  {const ld=fishLineDir();if(!FISH.boat&&!FISH.walk)plFace(ld[0],ld[1])}
- {const M=fishMeshes();if(M.mark)M.mark.visible=FISH.st==='charge';if(FISH.st==='charge'&&M.mark){const q=fishCastPoint();M.mark.position.set(q.x,q.y,q.z);M.mark.material.color.set(q.wet?'#e3fff1':'#ffcf8a')}}
+ {const M=fishMeshes();const mkOn=FISH.st==='charge'||(FISH.st==='ready'&&fishMouseMode());if(M.mark)M.mark.visible=mkOn;if(mkOn&&M.mark){const q=fishCastPoint();M.mark.position.set(q.x,q.y,q.z);M.mark.material.color.set(q.wet?'#e3fff1':'#ffcf8a')}}
  const st=FISH.st;
- if(st==='ready'){if(pressed){FISH.st='charge';FISH.p=0;FISH.pDir=1}fishHudSet(FISH.msgT>simT?FISH.msg:'SEGURE PARA ARREMESSAR',null,null,fishG('a')+' SEGURE E SOLTE · '+fishG('s')+' MIRA A VARA · '+fishG('e')+' GUARDA A VARA')}
+ if(st==='ready'){const mm=fishMouseMode();
+  if(mm){FISH.aim=clamp(FISH.aim+FISH.mDX/420*FT.aimLim+sideIn*FT.aimLim*dt/FT.aimT,-FT.aimLim,FT.aimLim);FISH.p=clamp(FISH.p-FISH.mDY/300,0,1);FISH.mDX=FISH.mDY=0;
+   if(pressed&&FISH.mE){fishCast();FISH.mX=0;FISH.lockDown=true}else if(pressed){FISH.st='charge';FISH.p=0;FISH.pDir=1}
+   fishHudSet(FISH.msgT>simT?FISH.msg:'MIRE COM O MOUSE',null,null,'🖱 CLIQUE ARREMESSA · '+(2+FISH.p*8).toFixed(0)+' m · '+fishG('e')+' GUARDA A VARA')}
+  else{FISH.mDX=FISH.mDY=0;if(pressed){FISH.st='charge';FISH.p=0;FISH.pDir=1}fishHudSet(FISH.msgT>simT?FISH.msg:'SEGURE PARA ARREMESSAR',null,null,fishG('a')+' SEGURE E SOLTE · '+fishG('s')+' MIRA A VARA · '+fishG('e')+' GUARDA A VARA')}}
  else if(st==='charge'){FISH.p+=FISH.pDir*dt/FT.powerT;if(FISH.p>=1){FISH.p=1;FISH.pDir=-1}if(FISH.p<=0){FISH.p=0;FISH.pDir=1}FISH.aim=clamp(FISH.aim+sideIn*FT.aimLim*dt/FT.aimT,-FT.aimLim,FT.aimLim);
   if(released)fishCast();fishHudSet('FORÇA DO ARREMESSO',FISH.p,FISH.p>.85?'#ffcf3a':'#7fd36a',fishG('a')+' SOLTE PARA LANÇAR · '+fishG('s')+' MIRA A VARA',[0,FISH.aim/.61,false])}
  else if(st==='cast'){/* r149: voo balístico da boia (Pesca Mansa): gravidade FT.grav; na água vira boia, na terra quica e fica ('land') */
