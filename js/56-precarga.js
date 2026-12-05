@@ -59,6 +59,11 @@ function mudSamples(){if(typeof makeVehicle!=='function'||typeof buildCarMesh!==
   catch(e){console.warn('mudSamples',ty,e)}finally{if(c)try{removeVehicle(c)}catch(e){}}}return n}
 /* programas de sistemas antigos que só aparecem depois: sprite do ped morrendo (alphaTest .02, transparente),
    folhas ao vento (FLYLEAF, Lambert dupla face instanciado) e cúpula do paraquedas (Lambert dupla face). */
+/* v1 r161: atlas 2D dos ocupantes de conversível (cópia "sem mochila" de cada roupa, convNoPack em js/20): era desenhado no canvas
+   (makeAtlas + 2×) na 1ª vez que cada roupa passava num conversível = trava de ~3 ms no meio do jogo. Agora sai pronto no loading. */
+function riderAtlasPreload(){if(S.sprite8===true||typeof convNoPack!=='function'||typeof PED_PALS==='undefined')return 0;const t0=performance.now();
+ for(const p of PED_PALS){const q=convNoPack(p);let c=atlasCache.get(q);if(!c){c=makeAtlas(q);atlasCache.set(q,c)}if(!atlasCache2x.get(c))atlasCache2x.set(c,pixelScale2x(c))}
+ return Math.round(performance.now()-t0)}
 function miscPreload(){if(PRELOAD.misc)return 0;PRELOAD.misc=true;const t0=performance.now(),meshes=[];
  const tex=new THREE.DataTexture(new Uint8Array([255,255,255,255]),1,1,THREE.RGBAFormat);tex.needsUpdate=true;
  const sp=new THREE.Sprite(preKeep(new THREE.SpriteMaterial({map:tex,alphaTest:.02,transparent:true})));sp.position.set(0,-500,0);meshes.push(sp);
@@ -147,7 +152,7 @@ function dbPreload(){if(!city.dbs||!city.dbs.length||typeof dbBuild!=='function'
  try{pedBakePreload()}catch(e){console.error(e)}try{c3LightPreload()}catch(e){console.error(e)}try{petPreload(true)}catch(e){console.error(e)}return r}}
 {const _w=warmCityGPU;warmCityGPU=async function(){const r=await _w.apply(this,arguments);
  try{setLoadProgress(98,ldT('PREPARANDO EFEITOS','PREPARING EFFECTS'));await nextTimeFrame()}catch(e){}
- try{mudPreload();PRELOAD.ms.mudSamples=mudSamples()}catch(e){console.error(e)}try{miscPreload()}catch(e){console.error(e)}try{fsrPreload()}catch(e){console.error(e)}try{stagePreload()}catch(e){console.error(e)}try{dbPreload()}catch(e){console.error(e)}try{c3LightPreload()}catch(e){console.error(e)}try{PRELOAD.ms.jobs=pedJobsDrain(IS_MOBILE?1500:4000)}catch(e){console.error(e)}
+ try{mudPreload();PRELOAD.ms.mudSamples=mudSamples()}catch(e){console.error(e)}try{miscPreload()}catch(e){console.error(e)}try{PRELOAD.ms.riderAtlas=riderAtlasPreload()}catch(e){console.error(e)}try{fsrPreload()}catch(e){console.error(e)}try{stagePreload()}catch(e){console.error(e)}try{dbPreload()}catch(e){console.error(e)}try{c3LightPreload()}catch(e){console.error(e)}try{PRELOAD.ms.jobs=pedJobsDrain(IS_MOBILE?1500:4000)}catch(e){console.error(e)}
  try{PRELOAD.ms.prog=await ccProgramsReady(IS_MOBILE?8000:5000)}catch(e){console.error(e)} /* v1 r89: compilação em paralelo termina aqui, não no jogo */
  console.log('[pré-carga v4]',JSON.stringify(PRELOAD.ms));return r}}
 /* ---------- poças / asfalto molhado (v4 r60) ----------

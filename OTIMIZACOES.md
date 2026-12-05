@@ -66,6 +66,19 @@ O mesmo material serve a cidade inteira. Isso significa um shader compilado uma 
 ### Árvores-impostor (r100)
 Cada árvore e coqueiro virou um "impostor": um quadrado de 2 triângulos sempre virado para a câmera, pintado com fotos do modelo detalhado tiradas de 144 direções (atlas octaédrico feito fora do jogo por `tools/arvores`; desde a r101: 10×10 fotos de ~410 px num atlas 4096²). O shader escolhe as 3 fotos mais próximas do ângulo de onde se olha e mistura. **Ganho medido (seed 716540):** as árvores antigas tinham ~481 mil triângulos (29% da cidade); agora são ~3,3 mil árvores × 2 = ~6,5 mil triângulos, em 6 desenhos (um por tipo, mata separada porque não faz sombra). Os modelos detalhados (1–5 mil triângulos cada) nunca são desenhados. **Custo:** memória de vídeo das fotos (r101, mais nítidas): ~360 MB no PC (cor 4096² + normal 1024² × 4 tipos, com mipmaps); com o perfil leve (`MOB_LITE`) a cor cai para 2048² (~105 MB); no celular 1024²/512² (~27 MB). **PBR (r108):** o mesmo atlas também dá rugosidade (folha × tronco pela cor) e oclusão do miolo (profundidade já gravada): mais qualidade sem textura nova; custo só no cálculo de luz por pixel. **Onde:** `js/78-arvores-impostor.js`; atlas em `tex/arvores/`. **Como desligar:** `TIMP.on=false` antes de gerar a cidade.
 
+### Árvores fora da tela não fazem conta (v1 r161)
+- **O que é:** as ~38 mil cópias de impostor (árvores, mato, pedras, algas, milho) vão para a placa num punhado de desenhos e, antes, todas faziam a conta cara do impostor (escolher 3 fotos, virar o quadrado) mesmo atrás da câmera. Agora o próprio shader testa a bolha de cada cópia contra a câmera (ou contra a câmera da sombra) e, se está fora, encolhe o quadrado a um ponto e pula a conta.
+- **Por que ajuda:** corta trabalho de vértice na GPU sem gastar nada de CPU (nenhum laço por árvore no JavaScript, nenhum desenho a mais).
+- **Onde mora:** `timpOut` no `TIMP_VS` (`js/78-arvores-impostor.js`).
+- **Como desligar:** `TIMP_CULL.value=0` no console (vale na hora, sem recompilar).
+- **Ganho medido:** no SwiftShader não aparece (fica dentro do ruído); o ganho é de GPU e falta medir na BC-250 e no celular.
+
+### Ocupantes de conversível prontos no loading (v1 r161)
+- **O que é:** a figura 2D "sem mochila" de cada roupa de pedestre, usada por quem anda de conversível, é desenhada no loading.
+- **Por que ajuda:** antes era desenhada no canvas na 1ª vez que cada roupa passava num conversível (~3 ms de trava por roupa).
+- **Onde mora:** `riderAtlasPreload` (`js/56-precarga.js`).
+- **Como desligar:** não precisa; sem ela o jogo volta a desenhar na hora.
+
 ### Mato denso barato (r104)
 O mato extra (+7,5 mil árvores, +14 mil arbustos, ~2,4 mil algas na seed 716540) entra nas MESMAS malhas de impostor das árvores: cada um é só mais uma instância de 2 triângulos, sem desenho novo (9 desenhos para toda a vegetação). As folhas no chão são uma única malha instanciada (~11 mil manchas). Arbusto não tem colisor (não pesa na física) e, no celular/perfil leve, entra pela metade. Custo que fica: pixels recortados sobrepostos dentro da mata (GPU). **Onde:** `js/79-mato.js`. **Como desligar:** `MATO.on=false`, `MATO.leaf=false`, `MATO.alga=false` antes de gerar a cidade.
 

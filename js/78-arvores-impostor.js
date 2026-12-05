@@ -48,12 +48,19 @@ function timpReloadAll(){for(const t of TIMP.all){const s=t._timpSrc;if(!s||!t.i
 try{if(typeof canvas!=='undefined'&&canvas&&canvas.addEventListener)canvas.addEventListener('webglcontextrestored',()=>{try{timpReloadAll()}catch(e){console.warn('[arvores] recarga',e)}})}catch(e){}
 try{timpLoad()}catch(e){console.warn('[arvores]',e)}
 /* ---------- shader ---------- */
+const TIMP_CULL={value:1}; /* v1 r161: corte por instância na GPU (timpOut); TIMP_CULL.value=0 desliga na hora, sem recompilar */
 const TIMP_VS=`attribute vec4 iP;attribute vec4 iT;attribute float iV;uniform float tN,tR,wTime,wAmp;uniform vec3 tC;uniform vec2 wDir;
 varying vec2 vF0,vF1,vF2,vU0,vU1,vU2;varying vec3 vWt,vTint,vR0,vR1,vR2;varying float vYaw;uniform float tK;uniform vec3 tTint;uniform vec2 tCrop;
 vec3 timpHemi(vec2 g){vec3 d=vec3(g.x-g.y,0.,-1.+g.x+g.y);d.y=1.-abs(d.x)-abs(d.z);return normalize(d);}
+/* v1 r161: corte por instância na GPU (José: "esconder as cópias fora da tela"). A esfera da instância fora da câmera (a da tela ou a da
+   sombra: vale para as duas passadas) volta o centro nos 4 cantos = quadrado de área zero, sem rodar o resto do shader (asin, 3 fotos).
+   Teste nos planos do recorte: |c| > w + raio×|gradiente do plano| (cota de cima, serve para perspectiva e ortográfica). tCul=0 desliga. */
+uniform float tCul;
+bool timpOut(vec3 C,float r){if(tCul<.5)return false;vec4 c=projectionMatrix*(modelViewMatrix*vec4(C,1.));mat4 P=projectionMatrix;
+ vec3 k=vec3(abs(P[0][0])+abs(P[2][0]),abs(P[1][1])+abs(P[2][1]),abs(P[2][2]))+abs(P[2][3]);return any(greaterThan(abs(c.xyz),vec3(c.w)+r*k));}
 vec2 timpUV(vec3 P,vec2 F){vec3 d=timpHemi(F/(tN-1.));vec3 up=d.y>.999?vec3(-1.,0.,0.):vec3(0.,1.,0.);vec3 r=normalize(cross(up,d));vec3 u=cross(d,r);return vec2(dot(P,r),dot(P,u))/(2.*tR)+.5;}
 vec3 timpPos(){float sc=iP.w,sv=iV*step(1e-4,sc),cy=cos(iT.x),sy=sin(iT.x);vYaw=iT.x;vTint=iT.yzw;
- vec3 Cw=iP.xyz+vec3((tC.x*cy+tC.z*sy)*sc,tC.y*sv,(-tC.x*sy+tC.z*cy)*sc);vec3 toC=cameraPosition-Cw;
+ vec3 Cw=iP.xyz+vec3((tC.x*cy+tC.z*sy)*sc,tC.y*sv,(-tC.x*sy+tC.z*cy)*sc);if(timpOut(Cw,tR*max(sc,sv)*1.25+4.))return Cw; /* vento dobra a copa até ~4 m */vec3 toC=cameraPosition-Cw;
  vec3 L=vec3((toC.x*cy-toC.z*sy)/max(sc,1e-4),toC.y/max(sv,1e-4),(toC.x*sy+toC.z*cy)/max(sc,1e-4));vec3 dv=normalize(L+vec3(0.,1e-5,0.));
  /* v1 r103: de perto a árvore fica em pé no chão (só gira em volta do tronco): a inclinação da câmera usada para escolher as fotos e
     virar o quadrado é limitada a ~20° perto (12 m) e libera até olhar de cima longe (70 m). Antes o quadrado seguia a câmera na vertical
@@ -71,7 +78,7 @@ vec3 timpPos(){float sc=iP.w,sv=iV*step(1e-4,sc),cy=cos(iT.x),sy=sin(iT.x);vYaw=
  return Pw;}
 #ifdef USE_INSTANCING
 /* v1 r109: variante por instanceMatrix (milharal: cada pé inclina/deita, rotação completa); tK = escala do modelo, tTint = tom do mundo */
-vec3 timpPosI(){mat3 R3=mat3(instanceMatrix)*tK;vec3 O=instanceMatrix[3].xyz;vec3 Cw=O+R3*tC;vec3 toC=cameraPosition-Cw;
+vec3 timpPosI(){mat3 R3=mat3(instanceMatrix)*tK;vec3 O=instanceMatrix[3].xyz;vec3 Cw=O+R3*tC;if(timpOut(Cw,tR*max(length(R3[0]),max(length(R3[1]),length(R3[2])))*1.25+.5))return Cw;vec3 toC=cameraPosition-Cw;
  vec3 L=inverse(R3)*toC;vec3 dv=normalize(L+vec3(0.,1e-5,0.));vR0=normalize(R3[0]);vR1=normalize(R3[1]);vR2=normalize(R3[2]);vTint=tTint;vYaw=0.;
  float tD=length(toC),mE=mix(.35,1.5707,smoothstep(8.,45.,tD));vec2 hz=dv.xz;float hl=length(hz);hz=hl>1e-4?hz/hl:vec2(0.,1.);
  float tEl=clamp(asin(clamp(dv.y,-1.,1.)),0.,mE);vec3 dc=vec3(hz.x*cos(tEl),sin(tEl),hz.y*cos(tEl));
@@ -91,7 +98,7 @@ vec4 timpSB(sampler2D t,vec2 F,vec2 u,float b){vec2 c=clamp(u,.004,.996);return 
 vec4 timpAl(){return timpS(tAl,vF0,vU0)*vWt.x+timpS(tAl,vF1,vU1)*vWt.y+timpS(tAl,vF2,vU2)*vWt.z;}`;
 function timpU(k){const u=TIMP.u||(TIMP.u={});if(!u[k]){const M=TIMP.meta[k];u[k]={tN:{value:TIMP.N},tR:{value:M.R},tC:{value:new THREE.Vector3(...M.center)},tAl:{value:null},tNd:{value:null}}}
  const T=TIMP.tex[k];if(T){u[k].tAl.value=T.a;u[k].tNd.value=T.n}return u[k]}
-function timpPatch(sh,k,depth,inst){Object.assign(sh.uniforms,timpU(k));if(!sh.uniforms.tK)sh.uniforms.tK={value:1};if(!sh.uniforms.tTint)sh.uniforms.tTint={value:new THREE.Vector3(1,1,1)};if(!sh.uniforms.tCrop)sh.uniforms.tCrop={value:new THREE.Vector2(1,1)};
+function timpPatch(sh,k,depth,inst){Object.assign(sh.uniforms,timpU(k));if(!sh.uniforms.tK)sh.uniforms.tK={value:1};if(!sh.uniforms.tTint)sh.uniforms.tTint={value:new THREE.Vector3(1,1,1)};if(!sh.uniforms.tCrop)sh.uniforms.tCrop={value:new THREE.Vector2(1,1)};sh.uniforms.tCul=TIMP_CULL;
  if(typeof windUniforms==='function')windUniforms(sh);else Object.assign(sh.uniforms,{wTime:{value:0},wAmp:{value:0},wDir:{value:new THREE.Vector2(1,0)}});
  sh.vertexShader=TIMP_VS+'\n'+sh.vertexShader.replace('#include <beginnormal_vertex>','vec3 objectNormal=vec3(0.,1.,0.);').replace('#include <begin_vertex>',inst?'vec3 transformed=timpPosI();':'vec3 transformed=timpPos();');
  if(inst)sh.vertexShader=sh.vertexShader.replace('#include <project_vertex>','vec4 mvPosition=modelViewMatrix*vec4(transformed,1.0);gl_Position=projectionMatrix*mvPosition;')
