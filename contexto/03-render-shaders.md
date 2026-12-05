@@ -81,6 +81,7 @@ Pedido do José (r25): todo efeito de shader novo entra nesta tabela, com onde m
 - Regra: efeito de shader novo entra nesta tabela e, de preferência, ganha chave em Gráficos via uniform (sem recompilar).
 
 ---
+| Grade neon do Synthwave também no rio e na lagoa (mesmo material/programa da grade do mar) | v1 r159 | `synthInlandGrid` em `js/85-agua-unica.js` (`city.synthInland`), chamado no `floatBuild` | chave Água do DEBUG | apagar `synthInlandGrid` e a chamada no `floatBuild` |
 | Pose de nado do boneco 3D (de bruços, braços para a frente, braçada e pernada no vertex shader) | v1 r153 | `uSwim` em `C3_VS` (`js/49-personagens-3d.js`), valor em `c3Place` | DEBUG › nado (sem nado = sem pose) | Tirar os `mix(...,uSwim)` do `C3_VS` e o `st.swim` do `c3Place` |
 | Luzinhas de LED do coqueiro-impostor (pontos virados para a câmera, somem atrás do tronco, puxados 0,7 m para a câmera) | v1 r114 | `timpLedMat`/`timpLedMesh` (`js/78-arvores-impostor.js`) | DEBUG › detalhes | Tirar a chamada `timpPalmLeds` no `tree()` do `js/11` |
 | Folha do impostor: PBR pela própria foto (rugosidade e oclusão pelo brilho do pixel, normal num mip mais suave) e tom de outono que tinge de verdade (folha → cinza → tom) | v1 r114 | `timpPatch` (`js/78`); tufos: `js/77` (`gAu`) | — | Voltar os trechos `tLum`/`tAu`/`timpSB` |

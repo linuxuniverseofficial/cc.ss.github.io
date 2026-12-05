@@ -537,7 +537,7 @@ const SUSP_OFF=[-.9,-.6,-.3,0,.3,.6,.9];/* v3 r5: amostras fixas da suspensão (
 /* v3 r27 · balanço na água: ondulação de 3 senos (o maior vem do mar para a praia, AQ.inl) — barcos próximos sobem e descem juntos;
    rio = 35%. Devolve altura (h) e inclinação (gx,gz) no objeto BOB (sem lixo por quadro). calm = menos balanço em alta velocidade. */
 const BOB={h:0,gx:0,gz:0},BOB_W=[[0,1,.16,.42,1.05],[0,0,.27,.24,1.6],[0,0,.41,.12,2.2]];
-function waterBob(x,z,t){const A=(riverZone(x,z)?.35:1)*.32,ix=(AQ.inl&&AQ.inl[0])||0,iz=AQ.inl?AQ.inl[1]:1;
+function waterBob(x,z,t){const A=waterCalm(x,z)*.32, /* v1 r159: lagoa = rio (antes balançava como o mar) */ix=(AQ.inl&&AQ.inl[0])||0,iz=AQ.inl?AQ.inl[1]:1;
  BOB_W[0][0]=ix;BOB_W[0][1]=iz;BOB_W[1][0]=ix*.8-iz*.6;BOB_W[1][1]=iz*.8+ix*.6;BOB_W[2][0]=-iz;BOB_W[2][1]=ix;let h=0,gx=0,gz=0;
  for(const w of BOB_W){const ph=(x*w[0]+z*w[1])*w[2]-t*w[4],a=w[3]*A;h+=Math.sin(ph)*a;const d=Math.cos(ph)*a*w[2];gx+=d*w[0];gz+=d*w[1]}BOB.h=h;BOB.gx=gx;BOB.gz=gz;return BOB}
 function bobTilt(c,k){const ca=Math.cos(c.a),sa=Math.sin(c.a);return[(BOB.gx*ca+BOB.gz*sa)*k,-(BOB.gz*ca-BOB.gx*sa)*k]} /* [pitch, roll] */

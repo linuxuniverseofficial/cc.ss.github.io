@@ -21,7 +21,7 @@ function swimEnd(){if(!SWIM.on)return;SWIM.on=false;SWIM.outT=.8;if(PL.dead){STA
 /* sai do nado: fora da água, água rasa (fundo a menos de 1,35 m: histerese contra o 1,7 m de entrada) ou qualquer estado que não nada */
 function swimTick(dt){if(SWIM.outT>0)SWIM.outT-=dt;if(!SWIM.on)return;
  if(!swimCan()||swimOff()){swimEnd();return}
- if(!inWater(PL.x,PL.z)||wadeSea(PL.x,PL.z)&&waterLevel(PL.x,PL.z)-groundY(PL.x,PL.z)<WADE_D-.35){swimEnd();return}
+ if(!inWater(PL.x,PL.z)||wadeSea(PL.x,PL.z)&&waterLevel(PL.x,PL.z)-waterBed(PL.x,PL.z)<WADE_D-.35){swimEnd();return} /* v1 r159: fundo real (waterBed) em mar, foz, rio e lagoa */
  const v=Math.hypot(PL.vx,PL.vz);if(v>.8&&Math.random()<dt*(v>3.5?14:7)){const wl=waterLevel(PL.x,PL.z),a=Math.random()*6.28;emit(PL.x+Math.cos(a)*.4,wl+.05,PL.z+Math.sin(a)*.4,(Math.random()-.5)*1.4,.8+Math.random()*1.2,(Math.random()-.5)*1.4,.45,.28,.09,0xd8ecff,false,.7)}}
 /* fôlego na água: rápido gasta, normal mantém, parado recupera devagar; zerou = afoga */
 function swimStam(dt,fast,moving){if(fast){STAM.v=Math.max(0,STAM.v-dt*SWIM.drain);if(STAM.v<=0){STAM.ex=true;stamFx(dt);swimEnd();drown();STAM.v=1;STAM.ex=false;return}}

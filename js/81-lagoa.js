@@ -29,8 +29,9 @@ function lakeChoose(){city.lake=null;if(!LAKE.on||city.haze||city.N!==14||!city.
 /* altura do chão dentro do lote da lagoa (null fora) */
 function lakeQ(L,x,z){const u=Math.abs(x-L.cx)/L.hx,v=Math.abs(z-L.cz)/L.hz;return Math.pow(Math.pow(u,2.6)+Math.pow(v,2.6),1/2.6)} /* superelipse 2,6: entre círculo e quadrado */
 function lakeH(x,z){const L=city.lake;if(!L)return null;const r=L.r;if(x<=r[0]||x>=r[2]||z<=r[1]||z>=r[3])return null;
- const d=(lakeQ(L,x,z)-1)*Math.min(L.hx,L.hz);
- if(d>=LAKE_BANK)return LAKE_RIM;if(d>=0){const t=d/LAKE_BANK,s=t*t*(3-2*t);return LAKE_Y-.15+(LAKE_RIM-LAKE_Y+.15)*s}
+ return lakeHd((lakeQ(L,x,z)-1)*Math.min(L.hx,L.hz))}
+/* perfil da margem pela distância d até a borda (d<0 = dentro d'água): mesma conta de antes, separada para a malha em anéis */
+function lakeHd(d){if(d>=LAKE_BANK)return LAKE_RIM;if(d>=0){const t=d/LAKE_BANK,s=t*t*(3-2*t);return LAKE_Y-.15+(LAKE_RIM-LAKE_Y+.15)*s}
  const t=Math.min(1,-d/14);return LAKE_Y-.15-2.6*t*t*(3-2*t)}
 /* chão do jogo (groundY): píer = tábua; água = nível da lagoa; resto = rampa/gramado */
 function lakeGY(x,z){const L=city.lake;if(!L||!lakeIn(x,z))return null;const p=L.pier;if(p&&x>p[0]&&x<p[2]&&z>p[1]&&z<p[3])return LAKE_RIM+.25;const h=lakeH(x,z);return h===null?null:h<LAKE_Y?LAKE_Y:h}
@@ -50,16 +51,12 @@ function lakeRecut(){const L=city.lake,gnd=city.gndMesh,CUTS0=city.gndCuts;if(!L
 /* montagem do lote (chamado no buildChunk, js/11, no lugar do lote rural). K = malhas do chunk. */
 function lakeBlock(K){const L=city.lake;if(!L)return;const r=L.r,night=K.night,o=RW/2;
  const cG=K.cGrass,dirt=COL(night?'#3a3040':'#6e5a3e'),mud=COL(night?'#2a2430':'#4e3e2c'),wc=COL(night?'#141a40':'#2a78a4'),wd=L.dirty?COL(night?'#2a2420':'#4e5a3a'):wc;
- const S0=2,nx=Math.ceil((r[2]-r[0])/S0),nz=Math.ceil((r[3]-r[1])/S0),xs=[],zs=[];for(let i=0;i<=nx;i++)xs.push(r[0]+(r[2]-r[0])*i/nx);for(let j=0;j<=nz;j++)zs.push(r[1]+(r[3]-r[1])*j/nz);
- for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){const x0=xs[i],x1=xs[i+1],z0=zs[j],z1=zs[j+1],P4=[[x0,z1],[x1,z1],[x1,z0],[x0,z0]].map(([x,z])=>[x,lakeH(x,z),z]);
-  const yc=(P4[0][1]+P4[1][1]+P4[2][1]+P4[3][1])/4,ref=[(x0+x1)/2,-30,(z0+z1)/2];
-  if(Math.max(P4[0][1],P4[1][1],P4[2][1],P4[3][1])<LAKE_Y-.3){K.bed.qa(P4[0],P4[1],P4[2],P4[3],L.dirty?mud:riverBedCol(yc-LAKE_Y+RY,night),ref);continue}
-  const col=yc>=LAKE_RIM-.01?cG:yc>LAKE_Y+.55?cG.clone().lerp(dirt,clamp((LAKE_RIM-yc)/1.6,0,.55)):dirt;K.side.qa(P4[0],P4[1],P4[2],P4[3],col,ref)}
+ lakeBank(K,L,cG,dirt,mud,night); /* v1 r159: margem em anéis, cor/normal por vértice (era grade de 2 m com cor por quadrado) */
  /* água: retângulo que cobre a área molhada (a rampa acima da água tapa o excesso) */
  const wx=L.hx+1,wz=L.hz+1;K.wat.flat(L.cx-wx,L.cz-wz,L.cx+wx,L.cz+wz,LAKE_Y,wd);
  if(!L.dirty)K.wave.quad([L.cx-wx,LAKE_Y+.012,L.cz+wz],[L.cx+wx,LAKE_Y+.012,L.cz+wz],[L.cx+wx,LAKE_Y+.012,L.cz-wz],[L.cx-wx,LAKE_Y+.012,L.cz-wz],0,1,0,[(L.cx-wx)/16,(L.cz+wz)/16,(L.cx+wx)/16,(L.cz-wz)/16],COL('#ffffff'));
  else{const jr=mulberry32(((S.seed>>>0)^0x1a7e5)>>>0);for(let k=0;k<14;k++){const a=jr()*6.283,q=Math.sqrt(jr())*.8,x=L.cx+Math.cos(a)*L.hx*q,z=L.cz+Math.sin(a)*L.hz*q;
-   if(jr()<.5)K.det.geo(GEO.cyl,mtx(x,LAKE_Y+.12,z,.3,.7,.3,Math.PI/2,jr()*6,0),COL(jr()<.5?'#c8a020':'#3a6a3a'));else K.det.box(x-.4,LAKE_Y-.02,z-.3,x+.4,LAKE_Y+.15,z+.3,COL('#d8d4c8'))}}
+   if(jr()<.5){const m=mtx(x,LAKE_Y+.12,z,.3,.7,.3,Math.PI/2,jr()*6,0),c=COL(jr()<.5?'#c8a020':'#3a6a3a');floatAdd(x,LAKE_Y,z,mb=>mb.geo(GEO.cyl,m,c),K.det)}else floatAdd(x,LAKE_Y,z,mb=>mb.box(x-.4,LAKE_Y-.02,z-.3,x+.4,LAKE_Y+.15,z+.3,COL('#d8d4c8')),K.det)}} /* v1 r159: barris e lixo boiam (js/85) */
  /* píer de madeira sobre estacas */
  if(L.pier){const p=L.pier,wood=COL(night?'#4a3a4a':'#8a6a46'),post=COL(night?'#3a2a36':'#5a4430');K.det.box(p[0],LAKE_RIM+.03,p[1],p[2],LAKE_RIM+.25,p[3],wood,{bottom:true});
   const along=(p[2]-p[0])>(p[3]-p[1]),len=along?p[2]-p[0]:p[3]-p[1];for(let t=1;t<len;t+=3)for(const s of[-1,1]){const x=along?p[0]+t:(p[0]+p[2])/2+s*1.05,z=along?(p[1]+p[3])/2+s*1.05:p[1]+t,g=lakeH(x,z);K.det.box(x-.12,Math.min(g,LAKE_Y)-.6,z-.12,x+.12,LAKE_RIM+.03,z+.12,post)}}
@@ -68,6 +65,43 @@ function lakeBlock(K){const L=city.lake;if(!L)return;const r=L.r,night=K.night,o
   for(const u of[-.4,0,.4]){const c=A(u,.25);K.det.geo(GEO.cyl,mtx(c[0],y+.85,c[1],.025,1.8,.025,ax?.22:0,0,ax?0:.22),rod)}
   {const c=A(1.25,.3);K.det.geo(GEO.cyl,mtx(c[0],y+.2,c[1],.22,.4,.22),COL(night?'#3a4a6a':'#4a7aa8'))}addCol(q.x-.9,q.z-.9,q.x+.9,q.z+.9,'rock')}
  K.pierAdd&&K.pierAdd();}
+/* v1 r159 (José: "placas mais smooth, com textura de terra/areia e menos marcas de emendas"). A margem deixou de ser a grade de 2 m
+   com UMA cor por quadrado (degraus na curva, troca de textura da grama → cor lisa em zigue-zague, facetas) e virou ANÉIS que seguem
+   a forma da lagoa: cada anel tem uma altura só, então a linha d'água e a troca grama → terra são curvas lisas. Cor e normal por
+   VÉRTICE (normal pela inclinação do próprio lakeH: sem facetas). Da faixa de terra para baixo a malha vai para o leito (K.bed, a mesma
+   textura de areia/terra com pedrinhas do fundo do rio e da foz), com cor contínua terra → terra molhada → fundo. A grama continua no
+   chão comum (K.side) e a borda grama/terra ondula um pouco (ruído fixo pelo ângulo, sem R()). Altura = lakeH (física igual ao visual).
+   Mesmos materiais, ~2–3 mil quadras como a grade antiga: nenhum programa de shader novo, nenhum custo por quadro. */
+function lakeBank(K,L,cG,dirt,mud,night){const r=L.r,cx=L.cx,cz=L.cz,hx=L.hx,hz=L.hz,m=Math.min(hx,hz),HX=(r[2]-r[0])/2,HZ=(r[3]-r[1])/2,E=2.6;
+ const qd=(c,s)=>Math.pow(Math.pow(Math.abs(c)/hx,E)+Math.pow(Math.abs(s)/hz,E),1/E),ly=(x,z)=>lakeHd((lakeQ(L,x,z)-1)*m);
+ const dAt=y=>{let lo=-.01,hi=LAKE_BANK;for(let i=0;i<28;i++){const md=(lo+hi)/2;if(lakeHd(md)<y)lo=md;else hi=md}return(lo+hi)/2},dw=dAt(LAKE_Y),dg=dAt(LAKE_Y+.95);
+ const ph=mulberry32(((S.seed>>>0)^0x1a6e5b)>>>0),p1=ph()*6.28,p2=ph()*6.28,p3=ph()*6.28;
+ const seam=a=>clamp(dg+(Math.sin(3*a+p1)*.5+Math.sin(7*a+p2)*.32+Math.sin(13*a+p3)*.18)*.95,dw+.7,LAKE_BANK-.5); /* borda grama/terra (d) */
+ const ang=[];const N=112;for(let i=0;i<N;i++)ang.push(-Math.PI+i*2*Math.PI/N);for(const sx of[-1,1])for(const sz of[-1,1])ang.push(Math.atan2(sz*HZ,sx*HX));
+ ang.sort((a,b)=>a-b);const A=[];for(const a of ang)if(!A.length||a-A[A.length-1]>1e-3)A.push(a);if(A[A.length-1]-A[0]>2*Math.PI-1e-3)A.pop();const NA=A.length;
+ /* anéis (d por ângulo): centro, fundo, linha d'água, terra até a borda (ondulada), grama até o fim da rampa, contorno do lote */
+ const DIN=[-14,-10,-7,-4.6,-2.8,-1.5,-.7,-.25,0].filter(d=>d>-m+1),nA=3,nB=3,rings=[];
+ rings.push(()=>-m);for(const d of DIN)rings.push(()=>d);rings.push(()=>dw*.5);rings.push(()=>dw);
+ const a0=dw+.3;rings.push(()=>a0);for(let k=1;k<=nA;k++)rings.push(a=>a0+(seam(a)-a0)*k/nA);const iSeam=rings.length-1;
+ for(let k=1;k<=nB;k++)rings.push(a=>{const s0=seam(a);return s0+(LAKE_BANK-s0)*k/nB});rings.push(null); /* null = contorno do lote */
+ const P=rings.map(f=>A.map(a=>{const c=Math.cos(a),s=Math.sin(a),tr=Math.min(Math.abs(c)>1e-6?HX/Math.abs(c):1e9,Math.abs(s)>1e-6?HZ/Math.abs(s):1e9);
+  let t=f?Math.max(0,1+f(a)/m)/qd(c,s):tr;t=Math.min(t,tr);const x=cx+c*t,z=cz+s*t;return[x,f?ly(x,z):LAKE_RIM,z]}));
+ const sideSt=K.side.p.length,bedSt=K.bed.p.length,w=COL('#ffffff');
+ for(let j=0;j<P.length-1;j++){const mb=j<iSeam?K.bed:K.side,R0=P[j],R1=P[j+1];
+  for(let i=0;i<NA;i++){const i2=(i+1)%NA,a=R0[i],b=R0[i2],c=R1[i2],d=R1[i];const ref=[(a[0]+c[0])/2,-30,(a[2]+c[2])/2];
+   if(j===0){mb.qa(a,d,c,c,w,ref);continue}
+   if(Math.hypot(a[0]-d[0],a[2]-d[2])<1e-3&&Math.hypot(b[0]-c[0],b[2]-c[2])<1e-3)continue;mb.qa(a,b,c,d,w,ref)}}
+ /* cor, normal e UV por vértice (pela posição: vértices repetidos saem iguais = sem emenda) */
+ const bedC=y=>L.dirty?mud.clone():riverBedCol(y-LAKE_Y+RY,night),wet=dirt.clone().lerp(mud,.75),gr=dirt.clone().lerp(cG,.55),_c=new THREE.Color();
+ const nrm=(mb,k,x,z)=>{const e=.35,gx=(ly(x+e,z)-ly(x-e,z))/(2*e),gz=(ly(x,z+e)-ly(x,z-e))/(2*e),l=Math.hypot(gx,1,gz);mb.n[k]=-gx/l;mb.n[k+1]=1/l;mb.n[k+2]=-gz/l};
+ const hsh=(x,z)=>{const v=Math.sin(x*12.9898+z*78.233)*43758.5453;return v-Math.floor(v)};
+ for(let k=bedSt;k<K.bed.p.length;k+=3){const x=K.bed.p[k],y=K.bed.p[k+1],z=K.bed.p[k+2],q=k/3;nrm(K.bed,k,x,z);K.bed.u[q*2]=x/8;K.bed.u[q*2+1]=z/8;
+  const sy=lakeHd(seam(Math.atan2(z-cz,x-cx))),up=clamp((y-LAKE_Y)/Math.max(.2,sy-LAKE_Y),0,1);
+  if(y>=LAKE_Y){_c.copy(wet).lerp(dirt,clamp((y-LAKE_Y)/.45,0,1));_c.lerp(gr,clamp((up-.72)/.28,0,1))}
+  else _c.copy(wet).lerp(bedC(y),clamp((LAKE_Y-y)/.7,0,1));
+  _c.multiplyScalar(.93+.14*hsh(Math.round(x*2),Math.round(z*2)));K.bed.c[k]=_c.r;K.bed.c[k+1]=_c.g;K.bed.c[k+2]=_c.b}
+ for(let k=sideSt;k<K.side.p.length;k+=3){const x=K.side.p[k],y=K.side.p[k+1],z=K.side.p[k+2];nrm(K.side,k,x,z);
+  _c.copy(cG).multiplyScalar(1-.1*clamp((LAKE_RIM-y)/1.2,0,1));K.side.c[k]=_c.r;K.side.c[k+1]=_c.g;K.side.c[k+2]=_c.b}}
 /* gramado da margem: só tufo, sem árvore/arbusto extra do mato (flag 2 do grassScan, js/77) */
 function lakeNoTrees(x,z){return lakeIn(x,z)}
 /* mapa: água da lagoa por cima do lote (desenha a superelipse em faixas) */

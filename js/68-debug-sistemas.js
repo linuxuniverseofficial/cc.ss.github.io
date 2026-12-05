@@ -68,7 +68,7 @@ function dkSweep(){if(!city||!city.chunks)return;
   for(const ch of city.chunks.values()){for(const f of F){const o=ch[f];if(o&&o.isObject3D)dkHide(key,o)}if(key==='detalhes'){if(ch.group)for(const o of ch.group.children)if(o.isLine||o.isLineSegments||o.isPoints)dkHide(key,o); /* cabos */if(ch.tlIMs)for(const im of ch.tlIMs)dkHide(key,im);if(ch.lampIM)for(const k in ch.lampIM){const im=ch.lampIM[k];if(im&&im.isObject3D)dkHide(key,im)}}
    if(ch.group)ch.group.traverse(o=>{if(!o.isMesh)return;const m=Array.isArray(o.material)?o.material[0]:o.material;if(m&&ms.has(m)&&!(key==='chao'&&o===ch.flatRoofMesh))dkHide(key,o)})}
   if(ms.size)scene.traverse(o=>{if(!o.isMesh||o.userData._dkL!==undefined)return;const m=Array.isArray(o.material)?o.material[0]:o.material;if(m&&(ms.has(m)||key==='agua'&&m.userData&&m.userData.waterBoatOverlay))dkHide(key,o)})}
- if(dkOn('agua')){if(typeof AQ!=='undefined'&&AQ.fish)dkHide('agua',AQ.fish);if(typeof RIVER_BOATS!=='undefined')for(const b of RIVER_BOATS.list)if(b&&b.g)dkHide('agua',b.g)}
+ if(dkOn('agua')){if(typeof AQ!=='undefined'&&AQ.fish)dkHide('agua',AQ.fish);if(city.floatMesh)dkHide('agua',city.floatMesh);if(city.synthInland)dkHide('agua',city.synthInland); /* v1 r159: lixo boiando (js/85) */if(typeof RIVER_BOATS!=='undefined')for(const b of RIVER_BOATS.list)if(b&&b.g)dkHide('agua',b.g)}
  if(dkOn('longe')&&typeof HLOD!=='undefined'&&HLOD.group)dkHide('longe',HLOD.group);
  if(dkOn('grama')&&typeof GRASS!=='undefined'&&GRASS.mesh)dkHide('grama',GRASS.mesh);
  if(dkOn('veg')&&city.timp)for(const m of city.timp.meshes)dkHide('veg',m); /* v1 r100: árvores-impostor */

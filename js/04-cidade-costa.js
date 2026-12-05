@@ -239,10 +239,23 @@ function estuaryAt(x,z,grad){const m=mouthGeo();if(!m)return null;const u=outDis
  return r}
 function inWater(x,z){if(SHIPS.list.length&&shipAt(x,z))return false;if(city.seaIsle&&sisleLand(x,z))return false;if(city.dbs&&city.dbs.length&&dbHole(x,z))return true;const est=estuaryAt(x,z);if(est)return est.wet;if(city.piers&&city.piers.length&&pierY(x,z)!==null)return false;if(city.lh&&lhLand(x,z))return false;return outDist(x,z)>SHORE+.4||(city.riv&&city.riv.size>0&&waterAt(x,z))||(!!city.lake&&!city.haze&&lakeWet(x,z))}
 /* v4 r29 · raso dá pé: o jogador só se afoga com a água cobrindo a cabeça (WADE_D = altura do boneco); antes bastava a 0,4 m da linha d'água (5 cm de fundo) */
-const WADE_D=1.7;function wadeDepth(x,z){return inWater(x,z)&&wadeSea(x,z)?Math.max(0,waterLevel(x,z)-groundY(x,z)):0}function wadeSea(x,z){if(city.dbs&&city.dbs.length&&dbHole(x,z))return false;const es=estuaryAt(x,z);if(es)return es.wet;return outDist(x,z)>SHORE+.4} /* rio e vão de ponte: fundo/parede, afoga na hora */
+/* v1 r159 · ÁGUA ÚNICA (José: "nadar na lagoa mas afogar no mar não pode"). Mar, foz, rio e lagoa seguem a MESMA regra:
+   cada ponto molhado tem um nível (waterLevel) e um fundo (waterBed); dá pé até WADE_D, mais fundo = nada (js/84), fôlego igual.
+   Antes só o mar e a foz deixavam andar no raso: na lagoa e no rio qualquer 5 cm de água já era "fundo" (nado/afogamento na hora).
+   Só o vão aberto da ponte levadiça não tem fundo (cai e nada). O jogador a pé no raso pisa no fundo de verdade (js/22), em todos. */
+const WADE_D=1.7;function wadeDepth(x,z){return inWater(x,z)&&wadeSea(x,z)?Math.max(0,waterLevel(x,z)-waterBed(x,z)):0}
+function wadeSea(x,z){return !(city.dbs&&city.dbs.length&&dbHole(x,z))} /* v1 r159: todo corpo d'água tem fundo (mar, foz, rio, lagoa); o nome ficou do tempo em que só o mar tinha */
+/* tipo da água no ponto (só chamar onde inWater já deu true): 'gap' vão da levadiça, 'mouth' foz, 'lake', 'river', 'sea' */
+function waterKind(x,z){if(city.dbs&&city.dbs.length&&dbHole(x,z))return'gap';if(estuaryAt(x,z))return'mouth';if(city.lake&&!city.haze&&lakeIn(x,z))return'lake';if(city.riv&&city.riv.size&&riverZone(x,z))return'river';return'sea'}
+/* fundo de verdade (o groundY do rio e da lagoa devolve a superfície para carros/objetos; aqui é o leito) */
+function waterBed(x,z){if(city.dbs&&city.dbs.length&&dbHole(x,z))return -1e9;const es=estuaryAt(x,z);if(es)return es.ground;
+ if(city.lake&&!city.haze&&lakeIn(x,z)){const h=lakeH(x,z);if(h!==null)return Math.min(h,LAKE_Y)}
+ if(city.riv&&city.riv.size&&riverZone(x,z))return riverBedY(x,z);return groundY(x,z)}
+/* água parada do interior (rio e lagoa) balança menos que o mar: o mesmo fator para barco, lixo e quem nada */
+function waterCalm(x,z){return (city.riv&&city.riv.size&&riverZone(x,z))||(city.lake&&!city.haze&&lakeIn(x,z))?.35:1}
 /* v1 r43: afoga só quando o pé chega na superfície (antes bastava estar sobre a água, até no ar) */
 function plTouchWater(x,z,feet){return feet<=waterLevel(x,z)+.08}
-function drownAt(x,z){if(!inWater(x,z))return false;if(!wadeSea(x,z))return true;return waterLevel(x,z)-groundY(x,z)>WADE_D}
+function drownAt(x,z){if(!inWater(x,z))return false;if(!wadeSea(x,z))return true;return waterLevel(x,z)-waterBed(x,z)>WADE_D}
 function isRiv(i,j){const N=city.N;if(city.flowX){if(j<0||j>=N)return false;i=i<0?0:i>=N?N-1:i}else{if(i<0||i>=N)return false;j=j<0?0:j>=N?N-1:j}return city.riv.has(i*1000+j)}
 function riverZone(x,z){if(!city.riv||!city.riv.size)return false;const o=RW/2,kx=Math.round(x/P),kz=Math.round(z/P),onV=Math.abs(x-kx*P)<=o,onH=Math.abs(z-kz*P)<=o;
  if(!onV&&!onH)return isRiv(Math.floor(x/P),Math.floor(z/P));if(onV&&!onH){const j=Math.floor(z/P);return isRiv(kx-1,j)&&isRiv(kx,j)}

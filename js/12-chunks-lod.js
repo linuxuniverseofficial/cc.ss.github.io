@@ -16,6 +16,7 @@ function loadMapPaint(ci,cj){const g=LMAP.ctx;if(!g||!mapCv)return;const W=mapCv
 function loadMapEnd(){if(LMAP.last&&LMAP.ctx&&mapCv){const r=LMAP.last;if(r[2]>0&&r[3]>0)LMAP.ctx.drawImage(mapCv,r[0],r[1],r[2],r[3],r[0],r[1],r[2],r[3])}LMAP.last=null}
 async function preloadCityRegions(){const n=Math.ceil(city.N/CS),total=n*n;let done=0;try{loadMapStart()}catch(e){}
  for(let ci=0;ci<n;ci++)for(let cj=0;cj<n;cj++){if(!city.chunks.has(ci+','+cj))buildChunk(ci,cj);try{if(typeof grassScan==='function')grassScan(city.chunks.get(ci+','+cj))}catch(e){console.warn('grama',e)}try{loadMapPaint(ci,cj)}catch(e){}done++;setLoadProgress(10+Math.round(done/total*33),ldT('GERANDO CIDADE','GENERATING CITY',done,total));await nextTimeFrame()}try{loadMapEnd()}catch(e){}
+ try{if(typeof floatBuild==='function')floatBuild()}catch(e){console.warn('[boiando]',e)} /* v1 r159: barris e lixo do rio/lagoa sujos numa malha só que balança (js/85) */
  try{if(typeof matoBuild==='function')matoBuild()}catch(e){console.warn('[mato]',e)}
  try{if(typeof algaBuild==='function')algaBuild()}catch(e){console.warn('[algas]',e)}
  try{if(typeof enfBuild==='function')enfBuild()}catch(e){console.warn('[enfeites]',e)} /* v1 r110: pedras, restos de mata, rio, roça, cidade, lixo, Point Haze (js/80) */ /* v1 r104: árvores e arbustos extras (js/79) */
