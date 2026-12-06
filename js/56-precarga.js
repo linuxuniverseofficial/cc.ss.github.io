@@ -99,8 +99,9 @@ function miscPreload(){if(PRELOAD.misc)return 0;PRELOAD.misc=true;const t0=perfo
    partículas. Cassino/boate e banco (montados só na 1ª entrada) passam a ser montados no loading. */
 function stagePreload(){if(PRELOAD.stageCity===city)return 0;PRELOAD.stageCity=city;const t0=performance.now();
  if(!city.haze){try{if(!CAS.grp&&city.casino)casinoBuild()}catch(e){console.warn('stagePreload cassino',e)}
-  try{if(!BANK.grp&&typeof bankBuild==='function'&&city.bankDoor&&SAFE.IN)bankBuild()}catch(e){console.warn('stagePreload banco',e)}}
- const roots=[];for(const k of ['safe','ammo','shop','mall','casino','pawn','bank','jail','motel','lab']){let r=null;try{r=roomStageRoot(k)}catch(e){}if(r&&r.parent&&!roots.includes(r))roots.push(r)}
+  try{if(!BANK.grp&&typeof bankBuild==='function'&&city.bankDoor&&SAFE.IN)bankBuild()}catch(e){console.warn('stagePreload banco',e)}
+  try{if(city.burg&&SAFE.IN)burgEnsure()}catch(e){console.warn('stagePreload burgão',e)}} /* v1 r191: salão do BURGÃO (piso espelhado) montado no loading */
+ const roots=[];for(const k of ['safe','ammo','shop','mall','casino','pawn','bank','jail','motel','lab','burger']){let r=null;try{r=roomStageRoot(k)}catch(e){}if(r&&r.parent&&!roots.includes(r))roots.push(r)}
  if(!roots.length)return PRELOAD.ms.stage=0;
  const tmp=new THREE.Scene(),moved=[],take=o=>{if(!o||!o.parent||o.parent===tmp)return;moved.push([o,o.parent,o.parent.children.indexOf(o),o.visible]);tmp.add(o)};
  for(const o of [...scene.children])if((o.isAmbientLight||o.isDirectionalLight||o.isHemisphereLight)&&o.visible)take(o);try{if(boomLight&&boomLight.parent===scene)take(boomLight)}catch(e){} /* o laço principal religa a luz da explosão a cada quadro, então ela conta lá dentro */

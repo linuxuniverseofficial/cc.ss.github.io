@@ -536,7 +536,7 @@ function roomStageKind(){
  if(TVM.on)return null;
  if(PL.inside===true)return 'safe';
  const kind=PL.inside;
- return ['ammo','shop','mall','casino','club','heist','pawn','emp','bank','jail','motel','lab','backrooms'].includes(kind)?kind:null;
+ return ['ammo','shop','mall','casino','club','heist','pawn','emp','bank','jail','motel','lab','backrooms','burger'].includes(kind)?kind:null;
 }
 function roomStageRoot(kind){
  switch(kind){
@@ -551,6 +551,7 @@ function roomStageRoot(kind){
   case 'bank':return BANK.grp;
   case 'jail':return JAIL.grp;
   case 'motel':return MOTEL.grp;
+  case 'burger':return BURG.grp; /* v1 r191: BURGÃO (js/87) */
   case 'lab':return LAB.grp;
   case 'backrooms':return BR.grp;
  }
@@ -570,6 +571,7 @@ function roomStageArrows(kind){
   case 'bank':return [BANK.arrIn];
   case 'jail':return [JAIL.arrowIn];
   case 'motel':return [MOTEL.arrIn];
+  case 'burger':return [BURG.arrIn];
   case 'lab':return [LAB.arrIn];
  }
  return [];
@@ -611,6 +613,7 @@ function roomStageEnter(kind){
   if(kind==='emp')inRoom=!!EMP.cur&&EMP.cur.gang.includes(q);
   if(kind==='jail')inRoom=q===JAIL.guard;
   if(kind==='motel')inRoom=q===MOTEL.claire;
+  if(kind==='burger')inRoom=BURG.peds.includes(q);
   if(inRoom){keep.add(q.sp);keep.add(q.sh)}
  }
  for(const obj of scene.children){
@@ -682,6 +685,7 @@ function roomStageLocalTick(dt){
   case 'bank':bankTick(dt);break;
   case 'jail':jailTick(dt);break;
   case 'motel':motelTick(dt);break;
+  case 'burger':burgRoomTick(dt);break;
   case 'lab':labTick(dt);break;
   case 'backrooms':brInsideTick(dt);break;
  }

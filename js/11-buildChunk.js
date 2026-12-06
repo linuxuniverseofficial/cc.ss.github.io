@@ -1432,6 +1432,11 @@ function buildChunk(ci,cj){const key=ci+','+cj;if(city.chunks.has(key))return;if
    if(last!==null){const xe=last+2.8;if(z1-z0>7&&(z1-z0>14||!flipZ))marks.flat(xe,z0+.6,xe+.12,z0+5.4,.042,cP);if(z1-z0>14||(z1-z0>7&&flipZ))marks.flat(xe,z1-5.4,xe+.12,z1-.6,.042,cP)}}
   else{let last=null;for(let z=z0+1.5;z<z1-2.6;z+=2.8){last=z;if(x1-x0>7&&(x1-x0>14||!flipX)){marks.flat(x0+.6,z,x0+5.4,z+.12,.042,cP);det.box(x0+.75,.03,z+.6,x0+1.0,.14,z+2.2,stop);slot(x0+3,z+1.4,0);if(R()<.35)parkCar(x0+3,z+1.4,0,tag+':'+(k++))}if(x1-x0>14||(x1-x0>7&&flipX)){marks.flat(x1-5.4,z,x1-.6,z+.12,.042,cP);det.box(x1-1.0,.03,z+.6,x1-.75,.14,z+2.2,stop);slot(x1-3,z+1.4,Math.PI);if(R()<.35)parkCar(x1-3,z+1.4,Math.PI,tag+':'+(k++))}}
    if(last!==null){const ze=last+2.8;if(x1-x0>7&&(x1-x0>14||!flipX))marks.flat(x0+.6,ze,x0+5.4,ze+.12,.042,cP);if(x1-x0>14||(x1-x0>7&&flipX))marks.flat(x1-5.4,ze,x1-.6,ze+.12,.042,cP)}}};
+ /* v1 r189 (José): o lote do supermercado virou supermercado + lanchonete. O sorteio R() que o estacionamento antigo do lote
+    consumia é repetido aqui (mesmas condições de fileira, mesmo "R()<.35 → sorteia o tipo"), para o resto da cidade continuar igual. */
+ const parkingRSkip=(x0,z0,x1,z1)=>{const along=(x1-x0)>=(z1-z0),RB=city.rects[curRi],flipZ=RB&&(z1-z0)<=14&&((RB[3]-SW)-z1)<(z0-(RB[1]+SW)),flipX=RB&&(x1-x0)<=14&&((RB[2]-SW)-x1)<(x0-(RB[0]+SW)),one=()=>{if(R()<.35)R()};
+  if(along){for(let x=x0+1.5;x<x1-2.6;x+=2.8){if(z1-z0>7&&(z1-z0>14||!flipZ))one();if(z1-z0>14||(z1-z0>7&&flipZ))one()}}
+  else{for(let z=z0+1.5;z<z1-2.6;z+=2.8){if(x1-x0>7&&(x1-x0>14||!flipX))one();if(x1-x0>14||(x1-x0>7&&flipX))one()}}};
  const dealLotShell=(x0,z0,x1,z1,ri,compact=false)=>{const cx=(x0+x1)/2,H=compact?5.8:6.2,pad=compact?1.0:1.5,fw=Math.min((x1-x0)-pad*2,compact?14:30),sx0=cx-fw/2,sx1=cx+fw/2,sz0=z0+pad,sz1=Math.min(z0+(compact?11.5:14),z1-pad);
    /* estacionamento usa o próprio asfalto do mundo em y=0, sem laje sobre rodas */
    const wall=COL(night?'#2c3442':'#e8e8ec'),glass=COL(night?'#3ad6ff':'#8fcfe6'),roof=COL(night?'#151a24':'#3a3f48'),trim=COL(night?'#ff3b6b':'#d62828');
@@ -1635,40 +1640,47 @@ function buildChunk(ci,cj){const key=ci+','+cj;if(city.chunks.has(key))return;if
     for(const[u,v] of[[w0,v0],[w1,v0],[w0,v1],[w1,v1]]){const p=F.pt(u,v);det.box(p[0]-.1,H-1.4,p[1]-.1,p[0]+.1,H-1.2,p[1]+.1,dmetal);det.geo(GEO.cyl,mtx(p[0],H-1.55,p[1],.12,.35,.12,.6,0,0),COL('#e8e8ec'))}
     /* nome: já existe a placa 'BANCO DE SUNSET SHORES' (civic) */}
    doorAt(F,W/2,v0);{const pt=F.pt(W/2,v0-3.55);city.bankDoor={ri:curRi,x:pt[0],z:pt[1],nx:F.nrm[0],nz:F.nrm[1]}}if(night)glow.flat(cx-12,cz-12,cx+12,cz+12,.3,COL('#ffd070').multiplyScalar(.3))}
-  else if(kind==='mkt'){const wc=COL(night?'#5a5070':'#e8e4dc'),band=COL(night?pick(st.neon||['#ff3e9a']):pick(['#d8282a','#2a8a3a','#e8a020','#1e5ab0'])),v0=D*.46,v1=D-3,H=7.5;
+  else if(kind==='mkt'){const R0=R,F0=F,W0=W,mktW=Math.round(W*.52);R=mulberry32(((S.seed^0x6b0a91c3)+curRi*7919)>>>0);try{{const F=subF(F0,0,mktW,D),W=mktW,cx=F.pt(W/2,D*.7)[0],cz=F.pt(W/2,D*.7)[1],du=W-11.6;
+   const wc=COL(night?'#5a5070':'#e8e4dc'),band=COL(night?pick(st.neon||['#ff3e9a']):pick(['#d8282a','#2a8a3a','#e8a020','#1e5ab0'])),v0=D*.46,v1=D-3,H=7.5;
    F.box(3,W-3,v0,v1,.26,H,wc,det,true);F.box(2.8,W-2.8,v0-.3,v0+.2,H-.2,H+1.6,band,night?neon:det);
    {const o0=F.pt(0,0),ud=F.pt(1,0),vd=F.pt(0,1),U=[ud[0]-o0[0],ud[1]-o0[1]],V=[vd[0]-o0[0],vd[1]-o0[1]],P=dressPal(wc),W2=(u0,a,u1,b,n,o)=>{const p=F.pt(u0,a),q=F.pt(u1,b);dressWall(p[0],p[1],q[0],q[1],n[0],n[1],H,P,o)};
-    const ws={winStyle:[22,30],win:[.625,.5]};W2(3,v1,3,v0+.3,[-U[0],-U[1]],ws);W2(W-3,v0+.3,W-3,v1,[U[0],U[1]],ws);W2(W*.65-.5,v1,3,v1,[V[0],V[1]],{...ws,plants:false})} /* v77: laterais/fundos do mercado */
+    const ws={winStyle:[22,30],win:[.625,.5]};W2(3,v1,3,v0+.3,[-U[0],-U[1]],ws);W2(W-3,v0+.3,W-3,v1,[U[0],U[1]],ws);W2(du-.5,v1,3,v1,[V[0],V[1]],{...ws,plants:false})} /* v77: laterais/fundos do mercado */
    /* v78: vitrine acesa só no miolo da entrada; o resto é vidro escuro com montantes (antes a fachada inteira brilhava) */
    {const gl=COL(night?'#2a3440':'#7fa8bc');F.box(4,W/2-3.5,v0-.12,v0,.8,4.2,gl,det);F.box(W/2+3.5,W-4,v0-.12,v0,.8,4.2,gl,det);F.box(W/2-3.5,W/2+3.5,v0-.12,v0,.8,4.2,COL(night?'#e8c890':'#a8d0e0'),hwin);
     for(let u=4;u<W-4.01;u+=3)F.box(u-.06,u+.06,v0-.16,v0-.1,.8,4.2,COL('#3a3e48'))}
    F.box(W/2-5,W/2+5,v0-3,v0,4.2,4.5,band);for(const u of [W/2-4.8,W/2+4.8]){const p=F.pt(u,v0-2.8);det.box(p[0]-.1,.26,p[1]-.1,p[0]+.1,4.2,p[1]+.1,cDet)}
    for(let k=0;k<2;k++){const u=k?W*.8:W*.2;F.box(u-2,u+2,v0-4,v0-2.6,.26,1.1,COL('#9a9aa2'),det,'rock');for(let j=0;j<4;j++)F.box(u-1.8+j*.9,u-1.1+j*.9,v0-3.9,v0-2.7,.5,1.05,COL('#c8c8d0'))}
    parking(...(()=>{const a=F.pt(3,1.5),b=F.pt(W-3,v0-5.5);return[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1])]})(),'mk'+curRi);
-   F.box(W*.65,W*.65+8,v1-.2,v1+.1,.26,4.4,COL('#3a3a40'));{const id='tk'+curRi;if(!city.taken.has(id)&&v1+5<D){const p=F.pt(W*.65+4,v1+1.2);const v=makeVehicle('truck',p[0],p[1],Math.atan2(F.nrm[1],F.nrm[0]),parkedCityColor('truck',id));v.hand=true;v.sleep=true;v.spotId=id;ch.cars.push(v)}}
+   F.box(du,du+8,v1-.2,v1+.1,.26,4.4,COL('#3a3a40'));{const id='tk'+curRi;if(!city.taken.has(id)&&v1+5<D){const p=F.pt(du+4,v1+1.2);const v=makeVehicle('truck',p[0],p[1],Math.atan2(F.nrm[1],F.nrm[0]),parkedCityColor('truck',id));v.hand=true;v.sleep=true;v.spotId=id;ch.cars.push(v)}}
    bldKit(F,3,W-3,v0,v1,H,{col:wc,svcU:W*.3,avoid:[[W/2,v0+.5,3]]});
    /* v78 · SUPERMERCADO: doca, prensa, carrinhos, faixas de oferta e letreiro de letras no telhado */
    {const ry=Math.atan2(F.nrm[0],F.nrm[1]),metal=COL(night?'#5a5e6a':'#9aa0a8'),dmetal=COL(night?'#2e3038':'#5a5e66'),yel=COL('#f2c21a'),blk=COL('#1a1a20');
     // doca: 2 portas com para-choques pretos, luzes e frades amarelos
-    for(let k=0;k<2;k++){const u=W*.65+.6+k*3.8;F.box(u,u+3.2,v1,v1+.05,.26,3.6,dmetal,det);for(const du of[0,2.9])F.box(u+du,u+du+.3,v1,v1+.35,.6,1.4,blk,det);(night?neon:neonDN).box(...(()=>{const p=F.pt(u+1.6,v1+.2);return[p[0]-.15,4.1,p[1]-.15,p[0]+.15,4.25,p[1]+.15]})(),COL('#ffe2a0'))}
-    for(const u of[W*.65-.4,W*.65+8.4]){const p=F.pt(u,v1+.9);det.geo(GEO.cyl,mtx(p[0],.75,p[1],.14,1,.14),yel)}
+    for(let k=0;k<2;k++){const u=du+.6+k*3.8;F.box(u,u+3.2,v1,v1+.05,.26,3.6,dmetal,det);for(const du of[0,2.9])F.box(u+du,u+du+.3,v1,v1+.35,.6,1.4,blk,det);(night?neon:neonDN).box(...(()=>{const p=F.pt(u+1.6,v1+.2);return[p[0]-.15,4.1,p[1]-.15,p[0]+.15,4.25,p[1]+.15]})(),COL('#ffe2a0'))}
+    for(const u of[du-.4,du+8.4]){const p=F.pt(u,v1+.9);det.geo(GEO.cyl,mtx(p[0],.75,p[1],.14,1,.14),yel)}
     // prensa de papelão com fardos
     {const u=W*.1;F.box(u,u+2.4,v1+.2,v1+1.8,.26,2.2,COL(night?'#3a4a6a':'#3a6ab0'),det,'rock');F.box(u+.2,u+2.2,v1+.15,v1+.2,1.2,2,dmetal,det);for(let k=0;k<2;k++)F.box(u+2.6+k*1.1,u+3.6+k*1.1,v1+.3,v1+1.2,.26,1,COL('#b89a6a'),det)}
     // ref. do usuário: fila de carrinhos encaixados ao lado da porta + frades de aço ao longo da vitrine
-    {const c0=W/2+5.8,wire=COL(night?'#7a7e88':'#c4c8ce'),hdl=COL(night?'#8a2a3a':'#d83a3a'),tb=.035;for(let k=0;k<11;k++){const u=c0+k*.42,a0=v0-1.9,a1=v0-1.2;
+    {const c0=W/2+5.4,nC=Math.max(0,Math.min(11,Math.floor((W-3.5-c0)/.42)+1)),wire=COL(night?'#7a7e88':'#c4c8ce'),hdl=COL(night?'#8a2a3a':'#d83a3a'),tb=.035;for(let k=0;k<nC;k++){const u=c0+k*.42,a0=v0-1.9,a1=v0-1.2;
       for(const y of[.55,1.05])for(const[x0,x1] of[[u,u+tb],[u+.9-tb,u+.9]])F.box(x0,x1,a0,a1,y,y+tb,wire,det);
       for(const y of[.55,1.05])F.box(u,u+.9,a0,a0+tb,y,y+tb,wire,det);F.box(u,u+.9,a1-tb,a1,.55,1.05,wire,det);
       F.box(u+.05,u+.85,a1-.02,a1+.06,1.08,1.14,hdl,det);for(const du of[.08,.82])F.box(u+du-.02,u+du+.02,a0+.05,a0+.09,.26,.55,wire,det)}
-     const a=F.pt(c0,v0-1.9),b=F.pt(c0+5.5,v0-1.2);addCol(Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1]),'rock')}
-    for(let u=4.5;u<W-4.5;u+=2){if(Math.abs(u-W/2)<5.6||(u>W/2+5.4&&u<W/2+12))continue;const p=F.pt(u,v0-2.4);det.geo(GEO.cyl,mtx(p[0],.75,p[1],.09,1,.09),COL(night?'#9aa0aa':'#d4d8de'))}
+     const a=F.pt(c0,v0-1.9),b=F.pt(c0+(nC-1)*.42+.9,v0-1.2);addCol(Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1]),'rock')}
+    for(let u=4.5;u<W-4.5;u+=2){if(Math.abs(u-W/2)<5.6||(u>W/2+5.2&&u<W/2+5.4+Math.max(0,Math.min(11,Math.floor((W-3.5-W/2-5.4)/.42)+1))*.42+1))continue;const p=F.pt(u,v0-2.4);det.geo(GEO.cyl,mtx(p[0],.75,p[1],.09,1,.09),COL(night?'#9aa0aa':'#d4d8de'))}
     // faixas de OFERTAS na fachada (planos pintados, viradas para a rua)
     const ban=(txt,sub,col)=>{const c=cv(256,96),g=c.getContext('2d');g.fillStyle=col;g.fillRect(0,0,256,96);g.fillStyle='#fff';g.textAlign='center';fitFill(g,translatePlain(txt),128,46,236,40,'Silkscreen,monospace');g.fillStyle='#ffe85a';fitFill(g,translatePlain(sub),128,80,236,22,'Silkscreen,monospace');const t=new THREE.CanvasTexture(c);return dnSignMat(t,.35)};
-    for(const[u,txt,sub,col] of [[W*.18,'OFERTAS','ATÉ 50% OFF','#d8202a'],[W*.82,'HORTIFRÚTI','FRESQUINHO','#2a8a3a']]){const p=F.p3(u,5.6,v0-.08);signPlane(ch.group,ban(txt,sub,col),p[0],p[1],p[2],4,1.5,ry)}
+    for(const[u,txt,sub,col] of [[W*.2,'OFERTAS','ATÉ 50% OFF','#d8202a'],[W*.8,'HORTIFRÚTI','FRESQUINHO','#2a8a3a']]){const p=F.p3(u,5.6,v0-.08);signPlane(ch.group,ban(txt,sub,col),p[0],p[1],p[2],4,1.5,ry)}
     // letreiro de letras soltas no telhado, com estrutura metálica atrás
     {const c=cv(1024,160),g=c.getContext('2d');g.clearRect(0,0,1024,160);g.font='700 128px Fredoka, Arial Black, sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineWidth=10;g.strokeStyle='#1a1a20';g.strokeText(translatePlain('SUPERMERCADO'),512,84);g.fillStyle=night?'#ffe85a':'#d8202a';g.fillText(translatePlain('SUPERMERCADO'),512,84);
      const t=new THREE.CanvasTexture(c);const mat=new THREE.MeshBasicMaterial({map:t,transparent:true,alphaTest:.4});const p=F.p3(W/2,H+3.3,v0+.4);signPlane(ch.group,mat,p[0],p[1],p[2],15,2.4,ry);
      for(let k=0;k<5;k++){const u=W/2-6+k*3;F.box(u-.06,u+.06,v0+.55,v0+.67,H+1.6,H+4.3,dmetal,roofD)}F.box(W/2-7.4,W/2+7.4,v0+.55,v0+.67,H+2.3,H+2.4,dmetal,roofD)}}
-   doorAt(F,W/2,v0);if(night)glow.flat(cx-16,cz-16,cx+16,cz+16,.3,COL('#fff2c8').multiplyScalar(.28))}
+   doorAt(F,W/2,v0);if(night)glow.flat(cx-11,cz-11,cx+11,cz+11,.3,COL('#fff2c8').multiplyScalar(.28));
+   {const lm=(city.lms||[]).find(l=>l.name==='mkt'&&l.ri===curRi),c=F.pt(W/2,D*.6);if(lm){lm.x=c[0];lm.z=c[1]}city.mktHalf={ri:curRi,x:c[0],z:c[1],f:F.f}}}
+   /* v1 r189 (José): metade do lote = lanchonete BURGÃO com drive-thru (js/87) */
+   try{burgLot({F:subF(F0,mktW+1,W0-mktW-1,D),W:W0-mktW-1,D,night,det,walls,hwin,neon,neonDN,glow,marks,roofD,doorAt,parking,ch,ri:curRi,dressWall,dressPal})}catch(e){console.error('burgLot',e)}
+  }finally{R=R0}
+  /* mesmo consumo de R() do supermercado antigo: 1 cor da faixa + o estacionamento da frente inteira */
+  R();{const a=F0.pt(3,1.5),b=F0.pt(W0-3,D*.46-5.5);parkingRSkip(Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1]))}}
   else if(kind==='mall'){mallBuild({F,W,D,night,det,walls,hwin,neon,glow,doorAt,ch,dressWall,dressPal,roofD,neonDN})}
   else if(kind==='univ'){const br=COL(night?'#8a4a6a':'#9a4a36'),trm=COL(night?'#d8d0e0':'#ece4d4'),H=13,dep=Math.min(16,D*.28),gap=W*.18;
    F.box(4,W-4,D-4-dep,D-4,.26,H,br,walls,true,{win:[.375,.375]});F.box(4,4+dep,8,D-4-dep,.26,H-2,br,walls,true,{win:[.375,.375]});F.box(W-4-dep,W-4,8,D-4-dep,.26,H-2,br,walls,true,{win:[.375,.375]});

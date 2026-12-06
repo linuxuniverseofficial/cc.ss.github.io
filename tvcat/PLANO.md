@@ -96,6 +96,7 @@ mecânicas houver (20, 30…). Coisas pequenas podem dividir canal (ex.: eclipse
 | PESCA NO MAR E NO RIO | 2 | pesca_lancha, pesca_cardume, pesca_pier (r176) |
 | NADO | 1 | nado (v1 r153) |
 | POSTO E CONVENIÊNCIA | 2 | gas_pump+menu da bomba · gas_shop+"ASSALTO!" |
+| BURGÃO E iF0de (v1 r193) | 3 | burg_drive (carro na janela do drive-thru) · burg_inside (salão com piso espelhado) · burg_ifode (scooter com a missão de entrega ligada) |
 | ASSALTO A RESIDÊNCIAS | 2 | heist_out · heist_in+barra de 15 s |
 | RAMPAS E SALTOS | 1 | ramp |
 | RÁDIO E HEADPHONE | 1 | radio_wheel |

@@ -2660,12 +2660,15 @@ function buildChunk(ci,cj){const key=ci+','+cj;if(city.chunks.has(key))return;if
  /* --- rivers: water, parapets along every water edge, bridge decoration --- */
  /* v1 r129 (José): ILHA NO MAR (js/82) — montada pelo chunk dono do ponto mais perto; gerador próprio (o R da cidade fica intacto) */
  if(city.seaIsle&&!city.haze&&typeof sisleH==='function'){const I=city.seaIsle;if(own(clamp(I.cx,0,E-1),clamp(I.cz,0,E-1))){const R0=R,cr0=curRi;R=mulberry32(((S.seed>>>0)^0x15e5eb)>>>0);try{
-  const sand=COL(night?'#5a4a62':'#e3cf9a').multiplyScalar(1.12*SAND_TONE),wetS=sand.clone().multiplyScalar(.74),deepC=COL(night?'#0a0f2c':'#164d6c').multiplyScalar(.8), /* fundo some no azul do mar */x0=I.cx-I.hx-I.ring-10,x1=I.cx+I.hx+I.ring+10,z0=I.cz-I.hz-I.ring-10,z1=I.cz+I.hz+I.ring+10,S0=2;
-  const dIn=(x,z)=>(sisleQ(I,x,z)-1)*Math.min(I.hx,I.hz),H=(x,z)=>{const h=sisleH(x,z);if(h!==null)return h;const d=dIn(x,z)-I.ring;return SEA_Y-2.2-Math.min(14,Math.max(0,d)*1.6)}; /* além do anel, o fundo continua descendo (some no azul, sem degrau) */
+  const sand=COL(night?'#5a4a62':'#e3cf9a').multiplyScalar(1.12*SAND_TONE),wetS=sand.clone().multiplyScalar(.74),deepC=COL(night?'#0a0f2c':'#164d6c').multiplyScalar(.8), /* fundo some no azul do mar */x0=I.cx-I.hx-I.ring-4,x1=I.cx+I.hx+I.ring+4,z0=I.cz-I.hz-I.ring-4,z1=I.cz+I.hz+I.ring+4,S0=2.5;
+  const dIn=(x,z)=>sisleD(I,x,z),H=(x,z)=>{const h=sisleH(x,z);return h!==null?h:SEABED.floor-.3}; /* v1 r192: talude da praia principal até o piso do mar (sem degrau nem borda reta da malha) */
+  const st0=sandMb.p.length,flo=SEABED.floor+.03;
   for(let x=x0;x<x1-.01;x+=S0)for(let z=z0;z<z1-.01;z+=S0){const xa=x,xb=Math.min(x1,x+S0),za=z,zb=Math.min(z1,z+S0),A=[xa,H(xa,zb),zb],B=[xb,H(xb,zb),zb],C=[xb,H(xb,za),za],D=[xa,H(xa,za),za];
-   if(Math.max(A[1],B[1],C[1],D[1])<(night?SEA_Y-.9:SEA_Y-16.1))continue; /* Synthwave: mar é a grade neon (sem fundo); só a areia até a linha d'água */const ref=[(xa+xb)/2,-30,(za+zb)/2],dc=dIn((xa+xb)/2,(za+zb)/2);
-   if(dc<-3&&A[1]>=ISLE_Y-.01&&B[1]>=ISLE_Y-.01&&C[1]>=ISLE_Y-.01&&D[1]>=ISLE_Y-.01)side.qa(A,B,C,D,cGrass,ref);
-   else{const yc=(A[1]+B[1]+C[1]+D[1])/4;const k=Math.min(1,Math.max(0,(SEA_Y-.4-yc)/9));sandMb.qa(A,B,C,D,k<=0?sand:wetS.clone().lerp(deepC,k*k*(3-2*k)),ref)}}
+   if(Math.max(A[1],B[1],C[1],D[1])<(night?SEA_Y-.9:flo))continue; /* Synthwave: mar é a grade neon (sem fundo); só a areia até a linha d'água */const ref=[(xa+xb)/2,-30,(za+zb)/2],dc=dIn((xa+xb)/2,(za+zb)/2);
+   if(dc<-9)side.qa(A,B,C,D,cGrass,ref); /* miolo (debaixo da mata): gramado */
+   else sandMb.qa(A,B,C,D,sand,ref)}
+  /* v1 r192: cor por VÉRTICE (como a praia principal desde a r83): areia seca → molhada na linha d'água → fundo escurecendo pela profundidade, sem dentes de serra */
+  {const cc=new THREE.Color();const gq=cGrass.clone();for(let k=st0;k<sandMb.p.length;k+=3){const y=sandMb.p[k+1],dv=dIn(sandMb.p[k],sandMb.p[k+2]);if(dv<-1)cc.copy(sand).lerp(gq,clamp((-1-dv)/7,0,1)); /* borda da mata: areia vira grama aos poucos (sem degrau de quadrado) */else if(y>SEA_Y+.6)cc.copy(sand);else if(y>SEA_Y-.4)cc.copy(sand).lerp(wetS,clamp((SEA_Y+.6-y)/1,0,1));else{const q=Math.min(1,(SEA_Y-.4-y)/9);cc.copy(wetS).lerp(deepC,q*q*(3-2*q))}sandMb.c[k]=cc.r;sandMb.c[k+1]=cc.g;sandMb.c[k+2]=cc.b}}
   const face=I.cs===0?'s':I.cs===1?'n':I.cs===2?'e':'w',hw=8,hd=7.5,hx=I.house[0],hz=I.house[1];curRi=null;
   try{house(hx-hw,hz-hd,hx+hw,hz+hd,face)}catch(e){console.warn('[ilha] casa',e)}
   /* mata fechada: árvores + arbustos em todo o miolo (fora da casa e da praia) */

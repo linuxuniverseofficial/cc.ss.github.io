@@ -332,7 +332,7 @@ function padPoll(dt){const g=PAD.on?padGet():null;if(!g){PAD.lx=PAD.ly=PAD.rx=PA
   if(modern){if(pr(10)&&!B[11])PAD.runLatch=!PAD.runLatch;if(Math.hypot(PAD.lx,PAD.ly)<.2)PAD.runLatch=false}else PAD.runLatch=false;
   PAD.run=Math.hypot(PAD.lx,PAD.ly)>.9||(!modern&&B[0])||B[10]||PAD.runLatch;
   if(pr(1))playerPunch(false);if(pr(4))wheelOpen('wpn','pad');
-  if(pr(15)){if(medNear())medLoad();else if(CTX.shop||CTX.mall||CTX.club||wardNear()||PL.inside==='heist'||PL.inside==='pawn'||(PL.inside==='ammo'&&ammoCounterNear())||bankAtmNear()||(typeof metroNear==='function'&&metroNear())||(bankCounterNear()&&!BANK.rob)||slotNear()>=0||casinoTableNear())ctxAct(1);else taxiCall()}if(pr(14)){if(PLAYER_PAL.headphone)wheelOpen('radio','pad');else gunCycle(-1)}if(pr(12))phoneToggle()}
+  if(pr(15)){if(medNear())medLoad();else if(CTX.burg||CTX.shop||CTX.mall||CTX.club||wardNear()||PL.inside==='heist'||PL.inside==='pawn'||(PL.inside==='ammo'&&ammoCounterNear())||bankAtmNear()||(typeof metroNear==='function'&&metroNear())||(bankCounterNear()&&!BANK.rob)||slotNear()>=0||casinoTableNear())ctxAct(1);else taxiCall()}if(pr(14)){if(PLAYER_PAL.headphone)wheelOpen('radio','pad');else gunCycle(-1)}if(pr(12))phoneToggle()}
  const fb=car?((B[4]&&B[5])||(B[2]&&!CTX.car)):V[7]>.35,fbP=car?((B[4]&&pr(5))||(pr(2)&&!CTX.car)):(V[7]>.35&&!PAD.firing);
  if(fb&&!PAD.firing&&fbP){PAD.firing=true;if(GUN.has){GUN.firing=true;playerShoot(camMode==='top')}else if(!car)playerPunch(false)}
  else if(!fb&&PAD.firing){PAD.firing=false;GUN.firing=false}

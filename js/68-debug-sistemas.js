@@ -31,6 +31,7 @@ const DBGK_DEF=[
  ['mini','Minimapa','Minimap','INTERFACE'],
  ['interiores','Interiores','Interiors','VIDA','interiores','interiors'],
  ['pesca','Pesca (vara, boia, peixes, cardumes, compradores)','Fishing (rod, bobber, fish, schools, buyers)','VIDA'],
+ ['lanchonete','Lanchonete BURGÃO (porta, drive-thru, setas)','BURGÃO burger joint (door, drive-thru, arrows)','VIDA'],
  ['nado','Nado (desligado = afoga ao entrar na água funda, como antes)','Swimming (off = drown in deep water, as before)','VIDA'],
  ['resto','Resto do cenário (casa segura, missões, especiais, marcadores)','Everything else (safe house, missions, specials, markers)','VIDA']];
 /* sistemas medidos (CPU, ms/quadro): função global → rótulo. 'k' = chave de sistema que ela pertence (mostra o ms na linha da chave) */
@@ -42,7 +43,7 @@ const DBGK_PROF=[['update','Mundo (update total)','World (update total)'],['rend
  ['updatePickups','Coletáveis','Pickups','colet'],['animalsTick','Animais de rua','Street animals','bichos'],['petsTick','Pets','Pets','bichos'],['birdsTick','Aves','Birds','bichos'],
  ['updateParts','Partículas','Particles','part'],['drawMinimap','Minimapa','Minimap','mini'],['drawBigmap','Mapa grande','Big map'],
  ['weaponTick','Armas','Weapons'],['updateNearbyLampLights','Luz dos postes','Lamp lights'],['updateHeadlights','Faróis','Headlights'],
- ['updateAudio','Áudio','Audio'],['updateCamera','Câmera','Camera'],['cornTick','Milharal','Corn field','veg'],['sisleTick','Ilha no mar (bicho)','Sea island (creature)'],['fishTick','Pesca','Fishing','pesca'],['gangTick','Gangues','Gangs'],
+ ['updateAudio','Áudio','Audio'],['updateCamera','Câmera','Camera'],['cornTick','Milharal','Corn field','veg'],['sisleTick','Ilha no mar (bicho)','Sea island (creature)'],['fishTick','Pesca','Fishing','pesca'],['burgTick','Lanchonete BURGÃO','BURGÃO burger joint','lanchonete'],['gangTick','Gangues','Gangs'],
  ['updateHUD','HUD','HUD'],['worldUpdate','Mundo (vento, espuma)','World (wind, foam)'],['dbgWfTick','Debug colisões','Debug collisions']];
 const dkT=(pt,en)=>(typeof S!=='undefined'&&S.lang==='en')?en:pt;
 function dkOn(k){return !!DBGK.k[k]}
@@ -81,7 +82,7 @@ function dkSweep(){if(!city||!city.chunks)return;
  if(dkOn('bichos')){for(const a of ANIM.list){if(a.sp)dkHide('bichos',a.sp);if(a.g)dkHide('bichos',a.g)}if(typeof PET!=='undefined'){if(PET.dog)dkHide('bichos',PET.dog);if(PET.cat)dkHide('bichos',PET.cat)}for(const k of ['body','left','right'])if(BIRDS[k])dkHide('bichos',BIRDS[k])}
  if(dkOn('peds'))for(const p of peds){if(p.sp)dkHide('peds',p.sp);if(p.sh)dkHide('peds',p.sh)}
  if(dkOn('carros')){for(const c of vehicles)if(c.g)dkHide('carros',c.g);for(const o of [INST.group,CAR_WHEEL_IM,CAR_HUB_IM,typeof WIPER_IM!=='undefined'?WIPER_IM:null,typeof UG!=='undefined'?UG.glow:null])if(o)dkHide('carros',o)}
- if(dkOn('interiores'))for(const k of ['safe','ammo','shop','mall','casino','pawn','bank','jail','motel','lab','club']){let r=null;try{r=roomStageRoot(k)}catch(e){}if(r)dkHide('interiores',r)}
+ if(dkOn('interiores'))for(const k of ['safe','ammo','shop','mall','casino','pawn','bank','jail','motel','lab','club','burger']){let r=null;try{r=roomStageRoot(k)}catch(e){}if(r)dkHide('interiores',r)}
  if(dkOn('resto'))dkResto();
  for(const k of DBGK.chOff){const ch=city.chunks.get(k);if(ch)dkHide('ch:'+k,ch.group)}}
 /* resto: tudo que está na cena e não é chunk, céu, luz, jogador, câmera ou o próprio debug */
@@ -98,7 +99,7 @@ function dkWrap(name,label,key,kill){const f0=globalThis[name];if(typeof f0!=='f
 const DK_SKIP={}; /* devolver DK_SKIP = não roda a função original */
 /* função clássica (function x(){}) vira propriedade do globalThis e pode ser trocada; as chamadas usam o nome global, então pegam o embrulho */
 function dkInstall(){const KILL={
-  updatePeds:()=>DK_SKIP,populate:()=>DK_SKIP,aqTick:()=>DK_SKIP,riverBoatsTick:()=>DK_SKIP,updateLightning:()=>DK_SKIP,renderReflection:()=>DK_SKIP,
+  updatePeds:()=>DK_SKIP,burgTick:()=>{burgHide();return DK_SKIP},populate:()=>DK_SKIP,aqTick:()=>DK_SKIP,riverBoatsTick:()=>DK_SKIP,updateLightning:()=>DK_SKIP,renderReflection:()=>DK_SKIP,
   animalsTick:()=>DK_SKIP,petsTick:()=>DK_SKIP,birdsTick:()=>{for(const k of ['body','left','right'])if(BIRDS[k])BIRDS[k].count=0;return DK_SKIP},
   updateParts:()=>DK_SKIP,drawMinimap:()=>DK_SKIP,cornTick:()=>DK_SKIP,hlodTick:()=>undefined,writeInstances:()=>DK_SKIP,
   updateWeather:function(dt){const st=STYLES[S.style];if(S.style==='inverted')return DK_SKIP;const o=st.noWeather;st.noWeather=true;try{DBGK.prof.updateWeather._f0(dt)}finally{st.noWeather=o}return DK_SKIP},

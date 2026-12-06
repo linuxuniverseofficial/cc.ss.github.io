@@ -20,7 +20,7 @@ function empFront(r){return{x:(r[0]+r[2])/2,z:r[3]-SW+1.3}}
 function empIcon(e){if(e.phase==='owned')return e.attack?'empa':'empg';if(!storyOK('empire'))return 'empr';return 'emp'}
 function empInit(){for(const e of EMP.sites)empDespawn(e,true);EMP.sites=[];EMP.key=S.seed+':'+S.style;EMP.day=Math.floor(gameMin()/1440);if(city.haze||S.style==='inverted')return;
  const add=(id,d,ri)=>{if(!d)return;const sv=EMP.saved&&EMP.saved[id];EMP.sites.push({id,x:d.x,z:d.z,ri,phase:sv?sv.phase:'rival',type:sv?sv.type:null,cofre:sv?sv.cofre||0:0,attack:sv?!!sv.attack:false,car:null,gang:[]})};
- for(const l of city.lms||[])if(['sky','mkt','univ','stad'].includes(l.name))add(l.name,empFront(city.rects[l.ri]),l.ri);
+ for(const l of city.lms||[])if(['sky','mkt','univ','stad'].includes(l.name)){const d=empFront(city.rects[l.ri]);/* v1 r191: lote dividido com a lanchonete → a porta do Império fica na metade do supermercado */if(l.name==='mkt'&&city.mktHalf&&city.mktHalf.ri===l.ri&&(city.mktHalf.f==='n'||city.mktHalf.f==='s'))d.x=city.mktHalf.x;add(l.name,d,l.ri)}
  if(city.ind){const ri=rectNear(city.ind.x,city.ind.z);if(ri>=0)add('ind',empFront(city.rects[ri]),ri)}
  if(city.air){const A=city.air,p=airPt(A.L/2+2.5,A.ap+3);add('air',{x:p[0],z:p[1]},A.ri)}}
 function empCarSpot(e){
