@@ -1926,7 +1926,7 @@ function buildChunk(ci,cj){const key=ci+','+cj;if(city.chunks.has(key))return;if
       com muralha, portão, pátio com vagas e seguranças. Porta, interior e letreiro iguais. Montagem em js/88-cassino-castelo.js */
    casCastleBuild({K:city.casino,ix0,iz0,ix1,iz1,night,cast:hazeCastle,det,roofD,neon,neonDN,hwin,marks,ch,curRi});
   }else if(info.kind==='lot'&&info.club&&city.casino?.club&&city.casino.clubRi===ri){
-   const rotBuilders=[det,neon,side,marks,lodNear,walls,roofD,neonDN],rotStarts=rotBuilders.map(m=>m.p.length),colStart=ch.cols.length,objStart=ch.group.children.length,carStart=ch.cars.length;
+   const rotBuilders=[det,neon,side,marks,lodNear,walls,roofD,neonDN],rotStarts=rotBuilders.map(m=>m.p.length),timpStarts=IMPV?Object.fromEntries(Object.entries(timpStore().lists).map(([k,L])=>[k,L.p.length])):null,colStart=ch.cols.length,objStart=ch.group.children.length,carStart=ch.cars.length;
    // v262: MALIBU FLASH no seu PROPRIO quarteirao, sem sobreposicao ao cassino.
    const K=city.casino,C=K.club,cx=C.cx,clZ0=C.z0,clZ1=C.z1,clH=8.8,marqZ=clZ0-1.2;
    const clX0=cx-16.5,clX1=cx+16.5,cyan=COL(night?'#53efff':'#2cc9ff');
@@ -2031,6 +2031,9 @@ function buildChunk(ci,cj){const key=ci+','+cj;if(city.chunks.has(key))return;if
    // v77: encosta o pódio (borda do 1º degrau) exatamente na borda da rua diagonal do canto.
    {const D=24,c0=ix1-iz0-D,P=tr(K.clubDoor.x,clZ0-6),d=((P[0]-P[1])-c0)/Math.SQRT2;tx-=d*Math.SQRT1_2;tz+=d*Math.SQRT1_2}
    rotBuilders.forEach((m,k)=>{for(let j=rotStarts[k];j<m.p.length;j+=3){const q=tr(m.p[j],m.p[j+2]);m.p[j]=q[0];m.p[j+2]=q[1];if(m.p[j+1]===.24)m.p[j+1]=0;const x=m.n[j],z=m.n[j+2];m.n[j]=x*ca-z*sa;m.n[j+2]=x*sa+z*ca;}});
+   /* v1 r205 (José: "matos flutuam na porta da danceteria"): os arbustos-impostor dos canteiros (pódio e fachada) entram direto na lista
+      do js/78 e não passavam por este giro: ficavam no lugar de antes de girar/encolher o prédio, soltos no ar em cima do pátio. */
+   if(timpStarts)for(const [k,L] of Object.entries(timpStore().lists))for(let j=timpStarts[k]||0;j<L.p.length;j+=4){const q=tr(L.p[j],L.p[j+2]);L.p[j]=q[0];L.p[j+2]=q[1];L.p[j+3]*=sc;L.v[j>>2]*=sc;L.t[j]-=ang} /* encolhe por igual (o canteiro encolheu): arbusto redondo, não espichado */
    for(const o of ch.group.children.slice(objStart)){const q=tr(o.position.x,o.position.z);o.position.x=q[0];o.position.z=q[1];o.rotation.y-=ang;o.scale.x*=sc;o.scale.z*=sc;}
    // Thin horizontal strips approximate the rotated footprint without a giant AABB.
    for(const c of ch.cols.slice(colStart)){c.dead=true;const poly=[[c.x0,c.z0],[c.x1,c.z0],[c.x1,c.z1],[c.x0,c.z1]].map(q=>tr(...q)),lo=Math.min(...poly.map(q=>q[1])),hi=Math.max(...poly.map(q=>q[1]));

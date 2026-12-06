@@ -83,13 +83,17 @@ function grassScan(ch){if(!ch||ch.grass!==undefined)return;ch.grass=null;if(!ch.
    como gramado: tufos, mato (js/79) e enfeites (js/80) nasciam no asfalto. Agora cada triângulo de grama guarda as "tampas" que o
    cobrem: triângulo virado para cima que não é grama, mais alto que ela (até 35 cm), com pelo menos 2 m² (faixinha pintada não conta).
    Ponto sorteado embaixo de tampa = descartado (grassCov); triângulo todo embaixo de uma tampa só = nem entra. */
+/* v1 r205 (José: "a porta da universidade tá cheia de mato na passagem"): a tampa só valia a partir de 17 cm de altura; o pátio da
+   universidade tem a grama a 6 cm e o caminho de pedra a 14 cm, então o caminho não barrava nada. Piso mínimo da tampa agora é
+   GRASS.COVY0 (7 cm); continua valendo só o que fica ACIMA da grama daquele triângulo (rua a 0 cm nunca tampa nada). */
+GRASS.COVY0=.07;
 function grassCovScan(o,G,K,P,CV){const idx=G.index,nt=idx?idx.count/3:P.count/3,mw=o.matrixWorld,ident=mw.elements[0]===1&&mw.elements[5]===1&&mw.elements[10]===1&&mw.elements[1]===0&&mw.elements[2]===0&&mw.elements[4]===0&&mw.elements[6]===0&&mw.elements[8]===0&&mw.elements[9]===0,ty=mw.elements[13];
  const v=GRASS._cv||(GRASS._cv=[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3()]);
  for(let t=0;t<nt;t++){const a=idx?idx.getX(t*3):t*3,b=idx?idx.getX(t*3+1):t*3+1,c=idx?idx.getX(t*3+2):t*3+2;
   if(K&&K.getX(a)===1&&K.getX(b)===1&&K.getX(c)===1)continue;
-  if(ident){const y=P.getY(a)+ty;if(y<.17||y>.75)continue}
+  if(ident){const y=P.getY(a)+ty;if(y<GRASS.COVY0||y>.75)continue}
   v[0].fromBufferAttribute(P,a);v[1].fromBufferAttribute(P,b);v[2].fromBufferAttribute(P,c);if(!ident){v[0].applyMatrix4(mw);v[1].applyMatrix4(mw);v[2].applyMatrix4(mw)}else{v[0].y+=ty;v[1].y+=ty;v[2].y+=ty;v[0].x+=mw.elements[12];v[1].x+=mw.elements[12];v[2].x+=mw.elements[12];v[0].z+=mw.elements[14];v[1].z+=mw.elements[14];v[2].z+=mw.elements[14]}
-  const y=Math.min(v[0].y,v[1].y,v[2].y);if(y<.17||y>.75||Math.max(v[0].y,v[1].y,v[2].y)-y>.02)continue;
+  const y=Math.min(v[0].y,v[1].y,v[2].y);if(y<GRASS.COVY0||y>.75||Math.max(v[0].y,v[1].y,v[2].y)-y>.02)continue;
   const ux=v[1].x-v[0].x,uz=v[1].z-v[0].z,wx=v[2].x-v[0].x,wz=v[2].z-v[0].z,ar=Math.abs(ux*wz-uz*wx)/2;if(ar<1)continue; /* metade de um retângulo de 2 m² */
   CV.push(Math.min(v[0].x,v[1].x,v[2].x),Math.min(v[0].z,v[1].z,v[2].z),Math.max(v[0].x,v[1].x,v[2].x),Math.max(v[0].z,v[1].z,v[2].z),y)}}
 function grassCovLink(T,F,CV){const nc=CV.length/5,co=[0],cl=[],keepT=[],keepF=[],seen=new Set(),cv=[];let m=0;
