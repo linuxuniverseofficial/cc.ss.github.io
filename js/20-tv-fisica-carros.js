@@ -377,6 +377,7 @@ function carsNear(x,z,r){const out=[];for(let gx=Math.floor((x-r)/CH);gx<=Math.f
    transfer = escala da transferência de carga (frenagem/aceleração/curva); loadSens = queda do atrito com a carga da roda;
    fall = perda de aderência lateral depois do pico; drift = ajuda de giro no freio de mão do jogador. */
 const CARPH={transfer:0,loadSens:0,fall:0,drift:0}; /* r140: zerados a pedido do José (volta a sensação da r137) */
+const NITRO_FLOOR=.25;
 function carStep(c,h){
  if(c.airY>0){c.tireSound=0;if(c.tireAngle)c.tireAngle.fill(0);c.x+=c.vx*h;c.z+=c.vz*h;c.a+=c.w*h;c.w*=1-.4*h;c.ax=c.az=0;c.fwd=c.vx*Math.cos(c.a)+c.vz*Math.sin(c.a);return}
  const t=c.t,ca=Math.cos(c.a),sa=Math.sin(c.a);
@@ -452,8 +453,11 @@ function carStep(c,h){
  }
  /* v1 r170 (José: "o nitro precisa dobrar a ACELERAÇÃO, não a velocidade atual"; a r169 dobrava a velocidade na hora e ficou estranho).
     Nitro = um 2º motor inteiro: a mesma força do motor (thr·eng·drive) somada no corpo do carro, para a frente, fora do limite de aderência
-    dos pneus (antes era ×1,75 na roda e o limite cortava quase tudo em baixa). Velocidade sobe contínua; a final com nitro fica maior. */
- if(c.nitro&&c.thr>0&&c.alive){const fn=c.thr*t.eng*drive;Fx+=ca*fn;Fz+=sa*fn}
+    dos pneus (antes era ×1,75 na roda e o limite cortava quase tudo em baixa). Velocidade sobe contínua; a final com nitro fica maior.
+    v1 r191 (José: "forte demais… a cada 10 km/h que eu ganho, o ganho do nitro cai 10%; acima de 100 tipo 25%"): o 2º motor vale
+    NITRO_K(v) = 1 − km/h/100, com piso NITRO_FLOOR (0,25). Parado = aceleração dobrada; 50 km/h = +50%; de 75 km/h para cima = +25%.
+    A final com nitro sobe pouco (≈ +12%), em vez de 160 → 257 da r190. */
+ if(c.nitro&&c.thr>0&&c.alive){const fn=c.thr*t.eng*drive*Math.max(NITRO_FLOOR,1-Math.abs(vfB)*.036);Fx+=ca*fn;Fz+=sa*fn}
  const sp=Math.hypot(c.vx,c.vz),cdk=t.cd*(c.turbo?.25:1)/dmgK;Fx-=(cdk*sp+c.m*mud*.75)*c.vx;Fz-=(cdk*sp+c.m*mud*.75)*c.vz;
  c.ax=Fx/c.m;c.az=Fz/c.m;
  c.vx+=c.ax*h;c.vz+=c.az*h;c.w+=T/c.I*h;c.w*=1-.6*h;

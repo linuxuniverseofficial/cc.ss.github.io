@@ -377,15 +377,7 @@ function carsNear(x,z,r){const out=[];for(let gx=Math.floor((x-r)/CH);gx<=Math.f
    transfer = escala da transferência de carga (frenagem/aceleração/curva); loadSens = queda do atrito com a carga da roda;
    fall = perda de aderência lateral depois do pico; drift = ajuda de giro no freio de mão do jogador. */
 const CARPH={transfer:0,loadSens:0,fall:0,drift:0}; /* r140: zerados a pedido do José (volta a sensação da r137) */
-/* v1 r169 (José): nitro ligado dobra na hora a velocidade que o carro tem (só para a frente, a partir de ~11 km/h). Teto NITRO_KICK_MAX
-   (≈324 km/h) e recarga de NITRO_KICK_CD s entre um tranco e outro (soltar e apertar SHIFT seguido não multiplica sem fim). Depois do
-   tranco o arrasto (que cresce com o quadrado da velocidade) traz o carro de volta à final de nitro aos poucos. Vale para o jogador e
-   para o rival da arrancada. Desligar: NITRO_KICK_MAX=0. */
-let NITRO_KICK_MAX=90;const NITRO_KICK_CD=2.5;
-function nitroKick(c){if(!(NITRO_KICK_MAX>0)||(c._nkCd||0)>0)return;const ca=Math.cos(c.a),sa=Math.sin(c.a),vf=c.vx*ca+c.vz*sa;if(vf<3)return;
- const nf=Math.min(vf*2,Math.max(vf,NITRO_KICK_MAX)),dv=nf-vf;if(dv<=0)return;c.vx+=ca*dv;c.vz+=sa*dv;c.fwd=nf;c._nkCd=NITRO_KICK_CD}
 function carStep(c,h){
- if(c._nkCd>0)c._nkCd-=h;if(c.nitro&&!c._nkOn&&c.alive)nitroKick(c);c._nkOn=!!c.nitro;
  if(c.airY>0){c.tireSound=0;if(c.tireAngle)c.tireAngle.fill(0);c.x+=c.vx*h;c.z+=c.vz*h;c.a+=c.w*h;c.w*=1-.4*h;c.ax=c.az=0;c.fwd=c.vx*Math.cos(c.a)+c.vz*Math.sin(c.a);return}
  const t=c.t,ca=Math.cos(c.a),sa=Math.sin(c.a);
  const mud=carMud(c),dmgK=carDmgK(c),drive=(1-mud*.92)*dmgK;c.mud=mud;
@@ -450,7 +442,7 @@ function carStep(c,h){
   }
   if(Math.abs(fl)>cap){fl=Math.sign(fl)*cap;slip=Math.abs(vl)}
   let ff=-t.kr*(c.turbo?.5:1)*vf;if(flatK)ff-=Nw*.09*Math.tanh(vf/2);
-  if(c.thr>0&&driven&&c.alive){ff+=c.thr*t.eng*drive/dShare*(c.nitro?1.75:1);if(!hb)ff=Math.min(ff,cap*1.25)}
+  if(c.thr>0&&driven&&c.alive){ff+=c.thr*t.eng*drive/dShare;if(!hb)ff=Math.min(ff,cap*1.25)}
   if(c.thr<0){ if(brk)ff+=-clamp(vf*c.m*3,-Nw*1.1,Nw*1.1)*(-c.thr); else if(driven&&c.alive)ff+=c.thr*t.eng*drive*.45/dShare*revK(-vfB); }
   if(hb)ff+=-clamp(vf*c.m*3,-Nw*(park?mu*.75:.85),Nw*(park?mu*.75:.85));
   const tot=Math.hypot(ff,fl),cap2=cap*1.3;if(tot>cap2){const s=cap2/tot;ff*=s;fl*=s;slip=Math.max(slip,!front&&c.thr>.5&&Math.abs(vfB)<14?6:Math.abs(vl)+1)}
@@ -458,6 +450,10 @@ function carStep(c,h){
   const fx=ff*wx+fl*nx,fz=ff*wz+fl*nz;Fx+=fx;Fz+=fz;T+=rx*fz-rz*fx;
   c.wp[k][0]=c.x+lx*ca-lz*sa;c.wp[k][1]=c.z+lx*sa+lz*ca;
  }
+ /* v1 r170 (José: "o nitro precisa dobrar a ACELERAÇÃO, não a velocidade atual"; a r169 dobrava a velocidade na hora e ficou estranho).
+    Nitro = um 2º motor inteiro: a mesma força do motor (thr·eng·drive) somada no corpo do carro, para a frente, fora do limite de aderência
+    dos pneus (antes era ×1,75 na roda e o limite cortava quase tudo em baixa). Velocidade sobe contínua; a final com nitro fica maior. */
+ if(c.nitro&&c.thr>0&&c.alive){const fn=c.thr*t.eng*drive;Fx+=ca*fn;Fz+=sa*fn}
  const sp=Math.hypot(c.vx,c.vz),cdk=t.cd*(c.turbo?.25:1)/dmgK;Fx-=(cdk*sp+c.m*mud*.75)*c.vx;Fz-=(cdk*sp+c.m*mud*.75)*c.vz;
  c.ax=Fx/c.m;c.az=Fz/c.m;
  c.vx+=c.ax*h;c.vz+=c.az*h;c.w+=T/c.I*h;c.w*=1-.6*h;
