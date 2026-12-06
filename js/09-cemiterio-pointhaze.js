@@ -350,8 +350,11 @@ function hazeMeter(){if(HAZE.el)return HAZE.el;const d=document.createElement('d
 function hazeTick(dt){const el=hazeMeter(),c=PL.heli?(PL.heli.phase==='fly'?{x:PL.heli.x,z:PL.heli.z,t:{},heli:true}:null):PL.car?PL.car:(!PL.inside?{x:PL.x,z:PL.z,t:{},foot:true}:null); /* v78: Nathan de Maskara vai a pé (correndo no mar) */
  if(!played||!running||PL.dead||PL.inside||HAZE.switching||INVERT.switching||TIMEJUMP.busy||TIMEJUMP.loading||S.style==='inverted'||!c||!city.ext){el.hidden=true;return}
  const u=outDist(c.x,c.z)-SHORE;if(u<=0||(!city.haze&&riverZone(c.x,c.z))){el.hidden=true;return}
- const m=clamp(u,0,300);el.hidden=true;el.firstChild.textContent=city.haze?'SUNSET SHORES':'POINT HAZE';el.querySelector('i').style.width=(m/300*100).toFixed(1)+'%';el.lastChild.textContent=Math.round(m)+' / 300 m';
- if(u>=300){el.hidden=true;if(storyOK('haze'))void hazeShift(!city.haze);else storyLocked('MAR AGITADO DEMAIS PRA SEGUIR')}}
+ /* v1 r192 (José: "fui pra ilha e me mandou pra Point Haze"): saindo de Sunset Shores a travessia agora é a 450 m da costa (a ilha no
+    mar vai até ~340 m) e nunca dispara perto da ilha; da Point Haze para voltar continua 300 m. */
+ const GO=city.haze?300:450,I=city.seaIsle;if(!city.haze&&I&&Math.abs(c.x-I.cx)<I.hx+I.ring+60&&Math.abs(c.z-I.cz)<I.hz+I.ring+60){el.hidden=true;return}
+ const m=clamp(u,0,GO);el.hidden=true;el.firstChild.textContent=city.haze?'SUNSET SHORES':'POINT HAZE';el.querySelector('i').style.width=(m/GO*100).toFixed(1)+'%';el.lastChild.textContent=Math.round(m)+' / '+GO+' m';
+ if(u>=GO){el.hidden=true;if(storyOK('haze'))void hazeShift(!city.haze);else storyLocked('MAR AGITADO DEMAIS PRA SEGUIR')}}
 function hazeBoard(v){v.sleep=false;v.hand=false;v.thr=0;v.vx=v.vz=0;if(v.mode==='rail')toPhys(v);PL.car=v;PL.x=v.x;PL.z=v.z;PL.vx=PL.vz=0;PL.sp.visible=false;PL.sh.visible=false;$('#speed').hidden=false;$('#carbar').hidden=false;camT.x=v.x;camT.z=v.z;if(camMode==='fps')chasePos.set(v.x-Math.cos(v.a)*9,4,v.z-Math.sin(v.a)*9)}
 async function hazeShift(toHaze){if(HAZE.switching||INVERT.switching||TIMEJUMP.busy||TIMEJUMP.loading)return;HAZE.switching=true;const loading=$('#loading'),fade=$('#timeFade');
  const viaHeli=!!PL.heli,viaFoot=!viaHeli&&!PL.car,boat=viaHeli?{x:PL.heli.x,z:PL.heli.z}:viaFoot?{x:PL.x,z:PL.z}:PL.car,col=!viaHeli&&boat&&boat.color,vType=!viaHeli&&!viaFoot&&boat&&boat.type&&VT[boat.type]?boat.type:'boat',E0=city.ext,tAlong=boat?clamp((city.coast<2?boat.x:boat.z)/E0,.1,.9):.5;
