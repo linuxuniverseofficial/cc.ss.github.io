@@ -2,6 +2,9 @@
 /* Coastal Chaos · js/45-atualizacao-hud.js — update() do mundo por quadro, HUD e render.
    Script clássico (não é módulo): todos os js/NN-*.js dividem o mesmo escopo global e entram na ordem do index.html. */
 const UPD_ACT=[],UPD_SD=[-.42,.42],UPD_MOTO=[0,0];/* v3 r5: listas fixas do update (antes filter/literais por quadro) */
+/* v1 r179 (José: "precisa do drift pra ter fumaça"): a fumaça do pneu só sai com a roda escorregando de lado a mais de 6 m/s (drift de verdade,
+   freio de mão, curva no limite a ~130 km/h). Curva comum a 90 km/h não solta mais fumaça; a marca no chão continua a partir de 2,6 m/s. Física intacta. */
+const CAR_SMOKE_SLIP=6;
 function update(dt){if(SKATE.ui)return;if(POOL.on){poolTick(dt);return}if(DICE.on){diceTick(dt);return}luciaIdleTick();if(roomStageKind()&&!BENCH.active){roomStageLocalTick(dt);return}crimeRoll();if(DLG.on){dlgTick(dt);return}paraTick(dt);try{dealTick(dt)}catch(e){console.error(e)}try{storyTick();duoTick(dt);questTick(dt);sideTick(dt);forestTick(dt);jetTick(dt);vortexTick();dbTick(dt);shipTick(dt);airTick2(dt);casinoTick(dt);motelTick(dt);labTick(dt);clubFxTick(dt);bankTick(dt);empTick(dt);brWorldTick(dt)}catch(e){console.error(e)}try{areaHudTick(dt)}catch(e){console.error(e)}cheatTick();maskTick(dt);jammerTick(dt);try{profTick(dt)}catch(e){console.error(e)}updateCloseCarDetails(dt);updateIndustrialGates(dt);carGeoPrewarmTick(dt);
  simT+=dt;updateDayNight(dt);csTick();riverBoatsTick(dt);
  updatePlayer(dt);if(PL.car||PL.dead)stamIdle(dt);try{skTick(dt)}catch(e){console.error(e)}try{loanTick(dt)}catch(e){console.error(e)}jailTick(dt);updateSafe(dt);heistTick(dt);v67Tick(dt);try{aqTick(dt)}catch(e){console.error(e)}try{ghostTick(dt)}catch(e){console.error(e)}misUpdate(dt);updateTune();
@@ -69,7 +72,7 @@ function update(dt){if(SKATE.ui)return;if(POOL.on){poolTick(dt);return}if(DICE.o
   syncCar(c,dt);
   if(!c.t.boat)for(let k=0;k<4;k++){if(c.type==='moto'&&k!==2)continue;const on=c.ws[k]>2.6&&Math.hypot(c.vx,c.vz)>2;let p=c.wp[k];if(c.type==='moto'){p=UPD_MOTO;p[0]=c.x-Math.cos(c.a)*c.t.wb;p[1]=c.z-Math.sin(c.a)*c.t.wb}
    if(on){if(c.skid[k])addSkid(c.skid[k][0],c.skid[k][1],p[0],p[1],c.gy+.03);{const b=c.skid[k]||(c._skB||(c._skB=[[0,0],[0,0],[0,0],[0,0]]))[k];b[0]=p[0];b[1]=p[1];c.skid[k]=b}
-    if(R2()<dt*(c===PL.car?6:4))emit(p[0],.3+c.gy,p[1],(R2()-.5),.6+R2(),(R2()-.5),1.1,.7,2.5,STYLES[S.style].synth?0x6a5a80:0xcfcac2,false,.5)} /* v1 r177: fumaça do pneu com menos nuvens e menores (14→6/s por roda no carro do jogador, 3,4→2,5 m, opacidade .35→.5): eram até 30 telas inteiras de transparência por quadro no drift (GPU no talo, CPU do monitor esperando a placa) */
+    if(c.ws[k]>CAR_SMOKE_SLIP&&R2()<dt*(c===PL.car?6:4))emit(p[0],.3+c.gy,p[1],(R2()-.5),.6+R2(),(R2()-.5),1.1,.7,2.5,STYLES[S.style].synth?0x6a5a80:0xcfcac2,false,.5)} /* v1 r177: fumaça do pneu com menos nuvens e menores (14→6/s por roda no carro do jogador, 3,4→2,5 m, opacidade .35→.5): eram até 30 telas inteiras de transparência por quadro no drift (GPU no talo, CPU do monitor esperando a placa). v1 r179: só com escorregão de mais de CAR_SMOKE_SLIP m/s */
    else c.skid[k]=null}
   if((c.special||c.hasNitro)&&c.alive&&c.g&&Math.hypot(c.x-camera.position.x,c.z-camera.position.z)<160){const ca=Math.cos(c.a),sa=Math.sin(c.a),pw=c.nitro?1:!c.special?-1:c.thr>0?.55:.18,n=c.nitro?3:1;
    for(let k=0;k<n;k++)for(const sd of UPD_SD){if(R2()>pw+.15)continue;const bx=c.x-ca*(c.t.L/2+.15)-sa*sd,bz=c.z-sa*(c.t.L/2+.15)+ca*sd,sp=(c.nitro?9:4)*(.6+R2()*.6);
