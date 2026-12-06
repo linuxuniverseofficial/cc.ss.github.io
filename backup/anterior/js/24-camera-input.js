@@ -49,10 +49,11 @@ if(DEAL.open&&city.deal){dealCam(dt);return}if(TVM.on){tvCam(dt);return}switchCa
   camera.up.set(0,1,0);camera.position.set(c.x+ca*(openTop?-.18:ox)-sa*(openTop?seatZ:oz),c.gy+(c.hopY||0)+(c.airY||0)+(c.rampY||0)+(openTop?(c.type==='roadster'?1.12:1.24):(HOOD?HOOD[1]:c.t.H*.83)),c.z+sa*(openTop?-.18:ox)+ca*(openTop?seatZ:oz));
   camera.rotation.order='YXZ';camera.rotation.set(-LOOK.pitch*.6-c.pitch,-c.a-Math.PI/2-LOOK.yaw,c.roll);fx=c.x;fz=c.z}
  }else if(PL.car){const c=PL.car;LOOK.t+=dt;if(LOOK.t>lookHold()){const k=1-Math.exp(-dt*2.5);LOOK.yaw-=LOOK.yaw*k;LOOK.pitch-=LOOK.pitch*k}
-  const ang=c.a+LOOK.yaw,ca=Math.cos(ang),sa=Math.sin(ang);const zc=VIEW.tpz||0,dist=[6.5+c.t.L*.55,4.2+c.t.L*.5,2.6+c.t.L*.45][zc],ht=[2.4+c.t.H*.7,2.05+c.t.H*.75,1.6+c.t.H*.75][zc]+Math.sin(LOOK.pitch)*dist, /* v77: perto/bem perto acima do teto (estilo GTA III/VC/SA) para ver o trânsito por cima dos carros */hd=dist*Math.cos(LOOK.pitch);
-  const want=new THREE.Vector3(c.x-ca*hd,c.gy+(c.airY||0)*.7+Math.max(.8,ht),c.z-sa*hd);chasePos.lerp(want,1-Math.exp(-cameraStep*(LOOK.t<lookHold()?14:5)));
-  setLens(68,.35);
-  camera.up.set(0,1,0);camera.position.copy(chasePos);camera.lookAt(c.x+ca*12,c.gy+(c.airY||0)+[1.5,1.3,1.15][zc],c.z+sa*12);fx=c.x;fz=c.z;
+  /* v1 r185: as 3 câmeras TPS do carro = GTA San Andreas (CCam::Process_FollowCar_SA na decompilação do SA). Ver SACAM e CONTEXT §9. */
+  const ang=c.a+LOOK.yaw,ca=Math.cos(ang),sa=Math.sin(ang),zc=VIEW.tpz||0,sc=saCarCam(c,zc),al=clamp(sc.al+LOOK.pitch,-.3,1.25),hd=sc.d*Math.cos(al),ty=c.gy+(c.airY||0)*.7+sc.ty;
+  const want=new THREE.Vector3(c.x-ca*hd,Math.max(c.gy+.5,ty+sc.d*Math.sin(al)),c.z-sa*hd);chasePos.lerp(want,1-Math.exp(-cameraStep*(LOOK.t<lookHold()?14:5)));
+  setLens(saCarFov(c,dt),.35);
+  camera.up.set(0,1,0);camera.position.copy(chasePos);camera.lookAt(c.x,ty,c.z);fx=c.x;fz=c.z;
  }else if(VIEW.tp&&GUN.has&&!PL.dead&&!(PL.down>0)){// sobre o ombro (TPS): mira no centro da tela
   setLens(62,.15);const cp=Math.cos(PL.pitch),ax=-Math.sin(PL.yaw)*cp,ay=Math.sin(PL.pitch),az=-Math.cos(PL.yaw)*cp,rx=Math.cos(PL.yaw),rz=-Math.sin(PL.yaw);
   const inB=(x,z)=>query(x,z,.6).some(b=>!b.dead&&b.kind!=='pole'&&b.kind!=='tree'&&x>b.x0-.25&&x<b.x1+.25&&z>b.z0-.25&&z<b.z1+.25);
@@ -119,6 +120,14 @@ if(DEAL.open&&city.deal){dealCam(dt);return}if(TVM.on){tvCam(dt);return}switchCa
 
 /* ================= INPUT ================= */
 const keys={};let menuOpen=true,running=false,played=false;
+/* v1 r185: câmera do carro igual à do GTA SA. Valores de CCam::Process_FollowCar_SA / CCamera::Process (decompilação do SA, gtasa-android-matching; mesmos endereços no gta-reversed):
+   ZOOM_ONE/TWO/THREE_DISTANCE (0x8CC3E0..) e ZmOne/Two/ThreeAlphaOffset por tipo [carro, moto, heli, avião, barco]; CARCAM_SET[tipo] = {fTargetOffsetZ, fBaseCamDist, fBaseCamZ}.
+   Ordem aqui = VIEW.tpz (0 longe = ZOOM_THREE, 1 perto = ZOOM_TWO, padrão do SA; 2 bem perto = ZOOM_ONE).
+   Fórmula do SA: dist = zoom + fBaseCamDist + comprimento; alvo sobe (altura acima da origem × fTargetOffsetZ − fBaseCamZ), a distância cresce o mesmo e o ângulo ganha 0,3×subida/dist.
+   FOV 70° horizontal em 4:3 (≈55,4° vertical), abre com a velocidade acima de 20 m/s (até +30°) e volta a 0,98 por quadro de 50 Hz. */
+const SACAM={zoom:[[6,1,-1],[6,1.4,-.2],[15,6.49,-2.41]],alpha:[[.055,.07,.08],[.05,.08,.08],[.08,.08,.08]],set:[[1.3,1,.4],[1.1,1,.1],[1.3,1,.4]],top:.58,fovH:70,fovMax:30,fovE:0};
+function saCarCam(c,zc){const k=c.t.boat?2:c.type==='moto'?1:0,z=clamp(zc|0,0,2),st=SACAM.set[k],mz=c.t.H*SACAM.top;let d=SACAM.zoom[k][z]+st[1]+c.t.L,ty=c.t.H-mz,al=SACAM.alpha[k][z];const r=mz*st[0]-st[2];if(r>0){ty+=r;d+=r;al+=r*.3/d}return{d,ty,al}}
+function saCarFov(c,dt){const v=c.fwd||0;let e=SACAM.fovE;if(v>20)e+=(v-20)*dt;e*=Math.pow(.98,dt*50);e=clamp(e,0,SACAM.fovMax);SACAM.fovE=e;const h=(SACAM.fovH+e)*Math.PI/360;return Math.round(Math.atan(Math.tan(h)*.75)*3600/Math.PI)/10}
 const VIEW={tp:true,orbit:false,tpz:1}; // v78: câmera padrão = 3ª pessoa PERTO (a pé e de carro)
 const ORB={yaw:.6,d:34,drag:false};
 function viewName(){return camMode==='top'?(VIEW.orbit?'PERSPECTIVA GIRATÓRIA':'VISTA DE CIMA'):(VIEW.tp?'3ª PESSOA':'1ª PESSOA')}

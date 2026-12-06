@@ -122,11 +122,12 @@ if(DEAL.open&&city.deal){dealCam(dt);return}if(TVM.on){tvCam(dt);return}switchCa
 const keys={};let menuOpen=true,running=false,played=false;
 /* v1 r185: câmera do carro igual à do GTA SA. Valores de CCam::Process_FollowCar_SA / CCamera::Process (decompilação do SA, gtasa-android-matching; mesmos endereços no gta-reversed):
    ZOOM_ONE/TWO/THREE_DISTANCE (0x8CC3E0..) e ZmOne/Two/ThreeAlphaOffset por tipo [carro, moto, heli, avião, barco]; CARCAM_SET[tipo] = {fTargetOffsetZ, fBaseCamDist, fBaseCamZ}.
+   v1 r186: jetski e canoa (pilotados montados, pequenos; o SA não tem) usam a tabela da moto; distância mínima 3,5 m (CA_MIN_DISTANCE do SA). Hovercraft = tabela de carro, como o Vortex no SA.
    Ordem aqui = VIEW.tpz (0 longe = ZOOM_THREE, 1 perto = ZOOM_TWO, padrão do SA; 2 bem perto = ZOOM_ONE).
    Fórmula do SA: dist = zoom + fBaseCamDist + comprimento; alvo sobe (altura acima da origem × fTargetOffsetZ − fBaseCamZ), a distância cresce o mesmo e o ângulo ganha 0,3×subida/dist.
    FOV 70° horizontal em 4:3 (≈55,4° vertical), abre com a velocidade acima de 20 m/s (até +30°) e volta a 0,98 por quadro de 50 Hz. */
 const SACAM={zoom:[[6,1,-1],[6,1.4,-.2],[15,6.49,-2.41]],alpha:[[.055,.07,.08],[.05,.08,.08],[.08,.08,.08]],set:[[1.3,1,.4],[1.1,1,.1],[1.3,1,.4]],top:.58,fovH:70,fovMax:30,fovE:0};
-function saCarCam(c,zc){const k=c.t.boat?2:c.type==='moto'?1:0,z=clamp(zc|0,0,2),st=SACAM.set[k],mz=c.t.H*SACAM.top;let d=SACAM.zoom[k][z]+st[1]+c.t.L,ty=c.t.H-mz,al=SACAM.alpha[k][z];const r=mz*st[0]-st[2];if(r>0){ty+=r;d+=r;al+=r*.3/d}return{d,ty,al}}
+function saCarCam(c,zc){const k=c.type==='moto'||c.type==='jetski'||c.type==='canoe'?1:c.t.boat?2:0,z=clamp(zc|0,0,2),st=SACAM.set[k],mz=c.t.H*SACAM.top;let d=SACAM.zoom[k][z]+st[1]+c.t.L,ty=c.t.H-mz,al=SACAM.alpha[k][z];const r=mz*st[0]-st[2];if(r>0){ty+=r;d+=r;al+=r*.3/d}d=Math.max(d,3.5);return{d,ty,al}}
 function saCarFov(c,dt){const v=c.fwd||0;let e=SACAM.fovE;if(v>20)e+=(v-20)*dt;e*=Math.pow(.98,dt*50);e=clamp(e,0,SACAM.fovMax);SACAM.fovE=e;const h=(SACAM.fovH+e)*Math.PI/360;return Math.round(Math.atan(Math.tan(h)*.75)*3600/Math.PI)/10}
 const VIEW={tp:true,orbit:false,tpz:1}; // v78: câmera padrão = 3ª pessoa PERTO (a pé e de carro)
 const ORB={yaw:.6,d:34,drag:false};
