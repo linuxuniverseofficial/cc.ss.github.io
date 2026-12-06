@@ -212,8 +212,8 @@ $('#storyCheckpointClose').addEventListener('click',()=>{$('#storyCheckpoint').h
 function storyOK(f){return !storyOn()||(typeof CAMP!=='undefined'&&CAMP.id&&CAMP.allow.has(f))||STORY.cleared||!STORY_LOCKED.includes(f)||STORY.unl.has(f)}
 // ícones sempre visíveis na história: GPS, missão e as marcações de situação (polícia, chuva, itens do radar)
 function storyMap(k){if(!storyOn())return true;if(k==='motel')return storyOK('motel');
- if(['gps','quest','empCash'].includes(k))return true; /* v1 r30: porta do império que já é seu */
- const alias={pol:'police',hosp:'hospital',mkt:'super',cem:'cemetery',univ:'univ',stad:'stadium',club:'casino',air:'airport'};
+ if(['gps','quest','empCash','fishHot'].includes(k))return true; /* v1 r30: porta do império que já é seu */
+ const alias={pol:'police',hosp:'hospital',mkt:'super',cem:'cemetery',univ:'univ',stad:'stadium',club:'casino',air:'airport',wash:'gas',fishShop:'fish',fishHot:'fish'};
  const key=alias[k]||k;
  if(STORY.map.has(key))return true;
  // After the introductory mission, find places by exploring the city.
