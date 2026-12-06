@@ -43,7 +43,7 @@ const DBGK_PROF=[['update','Mundo (update total)','World (update total)'],['rend
  ['updatePickups','Coletáveis','Pickups','colet'],['animalsTick','Animais de rua','Street animals','bichos'],['petsTick','Pets','Pets','bichos'],['birdsTick','Aves','Birds','bichos'],
  ['updateParts','Partículas','Particles','part'],['drawMinimap','Minimapa','Minimap','mini'],['drawBigmap','Mapa grande','Big map'],
  ['weaponTick','Armas','Weapons'],['updateNearbyLampLights','Luz dos postes','Lamp lights'],['updateHeadlights','Faróis','Headlights'],
- ['updateAudio','Áudio','Audio'],['updateCamera','Câmera','Camera'],['cornTick','Milharal','Corn field','veg'],['sisleTick','Ilha no mar (bicho)','Sea island (creature)'],['fishTick','Pesca','Fishing','pesca'],['burgTick','Lanchonete BURGÃO','BURGÃO burger joint','lanchonete'],['gangTick','Gangues','Gangs'],
+ ['updateAudio','Áudio','Audio'],['updateCamera','Câmera','Camera'],['cornTick','Milharal','Corn field','veg'],['sisleTick','Ilha no mar (bicho)','Sea island (creature)'],['fishTick','Pesca','Fishing','pesca'],['casGuardTick','Seguranças do cassino-castelo','Casino castle guards','peds'],['burgTick','Lanchonete BURGÃO','BURGÃO burger joint','lanchonete'],['gangTick','Gangues','Gangs'],
  ['updateHUD','HUD','HUD'],['worldUpdate','Mundo (vento, espuma)','World (wind, foam)'],['dbgWfTick','Debug colisões','Debug collisions']];
 const dkT=(pt,en)=>(typeof S!=='undefined'&&S.lang==='en')?en:pt;
 function dkOn(k){return !!DBGK.k[k]}
@@ -107,7 +107,7 @@ function dkInstall(){const KILL={
  for(const [name,pt,en,key] of DBGK_PROF){const ok=dkWrap(name,[pt,en],key,KILL[name]);if(ok)DBGK.prof[name]._f0=globalThis[name]._dk0}
  /* pedestres congelados: o laço de população não cria nem apaga (alvo = quantos já existem) e as funções de ped param */
  {const f0=pedTarget;pedTarget=function(){if(dkOn('peds')){let n=0;for(const q of peds)if(!q.fixed)n++;return n}return f0.apply(this,arguments)}}
- for(const n of ['npcMingleTick','pedevTick','scnTick','carrxTick','gangTick','residentialPedTick']){const f0=globalThis[n];if(typeof f0!=='function')continue;globalThis[n]=function(){if(dkOn('peds'))return;return f0.apply(this,arguments)}}
+ for(const n of ['npcMingleTick','casGuardTick','pedevTick','scnTick','carrxTick','gangTick','residentialPedTick']){const f0=globalThis[n];if(typeof f0!=='function')continue;globalThis[n]=function(){if(dkOn('peds'))return;return f0.apply(this,arguments)}}
  /* veículos congelados (todos, inclusive os do jogador): trilho, IA, física, malha detalhada e nascimento param; só o carro em que o jogador está segue a física */
  for(const n of ['railUpdate','aiUpdate','policeDrive','taxiAI','svcAI','driverlessTick','toPhys','ensureDetailB','polBoatAI','nrTrafficTick','parkingVisitorTick']){const f0=globalThis[n];if(typeof f0!=='function')continue;globalThis[n]=function(c){if(dkOn('carros')&&c!==PL.car)return;return f0.apply(this,arguments)}}
  for(const n of ['carStep','boatStep','syncCar','rampTick','fireTick']){const f0=globalThis[n];if(typeof f0!=='function')continue;globalThis[n]=function(c){if(dkOn('carros')&&c!==PL.car)return;return f0.apply(this,arguments)}}

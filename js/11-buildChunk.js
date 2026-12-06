@@ -1920,46 +1920,9 @@ function buildChunk(ci,cj){const key=ci+','+cj;if(city.chunks.has(key))return;if
      det.box(x-.22,1.9,z-.14,x-.04,2.8,z+.14,brz);det.box(x+.04,1.9,z-.14,x+.22,2.8,z+.14,brz);det.box(x-.3,2.8,z-.2,x+.3,3.7,z+.2,brz);det.box(x-.46,2.95,z-.1,x-.3,3.6,z+.1,brz);det.box(x+.3,3.3,z-.1,x+.46,4.1,z+.1,brz);det.geo(GEO.ico,mtx(x,3.95,z,.22,.26,.22),brz);addCol(x-.8,z-.8,x+.8,z+.8,'rock')}}
    for(let k=0;k<26*BW*BH/3600;k++){const x=rr(ix0+2,ix1-2),z=rr(iz0+2,iz1-2);if(Math.abs(x-mx)<3||Math.abs(z-mz)<3)continue;if(PZ&&Math.abs(x-mx)<PZ+1.5&&Math.abs(z-mz)<PZ+1.5)continue;tree(x,z,0.24,rr(.9,1.4))}
   }else if(info.kind==='lot'&&info.casino&&city.casino&&city.casino.ri===ri){
-   // v262: somente o SUNSET ROYALE ocupa este lote; toda a estrutura da
-   // danceteria foi transferida para outro terreno da cidade.
-   const K=city.casino,cx=K.cx,fz=K.fz,casH=9.4;
-   /* v288: asphalt yard */
-   const gold=COL(night?'#e8b830':'#c9a03a'),red=COL(night?'#ff2a6a':'#a8283a');
-   const casX0=cx-14.5,casX1=cx+14.5,casZ0=Math.max(iz0+7,fz-26),casZ1=fz;
-   // v77: cassino na mesma linguagem da danceteria e da cidade — reboco claro, laje cinza com cornija dourada fina;
-   // a cor fica no letreiro, na marquise e em 4 frisos de neon (antes 7), e as laterais/fundos ganham janelas, grades e canteiros.
-   const casWall=COL(night?'#d9c3cf':'#e2d3bd');
-   det.box(casX0,0,casZ0,casX1,casH,casZ1,casWall);addCol(casX0,casZ0,casX1,casZ1,'bld');
-   det.box(casX0-.3,casH,casZ0-.3,casX1+.3,casH+.3,casZ1+.3,COL(night?'#4a3e58':'#77727a'));det.box(casX0-.36,casH-.12,casZ1+.18,casX1+.36,casH+.32,casZ1+.36,gold);
-   det.box(casX0,0,casZ1,casX1,1.1,casZ1+.08,red.clone().multiplyScalar(.75));
-   det.box(casX0,casH-.62,casZ1+.2,casX1,casH-.46,casZ1+.32,red);
-   for(const x of [casX0+.9,K.door.x-5.4,K.door.x+5.4,casX1-.9])neon.box(x-.11,1.1,casZ1,x+.11,casH-.62,casZ1+.12,x<cx?red:gold);
-   dressBox(casX0,casZ0,casX1,casZ1,casH,0,1,dressPal(casWall),{winStyle:[44,25.6],win:[.125,.25]}); // janelas largas e baixas
-   det.box(K.door.x-3.4,0,casZ1,K.door.x+3.4,4.2,casZ1+.12,COL('#120a18'));
-   det.box(K.door.x-4.2,4.2,casZ1,K.door.x+4.2,4.62,casZ1+3.8,gold);
-   for(const sx of[-3.95,3.95])det.box(K.door.x+sx-.18,0,casZ1+3.42,K.door.x+sx+.18,4.2,casZ1+3.8,gold);
-   neon.box(K.door.x-4.25,4.62,casZ1+3.64,K.door.x+4.25,4.78,casZ1+3.82,red);
-   signPlane(ch.group,mallSignMat('CASSINO SUNSET ROYALE','#120a18','#ffd21a',512,80),K.door.x,casH+2.0,casZ1+.55,13.5,2.45,0);
-   for(let x=ix0+2.2;x<ix1-2.2;x+=3){if(Math.abs(x-cx)<5.5)continue;marks.flat(x,casZ1+5,x+.12,casZ1+8.6,.042,cMark)}
-   for(const px of[casX0-1.8,casX1+1.8])tree(px,casZ1+1.1,0,1.0);
-   const pot=COL('#7a5538'),leaf=COL('#3c8c4a');
-   for(const px of[casX0+2.6,casX1-2.6]){const pz=casZ1+.9;det.box(px-.5,0,pz-.4,px+.5,.6,pz+.4,pot);det.geo(GEO.ico,mtx(px,.95,pz,.55,.5,.45),leaf)}
-   /* v78 · CASSINO: lâmpadas na marquise e no letreiro, manobrista com púlpito e carro VIP, telhado e fundos */
-   {const bulb=COL(mallPal().d),B=night?neon:neonDN,metal=COL(night?'#5a5e6a':'#a8acb4'),dmetal=COL(night?'#2e3038':'#5a5e66'),grav=COL(night?'#3a3446':'#8e8a80'),dx0=K.door.x;
-    const dot=(x,y,z)=>B.box(x-.07,y-.07,z-.07,x+.07,y+.07,z+.07,bulb);
-    for(let x=dx0-4.1;x<=dx0+4.1;x+=.45)dot(x,4.5,casZ1+3.86);for(let z=casZ1+.3;z<=casZ1+3.7;z+=.45){dot(dx0-4.26,4.5,z);dot(dx0+4.26,4.5,z)}
-    for(let x=dx0-6.8;x<=dx0+6.8;x+=.5){dot(x,casH+.72,casZ1+.635);dot(x,casH+3.28,casZ1+.635)}for(let y=casH+.72;y<=casH+3.28;y+=.5){dot(dx0-6.85,y,casZ1+.635);dot(dx0+6.85,y,casZ1+.635)}
-    // manobrista: púlpito com caixa de chaves e cone; carro VIP na vaga da frente
-    {const x=dx0+5.4,z=casZ1+2.4;det.box(x-.35,0,z-.3,x+.35,1.15,z+.3,COL('#1a1218'));det.box(x-.42,1.15,z-.37,x+.42,1.22,z+.37,gold);det.box(x-.3,.6,z+.3,x+.3,1,z+.33,red);addCol(x-.4,z-.35,x+.4,z+.35,'rock');det.geo(GEO.cone,mtx(x+1.2,.35,z+.4,.25,.7,.25),COL('#ff8a1a'))}
-    {const id='cas-vip'+curRi;if(!city.taken.has(id)){const c=makeVehicle('super',cx-7.5,casZ1+6.8,-Math.PI/2,'#121216');c.hand=true;c.sleep=true;c.spotId=id;ch.cars.push(c)}}
-    // telhado (sem sombra): cascalho, mureta, condensadoras, parabólica
-    roofD.box(casX0,casH+.31,casZ0,casX1,casH+.36,casZ1,grav);for(const[x0,z0,x1,z1] of [[casX0,casZ0,casX1,casZ0+.25],[casX0,casZ0,casX0+.25,casZ1-1],[casX1-.25,casZ0,casX1,casZ1-1]])roofD.box(x0,casH+.3,z0,x1,casH+1,z1,COL(night?'#5a4e68':'#b8aea4'));
-    for(let k=0;k<5;k++){const x=casX0+3+k*5.6,z=casZ0+3+(k%2)*4;roofD.box(x,casH+.3,z,x+1.5,casH+1.3,z+1.2,metal);roofD.geo(GEO.cyl,mtx(x+.75,casH+1.32,z+.6,.45,.04,.45),dmetal)}
-    roofD.box(casX1-3.05,casH+.3,casZ0+2.95,casX1-2.95,casH+1.5,casZ0+3.05,dmetal);roofD.geo(GEO.sph,mtx(casX1-3,casH+1.8,casZ0+3,.8,.8,.24,0,.6,.5),COL('#e8e8ec'));
-    // fundos: porta de serviço com luz, caçambas, engradados de bebida
-    {const z=casZ0;det.box(cx-1.1,0,z-.06,cx+1.1,2.5,z,dmetal);det.box(cx-1.5,2.6,z-1.2,cx+1.5,2.7,z,metal);neon.box(cx-.15,2.75,z-.25,cx+.15,2.9,z-.02,COL('#ffe2a0'));
-     for(let k=0;k<2;k++){const x=cx+2.5+k*2.2;det.box(x,0,z-1.6,x+1.9,1.4,z-.2,k?COL('#2e6a44'):COL('#4a5a6a'));addCol(x,z-1.6,x+1.9,z-.2,'rock')}
-     for(let k=0;k<4;k++)det.box(cx-4.5+(k%2)*.95,(k>>1)*.42,z-1.1,cx-3.6+(k%2)*.95,(k>>1)*.42+.38,z-.5,COL(k%2?'#d8202a':'#f2c21a'))}}
+   /* v1 r195 (José): o SUNSET ROYALE virou castelo por fora (planta do castelo da Point Haze, cores e neons do cassino),
+      com muralha, portão, pátio com vagas e seguranças. Porta, interior e letreiro iguais. Montagem em js/88-cassino-castelo.js */
+   casCastleBuild({K:city.casino,ix0,iz0,ix1,iz1,night,cast:hazeCastle,det,roofD,neon,neonDN,hwin,marks,ch,curRi});
   }else if(info.kind==='lot'&&info.club&&city.casino?.club&&city.casino.clubRi===ri){
    const rotBuilders=[det,neon,side,marks,lodNear,walls,roofD,neonDN],rotStarts=rotBuilders.map(m=>m.p.length),colStart=ch.cols.length,objStart=ch.group.children.length,carStart=ch.cars.length;
    // v262: MALIBU FLASH no seu PROPRIO quarteirao, sem sobreposicao ao cassino.
@@ -2549,7 +2512,8 @@ function buildChunk(ci,cj){const key=ci+','+cj;if(city.chunks.has(key))return;if
     if(city._alQ){const AL=spans.slice(0,6);for(const q of city._alQ){const ok=AL.some(a=>{const ox=Math.min(a[2],q.x1)-Math.max(a[0],q.x0),oz=Math.min(a[3],q.z1)-Math.max(a[1],q.z0);return q.f==='n'?ox>2.5&&Math.abs(a[3]-q.z0)<3.4:q.f==='s'?ox>2.5&&Math.abs(a[1]-q.z1)<3.4:q.f==='w'?oz>2.5&&Math.abs(a[2]-q.x0)<3.4:oz>2.5&&Math.abs(a[0]-q.x1)<3.4});if(ok)q.draw()}city._alQ=null;city._alLines=null}
    }
   }
-  if(info.casino||info.club){parkingGroundAdd(ix0,iz0,ix1,iz1);city.parkingLots.push({ri,tag:'entertainment-yard',x0:ix0,z0:iz0,x1:ix1,z1:iz1,slots:[],access:info.club?null:parkingAccess(ix0,iz0,ix1,iz1)});}
+  if(info.club){parkingGroundAdd(ix0,iz0,ix1,iz1);city.parkingLots.push({ri,tag:'entertainment-yard',x0:ix0,z0:iz0,x1:ix1,z1:iz1,slots:[],access:null});}
+  if(info.casino){parkingGroundAdd(ix0,iz0,ix1,iz1);const K=city.casino,cx0=K&&K.door?K.door.x:(ix0+ix1)/2;city.parkingLots.push({ri,tag:'entertainment-yard',x0:ix0,z0:iz0,x1:ix1,z1:iz1,slots:[],access:parkingAccess(cx0-3,iz1-10,cx0+3,iz1)});} /* v1 r195: pátio do castelo; acesso de carro no portão da frente */
   if(NRb)try{neonRoadDeco(ri,bx0,bz0,bx1,bz1)}catch(e){console.error('[neon road deco]',e)}
   if(deferParkingSlab&&blockSideCol)pendingParkingSidewalk.push({bx0,bz0,bx1,bz1,ri,col:blockSideCol});
  });
@@ -2929,7 +2893,7 @@ function buildChunk(ci,cj){const key=ci+','+cj;if(city.chunks.has(key))return;if
   // arranha-céu: o pátio vazio ao lado do heliponto vira estacionamento
   if(L.name==='sky')for(const s of [[x+H+.6,z-H,x+H+12.6,z+H],[x-H-12.6,z-H,x-H-.6,z+H],[x-H,z+H+.6,x+H,z+H+12.6],[x-H,z-H-12.6,x+H,z-H-.6]]){if(!hit(...s)){curRi=L.ri;parking(s[0],s[1],s[2],s[3],'skp'+L.ri);curRi=-1;break}}}
  // v288: small parking bays in available perimeter strips, never across a building.
- for(const p of pendingParkingSidewalk){const f=city.info[p.ri];if(f.kind!=='lm'&&!f.casino&&!f.club)continue;if(f.lm==='gas')continue;
+ for(const p of pendingParkingSidewalk){const f=city.info[p.ri];if(f.kind!=='lm'&&!f.club)continue; /* v1 r195: o cassino-castelo tem as vagas dele dentro dos muros */if(f.lm==='gas')continue;
   const r=city.rects[p.ri],x0=r[0]+SW+1,z0=r[1]+SW+1,x1=r[2]-SW-1,z1=r[3]-SW-1,seen=[];
   const candidates=[];for(let z=z0;z+9<z1;z+=11){candidates.push([x0,z,x0+8,z+9],[x1-8,z,x1,z+9]);}for(let x=x0+9;x+9<x1-8;x+=11)candidates.push([x,z1-8,x+9,z1]);
   let count=0;for(const q of candidates){if(count>=4)break;const [a,b,c,d]=q;
