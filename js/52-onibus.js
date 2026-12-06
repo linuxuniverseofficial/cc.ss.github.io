@@ -212,12 +212,16 @@ function rideCam(dt){const c=RIDE.c;if(!c||!RIDE.fp)return;const ca=Math.cos(c.a
 /* ---------- mapa e minimapa ---------- */
 Object.assign(MAP_ICON_DEFS,{busstop:{c:BUS_COL,p:'M4 4H20Q21 4 21 5V17H3V5Q3 4 4 4Z',d:'M5 6H19V11H5ZM6 20V17M18 20V17M6.5 14.5H8M16 14.5H17.5'}});
 function busMapOn(){return busActive()&&(BUSL.at||(RIDE.c&&RIDE.kind==='bus'))}
-function busMapDraw(g,sc,lw,rot){if(!busMapOn())return;const pl=BUSL.poly;if(pl.length<2)return;g.save();g.strokeStyle=BUS_COL;g.globalAlpha=.85;g.lineWidth=lw*.8/sc;g.lineJoin='round';g.beginPath();
+function busMapDraw(g,sc,lw,rot){if(!busMapOn()){busStopsMap(g,sc,lw,rot);return}const pl=BUSL.poly;if(pl.length<2)return;g.save();g.strokeStyle=BUS_COL;g.globalAlpha=.85;g.lineWidth=lw*.8/sc;g.lineJoin='round';g.beginPath();
  for(let i=0;i<pl.length;i++){const q=pl[i];if(i)g.lineTo(q[0]+MOFF,q[1]+MOFF);else g.moveTo(q[0]+MOFF,q[1]+MOFF)}g.stroke();g.globalAlpha=1;g.fillStyle=BUS_COL;g.strokeStyle='#05202a';g.lineWidth=1/sc;const s=Math.max(3.2,5.5/sc);
  for(const a of BUSL.arrows){const x=a[0]+MOFF,z=a[1]+MOFF,ca=Math.cos(a[2]),sa=Math.sin(a[2]);g.beginPath();g.moveTo(x+ca*s,z+sa*s);g.lineTo(x-ca*s*.7-sa*s*.75,z-sa*s*.7+ca*s*.75);g.lineTo(x-ca*s*.25,z-sa*s*.25);g.lineTo(x-ca*s*.7+sa*s*.75,z-sa*s*.7-ca*s*.75);g.closePath();g.fill();g.stroke()}
  g.restore();for(const st of BUSL.stops)drawMapIcon(g,'busstop',st.x+MOFF,st.z+MOFF,(st===BUSL.at?13:10)*(lw>=4?1.3:1)/sc,rot)}
+/* v1 r183 (José): pontos de ônibus sempre no mapa (menores); a rota e as setas continuam só no ponto ou dentro do ônibus.
+   No minimapa, só os de até 135 m (como os outros ícones). */
+function busStopsMap(g,sc,lw,rot){if(!busActive()||!BUSL.stops.length)return;const big=lw>=4,s=(big?11:8.5)/sc,p=PL.car||PL;
+ for(const st of BUSL.stops){if(!big&&(Math.abs(st.x-p.x)>135||Math.abs(st.z-p.z)>135))continue;drawMapIcon(g,'busstop',st.x+MOFF,st.z+MOFF,s,rot)}}
 {const f0=drawNav;drawNav=function(g,sc,lw,rot){try{busMapDraw(g,sc,lw,rot||0)}catch(e){console.error(e)}return f0.apply(this,arguments)}}
-{const f0=mapLegendItems;mapLegendItems=function(){const A=f0.apply(this,arguments);if(busMapOn())A.push(['busstop','PONTO DE ÔNIBUS',true]);return A}}
+{const f0=mapLegendItems;mapLegendItems=function(){const A=f0.apply(this,arguments);if(busMapOn()||(busActive()&&BUSL.stops.length))A.push(['busstop','PONTO DE ÔNIBUS',true]);return A}}
 
 /* ---------- ganchos de cidade, quadro e jogo novo ---------- */
 {const f0=generateCity;generateCity=async function(){city.busStops=[];city.busGhost=[];busRuralClear();for(const c of BUSL.list.slice())busRetire(c);BUSL.list.length=0;BUSL.R.length=0;BUSL.poly.length=0;BUSL.arrows.length=0;

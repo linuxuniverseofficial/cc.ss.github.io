@@ -167,14 +167,16 @@ function mapPlayerPos(){if(PL.inside&&!PL.car&&typeof DOOR!=='undefined'&&DOOR.f
 /* v1r9: legendas no mapa dos interiores — nome de cada loja/praça de alimentação/escada/saída no shopping; mesas e caça-níqueis no cassino */
 function interiorLabels(){const out=[];
  if(PL.inside==='mall'&&MALL.G){const L=MALL.lvl?'U':'G',R=MALL.lvl?MALL.U:MALL.G;
-  let fx=0,fz=0,fn=0,fxm=-1e9;for(const key of Object.keys(MALL))if(key.endsWith(L)&&MALL[key]&&MALL[key].clerk){const m=MALL[key],f=m.food,fr=m.fr;if(f){fx+=m.x;fz+=m.z;fn++;fxm=Math.max(fxm,m.x);continue}const nm=fr&&fr.idx!=null?MALL_SHOPS[fr.idx][0]:'';if(nm)out.push({x:m.x,z:m.z,t:nm,c:MALL_SHOPS[fr.idx][1]})}
-  if(fn)out.push({x:fx/fn,z:fz/fn,t:'PRAÇA DE ALIMENTAÇÃO',c:'#ff5a2a'}); /* barracas juntas: uma legenda só (os pontos de cada uma continuam) */
-  out.push({x:R.x,z:R.z,t:'ESCADA ROLANTE',c:'#ffe066'});if(!MALL.lvl)out.push({x:R.x-mallEntryL()+1.2,z:R.z,t:'SAÍDA',c:'#7dff8a'})}
+  let fx=0,fz=0,fn=0,fxm=-1e9;const seen=new Set();for(const key of Object.keys(MALL))if(key.endsWith(L)&&MALL[key]&&MALL[key].clerk){const m=MALL[key],f=m.food,fr=m.fr;if(f){fx+=m.x;fz+=m.z;fn++;fxm=Math.max(fxm,m.x);continue}const nm=fr&&fr.idx!=null?MALL_SHOPS[fr.idx][0]:'';if(nm){out.push({x:m.x,z:m.z,t:nm,c:MALL_SHOPS[fr.idx][1],ic:'ms_'+mallKind(fr.idx)});seen.add(fr.idx)}}
+  /* v1 r183 (José): lojas sem balconista (games, brinquedos, perfumes, pizza, cinema…) também entram, com ícone, no meio da loja */
+  for(const fr of Object.values(MALL._fr||{})){if(!fr||seen.has(fr.idx)||(fr.lv?1:0)!==(MALL.lvl?1:0))continue;const w=mallL2W(fr,4.8,6);seen.add(fr.idx);out.push({x:w[0],z:w[1],t:MALL_SHOPS[fr.idx][0],c:MALL_SHOPS[fr.idx][1],ic:'ms_'+mallKind(fr.idx)})}
+  if(fn)out.push({x:fx/fn,z:fz/fn,t:'PRAÇA DE ALIMENTAÇÃO',c:'#ff5a2a',ic:'ms_court'}); /* barracas juntas: uma legenda só (os pontos de cada uma continuam) */
+  out.push({x:R.x,z:R.z,t:'ESCADA ROLANTE',c:'#ffe066',ic:'ms_esc'});if(!MALL.lvl)out.push({x:R.x-mallEntryL()+1.2,z:R.z,t:'SAÍDA',c:'#7dff8a',ic:'ms_exit'})}
  else if(PL.inside==='casino'&&CAS.tables){const nm={dice:"LIAR'S DICE",pool:'SINUCA',bj:'BLACKJACK',roul:'ROLETA'};for(const t of CAS.tables)out.push({x:t.x,z:t.z,t:nm[t.kind]||'VIDEOPÔQUER',c:'#ffd23a'});
   const M=CAS.machines||[];if(M.length){let x=0,z=0;for(const m of M){x+=m.x;z+=m.z}out.push({x:x/M.length,z:z/M.length,t:'CAÇA-NÍQUEIS',c:'#ff4fa0'})}}
  return out}
 function interiorLabelsDraw(g,pts,fs,dotR){g.save();g.font='800 '+fs+'px Segoe UI, Arial, sans-serif';g.textBaseline='middle';g.lineJoin='round';
- for(const q of pts){if(dotR){g.fillStyle=q.c;g.beginPath();g.arc(q.sx,q.sy,dotR,0,7);g.fill();g.strokeStyle='#000';g.lineWidth=1.5;g.stroke()}
+ for(const q of pts){if(q.ic&&MAP_ICON_DEFS[q.ic]){const r=fs*.95;drawMapIcon0(g,q.ic,q.sx,q.sy,r);const t=translatePlain(q.t);g.lineWidth=Math.max(2.5,fs*.32);g.strokeStyle='#000';g.strokeText(t,q.sx+r+3,q.sy);g.fillStyle='#fff';g.fillText(t,q.sx+r+3,q.sy);continue}if(dotR){g.fillStyle=q.c;g.beginPath();g.arc(q.sx,q.sy,dotR,0,7);g.fill();g.strokeStyle='#000';g.lineWidth=1.5;g.stroke()}
   const t=translatePlain(q.t);g.lineWidth=Math.max(2.5,fs*.32);g.strokeStyle='#000';g.strokeText(t,q.sx+dotR+3,q.sy);g.fillStyle='#fff';g.fillText(t,q.sx+dotR+3,q.sy)}g.restore()}
 function interiorMiniMap(g,p,rot,w,h){if(PL.inside==='backrooms')return brMiniMap(g,p,rot,w,h);const an=interiorMapAnchor(),key=an.k+'|'+an.c.x+'|'+an.c.z;
  if(INMAP.key!==key){if(!interiorMapBuild(an))return false;INMAP.key=key}
@@ -294,8 +296,13 @@ function mapPoiEntries(){if(S.style==='inverted'&&!mapPoiEntries.base){let A=[];
  for(const site of PARA.sites)A.push({k:'parachute',x:site.ex,z:site.ez});
  if(city.ext){const E=city.ext,o=RW/2,u=(o+SHORE)/2,sp=city.coastSpan,t=sp?(sp[0]<0?E/4:E*3/4):E/2,c=city.coast;const q=c===0?[t,-u]:c===1?[t,E+u]:c===2?[-u,t]:[E+u,t];A.push({k:'beach',x:q[0],z:q[1]})}
  if(typeof INVERT!=='undefined'&&INVERT.portal)A.push({k:'rift',x:INVERT.portal.x,z:INVERT.portal.z});
- try{mapPoiWashFish(A)}catch(e){}
+ try{mapPoiWashFish(A)}catch(e){}try{mapPoiMore(A)}catch(e){}
  return A}
+/* v1 r183 (José): rampas de salto (vermelha = salto insano) e SKATE SHOP colado no ícone do shopping (a loja fica lá dentro; o mapa
+   do interior já escreve o nome). Pontos de ônibus: js/52 (busMapDraw). Compradores de peixe da roça: mapPoiWashFish. */
+function mapPoiMore(A){
+ for(const r of city.ramps||[])A.push({k:r.insane?'rampX':'ramp',x:r.x,z:r.z});
+ const m=A.find(q=>q.k==='mall');if(m)A.push({k:'skateShop',x:m.x,z:m.z,o:[.7071,.7071,0]})}
 /* v1 r180 (José): lava-jato e pesca no mapa. O lava-jato fica colado no ícone do posto (o = direção e distância real até o pórtico;
    o drawPOISet afasta o bastante para não cobrir a bomba). Pesca: píeres do rio, suporte de varas da lagoa, pescador da marina
    (vende vara e compra peixe) e os cardumes enquanto duram. */
@@ -307,7 +314,8 @@ function mapPoiWashFish(A){
  if(typeof fishWorld!=='function'||!fishWorld()||fishOff())return;
  for(const p of city.piers||[]){if(p.id==='marina'){const m=fishDoors().find(d=>d.marina);if(m){A.push({k:'fishShop',x:m.x,z:m.z});continue}}A.push({k:'fish',x:p.cx,z:p.cz})}
  const L=fishLake();if(L&&L.rack)A.push({k:'fish',x:L.rack.x,z:L.rack.z});
- for(const h of FISH.hot)if(h.t>2&&h.t<h.life-2)A.push({k:'fishHot',x:h.x,z:h.z})}
+ for(const h of FISH.hot)if(h.t>2&&h.t<h.life-2)A.push({k:'fishHot',x:h.x,z:h.z});
+ for(const b of FISH.buyers)if(b.p&&!b.d.marina&&b.p.state!=='dead')A.push({k:'fishBuy',x:b.d.x,z:b.d.z})}
 function roundRectPath(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
 function drawTommyRadar(g,sc,p){
  if(city.haze||S.style==='inverted')return;
@@ -341,6 +349,33 @@ MAP_ICON_DEFS.wash={c:'#4fd6e8',p:'M1.5 2H22.5V23H19V5.5H5V23H1.5ZM9.5 7Q11.3 9.
 MAP_ICON_DEFS.fish={c:'#f2a65a',p:'M1.5 12Q6 5 13 6.5Q16.5 7.3 18.5 10L22.5 6V18L18.5 14Q16.5 16.7 13 17.5Q6 19 1.5 12Z',d:'M6.3 10.4V10.6M10 8.5Q11.5 12 10 15.5'};
 MAP_ICON_DEFS.fishShop={c:'#f2a65a',p:'M1.5 16Q6 10 12 11Q15 11.7 16.8 14L20.5 10.8V21.2L16.8 18Q15 20.3 12 21Q6 22 1.5 16ZM18.5 0.8A4.7 4.7 0 1 0 18.5 10.2A4.7 4.7 0 1 0 18.5 0.8Z',d:'M5.8 15V15.2M9 13Q10.2 16 9 19M20 3.6Q19.4 3 18.5 3Q17.1 3 17.1 4.3Q17.1 5.3 18.5 5.5Q19.9 5.8 19.9 6.8Q19.9 8 18.5 8Q17.5 8 17 7.4M18.5 2.1V8.9'};
 MAP_ICON_DEFS.fishHot={c:'#7fe0e8',p:'M4 9Q7.5 4 13 5Q15.5 5.6 17 7.5L20.5 4.5V13.5L17 10.5Q15.5 12.4 13 13Q7.5 14 4 9Z',d:'M7.3 8.2V8.4',e:'M2 18Q5 16 8 18T14 18T20 18M6 22Q9 20 12 22T18 22'};
+MAP_ICON_DEFS.fishBuy={c:'#e8c477',p:MAP_ICON_DEFS.fishShop.p,d:MAP_ICON_DEFS.fishShop.d};
+/* v1 r183: rampa (cunha + arco do salto), rampa do salto insano (vermelha) e skate shop (shape de skate com rodas) */
+MAP_ICON_DEFS.ramp={c:'#f2d21a',p:'M1 22L17 12.5V22Z',d:'',e:'M9 9Q15 1 22 6M22 6L19.2 6.4M22 6L21.4 3.3'};
+MAP_ICON_DEFS.rampX={c:'#ff5a4a',p:MAP_ICON_DEFS.ramp.p,d:'',e:MAP_ICON_DEFS.ramp.e};
+MAP_ICON_DEFS.skateShop={c:'#2ad6c8',p:'M3 9Q1 9 1 11.5Q1 14 3 14H21Q23 14 23 11.5Q23 9 21 9ZM6 15.5A2.5 2.5 0 1 0 6 20.5A2.5 2.5 0 1 0 6 15.5ZM18 15.5A2.5 2.5 0 1 0 18 20.5A2.5 2.5 0 1 0 18 15.5Z',d:'M5 11.5H5.1M19 11.5H19.1'};
+/* v1 r183 (José): ícones das lojas no mapa do shopping (ms_ + mallKind; praça de alimentação, escada rolante e saída) */
+Object.assign(MAP_ICON_DEFS,{
+ ms_wear:{c:'#ff4fa0',p:'M8 2L2 6 4.5 10.5 7 9.5V22H17V9.5L19.5 10.5 22 6 16 2Q14.5 4.5 12 4.5Q9.5 4.5 8 2Z'},
+ ms_food:{c:'#2ad67a',p:MAP_ICON_DEFS.mkt.p,d:MAP_ICON_DEFS.mkt.d},
+ ms_games:{c:'#a07aff',p:'M7 7H17Q22 7 23 14Q23.5 19 20 19Q18 19 16 16H8Q6 19 4 19Q0.5 19 1 14Q2 7 7 7Z',d:'M6 10.5V14.5M4 12.5H8M16.5 11H16.6M18.5 13.5H18.6'},
+ ms_shoes:{c:'#ff6a4a',p:'M2 9V19H22V16Q22 13.5 18 12.5L12 10.5 10 7H4Q2 7 2 9Z',d:'M2 16.5H22M9 10L11 9M10.5 12.5L12.5 11.5'},
+ ms_toys:{c:'#ff8a1a',p:'M4.5 2A2.5 2.5 0 1 0 4.5 7A2.5 2.5 0 1 0 4.5 2ZM19.5 2A2.5 2.5 0 1 0 19.5 7A2.5 2.5 0 1 0 19.5 2ZM12 5A8 8 0 1 0 12 21A8 8 0 1 0 12 5Z',d:'M9 11.5H9.1M15 11.5H15.1M10.5 16Q12 17.5 13.5 16'},
+ ms_cafe:{c:'#c8905a',p:'M3 8H17V15Q17 21 10 21Q3 21 3 15ZM17 10H19Q22 10 22 13Q22 16 19 16H17V14H19Q20 14 20 13Q20 12 19 12H17Z',e:'M8 2Q6.5 4 8 6M12 2Q10.5 4 12 6'},
+ ms_optic:{c:'#2ac8c8',p:'M1 10H23V12H22.5Q22 17 17.5 17Q13 17 13 12.5H11Q11 17 6.5 17Q2 17 1.5 12H1Z'},
+ ms_jewel:{c:'#e8c477',p:'M6 3H18L23 9 12 22 1 9Z',d:'M1 9H23M9 3L7.5 9 12 22M15 3L16.5 9 12 22'},
+ ms_tech:{c:'#5aa8ff',p:'M7 1H17Q19 1 19 3V21Q19 23 17 23H7Q5 23 5 21V3Q5 1 7 1Z',d:'M7.5 4H16.5V18H7.5ZM11 20.5H13'},
+ ms_bag:{c:'#e0924a',p:'M2 7H22V21H2ZM8 7V4Q8 3 9 3H15Q16 3 16 4V7H14V5H10V7Z',d:'M2 13H22M8 11V15M16 11V15'},
+ ms_music:{c:'#c070ff',p:'M8 4L21 1V16Q21 19.5 17.5 19.5Q14.5 19.5 14.5 17Q14.5 14 18 14Q18.5 14 19 14.1V6L10 8V19Q10 22.5 6.5 22.5Q3.5 22.5 3.5 20Q3.5 17 7 17Q7.5 17 8 17.1Z'},
+ ms_beach:{c:'#1ec0d8',p:MAP_ICON_DEFS.beach.p},
+ ms_perfume:{c:'#ff8ad8',p:'M9 1.5H15V5H9ZM7.5 7H16.5Q20 7 20 11V19Q20 22 17 22H7Q4 22 4 19V11Q4 7 7.5 7Z',d:'M8 14H16'},
+ ms_pizza:{c:'#ffb02a',p:'M2 4Q12 0 22 4L12 23Z',d:'M3.5 7Q12 4 20.5 7M9 10H9.1M14 9.5H14.1M11.5 14.5H11.6'},
+ ms_pharm:{c:'#3ad67a',p:'M8 2H16V8H22V16H16V22H8V16H2V8H8Z'},
+ ms_cinema:{c:'#f2e7ce',p:'M2 10H22V22H2ZM2 3.5L21 1 21.8 6 2.8 8.5Z',d:'M7 2.8L9 7.7M12.5 2.1L14.5 7M18 1.4L20 6.3'},
+ ms_skate:{c:'#2ad6c8',p:MAP_ICON_DEFS.skateShop.p,d:MAP_ICON_DEFS.skateShop.d},
+ ms_court:{c:'#ff7a4a',p:'M5 2V9Q5 11 7 11V22H9V11Q11 11 11 9V2H9.8V8H8.6V2H7.4V8H6.2V2ZM15 22V14H13Q13 3 19 2V22Z'},
+ ms_esc:{c:'#ffe066',p:'M1 22V18H6L15 6H23V10H17L8 22Z'},
+ ms_exit:{c:'#7dff8a',p:'M4 2H15V22H4Z',d:'M12 12.5H12.1',e:'M11 12H22M18.5 8.5L22 12 18.5 15.5'}});
 MAP_ICON_DEFS.toll={c:'#b98cff',p:'M1 9L5.5 4 10 9H9V22H2V9ZM9 11H23V15.5H9Z',d:'M4 11.5H7V15H4ZM13 11V15.5M17 11V15.5M21 11V15.5',e:'M21 15.5V20'};
 MAP_ICON_DEFS.copHeli={c:'#87bcdf',p:'M6 9H15Q19 9 19 13V15H7L4 13H2V10H4L6 12Z',e:'M4 5H21M12 5V9M8 16V19M16 16V19M6 19H18'};
 MAP_ICON_DEFS.mycar={c:'#55dfcf',p:MAP_ICON_DEFS.deal.p,d:MAP_ICON_DEFS.deal.d};MAP_ICON_DEFS.owncar={c:'#f4f1ea',p:MAP_ICON_DEFS.deal.p,d:MAP_ICON_DEFS.deal.d};MAP_ICON_DEFS.owncar0={c:'#55dfcf',p:MAP_ICON_DEFS.deal.p,d:MAP_ICON_DEFS.deal.d};MAP_ICON_DEFS.owncar1={c:'#ffb3d6',p:MAP_ICON_DEFS.deal.p,d:MAP_ICON_DEFS.deal.d}; /* v5 r25 (José): carro do Nathan ciano, da Claire rosa claro */ /* v4 r79: carro do Nathan/da Claire (letra no canto, ownLetterBadge) */
@@ -378,7 +413,7 @@ function drawPOISet(g,sc,mini,pRef,rot=0){const size=mini?11.5/sc:14/sc;
   drawMapIcon(g,'copHeli',heli.x+MOFF,heli.z+MOFF,size,rot);
  try{ownMapIcons(g,sc,mini,pRef,rot)}catch(e){}const last=lastVehicleForMap();if(last&&ownIdxOf(last)<0&&(!mini||!pRef||(Math.abs(last.x-pRef.x)<=135&&Math.abs(last.z-pRef.z)<=135)))drawMapIcon(g,'mycar',last.x+MOFF,last.z+MOFF,mini?13/sc:17/sc,rot);
  if(ONLINE.on&&S.style==='modern'){const c=ONLINE.pv;if(c&&c!==last&&c!==PL.car&&vehicles.includes(c)&&c.alive&&(!mini||!pRef||(Math.abs(c.x-pRef.x)<=135&&Math.abs(c.z-pRef.z)<=135)))drawMapIcon(g,'mycar',c.x+MOFF,c.z+MOFF,mini?13/sc:17/sc,rot)}
-for(const q of mapPoiEntries()){if(q.k==='quest')continue;if(!storyMap(q.k))continue;if(mini&&pRef&&(Math.abs(q.x-pRef.x)>135||Math.abs(q.z-pRef.z)>135))continue;let x=q.x,z=q.z;if(q.o){const k=Math.max(q.o[2],size*1.8);x+=q.o[0]*k;z+=q.o[1]*k}drawMapIcon(g,q.k,x+MOFF,z+MOFF,size,rot,q.emp||null)} }
+for(const q of mapPoiEntries()){if(q.k==='quest')continue;if(!mini&&(q.k==='ramp'||q.k==='rampX'))continue; /* v1 r183 (José): rampas só no minirradar */if(!storyMap(q.k))continue;if(mini&&pRef&&(Math.abs(q.x-pRef.x)>135||Math.abs(q.z-pRef.z)>135))continue;let x=q.x,z=q.z;if(q.o){const k=Math.max(q.o[2],size*1.8);x+=q.o[0]*k;z+=q.o[1]*k}drawMapIcon(g,q.k,x+MOFF,z+MOFF,size,rot,q.emp||null)} }
 function mapInfoLayout(W,H,v){
  const side=Math.min(W,H)*.94,r=Math.min(27,Math.max(14,side*.044));
  const northX=v.ox+side-r-8,northY=v.oy+2*r+8;
@@ -450,7 +485,7 @@ function mapLegendItems(){
  const poi=new Set(mapPoiEntries().map(q=>q.k)),has=k=>poi.has(k);
  const all=[['mycar','ÚLTIMO VEÍCULO',!!lastVehicleForMap()],['gps','GPS / MARCADOR',true],['quest','MISSÃO',has('quest')],['safe','CASA SEGURA',!!safePos()],['tune','OFICINA',city.tuneRi>=0||!!city.tuneSpot],['deal','CONCESSIONÁRIA',!!((city.deals&&city.deals.length)||city.deal)],['casino','CASSINO',!!city.casino],['club','DANCETERIA',!!city.casino],['db','PONTE LEVADIÇA',(city.dbs||[]).length>0],['dbx','PONTE LEVANTADA (PROCURADO)',(city.dbs||[]).some(d=>d.forced)],['toll','PEDÁGIO · $10',has('toll')],
   ['skull','RAMPAGE',has('skull')],['race','CORRIDA ILEGAL · 22h–8h',(SIDE.spots||[]).some(q=>q.k==='race')],['drag','ARRANCADA · 22h–8h',(SIDE.spots||[]).some(q=>q.k==='drag')],
-  ['hosp','HOSPITAL',has('hosp')],['pol','DELEGACIA',has('pol')],['mall','SHOPPING',has('mall')],['bank','BANCO',has('bank')],['pawn','CASA DE PENHORES',has('pawn')],['motel','MOTEL',has('motel')],['ammo','MUNIÇÕES · ARMAS',has('ammo')],['mkt','SUPERMERCADO',has('mkt')],['gas','POSTO',(city.lms||[]).some(l=>l.name==='gas')],['wash','LAVA-JATO · $15',has('wash')],['fish','PONTO DE PESCA',has('fish')],['fishShop','PESCADOR · VARA E VENDA DE PEIXE',has('fishShop')],['fishHot','CARDUME · PEIXE MORDE MAIS',has('fishHot')],
+  ['hosp','HOSPITAL',has('hosp')],['pol','DELEGACIA',has('pol')],['mall','SHOPPING',has('mall')],['bank','BANCO',has('bank')],['pawn','CASA DE PENHORES',has('pawn')],['motel','MOTEL',has('motel')],['ammo','MUNIÇÕES · ARMAS',has('ammo')],['mkt','SUPERMERCADO',has('mkt')],['gas','POSTO',(city.lms||[]).some(l=>l.name==='gas')],['wash','LAVA-JATO · $15',has('wash')],['fish','PONTO DE PESCA',has('fish')],['fishShop','PESCADOR · VARA E VENDA DE PEIXE',has('fishShop')],['fishHot','CARDUME · PEIXE MORDE MAIS',has('fishHot')],['fishBuy','COMPRA PEIXE',has('fishBuy')],['skateShop','SKATE SHOP · NO SHOPPING',has('skateShop')],
   ['hall','PREFEITURA',has('hall')],['univ','UNIVERSIDADE',has('univ')],['stad','ESTÁDIO',has('stad')],['cem','CEMITÉRIO',has('cem')],['sky','ARRANHA-CÉU',has('sky')],['ind','INDÚSTRIA',has('ind')],['air','AEROPORTO',has('air')],
   ['beach','PRAIA',has('beach')],['parachute','SALTO DE PARAQUEDAS',has('parachute')],['rift','FENDA · UPSIDE DOWN',has('rift')],
   ['wz','ÁREA DE BUSCA DA POLÍCIA',WZ.list.length>0],['wzOff','BUSCA ENCERRANDO · CRIME AQUI DEVOLVE AS ESTRELAS',WZ.fade.length>0],['obra','OBRA · RUA FECHADA',!!(typeof OBRA!=='undefined'&&OBRA.seg&&OBRA.phase!=='off')],['empCash','IMPÉRIO · PORTA DO LUCRO',has('empCash')],['gangY','GANGUE AMARELA',!!(typeof GANG!=='undefined'&&gangOK()&&GANG.T.some(t=>t.g===0&&!t.clear))],['gangG','GANGUE VERDE',!!(typeof GANG!=='undefined'&&gangOK()&&GANG.T.some(t=>t.g===1&&!t.clear))],['rain','CHUVA',CELLS.some(c=>c.s>=.05)],['unknown','ITEM OU VEÍCULO RARO (RADAR)',true],['chase','VIATURA TE SEGUINDO (RADAR)',true]];
