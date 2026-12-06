@@ -221,11 +221,10 @@ function portalLipTexture(){if(PDEEP.ring)return PDEEP.ring;const c=cv(256,256),
  g.fillStyle=gr;g.fillRect(0,0,256,256);const t=new THREE.CanvasTexture(c);t.minFilter=t.magFilter=THREE.LinearFilter;return PDEEP.ring=t}
 const PDEEP_VS='varying vec2 vPdUv;varying vec3 vPdW,vPdT,vPdB,vPdN;varying vec2 vPdS;\n';
 const PDEEP_FS='uniform sampler2D pdTex;uniform float pdT;varying vec2 vPdUv;varying vec3 vPdW,vPdT,vPdB,vPdN;varying vec2 vPdS;\n';
-function portalDeepCompile(s){s.uniforms.pdTex={value:portalDeepTex()};s.uniforms.pdT=PDEEP.U.pdT;
- s.vertexShader=PDEEP_VS+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n vPdUv=uv;vPdW=(modelMatrix*vec4(transformed,1.)).xyz;vPdT=normalize(mat3(modelMatrix)*vec3(1.,0.,0.));vPdB=normalize(mat3(modelMatrix)*vec3(0.,1.,0.));vPdN=normalize(mat3(modelMatrix)*vec3(0.,0.,1.));vPdS=vec2(length(modelMatrix[0].xyz),length(modelMatrix[1].xyz));');
- const D=PDEEP.depth.toFixed(3),SZ='vec2('+PDEEP.W.toFixed(3)+','+PDEEP.H.toFixed(3)+')';
- s.fragmentShader=PDEEP_FS+s.fragmentShader
- .replace('#include <map_fragment>',`
+/* v1 r197: base comum do relief mapping (Fenda e buraco da obra). Vértice: UV + base T/B/N do mundo; fragmento: anda pelo raio
+   da câmera até achar a altura (A de pdTex, 1 = superfície, 0 = fundo a D metros) e devolve pdUv (UV achada) e pdP (texel PBR). */
+function pdeepVert(s){s.vertexShader=PDEEP_VS+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n vPdUv=uv;vPdW=(modelMatrix*vec4(transformed,1.)).xyz;vPdT=normalize(mat3(modelMatrix)*vec3(1.,0.,0.));vPdB=normalize(mat3(modelMatrix)*vec3(0.,1.,0.));vPdN=normalize(mat3(modelMatrix)*vec3(0.,0.,1.));vPdS=vec2(length(modelMatrix[0].xyz),length(modelMatrix[1].xyz));')}
+function pdeepMarch(D,SZ){return `
  vec3 pdV=normalize(cameraPosition-vPdW),pdTa=normalize(vPdT),pdBa=normalize(vPdB),pdNa=normalize(vPdN);
  vec3 pdVt=vec3(dot(pdV,pdTa),dot(pdV,pdBa),max(abs(dot(pdV,pdNa)),.14));
  vec2 pdOff=-(pdVt.xy/pdVt.z)/(${SZ}*vPdS);float pdD0=0.,pdD1=0.,pdHit=0.;
@@ -234,13 +233,19 @@ function portalDeepCompile(s){s.uniforms.pdTex={value:portalDeepTex()};s.uniform
  if(pdHit<.5)pdD1=${D};
  for(int i=0;i<5;i++){float d=.5*(pdD0+pdD1);float sd=(1.-texture2D(pdTex,vPdUv+pdOff*d).a)*${D};if(d>=sd)pdD1=d;else pdD0=d;}
  vec2 pdUv=vPdUv+pdOff*pdD1;vec4 pdP=texture2D(pdTex,pdUv);
+`}
+function pdeepNormal(){return `{vec3 pdN2=vec3(pdP.rg*2.-1.,0.);pdN2.z=sqrt(max(.02,1.-dot(pdN2.xy,pdN2.xy)));
+  normal=normalize((viewMatrix*vec4(normalize(pdTa*pdN2.x+pdBa*pdN2.y+pdNa*pdN2.z),0.)).xyz);if(!gl_FrontFacing)normal=-normal;}`}
+function portalDeepCompile(s){s.uniforms.pdTex={value:portalDeepTex()};s.uniforms.pdT=PDEEP.U.pdT;pdeepVert(s);
+ const D=PDEEP.depth.toFixed(3),SZ='vec2('+PDEEP.W.toFixed(3)+','+PDEEP.H.toFixed(3)+')';
+ s.fragmentShader=PDEEP_FS+s.fragmentShader
+ .replace('#include <map_fragment>',pdeepMarch(D,SZ)+`
  float pdDep=1.-pdP.a,pdE0=length((vPdUv-.5)*2.),pdE=length((pdUv-.5)*2.);
  float pdIn=1.-smoothstep(${PDEEP.em.toFixed(3)},${(PDEEP.em+.1).toFixed(3)},pdE);
  diffuseColor.rgb=mix(vec3(.012,.004,.006),vec3(.30,.03,.05)*(1.-pdDep*.9),pdIn);
  diffuseColor.a*=1.-smoothstep(.80,1.,pdE0);`)
  .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(.55,.22,pdIn);')
- .replace('#include <normal_fragment_maps>',`{vec3 pdN2=vec3(pdP.rg*2.-1.,0.);pdN2.z=sqrt(max(.02,1.-dot(pdN2.xy,pdN2.xy)));
-  normal=normalize((viewMatrix*vec4(normalize(pdTa*pdN2.x+pdBa*pdN2.y+pdNa*pdN2.z),0.)).xyz);if(!gl_FrontFacing)normal=-normal;}`)
+ .replace('#include <normal_fragment_maps>',pdeepNormal())
  .replace('#include <emissivemap_fragment>',`{float pdW=(1.-smoothstep(.1,.8,pdDep))*pdIn,pdLip=exp(-pow((pdE-${PDEEP.em.toFixed(3)})*9.,2.))*(1.-pdDep);
   float pdPul=1.+.18*sin(pdDep*16.-pdT*3.2);
   totalEmissiveRadiance=vec3(1.,.13,.17)*(pdW*1.35*pdPul+pdLip*.5)*(.35+.65*pdP.b)+vec3(1.,.55,.5)*pow(pdW,5.)*.35;}`)}

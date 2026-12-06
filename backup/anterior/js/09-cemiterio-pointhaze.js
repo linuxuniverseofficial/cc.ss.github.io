@@ -195,6 +195,57 @@ function invertPortalTexture(core){
  for(const [t,col] of stops)gr.addColorStop(t,col);ctx.fillStyle=gr;ctx.fillRect(0,0,256,256);
  const tex=new THREE.CanvasTexture(c);tex.minFilter=THREE.LinearFilter;tex.magFilter=THREE.LinearFilter;INVERT[key]=tex;return tex;
 }
+/* v1 r196 (José): FUNDO DA FENDA SÓ COM PBR. A mancha da fenda (plano chapado) virou um MeshStandardMaterial com um funil esculpido
+   por textura: altura (cone da boca até a garganta + boca dobrada + sulcos em espiral) → pbrPackHeight (mesma conta do tools/pbr-gen.js)
+   → R,G = normal forte · B = oclusão · A = altura. No shader, relief mapping (32 passos + 5 de refino) anda pelo raio da câmera
+   dentro do funil (PDEEP.depth = 1,25 m de fundo numa placa de espessura zero): a borda vermelha vira a parede do cone e o miolo
+   preto afunda e some atrás da parede quando se olha de lado. A cor vem da profundidade do ponto achado (vermelho na boca → preto
+   no fundo) × oclusão; a luz da cena bate na normal (aspereza baixa = molhado). Um programa só (customProgramCacheKey 'pdeep1'),
+   compilado no loading (miscPreload, js/56). Remover: portalDeepMat → voltar ao MeshBasicMaterial com invertPortalTexture(false)
+   (invertBuildVisual e portalVisualMake) e o brilho para invertPortalTexture(true) (CONTEXT §2b). */
+const PDEEP={tex:null,ring:null,depth:1.25,W:1.85,H:3.35,em:.62,et:.2,U:{pdT:{value:0}}};
+function portalDeepTex(){if(PDEEP.tex)return PDEEP.tex;const N=256,H=new Float32Array(N*N),{em,et}=PDEEP,ss=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)};
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){const u=(x+.5)/N*2-1,v=(y+.5)/N*2-1,e=Math.hypot(u,v),a=Math.atan2(v,u);
+  let h;if(e>=em+.1)h=1;else if(e<=et)h=0;else{const t=Math.max(0,Math.min(1,(e-et)/(em-et)));
+   h=.93*Math.pow(t,1.35)+.07*ss(.85,1.15,t);                                       /* cone que estreita mais embaixo + boca dobrada */
+   h+=.035*Math.sin(a*7+t*7.5)*Math.sin(Math.PI*Math.min(1,t))*(t<1?1:0);            /* sulcos em espiral (carne da fenda) */
+   if(e>em)h=Math.max(h,.97+.03*ss(em,em+.1,e))}
+  H[y*N+x]=Math.max(0,Math.min(1,h))}
+ const pk=pbrPackHeight(H,N,N,{mx:PDEEP.W/N,my:PDEEP.H/N,depth:PDEEP.depth*.55,soft:1,wrap:false,occ:.95});
+ for(let i=0;i<N*N;i++)pk[i*4+3]=Math.round(H[i]*255);                           /* A = altura (para o relief mapping) */
+ const t=new THREE.DataTexture(pk,N,N,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;t.magFilter=t.minFilter=THREE.LinearFilter;t.generateMipmaps=false;t.flipY=false;t.needsUpdate=true;
+ return PDEEP.tex=t}
+/* brilho aditivo: anel na boca (o miolo fica escuro; antes era um coração claro no meio) */
+function portalLipTexture(){if(PDEEP.ring)return PDEEP.ring;const c=cv(256,256),g=c.getContext('2d'),gr=g.createRadialGradient(128,128,0,128,128,127);
+ for(const[t,col] of [[0,'rgba(255,40,55,0)'],[.55,'rgba(255,40,55,0)'],[.78,'rgba(255,70,80,.55)'],[.9,'rgba(255,120,120,.75)'],[.96,'rgba(255,50,60,.25)'],[1,'rgba(255,30,45,0)']])gr.addColorStop(t,col);
+ g.fillStyle=gr;g.fillRect(0,0,256,256);const t=new THREE.CanvasTexture(c);t.minFilter=t.magFilter=THREE.LinearFilter;return PDEEP.ring=t}
+const PDEEP_VS='varying vec2 vPdUv;varying vec3 vPdW,vPdT,vPdB,vPdN;varying vec2 vPdS;\n';
+const PDEEP_FS='uniform sampler2D pdTex;uniform float pdT;varying vec2 vPdUv;varying vec3 vPdW,vPdT,vPdB,vPdN;varying vec2 vPdS;\n';
+function portalDeepCompile(s){s.uniforms.pdTex={value:portalDeepTex()};s.uniforms.pdT=PDEEP.U.pdT;
+ s.vertexShader=PDEEP_VS+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n vPdUv=uv;vPdW=(modelMatrix*vec4(transformed,1.)).xyz;vPdT=normalize(mat3(modelMatrix)*vec3(1.,0.,0.));vPdB=normalize(mat3(modelMatrix)*vec3(0.,1.,0.));vPdN=normalize(mat3(modelMatrix)*vec3(0.,0.,1.));vPdS=vec2(length(modelMatrix[0].xyz),length(modelMatrix[1].xyz));');
+ const D=PDEEP.depth.toFixed(3),SZ='vec2('+PDEEP.W.toFixed(3)+','+PDEEP.H.toFixed(3)+')';
+ s.fragmentShader=PDEEP_FS+s.fragmentShader
+ .replace('#include <map_fragment>',`
+ vec3 pdV=normalize(cameraPosition-vPdW),pdTa=normalize(vPdT),pdBa=normalize(vPdB),pdNa=normalize(vPdN);
+ vec3 pdVt=vec3(dot(pdV,pdTa),dot(pdV,pdBa),max(abs(dot(pdV,pdNa)),.14));
+ vec2 pdOff=-(pdVt.xy/pdVt.z)/(${SZ}*vPdS);float pdD0=0.,pdD1=0.,pdHit=0.;
+ for(int i=1;i<=32;i++){float d=${D}*float(i)/32.;float sd=(1.-texture2D(pdTex,vPdUv+pdOff*d).a)*${D};
+  if(pdHit<.5){if(d>=sd){pdHit=1.;pdD1=d;}else pdD0=d;}}
+ if(pdHit<.5)pdD1=${D};
+ for(int i=0;i<5;i++){float d=.5*(pdD0+pdD1);float sd=(1.-texture2D(pdTex,vPdUv+pdOff*d).a)*${D};if(d>=sd)pdD1=d;else pdD0=d;}
+ vec2 pdUv=vPdUv+pdOff*pdD1;vec4 pdP=texture2D(pdTex,pdUv);
+ float pdDep=1.-pdP.a,pdE0=length((vPdUv-.5)*2.),pdE=length((pdUv-.5)*2.);
+ float pdIn=1.-smoothstep(${PDEEP.em.toFixed(3)},${(PDEEP.em+.1).toFixed(3)},pdE);
+ diffuseColor.rgb=mix(vec3(.012,.004,.006),vec3(.30,.03,.05)*(1.-pdDep*.9),pdIn);
+ diffuseColor.a*=1.-smoothstep(.80,1.,pdE0);`)
+ .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(.55,.22,pdIn);')
+ .replace('#include <normal_fragment_maps>',`{vec3 pdN2=vec3(pdP.rg*2.-1.,0.);pdN2.z=sqrt(max(.02,1.-dot(pdN2.xy,pdN2.xy)));
+  normal=normalize((viewMatrix*vec4(normalize(pdTa*pdN2.x+pdBa*pdN2.y+pdNa*pdN2.z),0.)).xyz);if(!gl_FrontFacing)normal=-normal;}`)
+ .replace('#include <emissivemap_fragment>',`{float pdW=(1.-smoothstep(.1,.8,pdDep))*pdIn,pdLip=exp(-pow((pdE-${PDEEP.em.toFixed(3)})*9.,2.))*(1.-pdDep);
+  float pdPul=1.+.18*sin(pdDep*16.-pdT*3.2);
+  totalEmissiveRadiance=vec3(1.,.13,.17)*(pdW*1.35*pdPul+pdLip*.5)*(.35+.65*pdP.b)+vec3(1.,.55,.5)*pow(pdW,5.)*.35;}`)}
+function portalDeepMat(){const m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.4,metalness:0,transparent:true,opacity:.96,depthWrite:false,side:THREE.DoubleSide,toneMapped:false});
+ m.onBeforeCompile=portalDeepCompile;m.customProgramCacheKey=()=>'pdeep1';return m}
 /* v2 r2: mancha de tentáculos na parede da fenda (uma por fenda; desenho novo a cada fenda, só visual: Math.random, não R) */
 function invertVeinTexture(W,H){const PX=96,cw=Math.max(64,Math.round(W*PX)),ch=Math.round(H*PX),c=cv(cw,ch),g=c.getContext('2d'),ox=cw/2,oy=ch*.5;
  g.lineCap='round';g.lineJoin='round';
@@ -212,9 +263,9 @@ function invertVeinTexture(W,H){const PX=96,cw=Math.max(64,Math.round(W*PX)),ch=
  const t=new THREE.CanvasTexture(c);t.minFilter=THREE.LinearFilter;t.magFilter=THREE.LinearFilter;return t}
 /* v2 r2: fenda estática (laboratório): mancha + núcleo + tentáculos; devolve {g,plane,glow,vein,tex} */
 function portalVisualMake(hw,H){const g=new THREE.Group();
- const pm=new THREE.MeshBasicMaterial({map:invertPortalTexture(false),color:0xffffff,transparent:true,opacity:.96,depthWrite:false,side:THREE.DoubleSide,toneMapped:false});
+ const pm=portalDeepMat();
  const plane=new THREE.Mesh(new THREE.PlaneGeometry(1.85,3.35),pm);plane.position.y=1.9;g.add(plane);
- const rm=new THREE.MeshBasicMaterial({map:invertPortalTexture(true),color:0xffaaa3,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,opacity:.94,toneMapped:false});
+ const rm=new THREE.MeshBasicMaterial({map:portalLipTexture(),color:0xffaaa3,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,opacity:.94,toneMapped:false});
  const glow=new THREE.Mesh(new THREE.PlaneGeometry(1,1),rm);glow.position.set(0,1.9,.008);glow.scale.set(1.22,2.45,1);glow.renderOrder=1;g.add(glow);
  const tex=invertVeinTexture(hw*2,H),vm=new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,side:THREE.DoubleSide,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2});
  const vein=new THREE.Mesh(new THREE.PlaneGeometry(hw*2,H),vm);vein.position.set(0,1.9,-.012);vein.renderOrder=-1;g.add(vein);return{g,plane,glow,vein,tex}}
@@ -223,10 +274,10 @@ function invertBuildVisual(){
  if(INVERT.veinTex){INVERT.veinTex.dispose();INVERT.veinTex=null}INVERT.bolts=null;
  if(!city.group||!INVERT.portal)return;
  const p=INVERT.portal,g=new THREE.Group();
- const pm=new THREE.MeshBasicMaterial({map:invertPortalTexture(false),color:0xffffff,transparent:true,opacity:.96,depthWrite:false,side:THREE.DoubleSide,toneMapped:false});
+ const pm=portalDeepMat();
  const stain=new THREE.Mesh(new THREE.PlaneGeometry(1.85,3.35),pm);stain.position.y=1.9;stain.rotation.y=p.a;g.add(stain);
  // Keep the bright heart parallel to the wall so its black rim remains visible at every view angle.
- const rm=new THREE.MeshBasicMaterial({map:invertPortalTexture(true),color:0xffaaa3,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,opacity:.94,toneMapped:false});
+ const rm=new THREE.MeshBasicMaterial({map:portalLipTexture(),color:0xffaaa3,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,opacity:.94,toneMapped:false});
  const glow=new THREE.Mesh(new THREE.PlaneGeometry(1,1),rm);glow.position.set((p.nx||0)*.008,1.9,(p.nz||0)*.008);glow.rotation.y=p.a;glow.scale.set(1.22,2.45,1);glow.renderOrder=1;g.add(glow);
  {const hw=Math.max(1.1,Math.min(2.7,(p.reach-(p.wLo??-1e9))-.06,((p.wHi??1e9)-p.reach)-.06)),H=3.6,tex=invertVeinTexture(hw*2,H);INVERT.veinTex=tex;
   const vm=new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,side:THREE.DoubleSide,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2});

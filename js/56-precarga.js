@@ -75,6 +75,8 @@ function miscPreload(){if(PRELOAD.misc)return 0;PRELOAD.misc=true;const t0=perfo
  {const nm=new THREE.Mesh(new THREE.PlaneGeometry(1,1),preKeep(new THREE.MeshBasicMaterial({map:glowTex,color:0xff2ad4,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,opacity:1})));nm.position.set(0,-500,0);nm.renderOrder=3;meshes.push(nm)}
  /* v1 r196: fundo PBR da fenda (portalDeepMat, js/09: MeshStandard com relief mapping; um programa só) */
  {const pm=new THREE.Mesh(new THREE.PlaneGeometry(1,1),preKeep(portalDeepMat()));pm.position.set(0,-500,0);meshes.push(pm)}
+ /* v1 r197: buraco da obra com o mesmo fundo (obraDeepMat, js/19: MeshStandard com map + relief mapping, recebe sombra); nasce no meio do jogo (1×/dia) */
+ {const t1=new THREE.DataTexture(new Uint8Array([255,255,255,255]),1,1,THREE.RGBAFormat);t1.needsUpdate=true;const om=new THREE.Mesh(new THREE.PlaneGeometry(1,1),preKeep(obraDeepMat(t1,t1,null)));om.position.set(0,-500,0);om.receiveShadow=true;meshes.push(om)}
  /* v5 r26: vidro transparente dos veículos (carGlassMat: lataria transparente 2 faces) */
  {const g=new THREE.BufferGeometry(),q=new Float32Array([0,0,0,1,0,0,0,1,0]);g.setAttribute('position',new THREE.BufferAttribute(q,3));g.setAttribute('normal',new THREE.BufferAttribute(new Float32Array([0,0,1,0,0,1,0,0,1]),3));g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array([-8,0,-8,0,-8,0]),2));g.setAttribute('color',new THREE.BufferAttribute(new Float32Array(9).fill(.2),3));
   const gm=new THREE.Mesh(g,carGlassMat);gm.position.set(0,-500,0);gm.receiveShadow=true;gm.castShadow=false;meshes.push(gm)}

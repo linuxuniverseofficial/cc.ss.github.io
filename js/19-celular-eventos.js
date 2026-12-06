@@ -662,7 +662,42 @@ function obraHoleMat(rnd){const N=512,c=cv(N,N),g=c.getContext('2d'),px=N/OBRA_H
  for(let i=0;i<16;i++){const q=edge[(rnd()*edge.length)|0],t=rnd()<.6?.86+rnd()*.12:1.05+rnd()*.3,cx=C+q[0]*t,cy=C+q[1]*t,sz=3+rnd()*8,n=5+(rnd()*3|0);g.beginPath();
   for(let j=0;j<n;j++){const a=j/n*6.283,r=sz*(.6+rnd()*.5);j?g.lineTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r):g.moveTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r)}g.closePath();g.fillStyle=base;g.fill();g.lineWidth=1;g.strokeStyle='rgba(170,166,158,.6)';g.stroke()}
  const t=new THREE.CanvasTexture(c);t.anisotropy=4;
- const m=new THREE.MeshStandardMaterial({map:t,roughness:.95,metalness:0,transparent:true,opacity:0,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4});m.userData.obraDecal=true;OBRA.mats.push(m);return m}
+ const m=obraDeepMat(t,obraDeepTex(edge,pit,ox,oy,R,C,N),null);m.userData.obraDecal=true;OBRA.mats.push(m);return m}
+/* v1 r197 (José): o buraco ganha o mesmo fundo da Fenda (relief mapping do js/09, pdeepVert/pdeepMarch/pdeepNormal, 1,25 m).
+   Altura do MESMO contorno pintado: asfalto (1) → cone de terra da borda quebrada até a boca do poço → poço (0, fora do centro).
+   pbrPackHeight → R,G normal · B oclusão · A altura. Cor = o próprio canvas lido na UV achada (a parede de terra aparece de lado),
+   escurecendo com a profundidade; a falha das Backrooms (canvas do obraGlitchTick) é lida no fundo, no mesmo shader. */
+const OBRA_DEEP=1.25;
+function obraDeepTex(edge,pit,ox,oy,R,C,N){const M=256,k=N/M,H=new Float32Array(M*M),ss=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)};
+ const rad=pts=>{const A=360,out=new Float32Array(A),q=pts.map(p=>[Math.atan2(p[1],p[0]),Math.hypot(p[0],p[1])]).sort((a,b)=>a[0]-b[0]);
+  for(let i=0;i<A;i++){const a=i/A*6.2832-Math.PI;let j=q.findIndex(p=>p[0]>a);if(j<0)j=0;const p1=q[j],p0=q[(j-1+q.length)%q.length];let a0=p0[0],a1=p1[0];if(a1<a0)a1+=6.2832;let aa=a;if(aa<a0)aa+=6.2832;const f=a1>a0?Math.max(0,Math.min(1,(aa-a0)/(a1-a0))):0;out[i]=p0[1]+(p1[1]-p0[1])*f}
+  return a=>out[Math.max(0,Math.min(A-1,Math.floor((a+Math.PI)/6.2832*A)))]};
+ const rE=rad(edge),rP=rad(pit);
+ for(let y=0;y<M;y++)for(let x=0;x<M;x++){const X=(x+.5)*k,Y=(M-1-y+.5)*k,dx=X-C,dy=Y-C,a=Math.atan2(dy,dx),e=Math.hypot(dx,dy)/rE(a),px=X-C-ox,py=Y-C-oy,ep=Math.hypot(px,py)/rP(Math.atan2(py,px));
+  let h=1;if(e<1){const t=Math.max(0,Math.min(1,(e-.48)/.52));h=.93*Math.pow(t,1.35)+.07*ss(.85,1,t);
+   h+=.03*Math.sin(a*11+e*17)*Math.sin(Math.PI*t)+.02*Math.sin(dx*.21+dy*.17)*Math.sin(Math.PI*t);   /* torrões na parede de terra */
+   h=Math.min(h,Math.max(0,Math.min(1,(ep-1)*2.4)))}
+  H[y*M+x]=Math.max(0,Math.min(1,h))}
+ const pk=pbrPackHeight(H,M,M,{mx:OBRA_HOLE_M/M,my:OBRA_HOLE_M/M,depth:OBRA_DEEP*.55,soft:1,wrap:false,occ:.95});
+ for(let i=0;i<M*M;i++)pk[i*4+3]=Math.round(H[i]*255);
+ const t=new THREE.DataTexture(pk,M,M,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;t.magFilter=t.minFilter=THREE.LinearFilter;t.generateMipmaps=false;t.flipY=false;t.needsUpdate=true;
+ OBRA.pdTex=t;return t}
+function obraDeepCompile(s){const m=this;s.uniforms.pdTex={value:m.userData.pdTex};s.uniforms.pdGl=m.userData.pdGl;s.uniforms.pdGlO=m.userData.pdGlO;pdeepVert(s);
+ const D=OBRA_DEEP.toFixed(3),SZ='vec2('+OBRA_HOLE_M.toFixed(3)+','+OBRA_HOLE_M.toFixed(3)+')';
+ s.fragmentShader=PDEEP_FS+'uniform sampler2D pdGl;uniform vec3 pdGlO;\n'+s.fragmentShader
+ .replace('#include <map_fragment>',pdeepMarch(D,SZ)+`
+ float pdDep=1.-pdP.a;vec4 pdC=mapTexelToLinear(texture2D(map,pdUv));
+ diffuseColor.rgb*=pdC.rgb*(1.-.92*smoothstep(.25,.95,pdDep))*(.45+.55*pdP.b);
+ diffuseColor.a*=texture2D(map,vPdUv).a;`)
+ .replace('#include <normal_fragment_maps>',pdeepNormal())
+ .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+ {vec2 pdG=((pdUv-.5)*${(OBRA_HOLE_M).toFixed(3)}-pdGlO.xy)/pdGlO.z+.5;vec4 pdGc=texture2D(pdGl,pdG);
+  float pdGin=step(0.,pdG.x)*step(pdG.x,1.)*step(0.,pdG.y)*step(pdG.y,1.);
+  totalEmissiveRadiance+=pdGc.rgb*pdGc.a*pdGin*smoothstep(.7,.95,pdDep)*opacity*1.3;}`)}
+const OBRA_GL0=(()=>{let t=null;return()=>{if(!t){t=new THREE.DataTexture(new Uint8Array(4),1,1,THREE.RGBAFormat);t.needsUpdate=true}return t}})();
+function obraDeepMat(map,pd,gl){const m=new THREE.MeshStandardMaterial({map,roughness:.95,metalness:0,transparent:true,opacity:0,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4});
+ m.userData.pdTex=pd;m.userData.pdGl={value:gl||OBRA_GL0()};m.userData.pdGlO={value:new THREE.Vector3(0,0,OBRA_GL_M)};
+ m.onBeforeCompile=obraDeepCompile;m.customProgramCacheKey=()=>'pdeepObra1';return m}
 /* monte de terra (v3 r27): icosfera INDEXADA (antes era não indexada: cada triângulo levava ruído próprio → facetado e rachado),
    ruído suave + torrões, base no chão sem aba; normais suaves; UV planar para a textura de terra (obraDirtTex); cor por vértice (mais escuro embaixo) */
 function obraPileGeo(rnd){const g=icoIndexed(3),p=g.attributes.position,n=p.count,col=[],uv=[],ph=[rnd()*9,rnd()*9,rnd()*9,rnd()*9],v=new THREE.Vector3(),lumps=[];
@@ -703,7 +738,8 @@ function obraBuild(){const [kx,kz,d]=OBRA.seg,ux=D[d][0],uz=D[d][1],nx=-uz,nz=ux
     o resto do decalque é transparente, então o asfalto de verdade vai até a borda. Monte de terra amassado (não é mais um cone). */
  const hr=mulberry32(((S.seed>>>0)^Math.imul(OBRA.day+3,0x6d2b79f5)^0x0b1e)>>>0),hm=obraHoleMat(hr),dec=new THREE.Mesh(new THREE.PlaneGeometry(OBRA_HOLE_M,OBRA_HOLE_M),hm);
  dec.rotation.x=-Math.PI/2;dec.rotation.z=Math.atan2(-uz,ux);dec.position.set(hx,hy+.045,hz);dec.renderOrder=2;dec.userData.obraDecal=true;grp.add(dec);
- {const gl=obraGlitchMesh();gl.position.set(OBRA.pit.ox,-OBRA.pit.oy,.004);dec.add(gl)}
+ {const gl=obraGlitchMesh();gl.position.set(OBRA.pit.ox,-OBRA.pit.oy,.004);gl.visible=false;dec.add(gl); /* r197: a falha é desenhada no fundo pelo shader do buraco */
+  hm.userData.pdGl.value=OBRA.gl.tex;hm.userData.pdGlO.value.set(OBRA.pit.ox,-OBRA.pit.oy,OBRA_GL_M)}
  const [mx,mz]=at(hs+3.2,hl),pile=new THREE.Mesh(obraPileGeo(hr),obraMat(null,0xffffff));pile.material.vertexColors=true;pile.material.map=obraDirtTex(hr);pile.position.set(mx,groundY(mx,mz),mz);pile.scale.setScalar(.8);pile.rotation.y=hr()*6.283;grp.add(pile);
  /* v3 r27: colisão do monte (não tinha): 3 caixas ao longo do eixo comprido, do tamanho real; baixo o bastante para pular por cima */
  {const bb=pile.geometry.boundingBox,ex=bb.max.x*.8,ez=bb.max.z*.8,ht=bb.max.y*.8,ca=Math.cos(pile.rotation.y),sa=Math.sin(pile.rotation.y);
@@ -722,7 +758,7 @@ function obraBuild(){const [kx,kz,d]=OBRA.seg,ux=D[d][0],uz=D[d][1],nx=-uz,nz=ux
  for(let i=0;i<n;i++){let a=i/n*6.283+rnd();const r=2.6+rnd()*.6;for(let k=0;k<6&&Math.hypot(hx+Math.cos(a)*r-mx,hz+Math.sin(a)*r-mz)<1.7;k++)a+=.5; /* r16: fora do monte de terra */const x=hx+Math.cos(a)*r,z=hz+Math.sin(a)*r;
   const pal={...pick2(PED_PALS),shirt:vests[i%3],cap:'#ffd21a',capDark:'#c8a010',pants:'#2b3550'};const q=spawnPed(null,{x,z,vx:0,vz:0,pal});if(!q)continue;
   q.fixed=true;q.state='clerk';q.at={x,z};q.mx=hx-x;q.mz=hz-z;q.obra=true;q.fin=0;try{q.sp.material.opacity=0;q.sh.material.opacity=0}catch(e){}OBRA.peds.push(q)}}
-function obraClear(){for(const c of OBRA.cols)remCol(c);OBRA.cols=[];if(OBRA.grp){OBRA.grp.parent&&OBRA.grp.parent.remove(OBRA.grp);OBRA.grp.traverse(o=>{if(o.isMesh)o.geometry.dispose()});OBRA.grp=null}for(const m of OBRA.mats){if(m.map)m.map.dispose();m.dispose()}OBRA.mats=[];
+function obraClear(){for(const c of OBRA.cols)remCol(c);OBRA.cols=[];if(OBRA.pdTex){OBRA.pdTex.dispose();OBRA.pdTex=null}if(OBRA.grp){OBRA.grp.parent&&OBRA.grp.parent.remove(OBRA.grp);OBRA.grp.traverse(o=>{if(o.isMesh)o.geometry.dispose()});OBRA.grp=null}for(const m of OBRA.mats){if(m.map)m.map.dispose();m.dispose()}OBRA.mats=[];
  for(const q of OBRA.peds)if(peds.includes(q))removePed(q);OBRA.peds=[];OBRA.key=null;OBRA.seg=null;OBRA.hole=null;OBRA.pit=null;OBRA.gl=null;OBRA.phase='off'}
 function obraAlpha(a){OBRA.a=a;for(const m of OBRA.mats){m.opacity=a;m.depthWrite=a>.98&&!m.userData.obraDecal}
  if(OBRA.phase==='out')for(const q of OBRA.peds)if(peds.includes(q)&&q.state!=='dead'){try{q.sp.material.alphaTest=.02;q.sp.material.opacity=q.sh.material.opacity=a}catch(e){}}}
