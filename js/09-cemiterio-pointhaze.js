@@ -756,7 +756,7 @@ function worldPolice(K){const{det,neon,hwin,walls,signs,night,F,W,D,f,doorAt,tre
  // pórtico de entrada, degraus e porta de vidro
  for(let k=0;k<3;k++)F.box(W/2-5.6-k*.4,W/2+5.6+k*.4,v0-1.5-k*.9,v0,.26+k*.0,.26+(3-k)*.2,COL(night?'#8a8aa8':'#c8c8c0'),det,k===0?'rock':false);
  F.box(W/2-5.6,W/2+5.6,v0-4.4,v0,4.2,4.7,blue,det);for(const u of [W/2-5.2,W/2-1.8,W/2+1.8,W/2+5.2]){const p=F.pt(u,v0-3.9);det.geo(GEO.cyl16,mtx(p[0],2.3,p[1],.32,4,.32),wc)}
- F.box(W/2-2.4,W/2+2.4,v0-.14,v0,.8,3.8,glass,hwin);for(const sd of[-1,1])iwinF('jail',F,W/2+sd*4.1,v0,1.2,3.4,2.4,{D:9,f:.5,key:'pol'+sd,grp:'pol'}); /* v1 r200: celas vistas da rua (js/89) */F.box(W/2-2.5,W/2+2.5,v0-.2,v0-.1,.8,.95,blue2,det);F.box(W/2-2.5,W/2+2.5,v0-.2,v0-.1,3.7,3.9,blue2,det);F.box(W/2-.05,W/2+.05,v0-.2,v0-.1,.8,3.8,blue2,det);
+ F.box(W/2-2.4,W/2+2.4,v0-.14,v0,.8,3.8,glass,hwin);for(const sd of[-1,1])iwinF('jail',F,W/2+sd*4.1,v0,1.2,3.4,2.4,{D:9,f:.5,key:'pol'+sd,kmin:1.3}); /* v1 r200: celas vistas da rua (js/89) */F.box(W/2-2.5,W/2+2.5,v0-.2,v0-.1,.8,.95,blue2,det);F.box(W/2-2.5,W/2+2.5,v0-.2,v0-.1,3.7,3.9,blue2,det);F.box(W/2-.05,W/2+.05,v0-.2,v0-.1,.8,3.8,blue2,det);
  // letreiro: só a placa oficial no painel da fachada (o neon POLÍCIA saiu; os dois ocupavam o mesmo lugar)
  F.box(W/2-5.2,W/2+5.2,v0-.3,v0,6.2,9.1,blue2,det);
  sunsetFacade(K.ch,F,W/2,v0-.34,7.65,10.1,1.92,['DELEGACIA DE','SUNSET SHORES'],'#172b55','#f2f5ff');

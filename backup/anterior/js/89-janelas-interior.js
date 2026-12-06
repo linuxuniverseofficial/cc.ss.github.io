@@ -25,7 +25,7 @@ function iwinLoad(){if(IWIN.ready)return IWIN.ready;
   im.onload=()=>{const x=(i%IWIN.COLS)*IWIN.CW,y=Math.floor(i/IWIN.COLS)*IWIN.CH;g.imageSmoothingQuality='high';g.drawImage(im,x,y,IWIN.CW,IWIN.CH);IWIN.loaded++;res(true)};
   im.onerror=()=>{console.warn('[iwin] faltou foto',k);res(false)};im.src='tex/interiores/'+k+'.png?v='+v}))).then(()=>{t.needsUpdate=true});
  return IWIN.ready}
-const IWIN_GLSL=`uniform sampler2D iwTex;uniform float iwSt,night,sunDim;uniform vec3 top,hor,sunDir;varying vec3 vIwW,vIwN;varying vec4 vIwA,vIwB;varying vec2 vIwUv;
+const IWIN_GLSL=`uniform sampler2D iwTex;uniform float iwSt,night,sunDim;uniform vec3 top,hor,sunDir;varying vec3 vIwW,vIwN;varying vec4 vIwA,vIwB,vIwC;varying vec2 vIwUv;
  float iwHs(float x){return fract(sin(x*91.17)*43758.55);}
  vec3 iwinColor(){
   vec3 N=normalize(vIwN),T=normalize(vec3(N.z,0.,-N.x)),B=vec3(0.,1.,0.),V=normalize(vIwW-cameraPosition);
@@ -36,7 +36,8 @@ const IWIN_GLSL=`uniform sampler2D iwTex;uniform float iwSt,night,sunDim;uniform
      (2:1, sem esticar), maior que a janela (de frente aparece ~70% dela) e com o ângulo rasante limitado: desliza como
      um salão de verdade visto de fora, sem distorcer. */
   vec3 d=vec3(dot(V,T),dot(V,B),max(-dot(V,N),.05));vec2 sl=clamp(d.xy/d.z,vec2(-1.2),vec2(1.2));
-  float P=clamp(D*.3,1.5,5.);vec2 q=p+sl*P*on;float k=max(hs.x*.5,hs.y)/.7;
+  /* v1 r203: janelas vizinhas da mesma fachada dividem UMA foto (vIwC = deslocamento da janela no grupo e meio-tamanho do grupo) */
+  vec2 gs=vIwC.zw;float P=clamp(D*.3,1.5,5.);vec2 q=p+vIwC.xy+sl*P*on;float k=max(gs.x*.5,gs.y)/.7;
   vec2 pu=.5+.5*vec2(q.x/(2.*k),q.y/k);
   float cell=vIwA.x,col=mod(cell,4.),row=floor(cell/4.+.01);vec2 sc=vec2(.25,.25);
   vec2 uvA=(vec2(col,row)+vec2(clamp(pu.x,.004,.996),1.-clamp(pu.y,.004,.996)))*sc;
@@ -62,22 +63,23 @@ const IWIN_GLSL=`uniform sampler2D iwTex;uniform float iwSt,night,sunDim;uniform
 function iwinMat(){if(IWIN.mat)return IWIN.mat;iwinLoad();
  const m=new THREE.MeshBasicMaterial({color:0xffffff});m.userData.cached=true;m.userData.iwin=true;
  m.onBeforeCompile=(sh)=>{const K=skyMat.uniforms;Object.assign(sh.uniforms,{iwTex:IWIN.U.iwTex,iwSt:IWIN.U.iwSt,fxK:SHFX.U.fxK,top:K.top,hor:K.hor,sunDir:K.sunDir,night:K.night,sunDim:K.sunDim});
-  sh.vertexShader='attribute vec4 iwA,iwB;varying vec3 vIwW,vIwN;varying vec4 vIwA,vIwB;varying vec2 vIwUv;\n'+sh.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
+  sh.vertexShader='attribute vec4 iwA,iwB,iwC;varying vec3 vIwW,vIwN;varying vec4 vIwA,vIwB,vIwC;varying vec2 vIwUv;\n'+sh.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
  {vec4 iwP=vec4(transformed,1.);
  #ifdef USE_BATCHING
   iwP=batchingMatrix*iwP;
  #endif
- vIwW=(modelMatrix*iwP).xyz;vIwN=normalize(mat3(modelMatrix)*normal);vIwA=iwA;vIwB=iwB;vIwUv=uv;}`);
+ vIwW=(modelMatrix*iwP).xyz;vIwN=normalize(mat3(modelMatrix)*normal);vIwA=iwA;vIwB=iwB;vIwC=iwC;vIwUv=uv;}`);
   sh.fragmentShader=(sh.fragmentShader.includes('uniform vec4 fxK;')?'':'uniform vec4 fxK;\n')+IWIN_GLSL+'\n'+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n diffuseColor.rgb=iwinColor();')};
- m.customProgramCacheKey=()=>'iwin1';
+ m.customProgramCacheKey=()=>'iwin2';
  IWIN.mat=m;return m}
 /* registra uma janela: centro (x,y,z) na face de fora do vidro, normal para fora (nx,nz), largura w e altura h (m).
    o.D = fundo da sala (m), o.f = fração da foto que é parede do fundo, o.mull = montantes verticais.
+   o.grp = grupo: janelas com o mesmo grupo (mesma fachada) mostram pedaços de UMA foto só (v1 r203).
    o.key = nome único: chamar de novo com a mesma chave só troca o estado (o.dead = vidro queimado/apagado, ex.: posto que explodiu). */
 function iwinAdd(kind,x,y,z,nx,nz,w,h,o){if(!IWIN.on||!city)return;const i=IWIN.K[kind];if(i===undefined)return;o=o||{};
  if(![x,y,z,nx,nz,w,h].every(Number.isFinite))return;const L=city.iwinList||(city.iwinList=[]);const l=Math.hypot(nx,nz)||1;
  if(o.key){const q=L.find(r=>r.key===o.key);if(q){iwinSetDead(q,!!o.dead);return q}}
- const q={i,x,y,z,nx:nx/l,nz:nz/l,w,h,D:o.D||8,f:o.f||.5,mull:o.mull||0,key:o.key||null,dead:!!o.dead,k:L.length};L.push(q);return q}
+ const q={i,x,y,z,nx:nx/l,nz:nz/l,w,h,D:o.D||8,f:o.f||.5,mull:o.mull||0,key:o.key||null,grp:o.grp||null,dead:!!o.dead,k:L.length};L.push(q);return q}
 /* vidro apagado (queimado) ou de volta, sem remontar a malha: só o atributo da janela */
 function iwinSetDead(q,dead){if(!q||q.dead===dead)return;q.dead=dead;const me=IWIN.mesh;if(!me||me.userData.city!==city)return;const a=me.geometry.getAttribute('iwB');for(let j=0;j<4;j++)a.setZ(q.k*4+j,dead?1:0);a.needsUpdate=true}
 /* atalho na moldura de fachada F (LF do buildChunk): u = centro ao longo da fachada, v = linha da parede, y0..y1 = peitoril e verga */
@@ -85,16 +87,18 @@ function iwinF(kind,F,u,v,y0,y1,w,o){const p=F.pt(u,v-((o&&o.out)||.03));iwinAdd
 function iwinBuild(){if(IWIN.mesh){if(IWIN.mesh.parent)IWIN.mesh.parent.remove(IWIN.mesh);IWIN.mesh.geometry.dispose();IWIN.mesh=null}
  const L=city.iwinList||[];IWIN.n=L.length;IWIN.U.iwSt.value=S.style==='inverted'?2:city.st&&city.st.synth?1:0;
  if(!IWIN.on||!L.length||!city.group)return null;
- const n=L.length,P=new Float32Array(n*12),Nn=new Float32Array(n*12),UV=new Float32Array(n*8),A=new Float32Array(n*16),Bb=new Float32Array(n*16),I=[];
- L.forEach((q,k)=>{const tx=q.nz,tz=-q.nx,hw=q.w/2,hh=q.h/2,cs=[[-1,-1,0,0],[1,-1,1,0],[1,1,1,1],[-1,1,0,1]];
-  cs.forEach(([a,b,u,v],j)=>{const o=k*4+j;P.set([q.x+tx*hw*a,q.y+hh*b,q.z+tz*hw*a],o*3);Nn.set([q.nx,0,q.nz],o*3);UV.set([u,v],o*2);A.set([q.i,q.D,hw,hh],o*4);Bb.set([q.f,q.mull,q.dead?1:0,0],o*4)});
+ const n=L.length,P=new Float32Array(n*12),Nn=new Float32Array(n*12),UV=new Float32Array(n*8),A=new Float32Array(n*16),Bb=new Float32Array(n*16),Cc=new Float32Array(n*16),I=[];
+ /* grupos (o.grp): mesma foto espalhada pelas janelas do grupo, medida ao longo da fachada (T) e na altura */
+ const G=new Map();const gk=q=>q.grp+'|'+Math.round(q.nx*8)+','+Math.round(q.nz*8);for(const q of L){if(!q.grp)continue;const tx=q.nz,tz=-q.nx,t=q.x*tx+q.z*tz;let g=G.get(gk(q));if(!g)G.set(gk(q),g={t0:1e9,t1:-1e9,y0:1e9,y1:-1e9});g.t0=Math.min(g.t0,t-q.w/2);g.t1=Math.max(g.t1,t+q.w/2);g.y0=Math.min(g.y0,q.y-q.h/2);g.y1=Math.max(g.y1,q.y+q.h/2)}
+ L.forEach((q,k)=>{const tx=q.nz,tz=-q.nx,hw=q.w/2,hh=q.h/2,g=q.grp&&G.get(gk(q)),gc=g?[q.x*tx+q.z*tz-(g.t0+g.t1)/2,q.y-(g.y0+g.y1)/2,(g.t1-g.t0)/2,(g.y1-g.y0)/2]:[0,0,hw,hh],cs=[[-1,-1,0,0],[1,-1,1,0],[1,1,1,1],[-1,1,0,1]];
+  cs.forEach(([a,b,u,v],j)=>{const o=k*4+j;P.set([q.x+tx*hw*a,q.y+hh*b,q.z+tz*hw*a],o*3);Nn.set([q.nx,0,q.nz],o*3);UV.set([u,v],o*2);A.set([q.i,q.D,hw,hh],o*4);Bb.set([q.f,q.mull,q.dead?1:0,0],o*4);Cc.set(gc,o*4)});
   const b=k*4;I.push(b,b+1,b+2,b,b+2,b+3)});
  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(P,3));geo.setAttribute('normal',new THREE.BufferAttribute(Nn,3));geo.setAttribute('uv',new THREE.BufferAttribute(UV,2));
- geo.setAttribute('iwA',new THREE.BufferAttribute(A,4));geo.setAttribute('iwB',new THREE.BufferAttribute(Bb,4));geo.setIndex(I);geo.computeBoundingSphere();
+ geo.setAttribute('iwA',new THREE.BufferAttribute(A,4));geo.setAttribute('iwB',new THREE.BufferAttribute(Bb,4));geo.setAttribute('iwC',new THREE.BufferAttribute(Cc,4));geo.setIndex(I);geo.computeBoundingSphere();
  const me=new THREE.Mesh(geo,iwinMat());me.name='iwin';me.userData.noBatch=true; /* fora dos lotes: 1 malha para a cidade toda = 1 desenho */
  me.userData.city=city;me.matrixAutoUpdate=false;me.updateMatrix();city.group.add(me);IWIN.mesh=me;return me}
 /* guardião da pré-carga: o programa nasce no loading (js/56 chama) e o material nunca leva dispose (userData.cached) */
 function iwinPreMeshes(){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(9),3));g.setAttribute('normal',new THREE.BufferAttribute(new Float32Array([0,0,1,0,0,1,0,0,1]),3));g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(6),2));
- g.setAttribute('iwA',new THREE.BufferAttribute(new Float32Array(12),4));g.setAttribute('iwB',new THREE.BufferAttribute(new Float32Array(12),4));
+ g.setAttribute('iwA',new THREE.BufferAttribute(new Float32Array(12),4));g.setAttribute('iwB',new THREE.BufferAttribute(new Float32Array(12),4));g.setAttribute('iwC',new THREE.BufferAttribute(new Float32Array(12),4));
  const m=new THREE.Mesh(g,iwinMat());m.position.set(0,-500,0);m.frustumCulled=false;return[m]}
 iwinLoad();

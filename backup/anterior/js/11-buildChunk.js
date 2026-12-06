@@ -1623,7 +1623,7 @@ function buildChunk(ci,cj){const key=ci+','+cj;if(city.chunks.has(key))return;if
    for(let k=0;k<3;k++)F.box(W/2-6-k*.5,W/2+6+k*.5,v0-2.35+k*.7,v0,.26+k*.3,.26+(k+1)*.3,sc2,det,k===0?'rock':false);
    for(let k=0;k<4;k++){const u=W/2-4.5+k*3,p=F.pt(u,v0-1.2);cyl(p[0],1.16,H-1.6,p[1],.45,sc);cyl(p[0],H-2.1,H-1.6,p[1],.62,sc2)}F.box(W/2-5.4,W/2+5.4,v0-1.9,v0,H-1.6,H-.4,sc2);
    F.box(W/2-1.6,W/2+1.6,v0-.15,v0,1.16,4.4,COL('#1a1a20'));F.box(W/2-1.7,W/2+1.7,v0-.2,v0-.1,4.4,4.6,gold);
-   for(const sd of[-1,1])iwinF('bank',F,W/2+sd*3.15,v0,1.5,3.9,2.2,{D:14,f:.5,key:'bank'+curRi+sd}); /* v1 r200: janelas do saguão com o interior (js/89) */
+   for(const sd of[-1,1])iwinF('bank',F,W/2+sd*3.15,v0,1.5,3.9,2.2,{D:14,f:.5,key:'bank'+curRi+sd,grp:'bank'+curRi}); /* v1 r200: janelas do saguão com o interior (js/89) */
    {const vs=v0-.05,yb=H+1.75,sg=F.pt(W/2,vs);F.box(W/2-1.3,W/2+1.3,vs-.35,vs+.35,H+1.2,yb,sc2);F.box(W/2-1.4,W/2+1.4,vs-.42,vs+.42,yb-.12,yb,gold); /* v78: base aparente na borda da cornija (antes parecia flutuar) */neon.box(sg[0]-.06,yb+.18,sg[1]-.06,sg[0]+.06,yb+2.4,sg[1]+.06,gold);for(const y of [yb+2.05,yb+1.25,yb+.45])F.box(W/2-.7,W/2+.7,vs-.1,vs+.1,y,y+.22,gold,neon);F.box(W/2-.7,W/2-.48,vs-.1,vs+.1,yb+1.25,yb+2.27,gold,neon);F.box(W/2+.48,W/2+.7,vs-.1,vs+.1,yb+.45,yb+1.47,gold,neon)} // v77: "$" inteiro num plano só, apoiado na cornija
    for(const u of [w0+2,w1-3.2]){F.box(u,u+1.2,v0-.8,v0,.26,2.2,COL('#3a3a44'),det,'rock');F.box(u+.15,u+1.05,v0-.82,v0-.78,1.2,1.8,COL('#5ad0ff'),neon)}
    bldKit(F,w0,w1,v0,v1,H+1.2,{col:sc,parapet:false,avoid:[[W/2,v0+.6,2.5]]});
@@ -2038,7 +2038,7 @@ function buildChunk(ci,cj){const key=ci+','+cj;if(city.chunks.has(key))return;if
    }
    K.clubDoorLocal={x:K.clubDoor.x,z:K.clubDoor.z};K.clubPlaza={ox,oz,tx,tz,sc,ca,sa,mx,front:clZ0,x0:mx-8.2-1.2,x1:mx+8.2+1.2};
    const dp=tr(K.clubDoor.x,K.clubDoor.z);K.clubDoor={x:dp[0],z:dp[1]};K.clubNrm=[sa,-ca];
-   for(const sd of[-1,1]){const q=tr(mx+sd*12.3,clZ0-.03);iwinAdd('club',q[0],2.4,q[1],sa,-ca,4.2,2.2,{D:14,f:.5,mull:1,key:'club'+sd})} /* v1 r200: pista da danceteria vista da rua (js/89), fora do pódio */
+   for(const sd of[-1,1]){const q=tr(mx+sd*12.3,clZ0-.03);iwinAdd('club',q[0],2.4,q[1],sa,-ca,4.2,2.2,{D:14,f:.5,mull:1,key:'club'+sd,grp:'club'})} /* v1 r200: pista da danceteria vista da rua (js/89), fora do pódio */
    // v78: pontos da entrada VIP (já girados) para clubFxTick: 2 seguranças + 5 lugares na fila.
    {const rd=(dx,dz)=>[dx*ca-dz*sa,dx*sa+dz*ca],S=(x,z,dx,dz,role)=>{const p=tr(x,z),d=rd(dx,dz);return{x:p[0],z:p[1],mx:d[0],mz:d[1],role}};
     K.clubVip=[S(mx+1.3,clZ0-2.1,1,.4,'guard'),S(mx-1.35,clZ0-.85,0,-1,'guard')];

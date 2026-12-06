@@ -110,7 +110,7 @@ function casCastleBuild(o){
   if(r()<.72&&!city.taken.has(id)){const ty=rp(TYPES),c=makeVehicle(ty,x,z,a,parkedCityColor(ty,id));c.hand=true;c.sleep=true;c.spotId=id;ch.cars.push(c)}return true};
  let n=0;const id=()=>'cas-park'+curRi+':'+(n++);
  for(let x=wx0+wt+2.2;x<=wx1-wt-2.2;x+=2.75)slot(x,wz0+wt+2.9,Math.PI/2,id()); /* fundo: de frente para a muralha */
- for(let z=wz0+wt+6.4;z<=wz1-wt-3.2;z+=5.4){slot(wx0+wt+1.5,z,Math.PI/2,id());slot(wx1-wt-1.5,z,-Math.PI/2,id())} /* laterais: junto da muralha */
+ /* v1 r204 (José): sem vagas nos corredores laterais entre o castelo e a muralha — os carros do fundo precisam passar por eles para sair */
  for(let x=wx0+wt+3;x<=gx0-4;x+=5.4)slot(x,wz1-wt-2.6,0,id());for(let x=wx1-wt-3;x>=gx1+4;x-=5.4)slot(x,wz1-wt-2.6,Math.PI,id()); /* frente */
  {const vid='cas-vip'+curRi;if(!city.taken.has(vid)&&!busy(dx0-10,Z1+5.6,dx0-5,Z1+8)){const c=makeVehicle('super',dx0-7.5,Z1+6.8,-Math.PI/2,'#121216');c.hand=true;c.sleep=true;c.spotId=vid;ch.cars.push(c)}}
  /* seguranças: 2 na porta (dos lados da marquise) e 1 no portão */
