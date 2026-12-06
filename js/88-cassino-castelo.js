@@ -50,7 +50,7 @@ function casCastleBuild(o){
  for(const s of [-1,1])neon.box(s<0?X0-.44:X1+.3,hF-1.02,zm+.4,s<0?X0-.3:X1+.44,hF-.86,Z1-.4,nRed);
  neon.box(X0+1.2,hB-1.02,Z0-.44,X1-1.2,hB-.86,Z0-.3,nGold);
  /* janelas em arco: fachada (2 andares, fora da porta e do letreiro), laterais e fundos */
- for(let x=X0+2.2;x<=X1-2.2;x+=2.7){if(Math.abs(x-cx)>6)win('z',Z1,x,2.1,4.1,1);if(Math.abs(x-cx)>7.6)win('z',Z1,x,6.4,8.4,1)}
+ for(let x=X0+2.2;x<=X1-2.2;x+=2.7){if(Math.abs(x-cx)>6){win('z',Z1,x,2.1,4.1,1);iwinAdd('casino',x,3.1,Z1+.082,0,1,1.1,2,{D:16,f:.55,key:'cas'+Math.round(x*10)})} /* v1 r200: salão do cassino atrás do vidro (js/89) */if(Math.abs(x-cx)>7.6)win('z',Z1,x,6.4,8.4,1)}
  for(let z=zm+1.6;z<=Z1-1.6;z+=2.7)for(const y of [2.1,6.4]){win('x',X0,z,y,y+2,-1);win('x',X1,z,y,y+2,1)}
  for(let z=Z0+2;z<=zm-1.4;z+=2.7)for(const y of [2.1,6.4,10.6]){win('x',X0+.6,z,y,y+2,-1);win('x',X1-.6,z,y,y+2,1)}
  for(let x=X0+2.6;x<=X1-2.6;x+=2.7){if(Math.abs(x-cx)>2.6)win('z',Z0,x,2.1,4.1,-1);win('z',Z0,x,6.4,8.4,-1);if(Math.abs(x-cx)>3.5)win('z',Z0,x,10.6,12.6,-1)}

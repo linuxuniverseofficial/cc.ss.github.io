@@ -67,6 +67,7 @@ function burgLot(K){const{F,W,D,night,det,hwin,neon,neonDN,glow,marks,roofD,door
  /* vitrines da frente (salão aceso à noite) + porta de vidro */
  const win=(u0,u1)=>{F.box(u0,u1,by0-.08,by0-.02,.95,H-.6,lit,night?neonDN:hwin);for(let u=u0;u<=u1+.01;u+=Math.max(.9,(u1-u0)/Math.max(1,Math.round((u1-u0)/1.6)))){F.box(u-.05,u+.05,by0-.12,by0-.06,.95,H-.6,dark,det)}F.box(u0-.08,u1+.08,by0-.16,by0-.04,.85,.95,dark,det);F.box(u0-.08,u1+.08,by0-.16,by0-.04,H-.6,H-.5,dark,det)};
  win(bx0+.5,uc-1.1);win(uc+1.1,bx1-.5);
+ for(const [a,b,k] of [[bx0+.5,uc-1.1,0],[uc+1.1,bx1-.5,1]])if(b-a>.8)iwinF('burger',F,(a+b)/2,by0-.02,.95,H-.6,b-a,{out:.065,D:12,f:.5,key:'burg'+ri+':'+k}); /* v1 r200: salão atrás da vitrine (foto + paralaxe + reflexo, js/89), entre o vidro aceso e os montantes */
  F.box(uc-.95,uc+.95,by0-.08,by0-.02,.26,2.5,glass,det);F.box(uc-1.05,uc+1.05,by0-.14,by0-.04,2.5,2.62,dark,det);F.box(uc-.04,uc+.04,by0-.14,by0-.06,.26,2.5,dark,det);
  for(const s of [-1,1])F.box(uc+s*.35-.2,uc+s*.35+.2,by0-.2,by0-.14,1.05,1.1,metal,det);
  F.box(uc-1.6,uc+1.6,by0-1.5,by0,2.85,3.0,red,det); /* toldo da porta */

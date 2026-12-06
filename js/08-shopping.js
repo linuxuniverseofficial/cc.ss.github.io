@@ -155,9 +155,9 @@ function mallFront(K){const{F,W,D,night,det,walls,hwin,neon,glow,doorAt,ch,dress
   // torres laterais: caixa d'água, antena e casa de máquinas
   for(const[a,b] of[[2,10],[W-10,W-2]]){const um=(a+b)/2,y=H+2.5;F.box(um-1.6,um+1.6,v1-5,v1-2,y,y+2.2,body2,roofD);const p=F.pt(um,v0+3);roofD.geo(GEO.cyl,mtx(p[0],y+1.4,p[1],1,2.2,1),C(night?'#5a6a7a':'#8aa0b0'));const q=F.pt(um,(v0+v1)/2);roofD.box(q[0]-.05,y,q[1]-.05,q[0]+.05,y+5,q[1]+.05,dmetal);neon.box(q[0]-.12,y+5,q[1]-.12,q[0]+.12,y+5.25,q[1]+.12,C('#ff2a1a'))}}
  // vidro térreo e janelas do 1º andar
- for(const[a,b] of [[10.3,W/2-7.3],[W/2+7.3,W-10.3]]){F.box(a,b,v0-.12,v0,.6,4.6,glass,det);F.box(a,b,v0-.12,v0,7.4,11.4,glass,det);for(let u=a;u<=b+.01;u+=3.4){const uu=Math.min(u,b-.3);F.box(uu,uu+.3,v0-.35,v0,.26,H,body2,det)}}
+ for(const[a,b] of [[10.3,W/2-7.3],[W/2+7.3,W-10.3]]){F.box(a,b,v0-.12,v0,.6,4.6,glass,det);{let k=0;for(let u=a;u<b-.3;u+=3.4){const u0=Math.min(u,b-.3)+.3,u1=Math.min(u+3.4,b-.3);if(u1-u0>.8)iwinF('mall',F,(u0+u1)/2,v0-.12,.62,4.58,u1-u0,{D:22,f:.48,key:'mall'+a+':'+(k++)})}} /* v1 r200: corredor do shopping atrás das vitrines (js/89) */F.box(a,b,v0-.12,v0,7.4,11.4,glass,det);for(let u=a;u<=b+.01;u+=3.4){const uu=Math.min(u,b-.3);F.box(uu,uu+.3,v0-.35,v0,.26,H,body2,det)}}
  F.box(10,W-10,v0-.45,v0,6.2,6.9,acc,night?neon:det);F.box(10,W-10,v0-.3,v0,H-.5,H,body2,det);
- for(const[a,b] of [[2,10],[W-10,W-2]]){F.box(a+.6,b-.6,v0-2.12,v0-2,1,5,glass,det);F.box(a+.6,b-.6,v0-2.12,v0-2,7.4,H-1,glass,det)}
+ for(const[a,b] of [[2,10],[W-10,W-2]]){F.box(a+.6,b-.6,v0-2.12,v0-2,1,5,glass,det);iwinF('mall',F,(a+b)/2,v0-2.12,1.02,4.98,b-a-1.2,{D:22,f:.48,mull:1,key:'mallw'+a}); /* v1 r200: vitrine grande das alas (js/89) */F.box(a+.6,b-.6,v0-2.12,v0-2,7.4,H-1,glass,det)}
  // pórtico central de vidro
  const pu0=W/2-7,pu1=W/2+7,pv=5;F.box(pu0,pu1,pv,v0,.26,H+4,body,walls,true);F.box(pu0+.8,pu1-.8,pv-.12,pv,.26,H+1.2,glass,det);
  for(let u=pu0+.8;u<=pu1-.8+.01;u+=2.48)F.box(u-.09,u+.09,pv-.2,pv,.26,H+1.2,dark,det);for(const y of [4.6,8.6,H+1.2])F.box(pu0+.8,pu1-.8,pv-.2,pv,y-.09,y+.09,dark,det);

@@ -1681,7 +1681,7 @@ function buildChunk(ci,cj){const key=ci+','+cj;if(city.chunks.has(key))return;if
   }finally{R=R0}
   /* mesmo consumo de R() do supermercado antigo: 1 cor da faixa + o estacionamento da frente inteira */
   R();{const a=F0.pt(3,1.5),b=F0.pt(W0-3,D*.46-5.5);parkingRSkip(Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1]))}}
-  else if(kind==='mall'){mallBuild({F,W,D,night,det,walls,hwin,neon,glow,doorAt,ch,dressWall,dressPal,roofD,neonDN})}
+  else if(kind==='mall'){mallBuild({F,W,D,night,det,walls,hwin,neon,glow,doorAt,ch,dressWall,dressPal,roofD,neonDN,regDoor})}
   else if(kind==='univ'){const br=COL(night?'#8a4a6a':'#9a4a36'),trm=COL(night?'#d8d0e0':'#ece4d4'),H=13,dep=Math.min(16,D*.28),gap=W*.18;
    F.box(4,W-4,D-4-dep,D-4,.26,H,br,walls,true,{win:[.375,.375]});F.box(4,4+dep,8,D-4-dep,.26,H-2,br,walls,true,{win:[.375,.375]});F.box(W-4-dep,W-4,8,D-4-dep,.26,H-2,br,walls,true,{win:[.375,.375]});
    F.box(3.7,W-3.7,D-4.3-dep,D-3.7,H,H+.6,trm);F.box(3.7,4.3+dep,7.7,D-4-dep,H-2,H-1.4,trm);F.box(W-4.3-dep,W-3.7,7.7,D-4-dep,H-2,H-1.4,trm);
@@ -2893,7 +2893,7 @@ function buildChunk(ci,cj){const key=ci+','+cj;if(city.chunks.has(key))return;if
   // arranha-céu: o pátio vazio ao lado do heliponto vira estacionamento
   if(L.name==='sky')for(const s of [[x+H+.6,z-H,x+H+12.6,z+H],[x-H-12.6,z-H,x-H-.6,z+H],[x-H,z+H+.6,x+H,z+H+12.6],[x-H,z-H-12.6,x+H,z-H-.6]]){if(!hit(...s)){curRi=L.ri;parking(s[0],s[1],s[2],s[3],'skp'+L.ri);curRi=-1;break}}}
  // v288: small parking bays in available perimeter strips, never across a building.
- for(const p of pendingParkingSidewalk){const f=city.info[p.ri];if(f.kind!=='lm'&&!f.club)continue; /* v1 r195: o cassino-castelo tem as vagas dele dentro dos muros */if(f.lm==='gas')continue;
+ for(const p of pendingParkingSidewalk){const f=city.info[p.ri];if(f.kind!=='lm'&&!f.club)continue; /* v1 r195: o cassino-castelo tem as vagas dele dentro dos muros */if(f.lm==='gas'||f.lm==='mall')continue; /* v1 r199: shopping ocupa o terreno todo, sem vagas */
   const r=city.rects[p.ri],x0=r[0]+SW+1,z0=r[1]+SW+1,x1=r[2]-SW-1,z1=r[3]-SW-1,seen=[];
   const candidates=[];for(let z=z0;z+9<z1;z+=11){candidates.push([x0,z,x0+8,z+9],[x1-8,z,x1,z+9]);}for(let x=x0+9;x+9<x1-8;x+=11)candidates.push([x,z1-8,x+9,z1]);
   let count=0;for(const q of candidates){if(count>=4)break;const [a,b,c,d]=q;

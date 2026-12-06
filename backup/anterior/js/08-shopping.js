@@ -63,8 +63,84 @@ function maybeBuildingClock(ch,x0,z0,x1,z1,h,face){
 function unlitSignMat(mat){if(!mat||!mat.isMeshBasicMaterial)return mat;if(!mat.userData._invMat){const m=new THREE.MeshLambertMaterial({map:mat.map||null,color:mat.color?mat.color.clone().multiplyScalar(.78):0xb8bcc2,vertexColors:!!mat.vertexColors,transparent:!!mat.transparent,opacity:mat.opacity??1,alphaTest:mat.alphaTest||0,side:mat.side,depthWrite:mat.depthWrite,depthTest:mat.depthTest,polygonOffset:mat.polygonOffset,polygonOffsetFactor:mat.polygonOffsetFactor,polygonOffsetUnits:mat.polygonOffsetUnits});if(mat.userData.cached)m.userData.cached=true;mat.userData._invMat=m}if(mat.map&&mat.userData._invMat.map!==mat.map){mat.userData._invMat.map=mat.map;mat.userData._invMat.needsUpdate=true}return mat.userData._invMat}
 function signPlane(grp,mat,x,y,z,w,h,ry){const useMat=(S.style==='inverted'&&curChunk&&grp===curChunk.group)?unlitSignMat(mat):mat;const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),useMat);m.position.set(x,y,z);m.rotation.y=ry;grp.add(m);return m}
 /* --- fachada --- */
-function mallBuild(K){const{F,W,D,night,det,walls,hwin,neon,glow,doorAt,ch,dressWall,dressPal}=K;const roofD=K.roofD||det,neonDN=K.neonDN||neon;const C=h=>COL(h);
- const body=C(night?'#e8b4c8':'#e4e0d8'),body2=C(night?'#46c0b8':'#c8c2b8'),acc=C(night?'#ff2238':'#d8402a'),acc2=C(night?'#ff2238':'#2a6ab0'),glass=C(night?'#596575':'#658692'),dark=C('#2a2a32'),H=13,v0=10,v1=D-2;
+/* v1 r199 (José): corpo do shopping deixa de ser um cubo — planta irregular em escadinha que ocupa o terreno todo (sem estacionamento),
+   com 3 entradas (frente + 2). A FACHADA DA FRENTE e os neons continuam iguais (mallFront, largura 46 centrada). O INTERIOR NÃO MUDA:
+   as entradas novas levam ao mesmo ponto de entrada do interior e a saída volta pela porta usada (DOOR.from).
+   Tudo nos MBs da cidade (det/roofD/neonDN/lodNear) → lotes por material; gerador próprio (não consome R). */
+function mallBuild(K){const F0=K.F,WL=K.W,DL=K.D;MALL.doors=[];
+ const FW=Math.min(WL,46),off=(WL-FW)/2,wide=WL>DL+4&&off>=8,FD=wide?Math.min(DL-.5,28):clamp(DL*.42,18,26);
+ const F=off>0?{...F0,W:FW,pt:(u,v)=>F0.pt(u+off,v),p3:(u,y,v)=>F0.p3(u+off,y,v),box:(u0,u1,...r)=>F0.box(u0+off,u1+off,...r)}:F0;
+ mallFront({...K,F,W:FW,D:DL,v1:FD,noSides:wide});
+ try{mallMass(K,F0,WL,DL,off,FW,FD,wide)}catch(e){console.error('[mallMass]',e)}}
+function mallMass(K,F0,WL,DL,off,FW,FD,wide){const{night,det,neon,ch,dressWall,dressPal}=K,roofD=K.roofD||det,neonDN=K.neonDN||neon,C=h=>COL(h);
+ const rng=mulberry32(((S.seed^0x3a11c0de)+(Math.round(F0.pt(0,0)[0])*73856093^Math.round(F0.pt(0,0)[1])*19349663))>>>0);
+ const body=C(night?'#e8b4c8':'#e4e0d8'),body2=C(night?'#46c0b8':'#c8c2b8'),body3=C(night?'#c89ab8':'#d6d0c4'),acc=C(night?'#ff2238':'#d8402a'),acc2=C(night?'#ff2238':'#2a6ab0'),
+  glass=C(night?'#596575':'#658692'),dark=C('#2a2a32'),grav=C(night?'#3a3446':'#8e8a80'),metal=C(night?'#5a5e6a':'#a8acb4'),dmetal=C(night?'#2e3038':'#5a5e66'),sky=C(night?'#ffe8c0':'#a8d0e0'),MP=mallPal(),NA=C(MP.a),NB=C(MP.b);
+ const o0=F0.pt(0,0),dirW=(du,dv)=>{const p=F0.pt(du,dv);return[p[0]-o0[0],p[1]-o0[1]]},DB=DL-.5,EB=WL-.5;
+ const vols=[],occ=[];
+ /* ocupação do bloco da frente (só para saber que faces ficam à mostra) */
+ occ.push([off+2,off+10,8,FD],[off+10,off+FW-10,10,FD],[off+FW-10,off+FW-2,8,FD],[off+FW/2-7,off+FW/2+7,5,10]);
+ const vol=(u0,u1,v0,v1,h,col)=>{if(u1-u0<1.5||v1-v0<1.5)return null;const q={u0,u1,v0,v1,h,col};vols.push(q);occ.push([u0,u1,v0,v1]);return q};
+ const tube=(a,b,c,r=.07)=>{const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),d=B.clone().sub(A),L=d.length();if(L<.01)return;const q=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),d.clone().normalize());(night?neon:neonDN).geo(GEO.cyl16,new THREE.Matrix4().compose(A.clone().add(B).multiplyScalar(.5),q,new THREE.Vector3(r,L,r)),c)};
+ const rots=[],vaults=[],doors=[];
+ /* galeria: corredor central (a = ao longo, b = através) com lojas-âncora em escadinha dos dois lados */
+ const gal=(a0,a1,b0,b1,map,o={})=>{const Lg=a1-a0,Wg=b1-b0;if(Lg<3||Wg<4)return;const R2=(A0,A1,B0,B1)=>{const p=map(A0,B0),q=map(A1,B1);return[Math.min(p[0],q[0]),Math.max(p[0],q[0]),Math.min(p[1],q[1]),Math.max(p[1],q[1])]};
+  const bc=(b0+b1)/2,sw=Wg<20?Wg/2:Math.min(8,(Wg-8)/2),sideW=(Wg-2*sw)/2,Hs=10.5;
+  {const r=R2(a0,a1,bc-sw,bc+sw);vol(r[0],r[1],r[2],r[3],Hs,body)}
+  /* escadinha: recuo sobe 2,5 m por degrau (até 7,5) e volta (onda triangular), altura cai com o recuo */
+  const nS=Math.max(1,Math.round(Lg/9)),ph=[Math.floor(rng()*2),Math.floor(rng()*2)],hj=Array.from({length:2*nS},()=>(rng()-.5)*1.6),maxI=clamp(sideW-4.5,0,7.5),nT=Math.max(1,Math.floor(maxI/2.5)),tri=k=>{const m=k%(2*nT);return(m<=nT?m:2*nT-m)*2.5};
+  if(sideW>=2.5)for(let s=0;s<2;s++)for(let k=0;k<nS;k++){const A0=a0+Lg*k/nS,A1=a0+Lg*(k+1)/nS,ins=Math.min(maxI,tri(k+ph[s]));
+   let h=clamp(11.6-ins*.42+hj[s*nS+k],7,12.5);const isDoor=o.side===s&&k===Math.floor(nS/2);if(isDoor)h=Math.max(h,9.5);
+   const r=s===0?R2(A0,A1,b0+ins,bc-sw):R2(A0,A1,bc+sw,b1-ins),q=vol(r[0],r[1],r[2],r[3],h,(k+s)%2?body2:body3);
+   if(q&&isDoor){const m=map((A0+A1)/2,s===0?b0+ins:b1-ins),n0=map(0,s===0?-1:1),n1=map(0,0);doors.push({u:m[0],v:m[1],nu:n0[0]-n1[0],nv:n0[1]-n1[1],h})}}
+  if(o.end){const m=map(a1,bc),n0=map(a1+1,bc);doors.push({u:m[0],v:m[1],nu:n0[0]-m[0],nv:n0[1]-m[1],h:Hs})}
+  /* rotunda (praça central com cúpula de vidro) e claraboia em abóbada no corredor */
+  const rr=Math.min(9.5,sw+2.5,Lg*.22,Wg/2-1),at=Lg>=22?(Lg>70?[.3,.74]:[.5]):[];
+  for(const f of at){const m=map(a0+Lg*f,bc);rots.push({u:m[0],v:m[1],r:rr})}
+  const cuts=at.map(f=>a0+Lg*f);let s0=a0+1.6;const segs=[];for(const c of cuts){if(c-rr-1>s0+2)segs.push([s0,c-rr-1]);s0=c+rr+1}if(a1-1.6>s0+2)segs.push([s0,a1-1.6]);
+  if(sw>=3)for(const [A0,A1] of segs){const p=map(A0,bc),q=map(A1,bc);vaults.push({p,q,r:Math.min(2.3,sw-1.2),y:Hs})}};
+ if(!wide){
+  /* terreno fundo (ou quadrado): galeria da frente para o fundo, entrada no fundo e numa lateral */
+  if(off+2-.5>=2.5){vol(.5,off+2,13,FD,6.5,body2);vol(off+FW-2,EB,13,FD,6.5,body2)}
+  gal(FD,DB,.5,EB,(a,b)=>[b,a],{end:true,side:rng()<.5?0:1});
+ }else{
+  /* terreno largo: galerias saindo das duas alas da fachada até as pontas (uma entrada em cada ponta) e o miolo atrás do bloco da frente */
+  gal(0,off+1.5,9,DB,(a,b)=>[off+2-a,b],{end:true});gal(0,off+1.5,9,DB,(a,b)=>[WL-off-2+a,b],{end:true});
+  if(DB-FD>=6)gal(FD,DB,off+2,off+FW-2,(a,b)=>[b,a],{});
+ }
+ /* volumes: corpo, colisor com altura real, cascalho e casa de máquinas no teto */
+ for(const q of vols){const r=F0.box(q.u0,q.u1,q.v0,q.v1,.26,q.h,q.col,det);const c=addCol(r[0],r[1],r[2],r[3],'bld');c.top=q.h;
+  roofD.box(r[0]+.3,q.h+.01,r[1]+.3,r[2]-.3,q.h+.06,r[3]-.3,grav);
+  const A=(q.u1-q.u0)*(q.v1-q.v0);if(A>70&&q.h<11){const cu=(q.u0+q.u1)/2,cv=(q.v0+q.v1)/2;for(let i=0;i<2;i++){const p=F0.pt(cu+(i?1.4:-1.4),cv);roofD.box(p[0]-.8,q.h,p[1]-.65,p[0]+.8,q.h+1.1,p[1]+.65,metal);roofD.geo(GEO.cyl,mtx(p[0],q.h+1.12,p[1],.5,.04,.5),dmetal)}}}
+ /* faces à mostra (o que não encosta em outro volume) ganham o vestido das laterais: pilastras, faixa de janelas, cornija, mureta, canteiros */
+ const inOcc=(u,v)=>occ.some(r=>u>r[0]+.01&&u<r[1]-.01&&v>r[2]+.01&&v<r[3]-.01),ws={winStyle:[60,19],win:[.375,.375]};
+ for(const q of vols){const P=dressPal(q.col);
+  for(const [nu,nv] of [[0,-1],[1,0],[0,1],[-1,0]]){const along=nv!==0,c=nv<0?q.v0:nv>0?q.v1:nu<0?q.u0:q.u1,lo=along?q.u0:q.v0,hi=along?q.u1:q.v1;let run=null;const runs=[];
+   for(let t=lo+.25;t<hi;t+=.5){const ex=!inOcc(along?t:c+nu*.3,along?c+nv*.3:t);if(ex){if(!run)run=[t-.25,t+.25];else run[1]=t+.25}else if(run){runs.push(run);run=null}}if(run)runs.push(run);
+   for(const [a,b] of runs){if(b-a<3)continue;const ta=-nv,tb=nu; /* sentido da parede = normal girada (mesma convenção do W2 da fachada) */
+    const s0=(ta+tb)>0?a:b,s1=(ta+tb)>0?b:a,pa=F0.pt(along?s0:c,along?c:s0),pb=F0.pt(along?s1:c,along?c:s1),n=dirW(nu,nv);
+    dressWall(pa[0],pa[1],pb[0],pb[1],n[0],n[1],q.h,P,ws)}}}
+ /* claraboias em abóbada sobre os corredores */
+ const Y=new THREE.Vector3(0,1,0);
+ for(const s of vaults){const a=F0.p3(s.p[0],s.y,s.p[1]),b=F0.p3(s.q[0],s.y,s.q[1]),A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),d=B.clone().sub(A),L=d.length(),dn=d.clone().normalize(),qt=new THREE.Quaternion().setFromUnitVectors(Y,dn),M=A.clone().add(B).multiplyScalar(.5);
+  det.geo(GEO.cyl16,new THREE.Matrix4().compose(M,qt,new THREE.Vector3(s.r,L,s.r)),sky);
+  const n=Math.max(2,Math.round(L/3));for(let k=0;k<=n;k++){const P=A.clone().addScaledVector(dn,L*k/n);roofD.geo(GEO.cyl16,new THREE.Matrix4().compose(P,qt,new THREE.Vector3(s.r+.07,.16,s.r+.07)),dmetal)}
+  const px=-dn.z,pz=dn.x;for(const sg of [-1,1]){const o=s.r+.15;roofD.box(Math.min(A.x,B.x)+px*sg*o-.12,s.y,Math.min(A.z,B.z)+pz*sg*o-.12,Math.max(A.x,B.x)+px*sg*o+.12,s.y+.35,Math.max(A.z,B.z)+pz*sg*o+.12,dmetal)}}
+ /* rotundas: tambor, faixa de vidro, cornija, cúpula e anel de neon (apagado de dia, como os outros) */
+ for(const r of rots){const p=F0.pt(r.u,r.v),Hr=13.5;det.geo(GEO.cyl16,mtx(p[0],(.26+Hr)/2,p[1],r.r,Hr-.26,r.r),body);det.geo(GEO.cyl16,mtx(p[0],10.9,p[1],r.r+.05,2.6,r.r+.05),glass);
+  det.geo(GEO.cyl16,mtx(p[0],Hr-.2,p[1],r.r+.35,.5,r.r+.35),body2);det.geo(GEO.hemi,mtx(p[0],Hr,p[1],r.r*.9,3.4,r.r*.9),sky);
+  const h=r.r*.7;const c=addCol(p[0]-h,p[1]-h,p[0]+h,p[1]+h,'bld');c.top=Hr;c.noLand=true;
+  const n=16,rad=r.r+.4;for(let k=0;k<n;k++){const a0=k/n*Math.PI*2,a1=(k+1)/n*Math.PI*2;tube([p[0]+Math.cos(a0)*rad,Hr+.08,p[1]+Math.sin(a0)*rad],[p[0]+Math.cos(a1)*rad,Hr+.08,p[1]+Math.sin(a1)*rad],NA,.06)}}
+ /* entradas extras: recuo de vidro, marquise com neon, letreiro (mesma arte da frente) e registro de porta */
+ for(const d of doors){const tu=-d.nv,tv=d.nu,B=(s0,s1,d0,d1,y0,y1,col,mb)=>{const ua=d.u+tu*s0+d.nu*d0,va=d.v+tv*s0+d.nv*d0,ub=d.u+tu*s1+d.nu*d1,vb=d.v+tv*s1+d.nv*d1;F0.box(Math.min(ua,ub),Math.max(ua,ub),Math.min(va,vb),Math.max(va,vb),y0,y1,col,mb||det)};
+  B(-3.3,3.3,-.02,.14,.26,4.6,body2);B(-2.7,2.7,.14,.2,.3,3.7,glass);for(const s of [-1.35,0,1.35])B(s-.06,s+.06,.14,.26,.3,3.7,dark);B(-2.7,2.7,.14,.26,3.62,3.76,dark);
+  B(-4.2,4.2,.14,2.7,3.95,4.35,body2);B(-4.25,4.25,2.6,2.75,3.9,4.45,acc2);
+  {const a=F0.pt(d.u+tu*-4.25+d.nu*2.8,d.v+tv*-4.25+d.nv*2.8),b=F0.pt(d.u+tu*4.25+d.nu*2.8,d.v+tv*4.25+d.nv*2.8);tube([a[0],4.18,a[1]],[b[0],4.18,b[1]],NB,.06)}
+  if(d.h>=7.5){const p=F0.pt(d.u+d.nu*.2,d.v+d.nv*.2),n=dirW(d.nu,d.nv);signPlane(ch.group,sunsetSignMat(['SHOPPING','SUNSET SHORES'],'#242634','#efd3b2'),p[0],Math.min(d.h-1.2,5.9),p[1],6.4,1.1,Math.atan2(n[0],n[1]))}
+  const n=dirW(d.nu,d.nv),dp=F0.pt(d.u+d.nu*1.4,d.v+d.nv*1.4),op=F0.pt(d.u+d.nu*3.2,d.v+d.nv*3.2),f=Math.abs(n[0])>Math.abs(n[1])?(n[0]>0?'e':'w'):(n[1]>0?'s':'n');
+  MALL.doors.push({x:dp[0],z:dp[1],out:{x:op[0],z:op[1]},nrm:[Math.round(n[0]),Math.round(n[1])]});if(K.regDoor){const w=F0.pt(d.u+d.nu*.35,d.v+d.nv*.35);K.regDoor(w[0],w[1],f,f==='n'||f==='s'?w[0]:w[1],false)}}}
+function mallFront(K){const{F,W,D,night,det,walls,hwin,neon,glow,doorAt,ch,dressWall,dressPal}=K;const roofD=K.roofD||det,neonDN=K.neonDN||neon;const C=h=>COL(h);
+ const body=C(night?'#e8b4c8':'#e4e0d8'),body2=C(night?'#46c0b8':'#c8c2b8'),acc=C(night?'#ff2238':'#d8402a'),acc2=C(night?'#ff2238':'#2a6ab0'),glass=C(night?'#596575':'#658692'),dark=C('#2a2a32'),H=13,v0=10,v1=K.v1||D-2;
  F.box(10,W-10,v0,v1,.26,H,body,det,true);F.box(2,10,v0-2,v1,.26,H+2.5,body2,det,true);F.box(W-10,W-2,v0-2,v1,.26,H+2.5,body2,det,true);
  F.box(1.8,10.2,v0-2.2,v0-1.8,H+1.6,H+2.7,acc2,det);F.box(W-10.2,W-1.8,v0-2.2,v0-1.8,H+1.6,H+2.7,acc,det);
  /* v78 · SHOPPING: telhado com claraboias em faixa, condensadoras, mureta; equipamentos nas torres laterais (roofD = sem sombra) */
@@ -72,9 +148,10 @@ function mallBuild(K){const{F,W,D,night,det,walls,hwin,neon,glow,doorAt,ch,dress
   roofD.box(...(()=>{const a=F.pt(10,v0),b=F.pt(W-10,v1);return[Math.min(a[0],b[0]),H+.01,Math.min(a[1],b[1]),Math.max(a[0],b[0]),H+.06,Math.max(a[1],b[1])]})(),grav);
   F.box(10,W-10,v0,v0+.25,H,H+.9,body,roofD);F.box(10,W-10,v1-.25,v1,H,H+.9,body,roofD);
   // claraboias: 3 faixas em pirâmide baixa sobre o corredor central
-  for(let k=0;k<3;k++){const vv=v0+4+k*((v1-v0-8)/2);F.box(W/2-12,W/2+12,vv-1.4,vv+1.4,H,H+.5,dmetal,roofD);F.box(W/2-11.7,W/2+11.7,vv-1.1,vv+1.1,H+.5,H+1.1,sky,roofD);for(let u=W/2-11;u<=W/2+11;u+=2.75)F.box(u-.06,u+.06,vv-1.15,vv+1.15,H+.5,H+1.15,dmetal,roofD)}
+  /* v1 r199: bloco da frente ficou raso (o corpo novo vem atrás) — nº de faixas pelo fundo disponível */
+  {const nSk=Math.max(1,Math.min(3,Math.floor((v1-v0-3)/4.5)));for(let k=0;k<nSk;k++){const vv=v0+(v1-v0)*(k+1)/(nSk+1);F.box(W/2-8,W/2+8,vv-1.4,vv+1.4,H,H+.5,dmetal,roofD);F.box(W/2-7.7,W/2+7.7,vv-1.1,vv+1.1,H+.5,H+1.1,sky,roofD);for(let u=W/2-7;u<=W/2+7;u+=2.75)F.box(u-.06,u+.06,vv-1.15,vv+1.15,H+.5,H+1.15,dmetal,roofD)}}
   // condensadoras em grupo
-  for(const[uc,vc] of[[16,v1-6],[W-16,v1-6],[16,v0+6],[W-16,v0+6]])for(let i=0;i<2;i++)for(let j=0;j<2;j++){const u=uc+i*2-1.6,v=vc+j*1.7-.8;F.box(u,u+1.6,v,v+1.3,H,H+1.1,metal,roofD);const c=F.p3(u+.8,H+1.12,v+.65);roofD.geo(GEO.cyl,mtx(c[0],c[1],c[2],.5,.04,.5),dmetal)}
+  for(const[uc,vc] of[[12.6,(v0+v1)/2],[W-12.6,(v0+v1)/2]])for(let i=0;i<2;i++)for(let j=0;j<2;j++){const u=uc+i*2-1.6,v=vc+j*1.7-.8;F.box(u,u+1.6,v,v+1.3,H,H+1.1,metal,roofD);const c=F.p3(u+.8,H+1.12,v+.65);roofD.geo(GEO.cyl,mtx(c[0],c[1],c[2],.5,.04,.5),dmetal)}
   // torres laterais: caixa d'água, antena e casa de máquinas
   for(const[a,b] of[[2,10],[W-10,W-2]]){const um=(a+b)/2,y=H+2.5;F.box(um-1.6,um+1.6,v1-5,v1-2,y,y+2.2,body2,roofD);const p=F.pt(um,v0+3);roofD.geo(GEO.cyl,mtx(p[0],y+1.4,p[1],1,2.2,1),C(night?'#5a6a7a':'#8aa0b0'));const q=F.pt(um,(v0+v1)/2);roofD.box(q[0]-.05,y,q[1]-.05,q[0]+.05,y+5,q[1]+.05,dmetal);neon.box(q[0]-.12,y+5,q[1]-.12,q[0]+.12,y+5.25,q[1]+.12,C('#ff2a1a'))}}
  // vidro térreo e janelas do 1º andar
@@ -102,10 +179,10 @@ function mallBuild(K){const{F,W,D,night,det,walls,hwin,neon,glow,doorAt,ch,dress
  {const ud=F.pt(1,0),o0=F.pt(0,0),U=[ud[0]-o0[0],ud[1]-o0[1]],vd=F.pt(0,1),V=[vd[0]-o0[0],vd[1]-o0[1]],Pb=dressPal(body2),Pm=dressPal(body);
   const W2=(u0,v0_,u1,v1_,n,h,P,o)=>{const a=F.pt(u0,v0_),b=F.pt(u1,v1_);dressWall(a[0],a[1],b[0],b[1],n[0],n[1],h,P,o)};
   const ws={winStyle:[60,19],win:[.375,.375]}; // faixas de janela largas (cara de galeria comercial)
-  W2(2,v1,2,v0-.5,[-U[0],-U[1]],H+2.5,Pb,ws);W2(W-2,v0-.5,W-2,v1,[U[0],U[1]],H+2.5,Pb,ws);
-  W2(10,v1,2,v1,[V[0],V[1]],H+2.5,Pb,ws);W2(W-2,v1,W-10,v1,[V[0],V[1]],H+2.5,Pb,ws);W2(W-10,v1,10,v1,[V[0],V[1]],H,Pm,{...ws,door:true})}
+  if(!K.noSides){W2(2,v1,2,v0-.5,[-U[0],-U[1]],H+2.5,Pb,ws);W2(W-2,v0-.5,W-2,v1,[U[0],U[1]],H+2.5,Pb,ws)}
+  if(!K.v1){W2(10,v1,2,v1,[V[0],V[1]],H+2.5,Pb,ws);W2(W-2,v1,W-10,v1,[V[0],V[1]],H+2.5,Pb,ws);W2(W-10,v1,10,v1,[V[0],V[1]],H,Pm,{...ws,door:true})}} /* v1 r199: fundos cobertos pelo corpo novo */
  // claraboia e máquinas no teto
- F.box(W*.3,W*.7,v0+6,v1-6,H,H+1.3,glass,det);for(let k=0;k<6;k++){const u=12+(k*7.3)%(W-24),v=v0+3+((k*11)%(v1-v0-6));F.box(u,u+1.8,v,v+1.4,H,H+1.1,C('#9a9aa2'),det)}
+ if(!K.v1){F.box(W*.3,W*.7,v0+6,v1-6,H,H+1.3,glass,det);for(let k=0;k<6;k++){const u=12+(k*7.3)%(W-24),v=v0+3+((k*11)%(v1-v0-6));F.box(u,u+1.8,v,v+1.4,H,H+1.1,C('#9a9aa2'),det)}}
  // letreiros (texturas)
  const ry=Math.atan2(F.nrm[0],F.nrm[1]),pl=(u,y,v,w,h,mat)=>{const p=F.p3(u,y,v);signPlane(ch.group,mat,p[0]+F.nrm[0]*.05,p[1],p[2]+F.nrm[1]*.05,w,h,ry)};
  pl(W/2,H+2.6,pv-.3,11.6,2,sunsetSignMat(['SHOPPING','SUNSET SHORES'],'#242634','#efd3b2'));
@@ -793,7 +870,7 @@ function mallLevel(g,mb,X,Z,lv){MALL._vdn=0;const C=h=>COL(h).lerp(COL('#91868f'
   for(const c of wc)cols.push(mallColRot(c,R,w));
   for(const k of Object.keys(MALL))if(/(G|U)$/.test(k)&&MALL[k]&&MALL[k].clerk&&!keys0.has(k)){const sp=MALL[k],a=mallRot(R,w,sp.x,sp.z),b=mallRot(R,w,sp.clerk.x,sp.clerk.z);sp.x=a[0];sp.z=a[1];sp.clerk={x:b[0],z:b[1]};if(!sp.fr)sp.fr={R,w,x0:0,s:1,cz:MALL_CZL[lv],lv,none:true}}});
  for(const c of cols)addCol(c[0],c[1],c[2],c[3],'rock')}
-function buildMall(){if(MALL.grp){scene.remove(MALL.grp);disposeGroup(MALL.grp)}if(!MALL.arrIn)MALL.arrIn=makeArrow();if(!MALL.arrow)MALL.arrow=makeArrow();if(!MALL.arrGd){MALL.arrGd=makeArrow();MALL.arrGd.userData.floorRay=()=>MALL.grp}
+function buildMall(){if(MALL.grp){scene.remove(MALL.grp);disposeGroup(MALL.grp)}if(!MALL.arrIn)MALL.arrIn=makeArrow();if(!MALL.arrow)MALL.arrow=makeArrow();if(!MALL.arrX)MALL.arrX=[makeArrow(),makeArrow()];if(!MALL.arrGd){MALL.arrGd=makeArrow();MALL.arrGd.userData.floorRay=()=>MALL.grp}
  MALL.G={x:SAFE.IN.x+160,z:SAFE.IN.z};MALL.U={x:SAFE.IN.x+260,z:SAFE.IN.z};const g=new THREE.Group();MALL.grp=g;scene.add(g);
  for(const k of Object.keys(MALL))if(/(G|U)$/.test(k)&&MALL[k]&&MALL[k].clerk)delete MALL[k];
  MALL._slotMap=new Array(48).fill(-1);
@@ -803,7 +880,7 @@ function buildMall(){if(MALL.grp){scene.remove(MALL.grp);disposeGroup(MALL.grp)}
  {const m=MALL._hb.mesh(new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}) /* v78: halos de luz rentes ao teto/piso sempre por cima, sem piscar */,false,false);if(m){m.renderOrder=-1;g.add(m)}}
  for(const k of Object.keys(tmP)){const m=tmP[k].mesh(mallMat({map:mallTex(k),side:THREE.DoubleSide}),false,false);if(m)g.add(m)}
  MALL._tm=MALL._nb=MALL._hb=null;mallLightsInit();
- MALL.arrIn.visible=false;MALL.arrow.visible=false;MALL.arrGd.visible=false}
+ MALL.arrIn.visible=false;MALL.arrow.visible=false;for(const a of MALL.arrX)a.visible=false;MALL.arrGd.visible=false}
 /* ---------- iluminação: braço dobrado no shader (o mesmo cálculo serve para os quatro braços) ---------- */
 const MALL_LU={uG:{value:new THREE.Vector2()},uU:{value:new THREE.Vector2()},uSlot:{value:new Array(48).fill(-1)},uSC:{value:[...Array(17)].map(()=>new THREE.Vector3(1,.8,.6))},uSK:{value:new Array(17).fill(.22)},
  uLenG:{value:new THREE.Vector4(40,37,49.4,37)},uLenU:{value:new THREE.Vector4(41,41,41,41)},uDim:{value:.5},uOn:{value:1},uCA:{value:new THREE.Vector3(.16,.94,1)},uCB:{value:new THREE.Vector3(1,.24,.78)},uDay:{value:new THREE.Vector3(1,.95,.88)}};
@@ -914,8 +991,8 @@ function mallWalkStep(p,dt){if(PL.inside!=='mall'||p.mlv!==MALL.lvl){p.vx=p.vz=0
  p.mst=(p.mst||0)+dt;if(p.mst>1.4){const moved=Math.hypot(p.x-p.mlx,p.z-p.mlz);if(moved<.5)p.path=null;p.mst=0;p.mlx=p.x;p.mlz=p.z}}
 function mallGo(lvl,x,z,face){fadeFlash();const R=lvl?MALL.U:MALL.G;MALL.lvl=lvl;PL.x=R.x+x;PL.z=R.z+z;PL.vx=PL.vz=0;PL.face=face;PL.yaw=Math.atan2(-face[0],-face[1]);MALL.lock=1;camT.x=PL.x;camT.z=PL.z;if(camMode==='fps')chasePos.set(PL.x-face[0]*3,2.6,PL.z-face[1]*3);mallSpawnPeds(R,!!lvl)}
 function mallEntryL(){return MALL_LAYOUT[0][2].L}
-function enterMall(){if(!MALL.G)buildMall();for(const p of peds.slice())if(!p.fixed)removePed(p);PL.inside='mall';if(MALL.out)doorEnter('mall','mall',MALL.out,MALL.nrm||[0,1]);mallGo(0,-mallEntryL()+2.5,0,[1,0])}
-function exitMall(){fadeFlash();if(MUSIC.tmp){MUSIC.tmp=false;if(PLAYER_PAL.headphone!==MUSIC.prev){PLAYER_PAL.headphone=MUSIC.prev;applyPlayerLook()}}for(const q of MALL.peds)if(peds.includes(q))removePed(q);MALL.peds=[];PL.inside=false;const o=MALL.out,n=MALL.nrm;doorExit({x:o.x,z:o.z,nx:n[0],nz:n[1]});MALL.lock=1.2;camT.x=PL.x;camT.z=PL.z;if(camMode==='fps')chasePos.set(PL.x-n[0]*4,2.6,PL.z-n[1]*4);}
+function enterMall(via){if(!MALL.G)buildMall();for(const p of peds.slice())if(!p.fixed)removePed(p);PL.inside='mall';if(via&&via.out)doorEnter('mall','mall',via.out,via.nrm);else if(MALL.out)doorEnter('mall','mall',MALL.out,MALL.nrm||[0,1]);mallGo(0,-mallEntryL()+2.5,0,[1,0])}
+function exitMall(){fadeFlash();if(MUSIC.tmp){MUSIC.tmp=false;if(PLAYER_PAL.headphone!==MUSIC.prev){PLAYER_PAL.headphone=MUSIC.prev;applyPlayerLook()}}for(const q of MALL.peds)if(peds.includes(q))removePed(q);MALL.peds=[];PL.inside=false;const o=MALL.out,fr=DOOR.from,n=fr&&fr.interior==='mall'&&fr.seed===S.seed&&fr.style===S.style&&Number.isFinite(fr.nx)?[fr.nx,fr.nz]:MALL.nrm;doorExit({x:o.x,z:o.z,nx:n[0],nz:n[1]});MALL.lock=1.2;camT.x=PL.x;camT.z=PL.z;if(camMode==='fps')chasePos.set(PL.x-n[0]*4,2.6,PL.z-n[1]*4);}
 const MUSIC={tmp:false,prev:null};
 // Loja de discos: perto das prateleiras você ganha um fone de cortesia (aparece no visual) e as rádios tocam; ao sair, devolve.
 function musicTick(){const sp=MALL.G&&MALL['music'+(MALL.lvl?'U':'G')];let inS=false;if(PL.inside==='mall'&&sp&&sp.fr&&!sp.fr.none&&!PL.dead){const [a,c]=mallW2L(sp.fr,PL.x,PL.z);inS=c>6.6&&c<11.6&&a>-.2&&a<9.6}
@@ -924,11 +1001,12 @@ function musicTick(){const sp=MALL.G&&MALL['music'+(MALL.lvl?'U':'G')];let inS=f
 function mallTick(dt){MALL.lock=Math.max(0,MALL.lock-dt);const inM=PL.inside==='mall';try{musicTick()}catch(e){}
  if(inM)for(const p of peds)if(p.mallCop&&p.lvl!==MALL.lvl&&(p.followT=(p.followT||0)+dt)>3.5)mallCopEnter(p,MALL.lvl);
  if(MALL.arrow){const show=!!MALL.door&&!PL.inside&&Math.hypot(PL.x-MALL.door.x,PL.z-MALL.door.z)<160;MALL.arrow.visible=show;if(show){MALL.arrow.position.set(MALL.door.x,1.5+Math.sin(simT*3)*.18,MALL.door.z);MALL.arrow.rotation.y=simT*1.8}}
+ if(MALL.arrX)MALL.arrX.forEach((a,i)=>{const d=MALL.doors&&MALL.doors[i],show=!!d&&!PL.inside&&Math.hypot(PL.x-d.x,PL.z-d.z)<160;a.visible=show;if(show){a.position.set(d.x,1.5+Math.sin(simT*3)*.18,d.z);a.rotation.y=simT*1.8}}); /* v1 r199: setas das entradas extras */
  const guide=inM&&PROLOGUE.active&&PROLOGUE.stage==='phoneBuy';
  if(MALL.arrIn){MALL.arrIn.visible=inM&&MALL.lvl===0&&!guide;if(inM){MALL.arrIn.position.set(MALL.G.x-mallEntryL()+1.2,1.5+Math.sin(simT*3)*.18,MALL.G.z);MALL.arrIn.rotation.y=simT*1.8}}
  if(MALL.arrGd){MALL.arrGd.visible=guide;if(guide){const dr=MALL.techU&&MALL.techU.door,t=MALL.lvl===0?{x:MALL.G.x-4,z:MALL.G.z}:dr||MALL.techU||{x:MALL.U.x,z:MALL.U.z};if(MALL.lvl===1&&dr&&(PL.z-dr.zf)*dr.s>0)MALL.arrGd.visible=false; // v77: seta na PORTA da loja; some ao entrar
   MALL.arrGd.position.set(t.x,(MALL.lvl===0?2.2:2.0)+Math.sin(simT*3)*.18,t.z);MALL.arrGd.rotation.y=simT*1.8}}
- if(!inM){if(MALL.door&&!PL.car&&!PL.dead&&!PL.inside&&MALL.lock<=0&&Math.hypot(PL.x-MALL.door.x,PL.z-MALL.door.z)<1.3){if(storyOK('mall'))enterMall();else storyLocked('SHOPPING FECHADO')}return}
+ if(!inM){if(!PL.car&&!PL.dead&&!PL.inside&&MALL.lock<=0)for(const d of [MALL.door,...(MALL.doors||[])]){if(!d||Math.hypot(PL.x-d.x,PL.z-d.z)>=1.3)continue;if(storyOK('mall'))enterMall(d===MALL.door?null:d);else storyLocked('SHOPPING FECHADO');break}return} /* v1 r199: 3 entradas, mesmo interior */
  if(PL.dead||MALL.lock>0)return;const R=MALL.lvl?MALL.U:MALL.G,lx=PL.x-R.x,lz=PL.z-R.z;
  if(MALL.lvl===0){if(lx<-mallEntryL()+1.4&&Math.abs(lz)<1.8){exitMall();return}if(lx>-4.8&&lx<-3.15&&Math.abs(lz)<1.1){mallGo(1,MALL_V+1.6,2.4,[1,0]);toast('1º ANDAR');return}}
  else if(lx>MALL_V-.1&&lx<MALL_V+.75&&Math.abs(lz)<1.1){mallGo(0,-6.2,2.6,[-1,0]);toast('TÉRREO');return}

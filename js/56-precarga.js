@@ -87,6 +87,7 @@ function miscPreload(){if(PRELOAD.misc)return 0;PRELOAD.misc=true;const t0=perfo
  for(const m of gzKeepMeshes())meshes.push(m);
  try{if(typeof grassPreMesh==='function')meshes.push(grassPreMesh())}catch(e){console.warn('grama',e)}
  try{if(typeof timpPreMeshes==='function')for(const m of timpPreMeshes())meshes.push(m)}catch(e){console.warn('arvores',e)}
+ try{if(typeof iwinPreMeshes==='function')for(const m of iwinPreMeshes()){preKeep(m.material);meshes.push(m)}}catch(e){console.warn('iwin',e)} /* v1 r200: janelas com interior (js/89) */
  try{if(typeof leafPreMesh==='function')meshes.push(leafPreMesh())}catch(e){console.warn('folhas',e)} /* v1 r104: folhas no chão (js/79) */ /* v1 r100: árvores-impostor (js/78), cor e sombra */ /* v1 r99: tufos de grama (js/77) */
  try{for(const g of gadPreMeshes())meshes.push(g)}catch(e){console.warn('gadgets',e)} /* v1 r28: jetpack e portais também no mundo */
  for(const m of meshes)m.frustumCulled=false;

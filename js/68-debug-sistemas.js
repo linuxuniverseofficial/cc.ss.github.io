@@ -22,6 +22,7 @@ const DBGK_DEF=[
  ['chao','Chão e ruas (asfalto, calçadas, areia)','Ground and streets (asphalt, sidewalks, sand)','MUNDO'],
  ['grama','Grama (tufos nos gramados)','Grass (tufts on lawns)','MUNDO'],
  ['longe','Cidade distante (HLOD)','Distant city (HLOD)','MUNDO'],
+ ['janint','Janelas com interior (foto + reflexo)','Interior windows (photo + reflection)','MUNDO'],
  ['lotes','Lotes por material (desligado = cada chunk desenha sozinho, como antes)','Material batches (off = each chunk draws on its own, as before)','MUNDO'],
  ['peds','Pedestres','Pedestrians','VIDA','personagens','characters'],
  ['carros','Veículos (trânsito e estacionados)','Vehicles (traffic and parked)','VIDA','veículos','vehicles'],
@@ -72,6 +73,7 @@ function dkSweep(){if(!city||!city.chunks)return;
   if(ms.size)scene.traverse(o=>{if(!o.isMesh||o.userData._dkL!==undefined)return;const m=Array.isArray(o.material)?o.material[0]:o.material;if(m&&(ms.has(m)||key==='agua'&&m.userData&&m.userData.waterBoatOverlay))dkHide(key,o)})}
  if(dkOn('agua')){if(typeof AQ!=='undefined'&&AQ.fish)dkHide('agua',AQ.fish);if(city.floatMesh)dkHide('agua',city.floatMesh);if(city.synthInland)dkHide('agua',city.synthInland); /* v1 r159: lixo boiando (js/85) */if(typeof RIVER_BOATS!=='undefined')for(const b of RIVER_BOATS.list)if(b&&b.g)dkHide('agua',b.g)}
  if(dkOn('longe')&&typeof HLOD!=='undefined'&&HLOD.group)dkHide('longe',HLOD.group);
+ if(dkOn('janint')&&typeof IWIN!=='undefined'&&IWIN.mesh)dkHide('janint',IWIN.mesh); /* v1 r200: janelas com interior (js/89) */
  if(dkOn('grama')&&typeof GRASS!=='undefined'&&GRASS.mesh)dkHide('grama',GRASS.mesh);
  if(dkOn('veg')&&city.timp)for(const m of city.timp.meshes)dkHide('veg',m); /* v1 r100: árvores-impostor */
  if(dkOn('veg')&&typeof MATO!=='undefined'&&MATO.leafMesh)dkHide('veg',MATO.leafMesh); /* v1 r104: folhas no chão */
