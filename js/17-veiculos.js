@@ -15,7 +15,7 @@ const VT={
  conv:{L:4.4,W:1.92,H:1.15,m:1250,acc:8.6,vmax:56,mu:1.2,steer:.58,wr:.33,wb:1.38},
  hatch:{L:3.9,W:1.76,H:1.48,m:1050,acc:7.6,vmax:44,mu:1.12,steer:.64,wr:.31,wb:1.22},
  suv:{L:4.8,W:2.0,H:1.85,m:1900,acc:8.4,vmax:49,mu:1.08,steer:.56,wr:.4,wb:1.5},
- moto:{L:2.2,W:.9,H:1.45,m:260,acc:8,vmax:54,mu:1.6,steer:.5,wr:.34,wb:.74,vtw:0},
+ moto:{L:2.2,W:.9,H:1.45,m:260,acc:8,vmax:54,mu:1.6,steer:.61,wr:.34,wb:.74,vtw:0},
  boat:{L:6.2,W:2.4,H:1.6,m:1100,acc:8,vmax:30,mu:.5,steer:.55,wr:.2,wb:2,boat:true},
  wagon:{L:4.7,W:1.88,H:1.48,m:1350,acc:7.2,vmax:45,mu:1.1,steer:.58,wr:.34,wb:1.5},
  crossover:{L:4.4,W:1.92,H:1.68,m:1600,acc:8.6,vmax:50,mu:1.1,steer:.58,wr:.38,wb:1.4},
@@ -48,6 +48,11 @@ for(const k in VT){const t=VT[k];
  if(k!=='moto'&&!t.boat&&!t.hover){let lay='FR';for(const L in VLAYOUT)if(VLAYOUT[L].includes(k))lay=L;t.layout=lay;t.drive=VLAYOUT_DEF[lay][0];t.frontLoad=REAR_ENGINE_TYPES.has(k)?.44:.53}
  t.eng=t.m*t.acc;t.ks=t.m*12;t.kr=t.m*.1;t.cd=t.eng/(t.vmax*t.vmax);t.R=Math.hypot(t.L/2,t.W/2);t.tw=t.W/2-.2;
  const n=Math.max(2,Math.round(t.L/t.W));t.circ=[];for(let i=0;i<n;i++)t.circ.push(-(t.L/2-t.W/2)+i*(t.L-t.W)/(n-1));t.I=t.m*(t.L*t.L+t.W*t.W)/12}
+/* v1 r187: moto com a referência da PCJ-600 do GTA SA (handling.cfg "BIKE" + bike data; valores do mtasa-blue, CHandlingManager): fSteeringLock 35° (steer .61, era .5 ≈ 29°),
+   fTractionMultiplier 1,6 (já era o mu), inércia de giro pela razão fTurnMass/fMass do SA (161,7/500 = 0,323 × massa; era m·(L²+W²)/12 ≈ 0,47 × massa → entra na curva mais rápido),
+   inclinação: fMaxLean 45°, fDesLean 0,93 (inclina 93% do ângulo físico atan(lateral/g)) — aplicada no syncCar (js/20). Massa (SA 500 com piloto), velocidade e aceleração ficaram como estavam. */
+const PCJ_SA={mass:500,turnMass:161.7,steerLock:35,traction:1.6,maxLean:45,desLean:.93};
+VT.moto.I=VT.moto.m*PCJ_SA.turnMass/PCJ_SA.mass;
 /* r40 · DESEMPENHO REAL: velocidade final e 0–100 por tipo (o teto antigo era a resistência de rolamento: ~60–105 km/h).
    [final km/h, 0–100 s, marchas, curva das marchas]. Escala: o mais rápido do jogo ficou ~1,5× o anterior (106 → 160).
    A física continua a mesma (força = motor − rolamento − arrasto); só kr/cd/acc são recalculados para bater esses números. */

@@ -599,7 +599,7 @@ function syncCar(c,dt){
   c.gy+=((c.sunk?c.sunkY:groundY(c.x,c.z))-c.gy)*Math.min(1,dt*(c.sunk?.7:10))}
  if(c.hopV||c.hopY>0){c.hopY=(c.hopY||0);c.hopV-=22*dt;c.hopY+=c.hopV*dt;if(c.hopY<0){c.hopY=0;c.hopV=c.hopV<-3?-c.hopV*.3:0}}
  const ca=Math.cos(c.a),sa=Math.sin(c.a);const lng=c.ax*ca+c.az*sa,lat=-c.ax*sa+c.az*ca;
- if(c.mTip&&(c===PL.car||c.hasRider!==false))c.mTip=0;if(!c.t.boat)c.roll+=((c.mTip?c.mTip:c.type==='moto'?clamp(lat*.04,-.6,.6):clamp(-lat*.009,-.07,.07))-c.roll)*Math.min(1,dt*6);if(!c.t.boat){const br=c.airY>0&&c.air?.bridge; /* v4 r46: no salto da ponte o nariz segue a trajetória (sobe na saída, desce suave no ar) */
+ if(c.mTip&&(c===PL.car||c.hasRider!==false))c.mTip=0;if(!c.t.boat)c.roll+=((c.mTip?c.mTip:c.type==='moto'?clamp(Math.atan(lat/9.81)*PCJ_SA.desLean,-PCJ_SA.maxLean*Math.PI/180,PCJ_SA.maxLean*Math.PI/180):clamp(-lat*.009,-.07,.07))-c.roll)*Math.min(1,dt*6);if(!c.t.boat){const br=c.airY>0&&c.air?.bridge; /* v4 r46: no salto da ponte o nariz segue a trajetória (sobe na saída, desce suave no ar) */
   c.pitch+=((br?clamp(Math.atan2(c.airV||0,Math.max(8,Math.abs(c.fwd)))*.85,-.6,.7):c.airY>0?clamp((c.airV||0)/Math.max(8,Math.abs(c.fwd))*.6,-.35,.35):c.rampY>0?.28:clamp(lng*.006,-.05,.05))-c.pitch)*Math.min(1,dt*(br?4:6)) /*v5 r13: 2.6→4, desce de nariz mais cedo*/}
  c.spin-=c.fwd*dt/c.t.wr;
  if(!c.g)return;
