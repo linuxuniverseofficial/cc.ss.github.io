@@ -992,7 +992,7 @@ function houseWindowPlan(x0,z0,x1,z1,front,door){const out=[];for(const f of ['n
 function parkedCityColor(type,id){let h=S.seed>>>0;for(const c of String(id))h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;const r=mulberry32(h),st=STYLES[S.style];return type==='taxi'?(st.synth?'#ffd21f':'#f2c21a'):st.carCols[Math.floor(r()*st.carCols.length)]}
 // Todos os marcos comuns cabem em um quarteirão. O cemitério pode continuar
 // ocupando lote maior; quando sobrar espaço no retângulo, ele vira pátio/estacionamento.
-function proceduralFootprint(kind,X0,Z0,X1,Z1){const w=X1-X0,d=Z1-Z0,one=Math.max(24,BS-2*SW-6),
+function proceduralFootprint(kind,X0,Z0,X1,Z1){if(kind==='mall')return[X0,Z0,X1,Z1]; /* v1 r199 (José): shopping em escadinha ocupa o terreno inteiro (antes 46×46 + estacionamento) */const w=X1-X0,d=Z1-Z0,one=Math.max(24,BS-2*SW-6),
  lim=kind==='cem'?Infinity:kind==='bank'?Math.min(one,BS-2*SW-6):kind==='hosp'?Math.min(one,62):kind==='hall'?Math.min(one,64):kind==='univ'?Math.min(one,68):kind==='stad'?Math.min(one,70):kind==='mall'?Math.min(one,66):kind==='mkt'?Math.min(one,60):kind==='gas'?Math.min(one,50):Math.min(one,Infinity);
  let nw=Math.min(w,lim),nd=Math.min(d,lim);const maxSide=kind==='cem'?(2*P-RW-2*SW):one,areaCap=kind==='cem'?(2*BS*BS):(BS*BS*.98);
  const scale=Math.min(1,maxSide/Math.max(nw,nd),Math.sqrt(areaCap/Math.max(1,nw*nd)));nw*=scale;nd*=scale;const x=(X0+X1-nw)/2,z=(Z0+Z1-nd)/2;return[x,z,x+nw,z+nd]}
