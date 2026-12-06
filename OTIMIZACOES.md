@@ -298,3 +298,11 @@ Coisas que aparecem muito e quase sempre de longe agora têm uma versão de long
 - **Onde mora:** `js/83-pesca.js` (`fishPreload`, `fishHotTick`, `FISH.spC` em `fishSpot`).
 - **Como desligar:** `FISH.on=false` (pesca inteira) ou a chave `pesca` do painel DEBUG.
 - **Ganho medido:** 0 programas compilados durante o teste (píer, lancha, cardume e gaivotas, seed 716540); a busca do píer leva ~0,01 ms.
+
+### Fumaça dos pneus sem encher a tela (v1 r177)
+- **O que é:** no drift, a fumaça dos pneus do carro do jogador sai em menos nuvens e menores (6 por segundo por roda em vez de 14, até 2,5 m em vez de 3,4, um pouco mais opacas para ficar com a mesma cara), e qualquer nuvem grande de fumaça colada na câmera vai sumindo e deixa de ser desenhada.
+- **Por que ajuda:** cada nuvem é um quadrado transparente; perto da câmera, uma só cobre a tela inteira. No drift com a câmera atrás do carro elas se empilhavam até ~30 telas inteiras de transparência por quadro, o que põe a placa no talo — e aí o "CPU" do monitor também sobe, porque o envio do quadro fica esperando a placa.
+- **Onde mora:** `js/45-atualizacao-hud.js` (taxa e tamanho da fumaça do pneu, no laço dos carros do `update`) e `js/22-jogador.js` `syncPartInstances` (sumiço perto da lente).
+- **Como desligar:** voltar os números da linha da fumaça do pneu (`14:5`, `.8,3.4`, `.35`) e tirar a linha `if(!p.add&&p.sc>.9)` do `syncPartInstances`.
+- **Ganho medido:** no mesmo drift (SwiftShader, seed 724200), pico de 31 → 10 telas de transparência por quadro, média ~12 → ~3,4. A física do carro já custava menos de 0,2 ms por quadro e não mudou.
+

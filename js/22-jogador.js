@@ -360,10 +360,14 @@ let partI=0;
 function emit(x,y,z,vx,vy,vz,life,s0,s1,color,add,op){const p=parts[partI=(partI+1)%parts.length];p.vis=true;p.nograv=false;p.x=x;p.y=y;p.z=z;p.vx=vx;p.vy=vy;p.vz=vz;p.life=p.max=life;p.s0=s0;p.s1=s1;p.op=op;p.sc=s0;p.curOp=op;p.add=!!add;_partCol.setHex(color);p.cr=_partCol.r;p.cg=_partCol.g;p.cb=_partCol.b}
 function updateParts(dt){for(const p of parts){if(p.life<=0)continue;p.life-=dt;if(p.life<=0){p.vis=false;continue}
  const k=1-p.life/p.max;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;if(p.s0<.5&&!p.nograv)p.vy-=9*dt;p.sc=p.s0+(p.s1-p.s0)*k;p.curOp=p.op*(1-k)}}
-function syncPartInstances(cam){const q=cam.quaternion,na=partAddOp.array,no=partNormOp.array;let nn=0,nad=0;
- for(let i=0;i<parts.length;i++){const p=parts[i];if(p.life<=0||!p.vis||p.curOp<=.002)continue;_partV.set(p.x,p.y,p.z);_partS.set(p.sc,p.sc,1);_partM.compose(_partV,q,_partS);
-  if(p.add){PART_ADD_IM.setMatrixAt(nad,_partM);PART_ADD_IM.instanceColor.setXYZ(nad,p.cr,p.cg,p.cb);na[nad]=p.curOp;nad++}
-  else{PART_NORM_IM.setMatrixAt(nn,_partM);PART_NORM_IM.instanceColor.setXYZ(nn,p.cr,p.cg,p.cb);no[nn]=p.curOp;nn++}}
+/* v1 r177: nuvem grande (fumaça) colada na câmera some aos poucos e deixa de ser desenhada: uma nuvem de 2–3 m a 1–3 m da lente
+   cobre a tela inteira e várias empilhadas viravam dezenas de telas de transparência por quadro (drift com a câmera atrás). */
+function syncPartInstances(cam){const q=cam.quaternion,na=partAddOp.array,no=partNormOp.array,cp=cam.position;let nn=0,nad=0;
+ for(let i=0;i<parts.length;i++){const p=parts[i];if(p.life<=0||!p.vis||p.curOp<=.002)continue;let op=p.curOp;
+  if(!p.add&&p.sc>.9){const d=Math.hypot(p.x-cp.x,p.y-cp.y,p.z-cp.z)-p.sc*.5;if(d<3){op*=d<=.4?0:(d-.4)/2.6;if(op<=.002)continue}}
+  _partV.set(p.x,p.y,p.z);_partS.set(p.sc,p.sc,1);_partM.compose(_partV,q,_partS);
+  if(p.add){PART_ADD_IM.setMatrixAt(nad,_partM);PART_ADD_IM.instanceColor.setXYZ(nad,p.cr,p.cg,p.cb);na[nad]=op;nad++}
+  else{PART_NORM_IM.setMatrixAt(nn,_partM);PART_NORM_IM.instanceColor.setXYZ(nn,p.cr,p.cg,p.cb);no[nn]=op;nn++}}
  PART_NORM_IM.count=nn;PART_ADD_IM.count=nad;
  if(nn){PART_NORM_IM.instanceMatrix.needsUpdate=true;PART_NORM_IM.instanceColor.needsUpdate=true;partNormOp.needsUpdate=true}
  if(nad){PART_ADD_IM.instanceMatrix.needsUpdate=true;PART_ADD_IM.instanceColor.needsUpdate=true;partAddOp.needsUpdate=true}}

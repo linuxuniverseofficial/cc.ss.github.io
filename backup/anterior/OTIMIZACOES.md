@@ -291,3 +291,10 @@ Coisas que aparecem muito e quase sempre de longe agora têm uma versão de long
 - **Por que ajuda:** uma leitura de textura e umas contas a menos em cada pixel desses objetos, e uma textura a menos na memória. Também tirou o efeito de "mofo" nas armas.
 - **Onde mora:** `js/64-pbr.js` (comentário da v1 r163) e `wpnPbr` em `js/13-postes-armas.js`.
 - **Ganho medido:** não medido no celular; no teste (headless) não muda o número de desenhos.
+
+### Pesca em toda água sem custo novo de shader (v1 r176)
+- **O que é:** a pesca no píer, na lancha e os cardumes reaproveitam só materiais que já existiam na pesca da lagoa (vara, linha, anéis e peixes instanciados); os peixes pulando são uma única malha instanciada (até 32 cópias, 1 desenho) e as gaivotas em cima do cardume usam as malhas instanciadas das gaivotas que já voavam. A direção de pesca no píer (procura de água em 16 direções) fica guardada por 0,3 s enquanto o jogador não se mexe.
+- **Por que ajuda:** nada novo é compilado no meio do jogo (a pré-carga da pesca agora compila também os peixes pulando e as gaivotas, que antes compilavam na 1ª revoada), e a busca de água não roda a cada quadro.
+- **Onde mora:** `js/83-pesca.js` (`fishPreload`, `fishHotTick`, `FISH.spC` em `fishSpot`).
+- **Como desligar:** `FISH.on=false` (pesca inteira) ou a chave `pesca` do painel DEBUG.
+- **Ganho medido:** 0 programas compilados durante o teste (píer, lancha, cardume e gaivotas, seed 716540); a busca do píer leva ~0,01 ms.
