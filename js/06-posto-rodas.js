@@ -317,7 +317,7 @@ function gasVisual(st){const{W,D,ch}=st;const F0=st.F;if(!F0)return;const F={...
   F.box(sc-1,sc+1,sv0-.18,sv0-.1,.26,2.6,C('#3a3a40'),d);F.box(sc-.9,sc+.9,sv0-.2,sv0-.15,.4,2.5,burnt?C('#111'):COL(night?'#ffd9a0':'#7ab0d0'),burnt?d:h);
   for(const u of [SU(.22),sc-1.6,sc+1.6,SU(.78)])F.box(u-.12,u+.12,sv0-.2,sv0,.26,3.3,C('#3a3a40'),d);
   /* v1 r200: vitrine com o interior da conveniência (foto + paralaxe + reflexo, js/89) na frente do vidro, entre os pilares */
-  {let k=0;for(const [a,b] of [[SU(.22)+.12,sc-1.72],[sc+1.72,SU(.78)-.12]]){if(b-a>.8)iwinF('shop',F,(a+b)/2,sv0-.12,.72,3.08,b-a,{D:9,f:.52,mull:b-a>4.5?1:0,key:'gas'+st.ri+':'+k,dead:burnt});k++}}
+  {let k=0;for(const [a,b] of [[SU(.22)+.12,sc-1.72],[sc+1.72,SU(.78)-.12]]){if(b-a>.8)iwinF('shop',F,(a+b)/2,sv0-.12,.72,3.08,b-a,{D:9,f:.52,mull:b-a>4.5?1:0,key:'gas'+st.ri+':'+k,grp:'gas'+st.ri,dead:burnt});k++}}
   F.box(SU(.24),SU(.76),sv0-.1,sv0,3.3,4.35,C('#1a1a20'),d);
   const sm0=gasTex('shop',br,burnt),sm=S.style==='inverted'?unlitSignMat(sm0):sm0,sg=new THREE.PlaneGeometry(Math.min(10,sw*.83),.9),m=new THREE.Mesh(sg,sm),p=F.p3(sc,3.85,sv0-.14);m.position.set(p[0],p[1],p[2]);m.rotation.y=Math.atan2(st.nrm[0],st.nrm[1]);grp.add(m);
   if(sv1-sv0>=5)for(const u of [SU(.32),SU(.62)]){F.box(u-.9,u+.9,sv1-3,sv1-1.4,4.75,5.6,C('#9a9aa2'),d)}

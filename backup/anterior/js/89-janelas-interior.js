@@ -2,12 +2,10 @@
 /* v1 r195 · JANELAS COM INTERIOR (IWIN) — José: "as janelas de fora poderiam ganhar o efeito de reflexo, talvez um
    paralaxe de uma foto do interior… a foto é permanente, um .png salvo no zip".
    - Cada interior tem UMA foto fixa em tex/interiores/<tipo>.png (512×256, tirada de dentro, da porta para o fundo, com a
-     câmera reta = perspectiva de um ponto; refazer com tools/iwin-capture.js). No loading as fotos viram um atlas 4×4
+     câmera reta, FOV 50 desde a r202; refazer com tools/iwin-capture.js). No loading as fotos viram um atlas 4×4
      (2048×1024) e um material só (MeshBasic + remendo): TODAS as janelas com interior da cidade = 1 malha, 1 desenho.
-   - Paralaxe (interior mapping com uma foto): atrás do vidro há uma caixa do tamanho da janela com fundo D metros. O raio
-     da câmera entra pelo vidro, bate numa parede/piso/teto/fundo da caixa e o ponto é projetado de volta na foto como se
-     ela tivesse sido tirada de c = D·f/(1−f) metros atrás do vidro (f = fração da foto ocupada pela parede do fundo).
-     Resultado: andando na frente da vitrine, o fundo da loja desliza mais devagar que o vidro e as laterais abrem/fecham.
+   - Paralaxe (v1 r202): a foto é um cenário plano P = D·0,3 (1,5–5 m) atrás do vidro, na proporção dela (2:1) e maior que a
+     janela (de frente aparece ~70%), com o ângulo rasante limitado. (A caixa do tamanho da janela da r200 virava túnel.)
    - Vidro: reflexo do céu (cores do skyMat), silhueta de prédios no horizonte e brilho do sol, com Fresnel; de dia o
      interior fica mais escuro e o reflexo mais forte, à noite o interior acende (a foto é do salão iluminado).
    - Mundos: Synthwave = interior puxado para o roxo/rosa; Invertido = interior apagado, mofado e avermelhado (lá os
@@ -33,16 +31,18 @@ const IWIN_GLSL=`uniform sampler2D iwTex;uniform float iwSt,night,sunDim;uniform
   vec3 N=normalize(vIwN),T=normalize(vec3(N.z,0.,-N.x)),B=vec3(0.,1.,0.),V=normalize(vIwW-cameraPosition);
   vec2 hs=vIwA.zw;float D=vIwA.y,f=vIwB.x,on=step(.5,fxK.z);
   vec2 p=(vIwUv*2.-1.)*hs;
-  /* raio dentro da caixa (largura e altura da janela, fundo D) */
-  vec3 d=vec3(dot(V,T),dot(V,B),max(-dot(V,N),1e-3));vec2 dxy=sign(d.xy)*max(abs(d.xy),vec2(1e-5));
-  vec2 tw=(sign(dxy)*hs-p)/dxy;float t=min(min(tw.x,tw.y),D/d.z);vec3 q=vec3(p,0.)+d*t;
-  float c=D*f/(1.-f);vec2 pu=.5+.5*(q.xy/hs)*(c/(c+q.z));
-  pu=mix(.5+.5*(p/hs)*mix(1.,f,.35),pu,on); /* sem paralaxe (gráfico baixo): foto chapada, um pouco ampliada */
+  /* v1 r202 (José: "ângulo muito aberto, estranho"): a caixa do tamanho da janela virava túnel (paredes esticadas a partir da
+     borda do vidro, piso enorme vendo de cima). Agora a foto é um cenário plano P metros atrás do vidro, na proporção certa
+     (2:1, sem esticar), maior que a janela (de frente aparece ~70% dela) e com o ângulo rasante limitado: desliza como
+     um salão de verdade visto de fora, sem distorcer. */
+  vec3 d=vec3(dot(V,T),dot(V,B),max(-dot(V,N),.05));vec2 sl=clamp(d.xy/d.z,vec2(-1.2),vec2(1.2));
+  float P=clamp(D*.3,1.5,5.);vec2 q=p+sl*P*on;float k=max(hs.x*.5,hs.y)/.7;
+  vec2 pu=.5+.5*vec2(q.x/(2.*k),q.y/k);
   float cell=vIwA.x,col=mod(cell,4.),row=floor(cell/4.+.01);vec2 sc=vec2(.25,.25);
   vec2 uvA=(vec2(col,row)+vec2(clamp(pu.x,.004,.996),1.-clamp(pu.y,.004,.996)))*sc;
   vec2 g=vIwUv*.5;vec3 inn=textureGrad(iwTex,uvA,dFdx(g)*sc,dFdy(g)*sc).rgb;
-  /* fundo mais apagado (luz cai com a profundidade) */
-  inn*=1.-.18*clamp(q.z/D,0.,1.)*on;
+  /* sombra do vão (o vidro fica recuado na parede) e borda da foto apagada se o ângulo passar dela */
+  {vec2 ee=min(vIwUv,1.-vIwUv)*hs*2.;inn*=mix(.55,1.,smoothstep(.0,.35,min(ee.x,ee.y)));vec2 oo=max(-pu,pu-1.);inn*=1.-.6*smoothstep(0.,.08,max(oo.x,oo.y));}
   if(iwSt>1.5){float l=dot(inn,vec3(.3,.59,.11));inn=mix(vec3(l),vec3(.42,.18,.16)*l*1.6,.55)*(.38+.06*sin(vIwW.x*.7+vIwW.z*.3));}
   else if(iwSt>.5)inn*=vec3(1.05,.78,1.18);
   float nk=clamp(night,0.,1.),dk=1.-nk;
