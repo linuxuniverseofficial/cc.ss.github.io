@@ -137,7 +137,7 @@ function c3GeoBuild(LO){const P=[],N=[],U=[],K=[],I=[];let vi=0;const TW=C3.AW,T
 /* ---------- shader: pose contínua (sem quadros) ---------- */
 const C3_VS=`
 attribute float part;
-uniform float uPhase,uAmt,uRun,uAim,uPunch,uSit,uAir,uFly,uIdle,uLong,uRagOn,uRpg,uFp,uPitch,uRide,uSwim;uniform vec2 uTile;uniform vec3 uLight,uSunDir;uniform mat4 uRM[11];
+uniform float uPhase,uAmt,uRun,uAim,uPunch,uSit,uAir,uFly,uIdle,uLong,uRagOn,uRpg,uFp,uPitch,uRide,uSwim,uRideLn;uniform vec4 uRideP;uniform vec2 uTile;uniform vec3 uLight,uSunDir;uniform mat4 uRM[11];
 varying vec2 vUv,vLoc;varying vec3 vLight,vVN,vVP,vSunV;varying float vFeet,vD;
 #include <fog_pars_vertex>
 vec3 rx(vec3 v,vec3 p,float a){v-=p;float c=cos(a),s=sin(a);return p+vec3(v.x,c*v.y-s*v.z,s*v.y+c*v.z);}
@@ -155,7 +155,7 @@ void main(){
  if(part>6.5&&part<10.5){bool L=part<8.5;float sg=L?1.:-1.;float ss=L?s:-s;vec3 hip=vec3(.1*sg,.78,0.),knee=vec3(.1*sg,.44,0.);
   float th=A*(.42+.22*Rn)*ss,kn=A*((.55+.5*Rn)*max(0.,sin(ph+(L?0.:3.14159)+1.3))+.06);
   th=mix(th,L?.25:-.1,uAir);kn=mix(kn,L?.9:.35,uAir);th=mix(th,L?-.42:-.2,uFly);kn=mix(kn,L?.8:.5,uFly);
-  th=mix(th,1.45,uSit);kn=mix(kn,1.45,uSit);th=mix(th,1.2,uRide);kn=mix(kn,1.65,uRide);th=mix(th,.32*ss,uSwim);kn=mix(kn,.1+.18*max(0.,ss),uSwim); /* v1 r152: nado = pernada curta */ /* v1 r74: moto/jet ski: joelho para cima, pé na pedaleira */
+  th=mix(th,1.45,uSit);kn=mix(kn,1.45,uSit);th=mix(th,uRideP.z,uRide);kn=mix(kn,uRideP.w,uRide);th=mix(th,.32*ss,uSwim);kn=mix(kn,.1+.18*max(0.,ss),uSwim); /* v1 r152: nado = pernada curta */ /* v1 r74: moto/jet ski: joelho para cima, pé na pedaleira */
   if(part==8.||part==10.){p=rx(p,knee,kn);n=rxn(n,kn);} p=rx(p,hip,-th);n=rxn(n,-th);}
  else{
   if(part>2.5&&part<6.5){bool L=part<4.5;float sg=L?1.:-1.;float ss=L?-s:s;vec3 sh=vec3(.265*sg,1.3,0.),el=vec3(.27*sg,1.04,0.);
@@ -163,11 +163,11 @@ void main(){
    ar=mix(ar,L?.35:-.25,uAir*.7);ar=mix(ar,-.3,uFly);
    if(!L){ar=mix(ar,1.45+uPitch,max(uAim,uPunch));eb=mix(eb,-.05,max(uAim,uPunch));}else{ar=mix(ar,.05,uAim*.8);eb=mix(eb,-.18,uAim*.8);} /* v4 r14: só o braço direito sobe com a arma; o esquerdo fica solto ao lado */
    ar=mix(ar,.45,uSit*(1.-uAim));eb=mix(eb,-.9,uSit*(1.-uAim));
-   {float rk=uRide*(L?1.:1.-uAim);ar=mix(ar,.95,rk);eb=mix(eb,-.3,rk);} /* v1 r74: as duas mãos no guidão (a direita solta se mirar) */
+   {float rk=uRide*(L?1.:1.-uAim);ar=mix(ar,uRideP.x,rk);eb=mix(eb,uRideP.y,rk);} /* v1 r206: pose por moto (MOTO_SA.pose) */ /* v1 r74: as duas mãos no guidão (a direita solta se mirar) */
    if(!L){ar=mix(ar,1.15,uRpg);eb=mix(eb,-.75,uRpg);}ar=mix(ar,2.95+.42*ss,uSwim);eb=mix(eb,-.12,uSwim); /* v1 r152: nado = braços esticados para a frente (acima da cabeça, com o corpo deitado), braçada alternada */ /* v1 r5: bazuca no ombro, braço direito dobrado segurando a empunhadura da frente */
    if(part==4.||part==6.){p=rx(p,el,eb);n=rxn(n,eb);} p=rx(p,sh,-ar);n=rxn(n,-ar);}
   if(part>.5){p=ry(p,twist*(1.-uAim));n=ry(n,twist*(1.-uAim));
-   float lean=(.12*Rn*A+uIdle*.012*sin(ph*.5+1.)+.3*uRide)*(1.-uSwim);p=rx(p,vec3(0.,.78,0.),lean);n=rxn(n,lean);}
+   float lean=(.12*Rn*A+uIdle*.012*sin(ph*.5+1.)+uRideLn*uRide)*(1.-uSwim);p=rx(p,vec3(0.,.78,0.),lean);n=rxn(n,lean);}
   if(part==2.||part>10.5){float nod=A*.035*sin(ph*2.);p=rx(p,vec3(0.,1.36,0.),nod);}
  }}
  p.y+=bob;
@@ -194,7 +194,7 @@ void main(){vec2 uvv=vUv;float lid=1.;
  #include <fog_fragment>
 }`;
 function c3Material(){if(!C3.base)C3.base=new THREE.ShaderMaterial({vertexShader:C3_VS,fragmentShader:C3_FS,fog:true,
-  uniforms:THREE.UniformsUtils.merge([THREE.UniformsLib.fog,{map:{value:null},uTile:{value:new THREE.Vector2()},uPhase:{value:0},uAmt:{value:0},uRun:{value:0},uAim:{value:0},uRide:{value:0},uSwim:{value:0},uRpg:{value:0},uFp:{value:0},uPitch:{value:0},uPunch:{value:0},uSit:{value:0},uAir:{value:0},uFly:{value:0},uIdle:{value:0},uLong:{value:0},uRagOn:{value:0},uRM:{value:Array.from({length:11},()=>new THREE.Matrix4())},uBlink:{value:0},uGrade:{value:1},uPb:{value:null},uPbK:{value:null},uAlpha:{value:1},uLight:{value:new THREE.Color(1,1,1)},uSunDir:{value:new THREE.Vector3(0,1,0)}}])});
+  uniforms:THREE.UniformsUtils.merge([THREE.UniformsLib.fog,{map:{value:null},uTile:{value:new THREE.Vector2()},uPhase:{value:0},uAmt:{value:0},uRun:{value:0},uAim:{value:0},uRide:{value:0},uRideP:{value:new THREE.Vector4(.95,-.3,1.2,1.65)},uRideLn:{value:.3},uSwim:{value:0},uRpg:{value:0},uFp:{value:0},uPitch:{value:0},uPunch:{value:0},uSit:{value:0},uAir:{value:0},uFly:{value:0},uIdle:{value:0},uLong:{value:0},uRagOn:{value:0},uRM:{value:Array.from({length:11},()=>new THREE.Matrix4())},uBlink:{value:0},uGrade:{value:1},uPb:{value:null},uPbK:{value:null},uAlpha:{value:1},uLight:{value:new THREE.Color(1,1,1)},uSunDir:{value:new THREE.Vector3(0,1,0)}}])});
  C3.base.extensions.derivatives=true;const m=C3.base.clone();m.uniforms.map.value=c3Atlas();m.uniforms.uPb.value=C3.pbT;m.uniforms.uPbK.value=C3.pbK;m.uniforms.uSunDir.value=C3.sunDir;return m}
 /* v1 r22: força do PBR do boneco (x relevo, y oclusão, w liga; segue a chave do SURF em c3PbSync) */
 C3.pbK=new THREE.Vector4(1,1,1,1);
@@ -209,6 +209,8 @@ function c3Drop(sp){const st=sp&&sp.userData.c3;if(!st)return;if(st.rag)ragEnd(s
 const _c3m=new THREE.Matrix4(),_c3a=new THREE.Matrix4(),_c3q=new THREE.Quaternion(),_c3e=new THREE.Euler(),_c3v=new THREE.Vector3(),_c3s=new THREE.Vector3();
 function c3AngTo(a,b,k){let d=b-a;d=Math.atan2(Math.sin(d),Math.cos(d));return a+d*k}
 /* chamado depois do placeSprite original: decide pose, ângulo e roupa */
+/* v1 r206: pose padrão de quem pilota (moto antiga, jet ski): [inclinação do tronco, braço, cotovelo, coxa, joelho] */
+const C3_RIDE0=[.3,.95,-.3,1.2,1.65];
 function c3Place(o){const sp=o.sp;if(!sp||!sp.isSprite)return;if(C3.frame!==C3.pbF){C3.pbF=C3.frame;try{c3PbSync()}catch(e){}} /* v1 r22 */
  if(!C3_ON()){if(sp.userData.c3){sp.userData.c3.mesh.visible=false;sp.material.visible=true}return}
  if(sp.userData.demo3d||sp.userData.petTex)return;
@@ -256,7 +258,7 @@ function c3Place(o){const sp=o.sp;if(!sp||!sp.isSprite)return;if(C3.frame!==C3.p
  if(o===PL&&c3Fp()&&!(MELEE&&MELEE.t>0)){st.ang=Math.atan2(-Math.sin(PL.yaw),-Math.cos(PL.yaw));fx=fz=0} /* v1 r6: 1ª pessoa: corpo segue a câmera na hora */
  if(Math.hypot(fx,fz)>1e-3){const ta=Math.atan2(fx,fz)+(skate?1.15:0); /* r41: no skate fica de lado na prancha */st.ang=st.ang===null?ta:c3AngTo(st.ang,ta,1-Math.exp(-dt*14))}
  if(st.ang===null)st.ang=0;
- const U=st.mat.uniforms;U.uPhase.value=st.amt>.02?st.ph:st.idle*1.3;U.uAmt.value=st.amt;U.uRun.value=st.run;U.uAim.value=st.aim;st.ride=(st.ride||0)+((ride==='moto'?1:0)-(st.ride||0))*(1-Math.exp(-dt*10));U.uRide.value=st.ride;U.uRpg.value=st.rpg||0;{const fp=o===PL&&c3Fp();U.uFp.value=fp?1:0;U.uPitch.value=fp?clamp(PL.pitch||0,-1.2,1.2)*(1-(st.rpg||0)):0}U.uPunch.value=st.punch;st.swim=(st.swim||0)+((swim?1:0)-(st.swim||0))*(1-Math.exp(-dt*8));U.uSwim.value=st.swim;U.uSit.value=st.sit;U.uAir.value=st.air;U.uFly.value=st.fly||0;U.uIdle.value=1-st.amt;U.uGrade.value=typeof CHAR_GRADE!=='undefined'&&CHAR_GRADE.on?1:0;
+ const U=st.mat.uniforms;U.uPhase.value=st.amt>.02?st.ph:st.idle*1.3;U.uAmt.value=st.amt;U.uRun.value=st.run;U.uAim.value=st.aim;st.ride=(st.ride||0)+((ride==='moto'?1:0)-(st.ride||0))*(1-Math.exp(-dt*10));U.uRide.value=st.ride;{const bp=ride==='moto'&&rideV&&rideV.t&&rideV.t.bike&&rideV.t.bike.pose||C3_RIDE0;U.uRideLn.value=bp[0];U.uRideP.value.set(bp[1],bp[2],bp[3],bp[4])}U.uRpg.value=st.rpg||0;{const fp=o===PL&&c3Fp();U.uFp.value=fp?1:0;U.uPitch.value=fp?clamp(PL.pitch||0,-1.2,1.2)*(1-(st.rpg||0)):0}U.uPunch.value=st.punch;st.swim=(st.swim||0)+((swim?1:0)-(st.swim||0))*(1-Math.exp(-dt*8));U.uSwim.value=st.swim;U.uSit.value=st.sit;U.uAir.value=st.air;U.uFly.value=st.fly||0;U.uIdle.value=1-st.amt;U.uGrade.value=typeof CHAR_GRADE!=='undefined'&&CHAR_GRADE.on?1:0;
  /* r52: piscar a cada 2–6 s (0,13 s fechado); deitado fica de olhos fechados; óculos e demogorgon não piscam */
  st.bk=(st.bk===undefined?Math.random()*4:st.bk)-dt;if(st.bk<-.13)st.bk=2+Math.random()*4;U.uBlink.value=pal.glasses||pal.demo?0:lying||st.bk<0?1:0;
  /* transparência do sprite (fantasma da proteção do online, aparições, revive) vale para o boneco */
@@ -264,7 +266,7 @@ function c3Place(o){const sp=o.sp;if(!sp||!sp.isSprite)return;if(C3.frame!==C3.p
  /* matriz local = escala inversa do sprite · desce o "lift" do sprite · gira · deita */
  const top=camMode==='top'&&!VIEW.orbit,sc=top?1.5:1;let lift=0,ly=0;
  if(patio)lift=lying?.86:.22;else{lift=(top?.9:0)+((o.rot&&Math.abs(o.rot)>1&&!top)?.3:0)+(o.jy||0)*0}
- if(sitting)ly=ride==='moto'?-.12:-.33;if(lying)ly=patio?lift-.3+.12*sc:.15;
+ if(sitting)ly=ride==='moto'?-.12:-.33;if(ride==='moto'&&o!==PL&&rideV&&rideV.t&&rideV.t.bike)ly+=top?.38:.34; /* v1 r206: ped na moto no mesmo banco do jogador (o .08 do motoRiderTick é do sprite 2D) */if(lying)ly=patio?lift-.3+.12*sc:.15;
  _c3e.set(0,st.ang,0,'YXZ');if(lying){_c3e.set(o.rot<0&&!patio?Math.PI/2:-Math.PI/2,st.ang,0,'YXZ')}else if(Math.abs(o.rot||0)>.01)_c3e.set(0,st.ang,-(o.rot||0),'YXZ');
  /* r53: jogador na moto inclina junto (rot = −roll·0,9) e acompanha o empino/frenagem da moto */
  if(ride==='moto'&&rideV&&!lying&&(o===PL||rideV.t&&rideV.t.bike))_c3e.x=(o===PL?-(rideV.pitch||0)*.8:0)+(rideV.t&&rideV.t.bike?rideV.t.bike.rp:0); /* v1 r188: postura por moto (pista deitado p/ frente, chopper p/ trás) */

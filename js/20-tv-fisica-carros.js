@@ -173,7 +173,7 @@ function motoRiderTick(){if(RIDERS.size){for(const[rs,c] of RIDERS)if(!vehicles.
  for(const c of vehicles){if(!isMoto(c)&&!c.jetAI)continue;const show=c.alive&&c.hasRider!==false&&c!==PL.car&&(!!c.ai||c.mode==='rail'||!!c.chase||!!c.jetAI||!!c.pedevGo);
   if(!show){if(c.rs){RIDERS.delete(c.rs);riderFree(c.rs);c.rs=null}continue}
   if(!c.rs){c.rpal=c.rpal||pick2(PED_PALS);c.rs=riderMake(c.rpal);c.rs.rot=0;RIDERS.set(c.rs,c)}
-  const ca=Math.cos(c.a),sa=Math.sin(c.a),o=c.rs,bk=isMoto(c)?0:.15;o.x=c.x-ca*bk;o.z=c.z-sa*bk;o.gy=c.gy+(c.hopY||0)+(c.airY||0)+(c.rampY||0)+(camMode==='top'&&!VIEW.orbit?.04:.08)+(c.t.bike?c.t.bike.seat-.42:0);o.rot=-(c.roll||0)*.9;
+  const ca=Math.cos(c.a),sa=Math.sin(c.a),o=c.rs,bk=isMoto(c)?-(c.t.bike&&c.t.bike.dx||0):.15;o.x=c.x-ca*bk;o.z=c.z-sa*bk;o.gy=c.gy+(c.hopY||0)+(c.airY||0)+(c.rampY||0)+(camMode==='top'&&!VIEW.orbit?.04:.08)+(c.t.bike?c.t.bike.seat-.42:0);o.rot=-(c.roll||0)*.9;
   setFrame(o.tex,pickDir(ca,sa,o.x,o.z),0);placeSprite(o);o.sh.visible=false}}
 // v107: picape com 2 NPCs em pé na caçamba, apoiados no santantônio (mais comum na zona rural)
 const BEDR=new Map();

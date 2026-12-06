@@ -64,12 +64,12 @@ for(const k in VT){const t=VT[k];
 const PCJ_SA={mass:500,turnMass:161.7,steerLock:35,traction:1.6,maxLean:45,desLean:.93};
 /* v1 r188: bike data do SA por tipo (handling.cfg; mtasa-blue CHandlingManager/CHandlingManagerSA): mass/turnMass → inércia de giro (razão × massa do jogo),
    maxLean/desLean → inclinação na curva (js/20 syncCar), speedSteer → quanto o esterço fecha com a velocidade (relativo à PCJ 0,7: lock = steer/(1+v/24·sst/0,7)),
-   seat = altura do piloto sobre o chão (js/22 plRidePlace), eye = olho na 1ª pessoa (js/24), rp = postura do piloto (inclina p/ frente +, p/ trás −), plate/sig = placa e piscas. */
+   seat = altura do piloto sobre o chão (js/22 plRidePlace), eye = olho na 1ª pessoa (js/24), rp = postura do piloto (inclina p/ frente +, p/ trás −), dx = piloto à frente(+)/atrás(−) do centro, pose = [tronco, braço, cotovelo, coxa, joelho] do boneco 3D (js/49; v1 r206: medidos pelo banco, guidão e pedaleira de cada modelo), plate/sig = placa e piscas. */
 const MOTO_SA={
  moto:{mass:500,turnMass:161.7,maxLean:45,desLean:.93,sst:.7,seat:.42,eye:[-.06,1.62,0],rp:0,plate:[-1.293,.596],sig:[[.9,.98,.12],[-1.015,.78,.085]]},
- scooter:{mass:350,turnMass:119.6,maxLean:35,desLean:.9,sst:.75,seat:.3,eye:[-.28,1.5,0],rp:-.04,plate:[-.93,.44],sig:[[.6,1.08,.16],[-.84,.66,.09]]},
- chopper:{mass:800,turnMass:403.3,maxLean:30,desLean:.945,sst:1.2,seat:.22,eye:[-.34,1.4,0],rp:-.18,plate:[-1.3,.5],sig:[[.7,1.0,.15],[-1.24,.66,.1]]},
- racer:{mass:400,turnMass:200,maxLean:55,desLean:.95,sst:.6,seat:.48,eye:[.02,1.5,0],rp:.32,plate:[-1.05,.6],sig:[[.86,.86,.18],[-.98,.9,.06]]}};
+ scooter:{mass:350,turnMass:119.6,maxLean:35,desLean:.9,sst:.75,seat:.27,dx:-.22,pose:[.06,1.18,-.02,.86,.8],eye:[-.28,1.5,0],rp:0,plate:[-.93,.44],sig:[[.6,1.08,.16],[-.84,.66,.09]]},
+ chopper:{mass:800,turnMass:403.3,maxLean:30,desLean:.945,sst:1.2,seat:.17,dx:-.2,pose:[-.04,1.6,-.6,1.08,.16],eye:[-.34,1.4,0],rp:0,plate:[-1.3,.5],sig:[[.7,1.0,.15],[-1.24,.66,.1]]},
+ racer:{mass:400,turnMass:200,maxLean:55,desLean:.95,sst:.6,seat:.41,dx:-.2,pose:[.62,.5,-1.08,1.08,1.74],eye:[.02,1.5,0],rp:0,plate:[-1.05,.6],sig:[[.86,.86,.18],[-.98,.9,.06]]}};
 for(const k in MOTO_SA){const t=VT[k],b=MOTO_SA[k];t.I=t.m*b.turnMass/b.mass;t.bike=b}
 /* r40 · DESEMPENHO REAL: velocidade final e 0–100 por tipo (o teto antigo era a resistência de rolamento: ~60–105 km/h).
    [final km/h, 0–100 s, marchas, curva das marchas]. Escala: o mais rápido do jogo ficou ~1,5× o anterior (106 → 160).
