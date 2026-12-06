@@ -306,3 +306,10 @@ Coisas que aparecem muito e quase sempre de longe agora têm uma versão de long
 - **Como desligar:** voltar os números da linha da fumaça do pneu (`14:5`, `.8,3.4`, `.35`) e tirar a linha `if(!p.add&&p.sc>.9)` do `syncPartInstances`.
 - **Ganho medido:** no mesmo drift (SwiftShader, seed 724200), pico de 31 → 10 telas de transparência por quadro, média ~12 → ~3,4. A física do carro já custava menos de 0,2 ms por quadro e não mudou.
 
+### Grama assada por chunk (v1 r178)
+- **O que é:** os tufos de grama de cada chunk são sorteados uma vez só e guardados; quando a câmera anda 4 m, o jogo só escolhe os tufos que estão no raio e copia, em vez de sortear tudo de novo. Os chunks que estão chegando são preparados aos pouquinhos (até ~1 ms por quadro) e os que ficaram bem para trás soltam a memória.
+- **Por que ajuda:** dirigindo, a troca dos tufos acontecia a cada ~6 quadros e levava 4–6 ms cada vez (engasgo de CPU). Os tufos são exatamente os mesmos de antes.
+- **Onde mora:** `js/77-grama.js` (`grassTick`, `grassBake`, `grassPreBake`; números em `GRASS.PRE`, `GRASS.KEEP`, `GRASS.SLICE`).
+- **Como desligar:** `GRASS.BAKE=false` no console (volta a sortear tudo a cada troca).
+- **Ganho medido:** troca de 4 m de 5,5 ms → 0,12 ms (SwiftShader, seed 724200, dirigindo); memória extra ~0,7 MB.
+

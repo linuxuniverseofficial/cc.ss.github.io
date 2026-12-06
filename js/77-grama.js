@@ -9,7 +9,7 @@
    compilado no loading pelo miscPreload: grassPreMesh). Normal para cima: o tufo acende igual ao chão. Não projeta sombra, recebe.
    Opção GRÁFICOS → GRAMA (0 desligada, 1 média, 2 alta) e degraus do AUTO. DEBUG: chave 'grama'. Desligar tudo: S.grassQ=0. */
 const GRASS={mesh:null,mat:null,geo:null,base:null,cap:24000,lx:1e9,lz:1e9,lq:-1,lc:null,n:0,U:null,
- R:[0,30,45],D:[0,1.6,3],ON:true,ms:0};
+ R:[0,30,45],D:[0,1.6,3],ON:true,ms:0,BAKE:true,PRE:40,KEEP:80,SLICE:1,bakeMs:0};
 function grassTex(){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),r=mulberry32(77123);g.clearRect(0,0,128,128);g.lineCap='round';
  /* folhas finas que afinam para cima, base escura e ponta clara (o tom vem da cor do chão, por instância) */
  for(let i=0;i<46;i++){const x=6+r()*116,h=60+r()*64,bend=(r()-.5)*26,w=2.2+r()*2.2,k=.84+r()*.2; /* r110: um pouco mais de contraste entre folhas; r107: tom mais uniforme (antes .75–1.1 com base escura = dois tons) */
@@ -112,22 +112,37 @@ function grassTick(dt){const q=GRASS.ON?(S.grassQ|0):0;const m=GRASS.mesh;
  if(!q||typeof played==='undefined'||!played||PL.inside||!city||!city.chunks||city.haze){if(m)m.visible=false;GRASS.lq=-1;return}
  grassEnsure();GRASS.mesh.visible=true;const U=GRASS.U;U.gT.value+=Math.min(.1,dt||0);
  const cx=camera.position.x,cz=camera.position.z,R=GRASS.R[q]*(typeof MOB_LITE!=='undefined'&&MOB_LITE?.7:1);U.gR.value=R;U.gCam.value.set(cx,0,cz);
+ grassPreBake(cx,cz,R,q); /* v1 r177: assa em fatias os chunks que estão chegando */
  if(GRASS.lq===q&&GRASS.lc===city&&Math.hypot(cx-GRASS.lx,cz-GRASS.lz)<4)return;
  GRASS._t0=performance.now();GRASS.lq=q;GRASS.lc=city;GRASS.lx=cx;GRASS.lz=cz;
- const D=GRASS.D[q],RR=R+4,R2=RR*RR,P=GRASS.geo.attributes.gP,C=GRASS.geo.attributes.gC,pa=P.array,ca=C.array,cap=GRASS.cap;let n=0;
- for(const ch of city.chunks.values()){const g=ch.grass;if(!g)continue;if(cx<g.x0-RR||cx>g.x1+RR||cz<g.z0-RR||cz>g.z1+RR)continue;
-  const t=g.t,bl=g.b;
-  for(let k=0;k<g.n&&n<cap;k++){const o=k*18,ax=t[o],ay=t[o+1],az=t[o+2],bx=t[o+3],by=t[o+4],bz=t[o+5],qx=t[o+6],qy=t[o+7],qz=t[o+8];
-   const tx0=Math.min(ax,bx,qx),tx1=Math.max(ax,bx,qx),tz0=Math.min(az,bz,qz),tz1=Math.max(az,bz,qz);
-   const ex=Math.max(tx0-cx,0,cx-tx1),ez=Math.max(tz0-cz,0,cz-tz1);if(ex*ex+ez*ez>R2)continue;
-   const e1x=bx-ax,e1y=by-ay,e1z=bz-az,e2x=qx-ax,e2y=qy-ay,e2z=qz-az,area=Math.abs(e1x*e2z-e1z*e2x)/2;
-   const rnd=mulberry32((g.h^Math.imul(k+1,0x9E3779B1))>>>0);let cnt=area*D;cnt=Math.floor(cnt)+(rnd()<cnt-Math.floor(cnt)?1:0);
-   for(let i=0;i<cnt&&n<cap;i++){let u=rnd(),w=rnd();const sd=rnd();if(u+w>1){u=1-u;w=1-w}const x=ax+e1x*u+e2x*w,z=az+e1z*u+e2z*w,dx=x-cx,dz=z-cz;if(dx*dx+dz*dz>R2)continue;
-    let hit=false;for(let j=0;j<bl.length;j+=4)if(x>bl[j]&&x<bl[j+2]&&z>bl[j+1]&&z<bl[j+3]){hit=true;break}if(hit)continue;
-    if(g.co&&g.co[k+1]>g.co[k]&&grassCov(g,k,x,ay+e1y*u+e2y*w,z))continue; /* v1 r171: embaixo de pista/pátio/caminho */
-    if(g.f&&g.f[k]===1){const m=orlaMix(x,z);if(sd<m*1.15)continue} /* orla: tufo rareia conforme vira areia */
-    const s0=1-u-w,po=n*4,co=n*3;pa[po]=x;pa[po+1]=ay+e1y*u+e2y*w;pa[po+2]=z;pa[po+3]=sd;
-    ca[co]=t[o+9]*s0+t[o+12]*u+t[o+15]*w;ca[co+1]=t[o+10]*s0+t[o+13]*u+t[o+16]*w;ca[co+2]=t[o+11]*s0+t[o+14]*u+t[o+17]*w;n++}}}
+ const RR=R+4,R2=RR*RR,P=GRASS.geo.attributes.gP,C=GRASS.geo.attributes.gC,pa=P.array,ca=C.array,cap=GRASS.cap,FAR=RR+GRASS.KEEP;let n=0;
+ for(const ch of city.chunks.values()){const g=ch.grass;if(!g)continue;
+  if(cx<g.x0-RR||cx>g.x1+RR||cz<g.z0-RR||cz>g.z1+RR){if(g.bk&&(cx<g.x0-FAR||cx>g.x1+FAR||cz<g.z0-FAR||cz>g.z1+FAR)){g.bk=null;g.bq=0;g.bw=null;g.bwq=0}continue}
+  if(g.bq!==q||!GRASS.BAKE)grassBake(g,q);const B=g.bk,m=g.bn;
+  for(let i=0;i<m&&n<cap;i++){const o=i*7,dx=B[o]-cx,dz=B[o+2]-cz;if(dx*dx+dz*dz>R2)continue;
+   const po=n*4,co=n*3;pa[po]=B[o];pa[po+1]=B[o+1];pa[po+2]=B[o+2];pa[po+3]=B[o+3];ca[co]=B[o+4];ca[co+1]=B[o+5];ca[co+2]=B[o+6];n++}}
  GRASS.n=n;GRASS.geo.instanceCount=n;P.clearUpdateRanges();P.addUpdateRange(0,n*4);P.needsUpdate=true;C.clearUpdateRanges();C.addUpdateRange(0,n*3);C.needsUpdate=true;
  GRASS.ms=performance.now()-GRASS._t0}
+/* v1 r177: GRAMA ASSADA POR CHUNK. Antes, a cada 4 m de câmera o grassTick sorteava de novo TODOS os tufos do raio (posição, cor,
+   recorte de bloqueios, tampas e orla): 4–6 ms a cada ~6 quadros dirigindo. Agora cada chunk sorteia os tufos dele UMA vez (mesma
+   semente por triângulo, mesma ordem → exatamente os mesmos tufos de antes) e guarda em g.bk [x,y,z,semente,r,g,b]; a troca de 4 m só
+   filtra pela distância e copia. grassPreBake assa em fatias de até GRASS.SLICE ms por quadro os chunks que chegam a GRASS.PRE m do raio; chunk que se
+   afasta mais que GRASS.KEEP m além do raio solta o que assou (memória). Desligar: GRASS.BAKE=false (volta ao sorteio a cada troca). */
+function grassBake(g,q,until){if(g.bwq!==q){g.bw=[];g.bwk=0;g.bwq=q}const D=GRASS.D[q],t=g.t,bl=g.b,out=g.bw;
+ for(let k=g.bwk;k<g.n;k++){if(until&&k>g.bwk&&performance.now()>until){g.bwk=k;return false} /* fatia: continua no próximo quadro */
+  const o=k*18,ax=t[o],ay=t[o+1],az=t[o+2],bx=t[o+3],by=t[o+4],bz=t[o+5],qx=t[o+6],qy=t[o+7],qz=t[o+8];
+  const e1x=bx-ax,e1y=by-ay,e1z=bz-az,e2x=qx-ax,e2y=qy-ay,e2z=qz-az,area=Math.abs(e1x*e2z-e1z*e2x)/2;
+  const rnd=mulberry32((g.h^Math.imul(k+1,0x9E3779B1))>>>0);let cnt=area*D;cnt=Math.floor(cnt)+(rnd()<cnt-Math.floor(cnt)?1:0);
+  for(let i=0;i<cnt;i++){let u=rnd(),w=rnd();const sd=rnd();if(u+w>1){u=1-u;w=1-w}const x=ax+e1x*u+e2x*w,z=az+e1z*u+e2z*w;
+   let hit=false;for(let j=0;j<bl.length;j+=4)if(x>bl[j]&&x<bl[j+2]&&z>bl[j+1]&&z<bl[j+3]){hit=true;break}if(hit)continue;
+   const y=ay+e1y*u+e2y*w;
+   if(g.co&&g.co[k+1]>g.co[k]&&grassCov(g,k,x,y,z))continue; /* v1 r171: embaixo de pista/pátio/caminho */
+   if(g.f&&g.f[k]===1){const m=orlaMix(x,z);if(sd<m*1.15)continue} /* orla: tufo rareia conforme vira areia */
+   const s0=1-u-w;out.push(x,y,z,sd,t[o+9]*s0+t[o+12]*u+t[o+15]*w,t[o+10]*s0+t[o+13]*u+t[o+16]*w,t[o+11]*s0+t[o+14]*u+t[o+17]*w)}}
+ g.bk=new Float32Array(out);g.bn=out.length/7;g.bq=q;g.bw=null;g.bwq=0;return true}
+/* até GRASS.SLICE ms por quadro assando os chunks que estão chegando (o mais perto primeiro não importa: a fatia é pequena) */
+function grassPreBake(cx,cz,R,q){if(!GRASS.BAKE)return;const A=R+4+GRASS.PRE,t0=performance.now(),until=t0+GRASS.SLICE;
+ for(const ch of city.chunks.values()){const g=ch.grass;if(!g||g.bq===q)continue;if(cx<g.x0-A||cx>g.x1+A||cz<g.z0-A||cz>g.z1+A)continue;
+  if(!grassBake(g,q,until)||performance.now()>until)break}
+ GRASS.bakeMs=performance.now()-t0}
 {const f0=render;let tl=0;render=function(){const t=performance.now()/1000,dt=tl?t-tl:0;tl=t;try{grassTick(dt)}catch(e){console.warn('[grama]',e);GRASS.ON=false}return f0.apply(this,arguments)}}
