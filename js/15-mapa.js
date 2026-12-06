@@ -158,7 +158,7 @@ function interiorBigDraw(g,W,H){if(!interiorBigBuild())return false;const v=inte
  g.restore();interiorLabelsDraw(g,interiorLabels().map(q=>({...q,sx:v.ox+q.x*v.sc,sy:v.oy+q.z*v.sc})),H<500?12:15,PL.inside==='casino'?5:0);playerArrow(g,v.ox+PL.x*v.sc,v.oy+PL.z*v.sc,1.6);
  {const t=interiorMapName(),fs=H<500?22:30;g.save();g.font='800 '+fs+'px Fredoka, Arial Black, sans-serif';g.textBaseline='top';g.lineWidth=5;g.strokeStyle='#000';g.fillStyle='#ffe066';g.strokeText(t,14,12);g.fillText(t,14,12);
   const sub=translatePlain('VOCÊ ESTÁ AQUI · role/pinça para aproximar');g.font='700 '+Math.round(fs*.45)+'px Segoe UI, Arial, sans-serif';g.lineWidth=3;g.strokeText(sub,15,16+fs);g.fillStyle='#fff';g.fillText(sub,15,16+fs);g.restore()}
- NAV.icons=[];return true}
+ {const m=g.getTransform(),fs=H<500?12:15;NAV.icons=interiorLabels().filter(q=>q.ic).map(q=>{const x=v.ox+q.x*v.sc,y=v.oy+q.z*v.sc;return{kind:q.ic,x:q.x,z:q.z,sx:m.a*x+m.c*y+m.e,sy:m.b*x+m.d*y+m.f,sr:Math.hypot(m.a,m.b)*fs*1.15}})}return true}
 function interiorMapName(){const k=PL.inside,M={mall:'SHOPPING',shop:'LOJA DE CONVENIÊNCIA',casino:'CASSINO',club:'DANCETERIA',bank:'BANCO',jail:'DELEGACIA · CELA',lab:'LABORATÓRIO',motel:'MOTEL',ammo:'LOJA DE ARMAS',pawn:'CASA DE PENHORES',safe:'CASA SEGURA',heist:'CASA',emp:'NEGÓCIO'};let n=translatePlain(M[k]||'INTERIOR');if(k==='mall'&&MALL.G)n+=' · '+translatePlain(MALL.lvl?'PISO SUPERIOR':'TÉRREO');if(k==='lab')n+=' · B'+(LAB.cur||1);return n}
 function mapIntAvail(){return !!(PL.inside&&!PL.car&&!HELI.cur&&PL.inside!=='backrooms')}
 function mapIntSync(){const b=$('#mapIntToggle');if(!b)return;const av=NAV.open&&mapIntAvail();b.hidden=!av;if(av)b.textContent=translatePlain(NAV.inMode?'🏙 VER CIDADE':'🏠 VER INTERIOR')}
@@ -176,7 +176,7 @@ function interiorLabels(){const out=[];
   const M=CAS.machines||[];if(M.length){let x=0,z=0;for(const m of M){x+=m.x;z+=m.z}out.push({x:x/M.length,z:z/M.length,t:'CAÇA-NÍQUEIS',c:'#ff4fa0'})}}
  return out}
 function interiorLabelsDraw(g,pts,fs,dotR){g.save();g.font='800 '+fs+'px Segoe UI, Arial, sans-serif';g.textBaseline='middle';g.lineJoin='round';
- for(const q of pts){if(q.ic&&MAP_ICON_DEFS[q.ic]){const r=fs*.95;drawMapIcon0(g,q.ic,q.sx,q.sy,r);const t=translatePlain(q.t);g.lineWidth=Math.max(2.5,fs*.32);g.strokeStyle='#000';g.strokeText(t,q.sx+r+3,q.sy);g.fillStyle='#fff';g.fillText(t,q.sx+r+3,q.sy);continue}if(dotR){g.fillStyle=q.c;g.beginPath();g.arc(q.sx,q.sy,dotR,0,7);g.fill();g.strokeStyle='#000';g.lineWidth=1.5;g.stroke()}
+ for(const q of pts){if(q.ic&&MAP_ICON_DEFS[q.ic]){drawMapIcon0(g,q.ic,q.sx,q.sy,fs*1.15);continue} /* v1 r184 (José): no shopping só o ícone; o nome vai na legenda (mapLegendItems) e na dica do mouse (NAV.icons) */if(dotR){g.fillStyle=q.c;g.beginPath();g.arc(q.sx,q.sy,dotR,0,7);g.fill();g.strokeStyle='#000';g.lineWidth=1.5;g.stroke()}
   const t=translatePlain(q.t);g.lineWidth=Math.max(2.5,fs*.32);g.strokeStyle='#000';g.strokeText(t,q.sx+dotR+3,q.sy);g.fillStyle='#fff';g.fillText(t,q.sx+dotR+3,q.sy)}g.restore()}
 function interiorMiniMap(g,p,rot,w,h){if(PL.inside==='backrooms')return brMiniMap(g,p,rot,w,h);const an=interiorMapAnchor(),key=an.k+'|'+an.c.x+'|'+an.c.z;
  if(INMAP.key!==key){if(!interiorMapBuild(an))return false;INMAP.key=key}
@@ -482,6 +482,7 @@ function drawMapTitle(g,W,H){const m=MAP_TITLE[S.style]||MAP_TITLE.modern,x=14,m
  g.save();g.textAlign='left';g.textBaseline='alphabetic';g.font=fs+'px '+m.f;const y=12+fs*1.05;
  g.lineJoin='round';g.lineWidth=Math.max(3,fs*.14);g.strokeStyle='rgba(0,0,0,.85)';g.strokeText(m.t,x+2,y+2,maxW);g.fillStyle=m.s;g.fillText(m.t,x+2,y+2,maxW);g.fillStyle=m.c;g.fillText(m.t,x,y,maxW);g.restore();return Math.round(y+fs*.42)}
 function mapLegendItems(){
+ if(NAV.open&&NAV.inMode&&PL.inside==='mall'){const seen=new Set(),out=[];for(const q of interiorLabels())if(q.ic&&!seen.has(q.ic)){seen.add(q.ic);out.push([q.ic,q.t,true])}return out} /* v1 r184: legenda do mapa do shopping = lojas do andar */
  const poi=new Set(mapPoiEntries().map(q=>q.k)),has=k=>poi.has(k);
  const all=[['mycar','ÚLTIMO VEÍCULO',!!lastVehicleForMap()],['gps','GPS / MARCADOR',true],['quest','MISSÃO',has('quest')],['safe','CASA SEGURA',!!safePos()],['tune','OFICINA',city.tuneRi>=0||!!city.tuneSpot],['deal','CONCESSIONÁRIA',!!((city.deals&&city.deals.length)||city.deal)],['casino','CASSINO',!!city.casino],['club','DANCETERIA',!!city.casino],['db','PONTE LEVADIÇA',(city.dbs||[]).length>0],['dbx','PONTE LEVANTADA (PROCURADO)',(city.dbs||[]).some(d=>d.forced)],['toll','PEDÁGIO · $10',has('toll')],
   ['skull','RAMPAGE',has('skull')],['race','CORRIDA ILEGAL · 22h–8h',(SIDE.spots||[]).some(q=>q.k==='race')],['drag','ARRANCADA · 22h–8h',(SIDE.spots||[]).some(q=>q.k==='drag')],
@@ -493,7 +494,7 @@ function mapLegendItems(){
  }
 function mapLegendRender(){
  const list=$('#mapLegendList');list.replaceChildren();
- for(const [kind,label] of mapLegendItems()){
+ const mallM=NAV.inMode&&PL.inside==='mall';for(const [kind,label] of mapLegendItems()){if(mallM&&!kind.startsWith('ms_'))continue; /* v1 r184: no mapa do shopping, só as lojas (sem caixa, metrô e ônibus que os outros arquivos somam) */
   const row=document.createElement('div');row.className='mlegrow';
   const icon=document.createElement('canvas');icon.width=96;icon.height=96;icon.setAttribute('aria-hidden','true');
   const name=document.createElement('span');name.textContent=label;
@@ -505,7 +506,7 @@ function mapLegendRender(){
  list.scrollTop=0;NAV.legI=-1;
 }
 /* v1 r4 (José): tocar/clicar num item da legenda marca no mapa o item daquele tipo mais perto do jogador (mouse, toque, controle: □ abre a legenda, ↑/↓ escolhe, ✕ marca) */
-function mapLegendPick(kind){if(!NAV.open)return;const p=mapPlayerPos(),L=(NAV.icons||[]).filter(q=>q.kind===kind);
+function mapLegendPick(kind){if(!NAV.open||NAV.inMode)return;const p=mapPlayerPos(),L=(NAV.icons||[]).filter(q=>q.kind===kind);
  if(kind==='gps'){if(NAV.marker){const q={x:NAV.marker.x+MOFF,z:NAV.marker.z+MOFF};NAV.cx=q.x;NAV.cy=q.z}drawBigmap();return}
  if(!L.length){toast('NENHUM NO MAPA');return}let best=L[0],bd=1e18;for(const q of L){const d=(q.x-MOFF-p.x)**2+(q.z-MOFF-p.z)**2;if(d<bd){bd=d;best=q}}
  const x=best.x-MOFF,z=best.z-MOFF;if(!(NAV.marker&&Math.hypot(NAV.marker.x-x,NAV.marker.z-z)<2))NAV.marker=null;setMarker(x,z);
@@ -520,7 +521,7 @@ function mapLegendShow(show){
  if(!NAV.open)show=false;
  NAV.legend=!!show;
  $('#mapLegend').hidden=!NAV.legend;
- const toggle=$('#mapLegendToggle');toggle.hidden=!NAV.open||!!NAV.inMode;if(NAV.inMode){NAV.legend=false;$('#mapLegend').hidden=true}
+ const toggle=$('#mapLegendToggle');const inNo=NAV.inMode&&PL.inside!=='mall';toggle.hidden=!NAV.open||inNo;if(inNo){NAV.legend=false;$('#mapLegend').hidden=true} /* v1 r184: no shopping a legenda lista as lojas */
  toggle.setAttribute('aria-expanded',String(NAV.legend));
  toggle.textContent=NAV.legend?'L · FECHAR LEGENDA':'L · LEGENDA';
  if(NAV.legend)mapLegendRender();
