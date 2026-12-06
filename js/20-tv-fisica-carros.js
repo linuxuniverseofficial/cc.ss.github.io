@@ -457,8 +457,11 @@ function carStep(c,h){
     v1 r191 (José: "forte demais… a cada 10 km/h que eu ganho, o ganho do nitro cai 10%; acima de 100 tipo 25%"): o 2º motor vale
     NITRO_K(v) = 1 − km/h/100, com piso NITRO_FLOOR (0,25). Parado = aceleração dobrada; 50 km/h = +50%; de 75 km/h para cima = +25%.
     A final com nitro sobe pouco (≈ +12%), em vez de 160 → 257 da r190. */
- if(c.nitro&&c.thr>0&&c.alive){const fn=c.thr*t.eng*drive*Math.max(NITRO_FLOOR,1-Math.abs(vfB)*.036);Fx+=ca*fn;Fz+=sa*fn}
  const sp=Math.hypot(c.vx,c.vz),cdk=t.cd*(c.turbo?.25:1)/dmgK;Fx-=(cdk*sp+c.m*mud*.75)*c.vx;Fz-=(cdk*sp+c.m*mud*.75)*c.vz;
+ /* v1 r194 (José: "pode travar"): velocidade final com nitro = a mesma sem nitro, como no GTA SA (o teto da marcha não é multiplicado pelo
+    nitro). O empurrão extra nunca passa da força que sobra para a frente sem ele (motor − arrasto): longe da máxima vale a curva da r191;
+    perto dela o nitro no máximo dobra o que sobra, e na máxima (sobra 0) não empurra nada. */
+ if(c.nitro&&c.thr>0&&c.alive){const fn=c.thr*t.eng*drive*Math.max(NITRO_FLOOR,1-Math.abs(vfB)*.036),net=Fx*ca+Fz*sa,ex=Math.min(fn,Math.max(0,net));Fx+=ca*ex;Fz+=sa*ex}
  c.ax=Fx/c.m;c.az=Fz/c.m;
  c.vx+=c.ax*h;c.vz+=c.az*h;c.w+=T/c.I*h;c.w*=1-.6*h;
  /* v1 r24: controle de estabilidade do carro do jogador: giro muito acima do que o volante pede (raspão a 130 km/h, batida de lado) é freado.
