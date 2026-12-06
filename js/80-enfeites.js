@@ -47,9 +47,12 @@ function enfBuild(){ENF.n={};if(!ENF.on||!city||!city.chunks||typeof TIMP==='und
  /* 3) rios limpos: juncos na beira, aguapés boiando */
  if(city.riv&&city.riv.size&&typeof waterAt==='function'){let nj=0,na=0;const wet=(x,z)=>waterAt(x,z)&&riverZone(x,z);
   for(let i=0;i<60000&&(nj<1100||na<160);i++){const x=rnd()*E,z=rnd()*E;if(!wet(x,z)||(typeof pollAt==='function'&&pollAt(x,z)>.45))continue;
-   let edge=9;for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]])for(const d of [1.4,3,6])if(!wet(x+dx*d,z+dz*d)){edge=Math.min(edge,d);break}
-   if(edge<=1.4&&nj<1100){const s=rnd();put('junco',x,RY-.45,z,1.6+s*.8,.4+s*.2,false,inv?[.55,.5,.4]:one());nj++}
-   else if(edge>=3&&edge<=6&&na<160){const n=3+Math.floor(rnd()*6);for(let j=0;j<n;j++){const a=yaw(),d=Math.sqrt(rnd())*1.6,ax=x+Math.cos(a)*d,az=z+Math.sin(a)*d;if(!wet(ax,az))continue;const s=rnd();put('aguape',ax,RY-.05,az,.3+s*.15,.35+s*.2,false,inv?[.5,.5,.42]:one())}na++}}}
+   /* v1 r180 (José): ponte sobre o rio (waterAt falso na pista, riverZone verdadeiro) não é margem — junco/aguapé ali ficava
+      enfileirado na água ao lado da ponte (levadiça: "lama na água"). Mesmo consumo do rnd() (putIf gasta o yaw()), só não põe. */
+   const putIf=(ok,k,x,y,z,h,w,cast,tint)=>{if(ok)put(k,x,y,z,h,w,cast,tint);else yaw()};
+   let edge=9,bri=false;for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]])for(const d of [1.4,3,6])if(!wet(x+dx*d,z+dz*d)){edge=Math.min(edge,d);if(riverZone(x+dx*d,z+dz*d))bri=true;break}
+   if(edge<=1.4&&nj<1100){const s=rnd();putIf(!bri,'junco',x,RY-.45,z,1.6+s*.8,.4+s*.2,false,inv?[.55,.5,.4]:one());nj++}
+   else if(edge>=3&&edge<=6&&na<160){const n=3+Math.floor(rnd()*6);for(let j=0;j<n;j++){const a=yaw(),d=Math.sqrt(rnd())*1.6,ax=x+Math.cos(a)*d,az=z+Math.sin(a)*d;if(!wet(ax,az))continue;const s=rnd();putIf(!bri,'aguape',ax,RY-.05,az,.3+s*.15,.35+s*.2,false,inv?[.5,.5,.42]:one())}na++}}}
  /* 4) cidade: vasos nas fachadas (calçada) */
  if(!inv){const V=new Map(),vk=(x,z)=>Math.floor(x/6)*100003+Math.floor(z/6);
   for(const ch of city.chunks.values()){const pv=ch.pave;if(!pv)continue;
