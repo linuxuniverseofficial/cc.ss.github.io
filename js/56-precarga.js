@@ -42,7 +42,7 @@ function pedJobsDrain(maxMs){if(typeof ped3dJobTick!=='function'||S.sprite8!==tr
 
 /* ---------- barro do carro (um guardião por variante de material de lataria) ---------- */
 function mudPreload(L){if(typeof mudInject!=='function'||typeof vehicles==='undefined')return 0;const t0=performance.now(),meshes=[];
- const U={uMud:{value:new THREE.Vector2(.5,0)},uMudB:{value:new THREE.Vector4(1.2,1.3,.35,1)},uMudC1:{value:new THREE.Color()},uMudC2:{value:new THREE.Color()}};
+ const U={uMud:{value:new THREE.Vector2(.5,0)},uMudB:{value:new THREE.Vector4(1.2,1.3,.35,1)},uMudC1:{value:new THREE.Color()},uMudC2:{value:new THREE.Color()},uMudW:{value:new THREE.Vector4(0,1,1,1)}};
  for(const c of (L||vehicles)){const sh=c&&((c.dentParts&&c.dentParts.shell)||c.dirtShell);if(!sh||!sh.material)continue;
   const base=c.grimeBase||sh.material;if(!base||base.userData&&base.userData.burnt||base.userData&&base.userData.dirt)continue;
   const bk=base.customProgramCacheKey?base.customProgramCacheKey():'',key=base.type+'|'+bk+'|'+(sh.receiveShadow?1:0)+(sh.isInstancedMesh?1:0);if(PRELOAD.mud.has(key))continue;PRELOAD.mud.add(key);

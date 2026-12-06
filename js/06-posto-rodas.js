@@ -408,7 +408,7 @@ float mudN(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
 float mudF(vec3 p){return mudN(p)*.55+mudN(p*2.07+3.1)*.3+mudN(p*4.13+7.7)*.15;}
 `;
 function mudInject(sh){sh.vertexShader='varying vec3 vMudP;varying vec3 vMudN;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vMudP=position;vMudN=normal;');
- sh.fragmentShader='uniform vec2 uMud;uniform vec4 uMudB;uniform vec3 uMudC1,uMudC2;varying vec3 vMudP;varying vec3 vMudN;\n'+MUD_FN+sh.fragmentShader
+ sh.fragmentShader='uniform vec2 uMud;uniform vec4 uMudB,uMudW;uniform vec3 uMudC1,uMudC2;varying vec3 vMudP;varying vec3 vMudN;\n'+MUD_FN+sh.fragmentShader
   .replace('#include <color_fragment>',`#include <color_fragment>
  float mudK=0.;{vec3 p=vMudP;float g=uMud.x,top=max(uMudB.x,.6),h=clamp(p.y/top,0.,1.),wb=uMudB.y,wr=max(uMudB.z,.2);
   float df=p.x-wb,dr=p.x+wb;df*=df<0.?.5:1.3;dr*=dr<0.?.5:1.3;float dy=(p.y-wr)*1.15;
@@ -418,6 +418,7 @@ function mudInject(sh){sh.vertexShader='varying vec3 vMudP;varying vec3 vMudN;\n
   float m=max(wheel*(.6+.4*g),low*(.3+.45*g));
   float s=m+(n-.5)*.95+(n2-.5)*.5*wheel-(.98-.88*g);
   mudK=smoothstep(0.,.09,s)*smoothstep(.04,.12,g)*(1.-smoothstep(.38+.14*g+(n-.5)*.12,.5+.14*g+(n-.5)*.12,h))*(1.-.88*smoothstep(.55,.85,vMudN.y)*step(.42,h));
+  mudK*=mix(uMudW.w,uMudW.z,smoothstep(-.7,.7,(p.x-uMudW.x)*uMudW.y));
   vec3 mc=mix(uMudC1,uMudC2,uMud.y)*(.82+.36*n2);diffuseColor.rgb=mix(diffuseColor.rgb,mc,mudK*.96);}`)
   .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n roughnessFactor=mix(roughnessFactor,mix(.97,.3,uMud.y),mudK);')}
 const MUD_COL={dry:new THREE.Color('#7a5a36'),wet:new THREE.Color('#3e2a17'),idry:new THREE.Color('#4a4640'),iwet:new THREE.Color('#2a2724')};
@@ -433,14 +434,14 @@ function mudWheels(c,on,f){if(!c.wheels)return;if(on&&!c.mudWheelMat){c.mudWheel
 function dirtApply(c){const sh=(c.dentParts&&c.dentParts.shell)||c.dirtShell;if(!sh)return;const d=c.grime||0;
  if(d<.04){if(c.grimeMat&&sh.material===c.grimeMat&&c.grimeBase){sh.material=c.grimeBase}mudWheels(c,false);return}
  const base=sh.material===c.grimeMat?c.grimeBase:sh.material;if(!base||base.userData.burnt)return;
- const U=c.mudU||(c.mudU={uMud:{value:new THREE.Vector2()},uMudB:{value:new THREE.Vector4()},uMudC1:{value:new THREE.Color()},uMudC2:{value:new THREE.Color()}});
+ const U=c.mudU||(c.mudU={uMud:{value:new THREE.Vector2()},uMudB:{value:new THREE.Vector4()},uMudC1:{value:new THREE.Color()},uMudC2:{value:new THREE.Color()},uMudW:{value:new THREE.Vector4(0,1,1,1)}});
  if(!c.grimeMat||c.grimeBase!==base){if(c.grimeMat)c.grimeMat.dispose();const m=base.clone(),bob=base.onBeforeCompile,bk=base.customProgramCacheKey?base.customProgramCacheKey():'';
   m.onBeforeCompile=(s2,r)=>{if(bob)bob.call(base,s2,r);Object.assign(s2.uniforms,U);mudInject(s2)};m.customProgramCacheKey=()=>bk+'|mud';m.userData={...base.userData,cached:false,dirt:true};c.grimeMat=m;c.grimeBase=base}
  const gg=sh.geometry;if(!gg.boundingBox)gg.computeBoundingBox();const inv=S.style==='inverted';
  U.uMudB.value.set(gg.boundingBox.max.y,c.t.wb||0,c.t.wr||.35,c.mudSeed||(c.mudSeed=Math.random()*60));U.uMud.value.set(d,c.mudWet||0);
  U.uMudC1.value.copy(inv?MUD_COL.idry:MUD_COL.dry);U.uMudC2.value.copy(inv?MUD_COL.iwet:MUD_COL.wet);
  c.grimeMat.color.setRGB(1,1,1);c.grimeMat.roughness=c.grimeBase.roughness??.5;if(sh.material!==c.grimeMat)sh.material=c.grimeMat;
- mudWheels(c,d>=.25,Math.min(.5,(d-.25)*.8))}
+ mudWheels(c,d>=.25,Math.min(.5,(d-.25)*.8)*(c.mudFade??1))}
 /* toque/clique numa linha do menu da bomba = aquela opção (1 abastecer, 2 consertar, 3 lavar) */
 setTimeout(()=>{const tg=document.getElementById('pumpTag');if(!tg||tg.dataset.tap)return;tg.dataset.tap='1';const go=e=>{if(!CTX.car||!PL.car)return;e.preventDefault();e.stopPropagation();const r=tg.getBoundingClientRect(),y=(e.touches?e.touches[0].clientY:e.clientY)-r.top-5,n=Math.floor(y/((r.height-10)/(tg.querySelectorAll('br').length+1)))+1;if(n>=1&&n<=2){initAudio();ctxAct(n)}};
  tg.addEventListener('touchstart',go,{passive:false});tg.addEventListener('mousedown',go)},0);
@@ -487,15 +488,15 @@ function washSnd(on){if(!AC)return;if(on&&!WASH.snd){const s=AC.createBufferSour
  else if(!on&&WASH.snd){const{s,g}=WASH.snd;WASH.snd=null;try{g.gain.linearRampToValueAtTime(0,AC.currentTime+.3);s.stop(AC.currentTime+.35)}catch(e){}}}
 function washTick(st,dt){const w=st.wash;if(!w.g||!w.g.parent||st.burnt){if(w.t>=0){w.t=-1;washSnd(false)}return}const c=PL.car;
  if(w.t>=0){const cc=w.car;const L=cc&&cc.alive&&PL.car===cc?washInLane(st,cc):null;
-  if(!L||!L.ok||Math.hypot(cc.x-w.cx,cc.z-w.cz)>1.2){w.t=-1;washSnd(false);w.msgT=simT+3;toast(translatePlain('LAVAGEM CANCELADA'));return}
-  w.idle=false;w.t+=dt;const k=Math.min(1,w.t/WASH.T),ph=(1-Math.cos(k*Math.PI*2))/2,front=w.v0+.6,vv=w.park+(front-w.park)*ph;washPlace(st,vv,dt*9,cc);
+  if(!L||!L.ok||Math.hypot(cc.x-w.cx,cc.z-w.cz)>1.2){w.t=-1;washSnd(false);if(cc)washFadeEnd(cc);w.msgT=simT+3;toast(translatePlain('LAVAGEM CANCELADA'));return}
+  w.idle=false;w.t+=dt;const k=Math.min(1,w.t/WASH.T),ph=(1-Math.cos(k*Math.PI*2))/2,front=w.v0+.6,vv=w.park+(front-w.park)*ph;washPlace(st,vv,dt*9,cc);washFade(st,w,cc,k,ph);
   /* respingo: névoa branca em volta do carro, mais forte onde o pórtico está */
   const g=w.g,ud=g.userData,ca=Math.cos(cc.a),sa=Math.sin(cc.a);
   for(let i=0;i<6;i++){const sd=Math.random()<.5?-1:1,ox=(sd*(cc.t.W/2+.2))*(-sa),oz=(sd*(cc.t.W/2+.2))*ca,px=g.position.x+ox+(Math.random()-.5)*.8,pz=g.position.z+oz+(Math.random()-.5)*.8;
    emit(px,.4+Math.random()*1.6,pz,ox*1.1+(Math.random()-.5)*.8,.5+Math.random()*1.1,oz*1.1+(Math.random()-.5)*.8,.9+Math.random()*.6,.5,2.3,0xf4faff,false,.62)}
   if(Math.random()<dt*30){const px=g.position.x+(Math.random()-.5)*cc.t.W,pz=g.position.z+(Math.random()-.5)*.8;emit(px,cc.t.H+.5,pz,(Math.random()-.5)*1.2,1+Math.random(),(Math.random()-.5)*1.2,.6,.3,1.1,0xd8f0ff,false,.5)}
   if(Math.random()<dt*10){const px=cc.x+(Math.random()-.5)*cc.t.W,pz=cc.z+(Math.random()-.5)*cc.t.L;emit(px,.35,pz,(Math.random()-.5)*2,.6,(Math.random()-.5)*2,.5,.2,.7,0xffffff,true,.35)}
-  if(k>=1){w.t=-1;washSnd(false);washPlace(st,w.park,0,null);money(-WASH_PRICE);cc.grime=0;dirtApply(cc);toast(translatePlain('CARRO LAVADO')+' · −$'+WASH_PRICE);w.msgT=simT+4;w.done=cc}
+  if(k>=1){w.t=-1;washSnd(false);washPlace(st,w.park,0,null);money(-WASH_PRICE);washFadeEnd(cc);cc.grime=0;dirtApply(cc);toast(translatePlain('CARRO LAVADO')+' · −$'+WASH_PRICE);w.msgT=simT+4;w.done=cc}
   return}
  if(!w.idle){w.idle=true;washPlace(st,w.park,0,null)}
  if(!c||PL.dead||!c.alive){w.stopT=0;return}const L=washInLane(st,c);if(!L.near){w.stopT=0;w.done=null;return}if(w.done===c)return;
@@ -504,7 +505,19 @@ function washTick(st,dt){const w=st.wash;if(!w.g||!w.g.parent||st.burnt){if(w.t>
  if(Math.hypot(c.vx||0,c.vz||0)>.8){w.stopT=0;return}w.stopT+=dt;if(w.stopT<.8||simT<w.msgT)return;
  if((c.grime||0)<.04){w.msgT=simT+8;toast(translatePlain('O CARRO JÁ ESTÁ LIMPO'));return}
  if((PL.money||0)<WASH_PRICE){w.msgT=simT+6;toast('SEM DINHEIRO · $'+WASH_PRICE);clang(.1);return}
- w.t=0;w.car=c;w.cx=c.x;w.cz=c.z;w.stopT=0;initAudio();washSnd(true)}
+ w.t=0;w.car=c;w.cx=c.x;w.cz=c.z;w.stopT=0;w.sx=null;initAudio();washSnd(true)}
+/* v1 r181 · LAMA ESMAECE COM O ROLETE (pedido do José): a mancha some aos poucos onde o pórtico passa — ida tira metade, volta tira o resto.
+   Só uniform (uMudW = x da borda no espaço local da lataria, sentido, nível à frente, nível atrás): nenhum shader novo. c.grime fica igual
+   até o fim (o desenho da mancha não muda, só desbota); c.mudFade desbota o barro dos pneus junto. Cancelar = barro volta (não cobra). */
+function washFade(st,w,c,k,ph){const sh=(c.dentParts&&c.dentParts.shell)||c.dirtShell,U=c.mudU;if(!sh||!U||!U.uMudW||sh.material!==c.grimeMat)return;
+ if(!w.sx){const gg=sh.geometry;if(!gg.boundingBox)gg.computeBoundingBox();const bb=gg.boundingBox,uc=w.g.userData.uc;sh.updateMatrixWorld(true);
+  const inv=new THREE.Matrix4().copy(sh.matrixWorld).invert(),v3=new THREE.Vector3(),lx=q=>v3.set(q[0],sh.matrixWorld.elements[13],q[1]).applyMatrix4(inv).x;
+  const park=lx(st.F.pt(uc,w.park)),front=lx(st.F.pt(uc,w.v0+.6)),m=.7,s=front>park?1:-1;
+  w.sx={a:s>0?bb.min.x-m:bb.max.x+m,b:s>0?bb.max.x+m:bb.min.x-m,s}}
+ const S=w.sx,pass2=k>.5;
+ U.uMudW.value.set(S.a+(S.b-S.a)*ph,pass2?-S.s:S.s,pass2?.5:1,pass2?0:.5);c.mudWet=1;U.uMud.value.y=1;
+ const f=pass2?.5*ph:1-.5*ph,g=c.grime||0;c.mudFade=f;mudWheels(c,g>=.25,Math.min(.5,(g-.25)*.8)*f)}
+function washFadeEnd(c){const U=c.mudU;if(U&&U.uMudW)U.uMudW.value.set(0,1,1,1);c.mudFade=1;try{dirtApply(c)}catch(e){}}
 function washHint(){const c=PL.car;if(!c||PL.inside)return'';for(const st of GAS.list.values()){const w=st.wash;if(!w||st.burnt||!w.g||Math.abs(st.x-c.x)>40||Math.abs(st.z-c.z)>40)continue;if(w.t>=0)return translatePlain('LAVANDO…');const L=washInLane(st,c);if(L.near&&washFits(c))return translatePlain('LAVA-JATO · PARE ENTRE OS TRILHOS · $15')}return''}
 /* v4 r5 · na vista de cima/isométrica a cobertura fica transparente com o jogador (ou o carro) embaixo dela (pedido do José, como o viaduto sobre as lanchas) */
 function gasRoofTick(st,dt){const r=st.roof,f=st.fc,p=PL.car||PL,mg=st.retro?4:1.5;
