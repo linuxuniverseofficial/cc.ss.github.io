@@ -19,8 +19,8 @@ const EMP={key:'',sites:[],saved:null,cur:null,grp:null,IN:null,lock:0,arrIn:nul
 function empFront(r){return{x:(r[0]+r[2])/2,z:r[3]-SW+1.3}}
 function empIcon(e){if(e.phase==='owned')return e.attack?'empa':'empg';if(!storyOK('empire'))return 'empr';return 'emp'}
 function empInit(){for(const e of EMP.sites)empDespawn(e,true);EMP.sites=[];EMP.key=S.seed+':'+S.style;EMP.day=Math.floor(gameMin()/1440);if(city.haze||S.style==='inverted')return;
- const add=(id,d,ri)=>{if(!d)return;const sv=EMP.saved&&EMP.saved[id];EMP.sites.push({id,x:d.x,z:d.z,ri,phase:sv?sv.phase:'rival',type:sv?sv.type:null,cofre:sv?sv.cofre||0:0,attack:sv?!!sv.attack:false,car:null,gang:[]})};
- for(const l of city.lms||[])if(['sky','mkt','univ','stad'].includes(l.name)){const d=empFront(city.rects[l.ri]);/* v1 r191: lote dividido com a lanchonete → a porta do Império fica na metade do supermercado */if(l.name==='mkt'&&city.mktHalf&&city.mktHalf.ri===l.ri&&(city.mktHalf.f==='n'||city.mktHalf.f==='s'))d.x=city.mktHalf.x;add(l.name,d,l.ri)}
+ const add=(id,d,ri)=>{if(!d)return;const sv=EMP.saved&&EMP.saved[id];EMP.sites.push({id,x:d.x,z:d.z,nx:d.nx??0,nz:d.nz??1,ri,phase:sv?sv.phase:'rival',type:sv?sv.type:null,cofre:sv?sv.cofre||0:0,attack:sv?!!sv.attack:false,car:null,gang:[]})};
+ for(const l of city.lms||[])if(['sky','mkt','univ','stad'].includes(l.name)){const d=empFront(city.rects[l.ri]);/* v1 r191: lote dividido com a lanchonete → a porta do Império fica na metade do supermercado */if(l.name==='mkt'&&city.mktHalf&&city.mktHalf.ri===l.ri){if(city.mktHalf.door){d.x=city.mktHalf.door.x;d.z=city.mktHalf.door.z;d.nx=city.mktHalf.door.nx;d.nz=city.mktHalf.door.nz}else if(city.mktHalf.f==='n'||city.mktHalf.f==='s')d.x=city.mktHalf.x} /* v1 r195: ponto e carro da gangue na porta do supermercado (antes o fundo do lote puxava a vaga do iF0de) */add(l.name,d,l.ri)}
  if(city.ind){const ri=rectNear(city.ind.x,city.ind.z);if(ri>=0)add('ind',empFront(city.rects[ri]),ri)}
  if(city.air){const A=city.air,p=airPt(A.L/2+2.5,A.ap+3);add('air',{x:p[0],z:p[1]},A.ri)}}
 function empCarSpot(e){
@@ -39,9 +39,9 @@ function empDespawn(e,all){for(const q of e.gang||[])if(peds.includes(q))removeP
 function empGang(e,n,weapon,x,z,spread){for(let k=0;k<n;k++){const a=Math.random()*6.283,r=spread*(.5+Math.random()*.5),px=x+Math.cos(a)*r,pz=z+Math.sin(a)*r;const q=spawnPed(null,{x:px,z:pz,vx:0,vz:0,pal:{...GANG_PAL}});if(!q)continue;q.state='clerk';q.fixed=true;q.at={x:px,z:pz};q.gang=true;q.hp=weapon==='bat'||weapon==='fist'?4:3;q.wpn=weapon;q.shootT=1+Math.random();q.hitT=0;q.mx=0;q.mz=1;e.gang.push(q)}}
 // Defesa inicial do negocio: quatro homens saem pela entrada e abrem fogo com metralhadoras.
 function empGangFromDoor(e){if(e.gang.length)return;for(let k=0;k<4;k++){
- const x=e.x+(k-1.5)*.42,z=e.z-.65,q=spawnPed(null,{x,z,vx:0,vz:0,pal:{...GANG_PAL}});if(!q)continue;
+ const nx=e.nx??0,nz=e.nz??1,o=(k-1.5)*.42,x=e.x+nz*o-nx*.65,z=e.z-nx*o-nz*.65,q=spawnPed(null,{x,z,vx:0,vz:0,pal:{...GANG_PAL}});if(!q)continue; /* v1 r195: sai pela normal da porta (antes sempre +z) */
  q.state='clerk';q.fixed=true;q.at={x,z};q.gang=true;q.hp=3;q.wpn='smg';q.shootAcc=.30;q.shootT=1.4+k*.25;q.hitT=0;q.mx=0;q.mz=1;
- q.doorWait=k*.22;q.doorOutZ=e.z+3.2+k*.35;e.gang.push(q)}}
+ q.doorWait=k*.22;q.doorOutZ=3.85+k*.35;q.doorN=[nx,nz];q.doorGo=0;e.gang.push(q)}}
 function empGangAlive(e){return e.gang.filter(q=>peds.includes(q)&&q.state!=='dead'&&q.hp>0)}
 /* v4 r14: inimigo derrubado (soco com hp 1, skate etc.) fica caído até levantar; ao retomar o controle, volta em pé (rot 0).
    Antes o tick forçava 'clerk' com o rot de deitado ainda setado → o corpo deslizava atrás do jogador. */
@@ -49,8 +49,8 @@ function hostileHold(q){if(q.state==='dead'||q.hp<=0)return true;if(q.state==='d
  if(q.state!=='clerk'){q.state='clerk';q.fixed=true;q.at={x:q.x,z:q.z};q.rot=0;q.vx=q.vz=0}return false}
 function empGangTick(e,dt){for(const q of e.gang){if(!peds.includes(q)||hostileHold(q))continue;
   if(q.doorOutZ!==undefined){q.doorWait-=dt;if(q.doorWait>0)continue;
-   q.at.z=Math.min(q.doorOutZ,q.at.z+4.6*dt);q.x=q.at.x;q.z=q.at.z;
-   if(q.at.z<q.doorOutZ-.04)continue;q.doorOutZ=undefined}
+   const st=Math.min(q.doorOutZ-q.doorGo,4.6*dt);q.doorGo+=st;q.at.x+=q.doorN[0]*st;q.at.z+=q.doorN[1]*st;q.x=q.at.x;q.z=q.at.z;
+   if(q.doorGo<q.doorOutZ-.04)continue;q.doorOutZ=undefined}
   const target=e.alley?(PL.car||PL):PL,dx=target.x-q.x,dz=target.z-q.z,d=Math.hypot(dx,dz)||1;q.mx=dx;q.mz=dz;if(PL.dead||PL.car&&q.wpn!=='smg'&&q.wpn!=='pistol')continue;
   if(q.wpn==='bat'||q.wpn==='fist'){if(d>1.2){const v=Math.min(d-1.1,3.6*dt);if(e.alley)gangMove(q,e.alley,dx,dz,v);else{q.at.x+=dx/d*v;q.at.z+=dz/d*v}}else{q.hitT-=dt;if(q.hitT<=0){q.hitT=q.wpn==='bat'?1.1:.8;if(!CHEAT.hp&&!PL.car){if(e.alley)copHuntAttacker(q);PL.hp-=armorHit(q.wpn==='bat'?11:6);punchSnd&&punchSnd();rumble(.3,.6,120);if(PL.hp<=0){killPlayer('ESPANCADO PELA GANGUE');return}}}}}
   else{const want=q.wpn==='smg'?9:12;if(d>want+2){const v=Math.min(d-want,3*dt);if(e.alley)gangMove(q,e.alley,dx,dz,v);else{q.at.x+=dx/d*v;q.at.z+=dz/d*v}}q.shootT-=dt;if(q.shootT<=0&&d<40){if(typeof c3Fire==='function')c3Fire(q,target.x,target.z);q.shootT=q.wpn==='smg'?.45+Math.random()*.3:1.1+Math.random()*.7;let hit=Math.random()<(q.shootAcc??(q.wpn==='smg'?.22:.28));
@@ -168,10 +168,10 @@ function empEnter(e){if(POL.wanted){toast('NÃO DÁ PRA ENTRAR PROCURADO');EMP.l
  {const c=cv(256,48),q=c.getContext('2d');q.fillStyle='#1a1018';q.fillRect(0,0,256,48);q.fillStyle='#ff8a1a';q.font='700 18px Silkscreen,monospace';q.textAlign='center';q.textBaseline='middle';q.fillText(I.biz,128,25,244);const t=new THREE.CanvasTexture(c);const m=new THREE.Mesh(new THREE.PlaneGeometry(6,1.1),new THREE.MeshBasicMaterial({map:t}));m.position.set(X,3.4,Z-D+.08);g.add(m)}
  for(const[x0,z0,x1,z1] of [[X-W-.5,Z-D-.5,X+W+.5,Z-D],[X-W-.5,Z+D,X+W+.5,Z+D+.5],[X-W-.5,Z-D,X-W,Z+D],[X+W,Z-D,X+W+.5,Z+D]])empRoomCol(x0,z0,x1,z1);
  const goods=[];for(const[gx,gz] of [[-5,-4.5],[0,-4.8],[5,-4.5]]){const m=empGoodModel(e.id,I.gc);m.position.set(X+gx,0,Z+gz);g.add(m);const col=empRoomCol(X+gx-.8,Z+gz-.55,X+gx+.8,Z+gz+(e.id==='sky'?.78:.55));goods.push({x:X+gx,z:Z+gz,hp:3,m,col})}
- EMP.cur=e;EMP.inner={goods};fadeFlash();doorEnter('emp','emp',{x:e.x,z:e.z+1.2},[0,1]);PL.inside='emp';EMP.lock=1;PL.x=X;PL.z=Z+D-1.8;PL.vx=PL.vz=0;PL.face=[0,-1];PL.yaw=0;if(camMode==='fps')chasePos.set(PL.x,2.4,PL.z+3);camT.x=PL.x;camT.z=PL.z;
+ EMP.cur=e;EMP.inner={goods};fadeFlash();doorEnter('emp','emp',{x:e.x+(e.nx??0)*1.2,z:e.z+(e.nz??1)*1.2},[e.nx??0,e.nz??1]);PL.inside='emp';EMP.lock=1;PL.x=X;PL.z=Z+D-1.8;PL.vx=PL.vz=0;PL.face=[0,-1];PL.yaw=0;if(camMode==='fps')chasePos.set(PL.x,2.4,PL.z+3);camT.x=PL.x;camT.z=PL.z;
  for(const q of peds.slice())if(!q.fixed)removePed(q);empDespawn(e);const before=e.gang.length;empGang(e,2,'bat',X,Z-.5,2.6);empGang(e,2,'fist',X,Z-.5,2.6);if(!EMP.arrIn)EMP.arrIn=makeArrow();EMP.arrIn.position.set(X,1.5,Z+D-.9);EMP.arrIn.visible=true;
  toast(I.biz+'<br><small style="font-size:11px;color:#fff">derrube os capangas e destrua as '+I.good.toLowerCase()+'s (tiros ou E)</small>')}
-function empExit(){empRoomClearCols();const e=EMP.cur;fadeFlash();PL.inside=false;doorExit({x:e.x,z:e.z+1.2,nx:0,nz:1});EMP.lock=1.5;if(EMP.grp)EMP.grp.visible=false;if(EMP.arrIn)EMP.arrIn.visible=false;empDespawn(e);EMP.cur=null;EMP.inner=null}
+function empExit(){empRoomClearCols();const e=EMP.cur;fadeFlash();PL.inside=false;doorExit({x:e.x+(e.nx??0)*1.2,z:e.z+(e.nz??1)*1.2,nx:e.nx??0,nz:e.nz??1});EMP.lock=1.5;if(EMP.grp)EMP.grp.visible=false;if(EMP.arrIn)EMP.arrIn.visible=false;empDespawn(e);EMP.cur=null;EMP.inner=null}
 function empTick(dt){if(!played)return;if(S.style==='inverted'){if(EMP.arrOut)EMP.arrOut.visible=false;if(EMP.arrCash)EMP.arrCash.visible=false;return}if(EMP.key!==S.seed+':'+S.style)empInit();if(!EMP.sites.length){if(EMP.arrCash)EMP.arrCash.visible=false;return}EMP.lock=Math.max(0,EMP.lock-dt);const pc=PL.car||PL;
  // dias: lucros e ataques
  const day=Math.floor(gameMin()/1440);if(day!==EMP.day){const n=Math.max(0,Math.min(3,day-EMP.day));EMP.day=day;for(const e of EMP.sites){if(e.phase!=='owned'||!e.type)continue;const T=EMP_TYPES[e.type];for(let k=0;k<n;k++){if(!e.attack)e.cofre=Math.min(T.inc*3,e.cofre+T.inc);if(!e.attack&&Math.random()<T.risk){e.attack=true;phoneMission('Contador: Tão atacando o '+EMP_INFO[e.id].nm.toLowerCase()+'! O lucro parou até você resolver.')}}}}
@@ -190,7 +190,7 @@ function empTick(dt){if(!played)return;if(S.style==='inverted'){if(EMP.arrOut)EM
    else if(e.car&&d>260){removeVehicle(e.car);e.car=null}if((e.car?Math.hypot(pc.x-e.car.x,pc.z-e.car.z):d)<14)hud='<span style="color:#ff8a1a">IMPÉRIO · '+EMP_INFO[e.id].nm+'</span> · destrua o carro da gangue'}
   else if(e.phase==='defend'){if(near&&!e.gang.length)empGangFromDoor(e);if(d>260)empDespawn(e);empGangTick(e,dt);const n=empGangAlive(e).length;if(e.gang.length&&!n){empDespawn(e);e.phase='inside';toast('ENTRE E LIMPE O LUGAR')}if(d<70)hud='<span style="color:#ff8a1a">IMPÉRIO</span> · membros da gangue '+n}
   else if(e.phase==='inside'){if(!PL.car&&!PL.dead&&EMP.lock<=0&&d<1.2)empEnter(e);if(d<70)hud='<span style="color:#ff8a1a">IMPÉRIO</span> · entre no prédio (seta)'}
-  else if(e.phase==='owned'&&e.attack){if(near&&!e.gang.length){const T=EMP_TYPES[e.type||'theft'];empGang(e,3,T.atk,e.x,e.z+6,6);toast('<span style="color:#ff4a4a">RIVAIS NO SEU '+EMP_INFO[e.id].nm+'!</span>')}if(d>260)empDespawn(e);empGangTick(e,dt);if(e.gang.length&&!empGangAlive(e).length){empDespawn(e);e.attack=false;toast('<span style="color:#3dd46a">TERRITÓRIO DEFENDIDO</span>')}if(d<70)hud='<span style="color:#ff4a4a">SOB ATAQUE</span> · rivais '+empGangAlive(e).length}}
+  else if(e.phase==='owned'&&e.attack){if(near&&!e.gang.length){const T=EMP_TYPES[e.type||'theft'];empGang(e,3,T.atk,e.x+(e.nx??0)*6,e.z+(e.nz??1)*6,6);toast('<span style="color:#ff4a4a">RIVAIS NO SEU '+EMP_INFO[e.id].nm+'!</span>')}if(d>260)empDespawn(e);empGangTick(e,dt);if(e.gang.length&&!empGangAlive(e).length){empDespawn(e);e.attack=false;toast('<span style="color:#3dd46a">TERRITÓRIO DEFENDIDO</span>')}if(d<70)hud='<span style="color:#ff4a4a">SOB ATAQUE</span> · rivais '+empGangAlive(e).length}}
  if(hud)sideHud(hud);
  // seta na porta quando é hora de entrar
  if(!EMP.arrOut)EMP.arrOut=makeArrow();const en=EMP.sites.find(e=>e.phase==='inside'&&Math.hypot(pc.x-e.x,pc.z-e.z)<120);EMP.arrOut.visible=!!en&&!PL.inside;if(en){EMP.arrOut.position.set(en.x,1.5+Math.sin(simT*3)*.18,en.z);EMP.arrOut.rotation.y=simT*1.8}}

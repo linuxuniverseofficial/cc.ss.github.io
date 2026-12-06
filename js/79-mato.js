@@ -46,6 +46,7 @@ function matoBuild(){MATO.nT=MATO.nB=MATO.nS=0;if(!MATO.on||!city||!city.chunks|
    let n=area*.06;n=Math.floor(n)+(rnd()<n-Math.floor(n)?1:0);
    for(let i=0;i<n&&MATO.nT<MATO.MAXT;i++){let u=rnd(),w=rnd();if(u+w>1){u=1-u;w=1-w}const x=ax+e1x*u+e2x*w,z=az+e1z*u+e2z*w,sc=.85+rnd()*.35;
     if(isRural(x,z)||near(x,z)<8||Math.abs(groundY(x,z)-y)>.03||matoNoTree(x,z,2))continue;
+    if(drvNear(x,z))continue; /* v1 r195: nunca na boca de um rebaixamento (entrada de estacionamento/drive-thru) */
     let road=false;for(const [dx,dz] of [[1.6,0],[-1.6,0],[0,1.6],[0,-1.6]]){const gy=groundY(x+dx,z+dz);if(gy<.05&&gy>-.5&&!inWater(x+dx,z+dz)){road=true;break}}if(!road)continue;
     if(matoBlocked(x,z,1.5))continue;
     const tr={x,z,y0:y,s:sc,big:false,v0:0,v1:0,night:false,ch,crown:y+4.1*sc,forest:false,leaf:null,extra:true,street:true};ch.trees.push(tr);put(tr);
@@ -53,6 +54,7 @@ function matoBuild(){MATO.nT=MATO.nB=MATO.nS=0;if(!MATO.on||!city||!city.chunks|
  const mobB=typeof IS_MOBILE!=='undefined'&&IS_MOBILE||typeof MOB_LITE!=='undefined'&&MOB_LITE;
  for(let i=0;i<bushes.length;i++){if(mobB&&(i&1))continue;const b=bushes[i];if(inv){timpProp(i%3?'galhos':'toco',b[0],b[1],b[2],b[3]*(i%3?.4:.6),b[3]*.8,b[4]*6.283,[.55,.5,.45],false);continue}timpAddBush(b[0],b[1],b[2],b[3],b[4],b[5],night)} /* celular/leve: metade dos arbustos (sem colisor: não muda o jogo entre aparelhos) */
  MATO.ms=Math.round(performance.now()-t0)}
+function drvNear(x,z){for(const l of city.parkingLots||[]){const c=l.access&&l.access.cut;if(c&&x>c[0]-1.8&&x<c[2]+1.8&&z>c[1]-1.8&&z<c[3]+1.8)return true}return false}
 /* ---------- folhas no chão ---------- */
 function leafTex(){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d'),r=mulberry32(91731);g.clearRect(0,0,256,256);
  /* mancha irregular: muitas folhinhas, mais densas no meio; cinza-claro (a cor vem da árvore, por instância) */

@@ -20,7 +20,7 @@
        url      padrão http://localhost:8791/index.html (precisa carregar o three.js; use a cópia local se
                 o CDN não estiver acessível)
        --seed   semente da cidade (padrão 777)        --size  tamanho da cidade (padrão 7)
-       --only   limita os interiores (safe,ammo,shop,mall,casino,pawn,bank,jail,motel,lab)
+       --only   limita os interiores (safe,ammo,shop,mall,casino,pawn,bank,jail,motel,lab,burger)
        --ext    também varre os exteriores dos prédios especiais (landmarks, motel, loja de pneus, aeroporto)
        --city   varre a CIDADE INTEIRA (todos os chunks: casas, prédios, calçadas, mobiliário; sem carros), com
                 resumo por tipo de face (piso/teto, parede ⟂X, parede ⟂Z, parede girada, rampa/telhado) e por linha
@@ -126,8 +126,8 @@ function scanInPage(cfg){
  else if(opt.world==='inv'){await pg.evaluate(()=>{void invertShiftWorld('inverted')});await pg.waitForFunction(()=>S.style==='inverted'&&!INVERT.switching,null,{timeout:900000,polling:3000});await pg.waitForTimeout(3000)}
  const report={opt,when:new Date().toISOString(),interiors:{},exteriors:null,errors:[]};
  // interiores: remonta cada um (registra as linhas) e varre
- const names=['safe','ammo','shop','mall','casino','pawn','bank','jail','motel','lab'].filter(n=>!opt.only||opt.only.includes(n));
- report.interiors=opt.noint?{}:await pg.evaluate(([names,scanSrc,o])=>{const scan=eval('('+scanSrc+')');const B={safe:['SAFE','buildSafehouse'],ammo:['AMMO','ammoBuild'],shop:['SHOP','buildShop'],mall:['MALL','buildMall'],casino:['CAS','casinoBuild'],bank:['BANK','bankBuild'],jail:['JAIL','buildJail'],motel:['MOTEL','motelRoomBuild'],lab:['LAB','labBuild']};
+ const names=['safe','ammo','shop','mall','casino','pawn','bank','jail','motel','lab','burger'].filter(n=>!opt.only||opt.only.includes(n));
+ report.interiors=opt.noint?{}:await pg.evaluate(([names,scanSrc,o])=>{const scan=eval('('+scanSrc+')');const B={safe:['SAFE','buildSafehouse'],ammo:['AMMO','ammoBuild'],shop:['SHOP','buildShop'],mall:['MALL','buildMall'],casino:['CAS','casinoBuild'],bank:['BANK','bankBuild'],jail:['JAIL','buildJail'],motel:['MOTEL','motelRoomBuild'],lab:['LAB','labBuild'],burger:['BURG','burgBuild']};
   const roots=[];for(const n of names){try{if(n==='pawn'){if(HEIST.pawnGrp){scene.remove(HEIST.pawnGrp);HEIST.pawnGrp=null}buildPawn();roots.push([n,HEIST.pawnGrp]);continue}
     const [o,f]=B[n],O=eval(o);if(O.grp){scene.remove(O.grp);O.grp=null}eval(f)();roots.push([n,O.grp])}catch(e){roots.push([n,null])}}
   return scan({roots,zones:null,maxEscape:1,obl:o.obl,oblQ:o.oblQ,minArea:o.minArea})},[names,scanInPage.toString(),opt]);

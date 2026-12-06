@@ -1648,7 +1648,7 @@ function buildChunk(ci,cj){const key=ci+','+cj;if(city.chunks.has(key))return;if
    /* v78: vitrine acesa só no miolo da entrada; o resto é vidro escuro com montantes (antes a fachada inteira brilhava) */
    {const gl=COL(night?'#2a3440':'#7fa8bc');F.box(4,W/2-3.5,v0-.12,v0,.8,4.2,gl,det);F.box(W/2+3.5,W-4,v0-.12,v0,.8,4.2,gl,det);F.box(W/2-3.5,W/2+3.5,v0-.12,v0,.8,4.2,COL(night?'#e8c890':'#a8d0e0'),hwin);
     for(let u=4;u<W-4.01;u+=3)F.box(u-.06,u+.06,v0-.16,v0-.1,.8,4.2,COL('#3a3e48'))}
-   F.box(W/2-5,W/2+5,v0-3,v0,4.2,4.5,band);for(const u of [W/2-4.8,W/2+4.8]){const p=F.pt(u,v0-2.8);det.box(p[0]-.1,.26,p[1]-.1,p[0]+.1,4.2,p[1]+.1,cDet)}
+   /* v1 r195 (José): prédio mais "blocado" — marquise na fachada toda, pilares nas quinas e bloco do letreiro saltado (ref. mercado de bairro) */F.box(3.2,W-3.2,v0-3.2,v0,4.3,4.95,band,det);F.box(3.3,W-3.3,v0-3.1,v0,4.22,4.3,COL(night?'#4a4658':'#c8ccd2'),det);for(const u of [3.7,W/2-4.8,W/2+4.8,W-3.7]){const p=F.pt(u,v0-2.8);det.box(p[0]-.1,.26,p[1]-.1,p[0]+.1,4.22,p[1]+.1,cDet)}for(const u of [2.6,W-3.6])F.box(u,u+1,v0-.45,v0+1.5,.26,H+1.6,COL(night?'#3a3448':'#8a8e96'),det);F.box(W/2-4,W/2+4,v0-.7,v0+.3,5.6,10.4,COL(night?'#c0104a':'#d8202a'),det);F.box(W/2-4.1,W/2+4.1,v0-.75,v0+.35,10.4,10.55,COL(night?'#e8d0f0':'#f2f2f2'),det);
    for(let k=0;k<2;k++){const u=k?W*.8:W*.2;F.box(u-2,u+2,v0-4,v0-2.6,.26,1.1,COL('#9a9aa2'),det,'rock');for(let j=0;j<4;j++)F.box(u-1.8+j*.9,u-1.1+j*.9,v0-3.9,v0-2.7,.5,1.05,COL('#c8c8d0'))}
    parking(...(()=>{const a=F.pt(3,1.5),b=F.pt(W-3,v0-5.5);return[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1])]})(),'mk'+curRi);
    F.box(du,du+8,v1-.2,v1+.1,.26,4.4,COL('#3a3a40'));{const id='tk'+curRi;if(!city.taken.has(id)&&v1+5<D){const p=F.pt(du+4,v1+1.2);const v=makeVehicle('truck',p[0],p[1],Math.atan2(F.nrm[1],F.nrm[0]),parkedCityColor('truck',id));v.hand=true;v.sleep=true;v.spotId=id;ch.cars.push(v)}}
@@ -1669,15 +1669,15 @@ function buildChunk(ci,cj){const key=ci+','+cj;if(city.chunks.has(key))return;if
     for(let u=4.5;u<W-4.5;u+=2){if(Math.abs(u-W/2)<5.6||(u>W/2+5.2&&u<W/2+5.4+Math.max(0,Math.min(11,Math.floor((W-3.5-W/2-5.4)/.42)+1))*.42+1))continue;const p=F.pt(u,v0-2.4);det.geo(GEO.cyl,mtx(p[0],.75,p[1],.09,1,.09),COL(night?'#9aa0aa':'#d4d8de'))}
     // faixas de OFERTAS na fachada (planos pintados, viradas para a rua)
     const ban=(txt,sub,col)=>{const c=cv(256,96),g=c.getContext('2d');g.fillStyle=col;g.fillRect(0,0,256,96);g.fillStyle='#fff';g.textAlign='center';fitFill(g,translatePlain(txt),128,46,236,40,'Silkscreen,monospace');g.fillStyle='#ffe85a';fitFill(g,translatePlain(sub),128,80,236,22,'Silkscreen,monospace');const t=new THREE.CanvasTexture(c);return dnSignMat(t,.35)};
-    for(const[u,txt,sub,col] of [[W*.2,'OFERTAS','ATÉ 50% OFF','#d8202a'],[W*.8,'HORTIFRÚTI','FRESQUINHO','#2a8a3a']]){const p=F.p3(u,5.6,v0-.08);signPlane(ch.group,ban(txt,sub,col),p[0],p[1],p[2],4,1.5,ry)}
-    // letreiro de letras soltas no telhado, com estrutura metálica atrás
-    {const c=cv(1024,160),g=c.getContext('2d');g.clearRect(0,0,1024,160);g.font='700 128px Fredoka, Arial Black, sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineWidth=10;g.strokeStyle='#1a1a20';g.strokeText(translatePlain('SUPERMERCADO'),512,84);g.fillStyle=night?'#ffe85a':'#d8202a';g.fillText(translatePlain('SUPERMERCADO'),512,84);
-     const t=new THREE.CanvasTexture(c);const mat=new THREE.MeshBasicMaterial({map:t,transparent:true,alphaTest:.4});const p=F.p3(W/2,H+3.3,v0+.4);signPlane(ch.group,mat,p[0],p[1],p[2],15,2.4,ry);
-     for(let k=0;k<5;k++){const u=W/2-6+k*3;F.box(u-.06,u+.06,v0+.55,v0+.67,H+1.6,H+4.3,dmetal,roofD)}F.box(W/2-7.4,W/2+7.4,v0+.55,v0+.67,H+2.3,H+2.4,dmetal,roofD)}}
+    for(const[u,txt,sub,col] of [[5.4,'OFERTAS','ATÉ 50% OFF','#d8202a'],[W-5.4,'HORTIFRÚTI','FRESQUINHO','#2a8a3a']]){const p=F.p3(u,6.1,v0-.08);signPlane(ch.group,ban(txt,sub,col),p[0],p[1],p[2],3.2,1.2,ry)} /* v1 r195: dentro da fachada menor (antes W*.2/W*.8 com 4 m saíam pelas quinas) */
+    // v1 r195: letreiro no bloco saltado da fachada (antes letras soltas no telhado, que passavam da largura nova)
+    {const p=F.p3(W/2,8,v0-.72);signPlane(ch.group,mktBlockMat(night),p[0],p[1],p[2],7.6,4.3,ry)}
+    // v1 r195 (José): estacionamento cercado por gradil (como o pátio da delegacia) com banners de oferta; vão no acesso dos carros e portão de pedestre
+    try{mktFence(F,W,v0,night,det,ch,ry,curRi)}catch(e){console.error('mktFence',e)}}
    doorAt(F,W/2,v0);if(night)glow.flat(cx-11,cz-11,cx+11,cz+11,.3,COL('#fff2c8').multiplyScalar(.28));
-   {const lm=(city.lms||[]).find(l=>l.name==='mkt'&&l.ri===curRi),c=F.pt(W/2,D*.6);if(lm){lm.x=c[0];lm.z=c[1]}city.mktHalf={ri:curRi,x:c[0],z:c[1],f:F.f}}}
+   {const lm=(city.lms||[]).find(l=>l.name==='mkt'&&l.ri===curRi),c=F.pt(W/2,D*.6);if(lm){lm.x=c[0];lm.z=c[1]}const dp=F.pt(W/2,v0-.5);city.mktHalf={ri:curRi,x:c[0],z:c[1],f:F.f,door:{x:dp[0],z:dp[1],nx:F.nrm[0],nz:F.nrm[1]}}}}
    /* v1 r189 (José): metade do lote = lanchonete BURGÃO com drive-thru (js/87) */
-   try{burgLot({F:subF(F0,mktW+1,W0-mktW-1,D),W:W0-mktW-1,D,night,det,walls,hwin,neon,neonDN,glow,marks,roofD,doorAt,parking,ch,ri:curRi,dressWall,dressPal})}catch(e){console.error('burgLot',e)}
+   try{burgLot({F:subF(F0,mktW+1,W0-mktW-1,D),W:W0-mktW-1,D,night,det,walls,hwin:hwinS,neon,neonDN,glow,marks,roofD,doorAt,parking,ch,ri:curRi,dressWall,dressPal})}catch(e){console.error('burgLot',e)}
   }finally{R=R0}
   /* mesmo consumo de R() do supermercado antigo: 1 cor da faixa + o estacionamento da frente inteira */
   R();{const a=F0.pt(3,1.5),b=F0.pt(W0-3,D*.46-5.5);parkingRSkip(Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1]))}}
