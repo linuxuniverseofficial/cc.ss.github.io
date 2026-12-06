@@ -18,7 +18,7 @@ function batSnd(){if(!AC)return;const t=AC.currentTime,o=AC.createOscillator();o
 function punchSnd(){if(!AC)return;const t=AC.currentTime,o=AC.createOscillator();o.type='square';o.frequency.setValueAtTime(140,t);o.frequency.exponentialRampToValueAtTime(48,t+.09);const g=AC.createGain();g.gain.setValueAtTime(.32,t);g.gain.exponentialRampToValueAtTime(.001,t+.12);o.connect(g);g.connect(master);o.start(t);o.stop(t+.13);
  const s=AC.createBufferSource();s.buffer=AC._noise;const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=900;const g2=AC.createGain();g2.gain.setValueAtTime(.4,t);g2.gain.exponentialRampToValueAtTime(.001,t+.07);s.connect(f);f.connect(g2);g2.connect(master);s.start(t);s.stop(t+.08)}
 function trafficCabinHit(c,lx,lz,y){
- if(!c.alive||c.hasRider===false||c===PL.car||c.net||c.display||(!c.ai&&c.mode!=='rail')||c.t.boat||c.t.hover||c.type==='moto')return false;
+ if(!c.alive||c.hasRider===false||c===PL.car||c.net||c.display||(!c.ai&&c.mode!=='rail')||c.t.boat||c.t.hover||isMoto(c))return false;
  const h=y-c.gy-(c.airY||0)-(c.hopY||0)-(c.rampY||0);
  if(c.type==='conv'||c.type==='roadster'){
   return lx>=-1.1&&lx<=.45&&Math.abs(lz)<=c.t.W*.55&&h>=.65&&h<=1.9;
@@ -207,15 +207,15 @@ function donutTick(dt){const c=PL.car;if(!c||!c.alive)return;c.donut=0;if(c.airY
   if(Math.random()<dt*10)emit(c.x,waterLevel(c.x,c.z)+.1,c.z,(Math.random()-.5)*2,.2,(Math.random()-.5)*2,.45,.25,.08,0xd8ecff,false,.6);
   return;
  }
- c.donut=Math.sign(st)*(c.type==='moto'?3.0:3.7);c.thr=.35;c.hand=true;c.sleep=false;
+ c.donut=Math.sign(st)*(isMoto(c)?3.0:3.7);c.thr=.35;c.hand=true;c.sleep=false;
  const ca=Math.cos(c.a),sa=Math.sin(c.a),rx=c.x-ca*c.t.L*.38,rz=c.z-sa*c.t.L*.38;
- for(const sd of c.type==='moto'?[0]:[-1,1]){const wx=rx-sa*sd*c.t.W*.42,wz=rz+ca*sd*c.t.W*.42;if(c.dn0&&c.dn0[sd+1])addSkid(c.dn0[sd+1][0],c.dn0[sd+1][1],wx,wz,c.gy+.03);c.dn0=c.dn0||[];c.dn0[sd+1]=[wx,wz];
+ for(const sd of isMoto(c)?[0]:[-1,1]){const wx=rx-sa*sd*c.t.W*.42,wz=rz+ca*sd*c.t.W*.42;if(c.dn0&&c.dn0[sd+1])addSkid(c.dn0[sd+1][0],c.dn0[sd+1][1],wx,wz,c.gy+.03);c.dn0=c.dn0||[];c.dn0[sd+1]=[wx,wz];
   if(Math.random()<dt*22)emit(wx,.4,wz,(Math.random()-.5)*1.4,.5+Math.random()*.8,(Math.random()-.5)*1.4,1.6,.8,3.4,city.st&&city.st.night?0x9a8aa8:0xd8d6d2,false,.5)}
  if(scrG&&AC)scrG.gain.setTargetAtTime(.2*(S.sound?1:0),AC.currentTime,.05);rumble(.12,.35,120,true)}
 /* ---------- combustível ---------- */
 const FUEL={warn:false,out:false};
 function fuelTick(dt){const c=PL.car;if(!c||!c.alive||c.t.boat)return;if(c.fuel===undefined)c.fuel=c.police?100:40+R2()*60;
- const use=.01+Math.abs(c.thr||0)*.085*(c.type==='moto'?.55:1)+(c.nitro?.25:0)+(c.donut?.12:0);if(!CHEAT.used||true)c.fuel=Math.max(0,c.fuel-use*dt);
+ const use=.01+Math.abs(c.thr||0)*.085*(isMoto(c)?.55:1)+(c.nitro?.25:0)+(c.donut?.12:0);if(!CHEAT.used||true)c.fuel=Math.max(0,c.fuel-use*dt);
  if(c.fuel<=0){c.thr=0;c.nitro=false;c.donut=0;if(!FUEL.out){FUEL.out=true;toast('SEM COMBUSTÍVEL<br><small style="font-size:11px;color:#fff">empurre… ou roube outro · postos no mapa (ícone laranja)</small>');clang(.2)}}else FUEL.out=false;
  if(c.fuel<15&&c.fuel>0&&!FUEL.warn){FUEL.warn=true;toast('POUCO COMBUSTÍVEL<br><small style="font-size:11px;color:#fff">procure um posto (ícone laranja no mapa)</small>')}else if(c.fuel>20)FUEL.warn=false}
 /* ---------- posto de combustível ---------- */

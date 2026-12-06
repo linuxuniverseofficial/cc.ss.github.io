@@ -54,7 +54,7 @@ function mudPreload(L){if(typeof mudInject!=='function'||typeof vehicles==='unde
 /* barro: a lataria (dentParts.shell/dirtShell) só é montada perto do jogador (LOD), então no fim do loading quase nenhum
    carro tem lataria e o mudPreload achava 0 variantes. Amostras fora da tela: um carro (carHoleL) e a moto (carLamp). */
 function mudSamples(){if(typeof makeVehicle!=='function'||typeof buildCarMesh!=='function')return 0;let n=0;
- for(const ty of ['sedan','moto']){let c=null;try{c=makeVehicle(ty,PL.x,PL.z,0);if(!c.dentParts&&!c.dirtShell)buildCarMesh(c);
+ for(const ty of ['sedan','moto','scooter','chopper','racer']){let c=null;try{c=makeVehicle(ty,PL.x,PL.z,0);if(!c.dentParts&&!c.dirtShell)buildCarMesh(c);
    const sh=(c.dentParts&&c.dentParts.shell)||c.dirtShell;if(sh&&sh.material){mudPreload([c]);n++}}
   catch(e){console.warn('mudSamples',ty,e)}finally{if(c)try{removeVehicle(c)}catch(e){}}}return n}
 /* programas de sistemas antigos que só aparecem depois: sprite do ped morrendo (alphaTest .02, transparente),

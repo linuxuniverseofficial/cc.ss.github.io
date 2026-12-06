@@ -16,6 +16,11 @@ const VT={
  hatch:{L:3.9,W:1.76,H:1.48,m:1050,acc:7.6,vmax:44,mu:1.12,steer:.64,wr:.31,wb:1.22},
  suv:{L:4.8,W:2.0,H:1.85,m:1900,acc:8.4,vmax:49,mu:1.08,steer:.56,wr:.4,wb:1.5},
  moto:{L:2.2,W:.9,H:1.45,m:260,acc:8,vmax:54,mu:1.6,steer:.61,wr:.34,wb:.74,vtw:0},
+ /* v1 r188: motos novas (José: "uma de entregador de pizza, uma de guidão longo e uma de corrida, handling parecido com o GTA SA, usando a moto atual como norte").
+    Números do handling.cfg do SA (MOPED/PIZZABOY, FREEWAY, NRG500) escalados pela moto atual (= PCJ-600): massa ×0,52, tração = fTractionMultiplier, esterço 35°. Ver MOTO_SA. */
+ scooter:{L:1.8,W:.72,H:1.3,m:182,acc:6,vmax:30,mu:1.8,steer:.61,wr:.24,wb:.6,vtw:0},
+ chopper:{L:2.5,W:.95,H:1.35,m:416,acc:7,vmax:40,mu:1.2,steer:.61,wr:.36,wb:.95,vtw:0},
+ racer:{L:2.05,W:.76,H:1.22,m:208,acc:9,vmax:60,mu:1.8,steer:.61,wr:.32,wb:.7,vtw:0},
  boat:{L:6.2,W:2.4,H:1.6,m:1100,acc:8,vmax:30,mu:.5,steer:.55,wr:.2,wb:2,boat:true},
  wagon:{L:4.7,W:1.88,H:1.48,m:1350,acc:7.2,vmax:45,mu:1.1,steer:.58,wr:.34,wb:1.5},
  crossover:{L:4.4,W:1.92,H:1.68,m:1600,acc:8.6,vmax:50,mu:1.1,steer:.58,wr:.38,wb:1.4},
@@ -44,19 +49,32 @@ const VLAYOUT={FF:['sedan','taxi','hatch','hothatch','mini','wagon','crossover',
 const VLAYOUT_DEF={FF:['F',.61],FR:['R',.53],MR:['R',.43],RR:['R',.4],'4x4':['4',.55]};
 /* r140 (José: voltar a sensação da r137): a física usa o peso da r137 (motor traseiro .44, resto .53) e tração traseira; layout/drive ficam só na ficha */
 const REAR_ENGINE_TYPES=new Set(['super','sports','bubble','mini','bus','van','roadster']);
+/* v1 r188: tipos de moto (física, piloto, câmera, LOD e tudo que era type==='moto' passam por isMoto) */
+const MOTO_T=new Set(['moto','scooter','chopper','racer']);
+/* v1 r188: roupa do entregador de pizza (vermelho com boné/faixa amarelos; pele e cabelo variam) */
+function PIZZA_PAL(){const sk=['#f1c27d','#c68642','#8d5524','#e0ac69'],hr=['#1a1010','#3b2214','#6b4423','#111'];return{cap:'#f2c21a',capDark:'#b38a0c',skin:sk[Math.floor(Math.random()*4)],hair:hr[Math.floor(Math.random()*4)],shirt:'#d8282a',pants:'#2a2a33',shoes:'#111',belt:'#111',stripe:'#f2c21a'}}
+function isMoto(c){return !!c&&MOTO_T.has(c.type)}
 for(const k in VT){const t=VT[k];
- if(k!=='moto'&&!t.boat&&!t.hover){let lay='FR';for(const L in VLAYOUT)if(VLAYOUT[L].includes(k))lay=L;t.layout=lay;t.drive=VLAYOUT_DEF[lay][0];t.frontLoad=REAR_ENGINE_TYPES.has(k)?.44:.53}
+ if(!MOTO_T.has(k)&&!t.boat&&!t.hover){let lay='FR';for(const L in VLAYOUT)if(VLAYOUT[L].includes(k))lay=L;t.layout=lay;t.drive=VLAYOUT_DEF[lay][0];t.frontLoad=REAR_ENGINE_TYPES.has(k)?.44:.53}
  t.eng=t.m*t.acc;t.ks=t.m*12;t.kr=t.m*.1;t.cd=t.eng/(t.vmax*t.vmax);t.R=Math.hypot(t.L/2,t.W/2);t.tw=t.W/2-.2;
  const n=Math.max(2,Math.round(t.L/t.W));t.circ=[];for(let i=0;i<n;i++)t.circ.push(-(t.L/2-t.W/2)+i*(t.L-t.W)/(n-1));t.I=t.m*(t.L*t.L+t.W*t.W)/12}
 /* v1 r187: moto com a referência da PCJ-600 do GTA SA (handling.cfg "BIKE" + bike data; valores do mtasa-blue, CHandlingManager): fSteeringLock 35° (steer .61, era .5 ≈ 29°),
    fTractionMultiplier 1,6 (já era o mu), inércia de giro pela razão fTurnMass/fMass do SA (161,7/500 = 0,323 × massa; era m·(L²+W²)/12 ≈ 0,47 × massa → entra na curva mais rápido),
    inclinação: fMaxLean 45°, fDesLean 0,93 (inclina 93% do ângulo físico atan(lateral/g)) — aplicada no syncCar (js/20). Massa (SA 500 com piloto), velocidade e aceleração ficaram como estavam. */
 const PCJ_SA={mass:500,turnMass:161.7,steerLock:35,traction:1.6,maxLean:45,desLean:.93};
-VT.moto.I=VT.moto.m*PCJ_SA.turnMass/PCJ_SA.mass;
+/* v1 r188: bike data do SA por tipo (handling.cfg; mtasa-blue CHandlingManager/CHandlingManagerSA): mass/turnMass → inércia de giro (razão × massa do jogo),
+   maxLean/desLean → inclinação na curva (js/20 syncCar), speedSteer → quanto o esterço fecha com a velocidade (relativo à PCJ 0,7: lock = steer/(1+v/24·sst/0,7)),
+   seat = altura do piloto sobre o chão (js/22 plRidePlace), eye = olho na 1ª pessoa (js/24), rp = postura do piloto (inclina p/ frente +, p/ trás −), plate/sig = placa e piscas. */
+const MOTO_SA={
+ moto:{mass:500,turnMass:161.7,maxLean:45,desLean:.93,sst:.7,seat:.42,eye:[-.06,1.62,0],rp:0,plate:[-1.293,.596],sig:[[.9,.98,.12],[-1.015,.78,.085]]},
+ scooter:{mass:350,turnMass:119.6,maxLean:35,desLean:.9,sst:.75,seat:.3,eye:[-.28,1.5,0],rp:-.04,plate:[-.93,.44],sig:[[.6,1.08,.16],[-.84,.66,.09]]},
+ chopper:{mass:800,turnMass:403.3,maxLean:30,desLean:.945,sst:1.2,seat:.22,eye:[-.34,1.4,0],rp:-.18,plate:[-1.3,.5],sig:[[.7,1.0,.15],[-1.24,.66,.1]]},
+ racer:{mass:400,turnMass:200,maxLean:55,desLean:.95,sst:.6,seat:.48,eye:[.02,1.5,0],rp:.32,plate:[-1.05,.6],sig:[[.86,.86,.18],[-.98,.9,.06]]}};
+for(const k in MOTO_SA){const t=VT[k],b=MOTO_SA[k];t.I=t.m*b.turnMass/b.mass;t.bike=b}
 /* r40 · DESEMPENHO REAL: velocidade final e 0–100 por tipo (o teto antigo era a resistência de rolamento: ~60–105 km/h).
    [final km/h, 0–100 s, marchas, curva das marchas]. Escala: o mais rápido do jogo ficou ~1,5× o anterior (106 → 160).
    A física continua a mesma (força = motor − rolamento − arrasto); só kr/cd/acc são recalculados para bater esses números. */
-const VPERF={super:[160,4.6,6,1.35],sports:[150,5.6,6,1.25],roadster:[148,5.9,6,1.25],police:[150,6.2,6,1.2],conv:[140,6.9,5,1.2],moto:[140,4.9,6,1.3],
+const VPERF={super:[160,4.6,6,1.35],sports:[150,5.6,6,1.25],roadster:[148,5.9,6,1.25],police:[150,6.2,6,1.2],conv:[140,6.9,5,1.2],moto:[140,4.9,6,1.3],scooter:[95,8.2,3,1],chopper:[125,6.8,4,.95],racer:[153,4.1,6,1.35],
  crossover:[132,9,5,1.05],longnose:[155,5.3,6,1.3],muscle:[146,5.9,5,1.15],coupe:[136,7.8,6,1.15],regent:[140,7.9,6,1.1],suv7:[128,10.2,5,1],offroad:[118,11.6,5,.95],bubble:[105,13.2,4,1],hothatch:[138,7.2,6,1.2],suv:[130,9.6,5,1],sedan:[128,9.6,5,1.1],wagon:[125,10.2,5,1.1],taxi:[125,10.2,5,1.1],pickup:[125,10.6,5,.95],hatch:[122,10.6,5,1.05],mini:[115,11.4,4,1],van:[110,13.5,5,.95],truck:[95,19,8,.9],bus:[85,23,6,.85]};
 /* r138: fração do peso sobre os eixos com tração (limite da largada) */
 function vDriveShare(t){return 1-(t.frontLoad??.5)} /* r140: tração traseira na física (como na r137) */
@@ -74,6 +92,7 @@ function engGear(c,sp){const t=c.t;if(!t.gears){const G=ENG_GEARS,gs=Math.max(2.
  const n=t.gears,top=t.top*.97,f=Math.min(1,sp/top);let g=0;while(g<n-1&&f>Math.pow((g+1)/n,t.gp))g++;if(c._eg>g&&c._eg<n&&f>.5*Math.pow((c._eg+1)/n,t.gp))g=c._eg;c._eg=g; /* v1 r10: redução só quando o giro cairia abaixo de ~50% (antes reduzia no limite e o giro pulava para o corte) */
  const a=Math.pow(g/n,t.gp),b=Math.pow((g+1)/n,t.gp);let r=Math.max(0,(f-a)/Math.max(.001,b-a)),p=f/Math.max(.001,b);if(sp>top){r=1+(sp-top)/top*2;p=r}return[g,Math.min(1.6,r),Math.min(1.6,p)]}
 function randomType(st,x,z){const b=randomType0(st,x,z),r=R2();
+ if(b==='moto')return r<.38?'scooter':r<.52?'chopper':r<.66?'racer':'moto'; /* v1 r188: motos novas na fatia da moto (scooter de entrega é a mais comum) */
  /* v4 r80: variantes novas saem da mesma fatia do tipo pai (o total de cada categoria na rua não muda) */
  return b==='sedan'?(r<.3?'wagon':r<.4?'coupe':r<.48?'regent':b):b==='suv'?(r<.38?'crossover':r<.6?'suv7':r<.72?'offroad':b):b==='hatch'?(r<.32?'mini':r<.42?'bubble':r<.54?'hothatch':b):b==='conv'&&r<.45?'roadster':b==='sports'?(r<.2?'longnose':r<.42?'muscle':b):b==='pickup'&&x!==undefined&&city.ext&&isRural(x,z)&&r<.2?'offroad':b}
 function randomType0(st,x,z){const r=R2();
@@ -116,7 +135,7 @@ function carLampOn(c){
  /* r38: luz ligada = carro com alguém dirigindo (jogador, trânsito, perseguição, jogador online), mesmo parado no sinal.
     Desligado só quando ninguém está ao volante (estacionado, abandonado, motorista arrancado). O farol de verdade do jogador (spot) continua no HEAD/headOn. */
  if(c===PL.car)return true;
- return !!(c.ai||c.mode==='rail'||c.mode==='net'||c.chase||c.rider&&c.hasRider!==false&&c.type==='moto'&&c.ai)||Math.abs(c.fwd||0)>.65;
+ return !!(c.ai||c.mode==='rail'||c.mode==='net'||c.chase||c.rider&&c.hasRider!==false&&isMoto(c)&&c.ai)||Math.abs(c.fwd||0)>.65;
 }
 // v101: carroceria dos carros de perto com a abertura das caixas de roda recortada no shader (espaço local do chassi).
 // A roda aparece inteira dentro do arco (inclusive esterçada) e substitui o antigo truque de esconder a metade de cima da roda.
@@ -195,6 +214,62 @@ const CAR_PLATE_BASE={}; // alturas reais das placas originais, determinadas pel
    O LOD instanciado (buildInstancing) troca estes campos por versões ainda menores durante a montagem e devolve no fim. */
 const CARG={sph:new THREE.SphereGeometry(1,12,8).toNonIndexed(),mid:new THREE.SphereGeometry(1,10,6).toNonIndexed(),lamp:new THREE.SphereGeometry(1,8,6).toNonIndexed(),
  mirror:new THREE.SphereGeometry(1,8,5).toNonIndexed(),tiny:new THREE.SphereGeometry(1,6,4).toNonIndexed(),cyl:new THREE.CylinderGeometry(1,1,1,10).toNonIndexed(),rod:new THREE.CylinderGeometry(1,1,1,6).toNonIndexed()};
+/* v1 r188: modelos das motos novas (mesmo sistema da moto: x = frente, y = cima, z = lado; rodas pelo t.wb/t.wr).
+   scooter = scooter de entrega (piso plano, escudo, carenagem traseira; baú amarelo de entrega quando cargo ≠ branco),
+   chopper = guidão alto e garfo longo inclinado, banco baixo, motor V, escapes cromados compridos,
+   racer = moto de pista carenada (bolha, rabeta alta, semi-guidão). Placa no mesmo padrão da moto (MOTO_SA.plate). */
+function motoNewParts(type,col,st,body,li,cargoHex,hl,tl,glass){
+ const blk=COL('#18181c'),chr=COL('#b8bcc4'),eng=COL('#3a3a40'),dk=COL('#55555c'),grip=COL('#222'),b=VT[type].bike;
+ const plate=(px,py)=>{for(const side of [-1,1])body.box(px+.04,py+.07,side*.12-.015,px+.3,py+.1,side*.12+.015,blk);body.box(px+.026,py-.02,-.184,px+.058,py+.126,.184,blk);
+  li.box(px+.015,py-.009,-.173,px+.025,py+.116,.173,COL('#f2f2ef'));li.box(px+.011,py+.1,-.173,px+.015,py+.118,.173,COL('#1f4fb4'))};
+ if(type==='scooter'){
+  body.cbox(-.32,.2,-.16,.36,.27,.16,blk,.03);                                   /* piso */
+  body.cbox(-.8,.28,-.2,-.08,.72,.2,col,.13);                                     /* carenagem traseira (cobre o motor) */
+  body.geo(CARG.sph,mtx(-.5,.66,0,.36,.12,.2),col);
+  body.cbox(-.66,.72,-.15,-.06,.82,.15,blk,.05);                                  /* banco */
+  body.cbox(.3,.24,-.21,.44,.98,.21,col,.07);                                     /* escudo de pernas */
+  body.geo(CARG.sph,mtx(.6,.46,0,.2,.06,.11),col);                                /* para-lama dianteiro */
+  body.geo(CARG.rod,mtx(.52,.72,0,.032,.86,.032,0,0,.16),chr);                    /* coluna */
+  body.cbox(.44,1.02,-.11,.6,1.17,.11,col,.05);                                   /* farol/guidão carenado */
+  body.geo(CARG.rod,mtx(.5,1.12,0,.02,.6,.02,Math.PI/2,0,0),blk);for(const zs of [-1,1])body.geo(CARG.rod,mtx(.5,1.12,zs*.27,.03,.1,.03,Math.PI/2,0,0),grip);
+  for(const zs of [-1,1])body.geo(CARG.rod,mtx(.47,1.24,zs*.2,.008,.16,.008),blk),body.geo(CARG.sph,mtx(.47,1.32,zs*.21,.035,.025,.05),chr); /* retrovisores */
+  body.geo(CARG.cyl,mtx(-.5,.24,.17,.04,.45,.04,0,0,Math.PI/2-.12),chr);          /* escape */
+  body.cbox(-.86,.8,-.13,-.5,.84,.13,blk,.01);                                    /* bagageiro */
+  if(cargoHex&&cargoHex!=='#ffffff'){body.cbox(-.9,.84,-.21,-.46,1.2,.21,COL(cargoHex),.03);body.box(-.912,1.0,-.214,-.448,1.06,.214,COL('#d8282a'))} /* baú de entrega */
+  li.geo(CARG.lamp,mtx(.61,1.1,0,.03,.05,.07),hl);li.geo(CARG.lamp,mtx(-.82,.62,0,.025,.04,.08),tl);
+  plate(b.plate[0],b.plate[1]);
+ }else if(type==='chopper'){
+  body.geo(CARG.rod,mtx(-.05,.42,0,.035,1.3,.035,0,0,Math.PI/2),chr);            /* quadro baixo */
+  body.cbox(-.28,.3,-.13,.2,.6,.13,eng,.06);                                      /* motor */
+  for(const [x,rz] of [[-.12,.45],[.1,-.45]])body.geo(CARG.cyl,mtx(x,.72,0,.1,.32,.1,0,0,rz),chr); /* cilindros em V */
+  body.geo(CARG.sph,mtx(.32,.86,0,.32,.12,.17),col);                              /* tanque gota */
+  body.cbox(-.6,.62,-.19,-.02,.72,.19,blk,.06);                                   /* banco baixo */
+  body.cbox(-.7,.7,-.1,-.62,1.12,.1,blk,.03);                                     /* encosto */
+  body.geo(CARG.sph,mtx(-.98,.55,0,.42,.1,.17),col);                              /* para-lama traseiro */
+  for(const zs of [-.11,.11])body.geo(CARG.rod,mtx(.74,.72,zs,.028,.92,.028,0,0,.55),chr); /* garfo longo inclinado */
+  body.cbox(.48,1.0,-.14,.62,1.08,.14,chr,.02);                                   /* mesa do garfo */
+  for(const zs of [-1,1])body.geo(CARG.rod,mtx(.5,1.27,zs*.3,.02,.46,.02,0,0,.1),chr); /* guidão alto (subidas) */
+  body.geo(CARG.rod,mtx(.47,1.5,0,.02,.66,.02,Math.PI/2,0,0),chr);for(const zs of [-1,1])body.geo(CARG.rod,mtx(.4,1.5,zs*.36,.032,.16,.032,0,Math.PI/2,Math.PI/2),grip);
+  body.geo(CARG.sph,mtx(.76,.98,0,.11,.11,.11),chr);
+  for(const [y,zs] of [[.32,.2],[.44,.22]])body.geo(CARG.cyl,mtx(-.55,y,zs,.04,1.1,.04,0,0,Math.PI/2-.04),chr); /* escapes */
+  li.geo(CARG.lamp,mtx(.86,.98,0,.03,.08,.08),hl);li.geo(CARG.lamp,mtx(-1.24,.62,0,.025,.035,.07),tl);
+  plate(b.plate[0],b.plate[1]);
+ }else{
+  body.cbox(-.25,.34,-.14,.3,.7,.14,eng,.06);                                     /* motor */
+  body.cbox(-.15,.3,-.14,.48,.5,.14,col,.08);                                    /* carenagem de baixo */
+  body.cbox(.34,.5,-.15,.9,.92,.15,col,.12);body.geo(CARG.sph,mtx(.62,.74,0,.34,.2,.16),col);                                       /* carenagem frontal */
+  body.cbox(.56,.9,-.1,.76,1.04,.1,glass,.04);                                   /* bolha */
+  body.geo(CARG.sph,mtx(.15,.94,0,.3,.12,.16),col);                               /* tanque */
+  body.cbox(-.45,.88,-.13,-.05,.96,.13,blk,.04);                                  /* banco */
+  body.cbox(-.98,.84,-.11,-.4,1.02,.11,col,.06);                                  /* rabeta alta */
+  body.geo(CARG.sph,mtx(.72,.5,0,.18,.05,.1),col);                                /* para-lama */
+  for(const zs of [-.08,.08])body.geo(CARG.rod,mtx(.66,.66,zs,.028,.62,.028,0,0,.42),chr);
+  for(const zs of [-1,1])body.geo(CARG.rod,mtx(.44,1.0,zs*.17,.025,.2,.025,Math.PI/2,0,0),grip); /* semi-guidão */
+  body.geo(CARG.cyl,mtx(-.62,.78,.13,.06,.4,.06,0,0,Math.PI/2-.35),chr);         /* escape sob a rabeta */
+  for(const zs of [-1,1])li.geo(CARG.lamp,mtx(.93,.8,zs*.08,.03,.04,.05),hl);li.geo(CARG.lamp,mtx(-.99,.94,0,.025,.03,.07),tl);
+  plate(b.plate[0],b.plate[1]);
+ }
+}
 function carParts(type,colHex,st,body,li,cargoHex,riderMB,detail=false){
  const t=VT[type],L=t.L,W=t.W,hw=W/2;
  const col=COL(colHex),dark=COL('#1c1c20'),glass=COL(st.synth?'#151a2a':'#1e2836'),hl=COL('#fff4cc'),tl=COL('#ff1a2a');
@@ -285,6 +360,7 @@ function carParts(type,colHex,st,body,li,cargoHex,riderMB,detail=false){
   for(const zs of [-1,1]){const P=hu(.45),x=X(.45),z=zs*(P.h+.02);body.cbox(x-.03,P.ysh,z-.03,x+.03,P.ysh+.1,z+.03,wd2,.01);
    body.geo(CARG.rod,mtx(x-.25,P.ysh+.1,zs*(P.h-.08),.028,1.9,.028,0,0,Math.PI/2-.06),wd2);body.cbox(x-1.25,P.ysh+.05,zs*(P.h-.08)-.08,x-.95,P.ysh+.09,zs*(P.h-.08)+.08,wd,.02)}
   {const P=hu(.9);body.geo(CARG.rod,mtx(X(.9),P.ysh+.2,0,.02,.36,.02),wd2);li.geo(CARG.lamp,mtx(X(.9),P.ysh+.42,0,.05,.06,.05),hl)} /* lampião na proa (o lote de luzes não pode ficar vazio) */
+ }else if(type==='scooter'||type==='chopper'||type==='racer'){motoNewParts(type,col,st,body,li,cargoHex,hl,tl,glass)
  }else if(type==='moto'){const blk=COL('#18181c'),chr=COL('#b8bcc4'),skin=COL('#e0b08a'),jak=COL(st.synth?'#3a2a5a':'#2a2a30'),pnt=COL('#22283a');
   body.cbox(-.22,.38,-.15,.42,.78,.15,COL('#3a3a40'),.08);body.geo(CARG.cyl,mtx(.1,.55,0,.13,.32,.13,Math.PI/2,0,0),COL('#55555c'));body.geo(CARG.sph,mtx(.32,.9,0,.33,.15,.21),col);body.cbox(-.58,.84,-.17,.14,.97,.17,blk,.06);body.geo(CARG.sph,mtx(-.66,.78,0,.36,.12,.12),col);body.geo(CARG.sph,mtx(.95,.62,0,.22,.05,.12),col);
   for(const zs of [-.08,.08])body.geo(CARG.rod,mtx(.82,.72,zs,.03,.62,.03,0,0,.42),chr);body.geo(CARG.sph,mtx(.73,1.0,0,.13,.12,.16),col);body.geo(CARG.rod,mtx(.68,1.13,0,.025,.74,.025,Math.PI/2,0,0),blk);for(const zs of [-1,1])body.geo(CARG.rod,mtx(.68,1.13,zs*.36,.035,.12,.035,Math.PI/2,0,0),COL('#222'));body.geo(CARG.cyl,mtx(-.22,.4,.17,.05,.75,.05,0,0,Math.PI/2-.08),chr);
@@ -567,7 +643,7 @@ function carParts(type,colHex,st,body,li,cargoHex,riderMB,detail=false){
    if(CAR_KIT_CUR&&typeof carKitParts==='function')carKitParts(CAR_KIT_CUR,{type,t,L,W,hw,body,li,LB,LO,CO,S,strip,yBase,col,dark,R0,R1});
   }
  }
- if(type!=='boat'&&type!=='moto'){const yb=({bus:.45,suv:.42,pickup:.36,truck:.42,sports:.26,super:.26,van:.3})[type]||.28,e=.12;body.quad([-L/2+e,yb,-hw+e],[L/2-e,yb,-hw+e],[L/2-e,yb,hw-e],[-L/2+e,yb,hw-e],0,-1,0,[0,0,1,1],dark)}
+ if(type!=='boat'&&!MOTO_T.has(type)){const yb=({bus:.45,suv:.42,pickup:.36,truck:.42,sports:.26,super:.26,van:.3})[type]||.28,e=.12;body.quad([-L/2+e,yb,-hw+e],[L/2-e,yb,-hw+e],[L/2-e,yb,hw-e],[-L/2+e,yb,hw-e],0,-1,0,[0,0,1,1],dark)}
 }
 /* detailed mesh: only for the player's car, wrecks and nearby special cases */
 function timeContourPoints(shell,L,W,lane){
@@ -620,10 +696,10 @@ function randomPlate(){const A='ABCDEFGHIJKLMNOPQRSTUVWXYZ',N='0123456789',pick=
 function normPlate(v){return String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,7)}
 function addCarPlates(c,ch){if(c.t.boat||c.type==='jetski')return;c.plate=normPlate(c.plate)||randomPlate();
  // Um atlas unico + um mesh de letras por carro: o fundo branco/azul ja faz parte da geometria existente.
- const L=c.t.L,base=CAR_PLATE_BASE[c.type],isMoto=c.type==='moto',isVortex=c.type==='vortex',cfg=isMoto?{rear:.596}:isVortex?{rear:.465,front:.465}:base;
+ const L=c.t.L,base=CAR_PLATE_BASE[c.type],isMo=isMoto(c),isVortex=c.type==='vortex',cfg=isMo?{rear:c.t.bike.plate[1]}:isVortex?{rear:.465,front:.465}:base;
  if(!cfg)return;const pos=[],uv=[],idx=[];
- for(const face of (isMoto?['rear']:['front','rear'])){const front=face==='front',y0=cfg[face];if(y0===undefined)continue;
-  const x=isMoto?-1.293:(front?L/2+.082:-L/2-.082),z0=0,n=c.plate.length,chW=Math.min(.045,.318/Math.max(n,1)),lineW=chW*n,h=isMoto?.078:.073,cy=y0+(isMoto?.038:.050),sgn=front?-1:1;
+ for(const face of (isMo?['rear']:['front','rear'])){const front=face==='front',y0=cfg[face];if(y0===undefined)continue;
+  const x=isMo?c.t.bike.plate[0]:(front?L/2+.082:-L/2-.082),z0=0,n=c.plate.length,chW=Math.min(.045,.318/Math.max(n,1)),lineW=chW*n,h=isMo?.078:.073,cy=y0+(isMo?.038:.050),sgn=front?-1:1;
   for(let k=0;k<n;k++){const g=CAR_PLATE_CHARS.indexOf(c.plate[k]);if(g<0)continue;const zL=z0+sgn*(-lineW/2+chW*k),zR=z0+sgn*(-lineW/2+chW*(k+1)),ii=pos.length/3;
    pos.push(x,cy-h/2,zL,x,cy-h/2,zR,x,cy+h/2,zR,x,cy+h/2,zL);
    const u0=(g%6+.07)/6,u1=(g%6+.93)/6,v1=1-(Math.floor(g/6)+.08)/6,v0=1-(Math.floor(g/6)+.92)/6;
@@ -718,7 +794,7 @@ function carDmgDeform(base,D){const g=base.clone();const src=base.attributes.pos
 function carDmgVariant(gk,t,G,d){const key=gk+'#'+carDmgKey(d);let V=CAR_DMG.get(key);if(V)return V;const D=carDmgDents(t,d);
  V={b:G.b?carDmgDeform(G.b,D):null,l:G.l?carDmgDeform(G.l,D):null,g:G.g?carDmgDeform(G.g,D):null};const keep=CAR_DMG.size<900;for(const k in V)if(V[k])V[k].userData.cached=keep;if(keep)CAR_DMG.set(key,V);return V}
 function carDmgPrecalc(gk,t,G){for(const z of ['f','r','l','d'])for(const lv of [1,2])CAR_DMG_Q.push({gk,t,G,d:{[z]:lv}});if(!carDmgPrecalc.run){carDmgPrecalc.run=true;const step=()=>{const t0=performance.now();while(CAR_DMG_Q.length&&performance.now()-t0<3){const q=CAR_DMG_Q.shift();try{carDmgVariant(q.gk,q.t,q.G,q.d)}catch(e){}}if(CAR_DMG_Q.length)(window.requestIdleCallback||setTimeout)(step,{timeout:400});else carDmgPrecalc.run=false};(window.requestIdleCallback||setTimeout)(step,{timeout:400})}}
-function carDent(c,v,px,pz){if(!c||!c.t||c.t.boat||c.t.hover||c.type==='moto'||c.type==='jetski'||v<7)return;
+function carDent(c,v,px,pz){if(!c||!c.t||c.t.boat||c.t.hover||isMoto(c)||c.type==='jetski'||v<7)return;
  const t=c.t,hl=t.L/2,hw=t.W/2,ca=Math.cos(c.a),sa=Math.sin(c.a),dx=px-c.x,dz=pz-c.z,lx=dx*ca+dz*sa,lz=-dx*sa+dz*ca;
  const z=Math.abs(lx)/hl>Math.abs(lz)/hw?(lx>0?'f':'r'):(lz>0?'d':'l');c.dmg=c.dmg||{};const was=c.dmg[z]|0,now=Math.min(2,v>=15?2:was+1);
  if(now!==was){c.dmg[z]=now;c.dmgDirty=true;if(now===2&&(z==='f'||z==='r')&&(c===PL.car||Math.hypot(c.x-PL.x,c.z-PL.z)<40))try{crashSound(8,'crunch')}catch(e){}}}
@@ -752,7 +828,7 @@ function vehDebTick(dt){const L=VEH_DEB.list;if(!L.length)return;dt=Math.min(dt|
 function vehDebDetach(c,obj,geo,mat,kids,vx,vy,vz,hh,flat){obj.updateMatrixWorld(true);const m=new THREE.Mesh(geo,mat);obj.matrixWorld.decompose(m.position,m.quaternion,m.scale);m.rotation.setFromQuaternion(m.quaternion);
  if(kids)for(const k of kids){const n=new THREE.Mesh(k.geometry,k.material);n.position.copy(k.position);n.rotation.copy(k.rotation);n.scale.copy(k.scale);m.add(n)}
  vehDebAdd(m,(c.vx||0)+vx,vy,(c.vz||0)+vz,hh);VEH_DEB.list[VEH_DEB.list.length-1].flat=flat;return m}
-function vehPartsHit(c,v,px,pz){if(!c||!c.t||!c.g||!c.ch||c.t.boat||c.t.hover||c.type==='moto'||c.type==='jetski'||c.hp>=50||c.net)return;const P=c.dentParts;c.partLost=c.partLost||{};
+function vehPartsHit(c,v,px,pz){if(!c||!c.t||!c.g||!c.ch||c.t.boat||c.t.hover||isMoto(c)||c.type==='jetski'||c.hp>=50||c.net)return;const P=c.dentParts;c.partLost=c.partLost||{};
  const t=c.t,hl=t.L/2,hw=t.W/2,ca=Math.cos(c.a),sa=Math.sin(c.a),dx=px-c.x,dz=pz-c.z,lx=dx*ca+dz*sa,lz=-dx*sa+dz*ca,near=c===PL.car||Math.hypot(c.x-PL.x,c.z-PL.z)<120;
  /* para-choque pendurado cai */
  if(P&&near)for(const k of ['f','r']){const m=P['bump'+k];if(!m||c.partLost['bump'+k])continue;if((k==='f')!==(lx>0)&&v<12)continue;const sg=k==='f'?1:-1;
@@ -774,7 +850,7 @@ const WIPER_CAP=256,WIPER_IM=new THREE.InstancedMesh(WIPER_GEO,wheelMat,WIPER_CA
 WIPER_IM.castShadow=false;WIPER_IM.receiveShadow=false;WIPER_IM.frustumCulled=false;WIPER_IM.count=0;WIPER_IM.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(WIPER_IM);
 const WIPM={a:new THREE.Matrix4(),b:new THREE.Matrix4(),q:new THREE.Quaternion(),e:new THREE.Euler(),p:new THREE.Vector3(),s:new THREE.Vector3()};
 function wiperTick(dt){let n=0;const cam=camera.position,M=WIPM;
- if(dt>0)for(const c of vehicles){if(!c.g||!c.ch||!c.g.visible||!c.alive||!c.t.ws||c.t.boat||c.t.hover||c.type==='moto'||c.type==='jetski'||c.dentParts==null)continue;
+ if(dt>0)for(const c of vehicles){if(!c.g||!c.ch||!c.g.visible||!c.alive||!c.t.ws||c.t.boat||c.t.hover||isMoto(c)||c.type==='jetski'||c.dentParts==null)continue;
   if((c.x-cam.x)**2+(c.z-cam.z)**2>3600||n>=WIPER_CAP-1)continue;const ws=c.t.ws;
   let W=c.wip;if(!W)W=c.wip={ph:0,on:false,a:0,rt:0};
   if((W.rt-=dt)<=0){W.rt=.25;W.rain=!PL.inside&&rainAt(c.x,c.z)>.12}
@@ -789,7 +865,7 @@ function wiperTick(dt){let n=0;const cam=camera.position,M=WIPM;
 /* malha refeita (LOD/streaming): peças perdidas continuam perdidas */
 {const f0=buildCarMesh;buildCarMesh=function(c){const r=f0.apply(this,arguments);try{if(c.wheels){if(c.wheelGone!=null&&c.wheels[c.wheelGone]){c.wheels[c.wheelGone].w.visible=false;c.wheels[c.wheelGone].piv.visible=false;c.wheels[c.wheelGone].gone=true}if((c.hubGone||[]).length)attachCarWheelMeshes(c);for(const i of c.hubGone||[]){const w=c.wheels[i];if(w&&w.w.children[0]&&w.w.children[0].geometry===hubGeo)w.w.remove(w.w.children[0])}}}catch(e){}return r}}
 {const f0=carDent;carDent=function(c,v,px,pz){const r=f0.apply(this,arguments);try{vehPartsHit(c,v,px,pz)}catch(e){console.warn('[vehParts]',e)}return r}}
-{const f0=explode;explode=function(c){const r=f0.apply(this,arguments);try{if(c&&c.g&&c.wheels&&c.wheels.length===4&&!c.net&&!c.t.boat&&!c.t.hover&&c.type!=='moto'&&Math.random()<.6&&Math.hypot(c.x-PL.x,c.z-PL.z)<160){attachCarWheelMeshes(c);
+{const f0=explode;explode=function(c){const r=f0.apply(this,arguments);try{if(c&&c.g&&c.wheels&&c.wheels.length===4&&!c.net&&!c.t.boat&&!c.t.hover&&!isMoto(c)&&Math.random()<.6&&Math.hypot(c.x-PL.x,c.z-PL.z)<160){attachCarWheelMeshes(c);
   const live=c.wheels.filter(w=>!w.gone&&w.w.visible);if(live.length){const w=live[Math.random()*live.length|0],i=c.wheels.indexOf(w),ca=Math.cos(c.a),sa=Math.sin(c.a),ns=i%2?1:-1,out=5+Math.random()*4;
    vehDebDetach(c,w.w,wheelGeo,wheelMat,w.w.children.filter(k=>k.geometry===hubGeo),-sa*ns*out+ca*(Math.random()-.5)*4,10+Math.random()*5,ca*ns*out+sa*(Math.random()-.5)*4,.17,'wheel');w.w.visible=false;w.piv.visible=false;w.gone=true;c.wheelGone=i}}}catch(e){console.warn('[vehParts]',e)}return r}}
 function buildCarMesh(c){
@@ -798,7 +874,7 @@ function buildCarMesh(c){
  // v104: a malha detalhada é guardada por tipo+cor+carga+estilo, então trocar de LOD perto do jogador não refaz a geometria
  const gk=carGeoKey(c);let G=CAR_GEO.get(gk);
  if(!G)G=carGeoBuild(c,gk);
- const holed=!t.boat&&!t.hover&&c.type!=='moto'&&c.type!=='jetski';const shell=new THREE.Mesh(G.b,holed?carHoleMat(c,!!c.exploded):carBodyMat);shell.castShadow=shell.receiveShadow=true;ch.add(shell);c.dirtShell=(t.boat||t.hover||c.type==='jetski')?null:shell;
+ const holed=!t.boat&&!t.hover&&!isMoto(c)&&c.type!=='jetski';const shell=new THREE.Mesh(G.b,holed?carHoleMat(c,!!c.exploded):carBodyMat);shell.castShadow=shell.receiveShadow=true;ch.add(shell);c.dirtShell=(t.boat||t.hover||c.type==='jetski')?null:shell;
  if(G.a)ch.add(new THREE.Mesh(G.a,carBodyMat));let glassM=null;if(G.g){glassM=new THREE.Mesh(G.g,carGlassMat);glassM.renderOrder=1;glassM.receiveShadow=true;ch.add(glassM)}c.glassMesh=glassM;c.lampMesh=G.l?new THREE.Mesh(G.l,carLightMat):null;if(holed){c.dentParts={shell,lamp:c.lampMesh,glass:glassM};c.dmgGk=gk;c.dmgG=G;if(!G.pre){G.pre=true;carDmgPrecalc(gk,t,G)}if(c.dmg)c.dmgDirty=true}if(c.lampMesh)ch.add(c.lampMesh);c.rider=null;
  if(c.type==='taxi')ch.add(taxiSign(c));
  const nCh0=ch.children.length;addCarPlates(c,ch);
@@ -853,12 +929,12 @@ const CLOSE_CAR_DETAILS=new Set();let closeCarDetailT=0;
 function updateCloseCarDetails(dt){
  closeCarDetailT-=dt;if(closeCarDetailT>0)return;closeCarDetailT=.25;
  const p=PL.car||PL,limit=MOB_LITE?7:14,candidates=[];
- const previousMotos=new Set([...CLOSE_CAR_DETAILS].filter(c=>c.type==='moto'));
- for(const c of vehicles){if(c===PL.car||!c.alive||c.t.boat||c.type==='moto')continue;const d2=(c.x-p.x)**2+(c.z-p.z)**2;if(d2<(CLOSE_CAR_DETAILS.has(c)?74*74:62*62))candidates.push({c,d2})}
+ const previousMotos=new Set([...CLOSE_CAR_DETAILS].filter(c=>isMoto(c)));
+ for(const c of vehicles){if(c===PL.car||!c.alive||c.t.boat||isMoto(c))continue;const d2=(c.x-p.x)**2+(c.z-p.z)**2;if(d2<(CLOSE_CAR_DETAILS.has(c)?74*74:62*62))candidates.push({c,d2})}
  candidates.sort((a,b)=>a.d2-b.d2);CLOSE_CAR_DETAILS.clear();for(const e of candidates.slice(0,limit))CLOSE_CAR_DETAILS.add(e.c);
  // Motos antes eram excluídas do LOD detalhado e a placa com texto nunca aparecia
  // no tráfego. Selecionar poucas motos próximas, mantendo o orçamento dos carros.
- const bikes=[];for(const c of vehicles){if(!c.alive||c.type!=='moto'||c===PL.car)continue;const d2=(c.x-p.x)**2+(c.z-p.z)**2;
+ const bikes=[];for(const c of vehicles){if(!c.alive||!isMoto(c)||c===PL.car)continue;const d2=(c.x-p.x)**2+(c.z-p.z)**2;
   if(d2<(previousMotos.has(c)?64*64:54*54))bikes.push({c,d2})}
  bikes.sort((a,b)=>a.d2-b.d2);
  for(const e of bikes.slice(0,MOB_LITE?2:4))CLOSE_CAR_DETAILS.add(e.c);
@@ -933,10 +1009,13 @@ function parkingVisitorTick(dt){
 }
 function makeVehicle(type,x,z,a,color){const t=VT[type];const st=STYLES[S.style];
  if(type==='super')color='#92969d';
+ /* v1 r188 (José): scooter de entregador de pizza é comum — vermelha com baú amarelo e piloto de vermelho/amarelo */
+ const pizza=type==='scooter'&&!color&&R2()<.6;if(pizza)color='#d8282a';
  if(!color)color=type==='taxi'?(st.synth?'#ffd21f':'#f2c21a'):type==='bus'?pick2(st.synth?['#ff4fa3','#33e6e6','#b388ff','#e8e8f0']:['#d9472b','#2a6ad6','#f2c21a','#e8e6e0']):pick2(st.carCols);
  const c={id:++vid,type,t,x,z,a,vx:0,vz:0,w:0,m:t.m,I:t.I,steer:0,steerT:0,thr:0,hand:false,fwd:0,hp:100,alive:true,ai:null,rail:null,mode:'phys',sleep:false,sleepT:0,
   ws:[0,0,0,0],wp:[[0,0],[0,0],[0,0],[0,0]],skid:[null,null,null,null],ax:0,az:0,roll:0,pitch:0,gy:0,spin:0,delta:0,g:null,
-  color,icol:COL(color),cargo:type==='truck'?pick2(['#e8e6e0','#d0d4d8','#c9b48a','#8a9aa6']):'#ffffff',glow:COL(st.neon?pick2(st.neon):'#ffffff'),vmax:(type==='bus'?7:9)+R2()*5,hasGlow:R2()<.1,boom:R2()<.07,plate:randomPlate()};
+  color,icol:COL(color),cargo:pizza?'#f2c21a':type==='truck'?pick2(['#e8e6e0','#d0d4d8','#c9b48a','#8a9aa6']):'#ffffff',glow:COL(st.neon?pick2(st.neon):'#ffffff'),vmax:(type==='bus'?7:9)+R2()*5,hasGlow:R2()<.1,boom:R2()<.07,plate:randomPlate()};
+ if(pizza){c.pizza=true;c.rpal=PIZZA_PAL()}
  if(type==='bus')c.busDestination=BUS_DESTINATIONS[Math.floor(R2()*BUS_DESTINATIONS.length)];
  if(type==='taxi')c.taxiFreeLit=R2()<.60; // letreiros acesos/apagados sorteados no trânsito
  if(type==='truck')c.icol=COL(color).lerp(COL(c.cargo),.5);

@@ -245,7 +245,7 @@ function questTick(dt){if(PROLOGUE.active)return;const Q=QUEST.pier;if(GAMEMODE=
   if(d<140&&!PL.inside&&(!Q.ped||!peds.includes(Q.ped))){Q.pal=Q.pal||{...CLERK_PAL,cap:null,capDark:null,shirt:'#2a8a8a',stripe:null,hair:'#3a2418',long:true};const q=spawnPed(null,{x:Q.at.x,z:Q.at.z,vx:0,vz:0,pal:Q.pal});if(q){q.state='clerk';q.fixed=true;q.at={x:Q.at.x,z:Q.at.z};q.mx=0;q.mz=1;q.timer=0;q.quest=true;Q.ped=q}}
   if(d>180&&Q.ped){if(peds.includes(Q.ped))removePed(Q.ped);Q.ped=null}
   const q=Q.ped;if(!q||!peds.includes(q))return;if(q.state==='dead'){Q.ped=null;return}const dx=pc.x-q.x,dz=pc.z-q.z;if(d<20){q.mx=dx;q.mz=dz}
-  const c=PL.car;if(c&&!c.t.boat&&c.type!=='moto'&&!MIS.type&&d<9&&Math.abs(c.fwd)<2.2){removePed(q);Q.ped=null;Q.state='ride';Q.car=c;Q.dist=Math.hypot(drop[0]-c.x,drop[1]-c.z);Q.t=Math.round(Q.dist/8.5+30);misGPS(drop[0],drop[1]);clang(.2);
+  const c=PL.car;if(c&&!c.t.boat&&!isMoto(c)&&!MIS.type&&d<9&&Math.abs(c.fwd)<2.2){removePed(q);Q.ped=null;Q.state='ride';Q.car=c;Q.dist=Math.hypot(drop[0]-c.x,drop[1]-c.z);Q.t=Math.round(Q.dist/8.5+30);misGPS(drop[0],drop[1]);clang(.2);
    dlgOpen({name:'PASSAGEIRA',pal:Q.pal,lines:['Valeu! Me deixa no píer da praia, rápido!','Meu irmão vai sair com a lancha a qualquer momento. Siga o GPS!']})}
   else if(d<16&&!c&&!Q.hi){Q.hi=true;say(q,'Você tem carro? Preciso ir pro píer!',3)}return}
  if(Q.state==='ride'){const c=PL.car;Q.t-=dt;if(!c||c!==Q.car||!c.alive){Q.state='sent';Q.at={x:(c||PL).x,z:(c||PL).z};Q.hi=false;if(NAV.misMarker){NAV.marker=null;NAV.route=null;if(NAV.beam)NAV.beam.visible=false;NAV.misMarker=false}toast('A PASSAGEIRA DESCEU');return}
@@ -358,7 +358,7 @@ function duoTick(dt){if(!played)return;duoWorldTick();
 const VMODEL={sedan:'Westline Crossway',taxi:'Westline Crossway Cab',police:'Westline Crossway Patrol',wagon:'Westline Crossway Touring',
  hatch:'Kipwell Zip',mini:'Kipwell Pocket',crossover:'Alderwick Overlook',suv:'Alderwick Ridgeback',pickup:'Granton Gravel',van:'Shorelink Parcel',
  truck:'Granton Freight 760',bus:'Shorelink 1100',sports:'Breakwater Runout GT',super:'Veycross Slipstream R',conv:'Breakwater Open Sky',
- roadster:'Redwick Shortwave',moto:'Redwick Quickstep 250',boat:'Harborline Tidecut 620',jetski:'Harborline Sprayline 300',canoe:'Canoa da lagoa',vortex:'Fenward Driftfin HX',
+ roadster:'Redwick Shortwave',moto:'Redwick Quickstep 250',scooter:'Marina Bellosa 50',chopper:'Ironcoast Longhaul 1200',racer:'Redwick Quickstep R500',boat:'Harborline Tidecut 620',jetski:'Harborline Sprayline 300',canoe:'Canoa da lagoa',vortex:'Fenward Driftfin HX',
  /* v4 r80 */longnose:'Redwick Fangtail GTS',muscle:'Granton Hammerline 440',coupe:'Westline Meridian Coupé',regent:'Westline Regent LX',suv7:'Alderwick Trailhorn 7',offroad:'Granton Badger 4x4',bubble:'Kipwell Pebble',hothatch:'Kipwell Zip RS'};
 function vehicleModelName(c){if(!c)return '';if(c.isHeli||c.yaw!==undefined&&c.phase!==undefined&&!c.type)return c.police?'Kestrel H4 Patrol':'Kestrel H4';
  const t=c.type;if(t==='super'&&c.special)return 'Veycross Rewind 88';if(t==='van'&&c.ambulance)return 'Shorelink Medic';if(t==='boat'&&c.polBoat)return 'Harborline Tidecut 620 Patrol';
@@ -392,10 +392,10 @@ function areaHudTick(dt){const el=$('#areaHud');if(!el)return;AREAHUD.vehT=Math.
  const vOn=AREAHUD.vehT>0,zOn=AREAHUD.zoneT>0;el.classList.toggle('veh-on',vOn);el.classList.toggle('zone-on',zOn);
  $('#areaVeh').style.opacity=String(vOn?Math.min(1,AREAHUD.vehT/.5,(3.6-AREAHUD.vehT)/.25+.0001):0);$('#areaZone').style.opacity=String(zOn?Math.min(1,AREAHUD.zoneT/.6,(4.2-AREAHUD.zoneT)/.35+.0001):0)}
 // ---------- CONCESSIONÁRIA (PIXEL MOTORS) ----------
-const VNAME={vortex:'VORTEX',mini:'COMPACTO',wagon:'PERUA',crossover:'CROSSOVER',roadster:'ROADSTER',jetski:'JET SKI',canoe:'CANOA',moto:'MOTO',hatch:'HATCH',taxi:'TÁXI',sedan:'SEDÃ',van:'VAN',pickup:'PICAPE',suv:'SUV',conv:'CONVERSÍVEL',sports:'ESPORTIVO',police:'EX-VIATURA',super:'SUPERCARRO',truck:'CAMINHÃO',bus:'ÔNIBUS',boat:'LANCHA',longnose:'GRAN TURISMO',muscle:'MUSCLE CAR',coupe:'CUPÊ',regent:'SEDÃ DE LUXO',suv7:'SUV GRANDE',offroad:'JIPE',bubble:'MICROCARRO',hothatch:'HATCH ESPORTIVO'};
+const VNAME={vortex:'VORTEX',mini:'COMPACTO',wagon:'PERUA',crossover:'CROSSOVER',roadster:'ROADSTER',jetski:'JET SKI',canoe:'CANOA',moto:'MOTO',scooter:'SCOOTER',chopper:'CHOPPER',racer:'MOTO DE PISTA',hatch:'HATCH',taxi:'TÁXI',sedan:'SEDÃ',van:'VAN',pickup:'PICAPE',suv:'SUV',conv:'CONVERSÍVEL',sports:'ESPORTIVO',police:'EX-VIATURA',super:'SUPERCARRO',truck:'CAMINHÃO',bus:'ÔNIBUS',boat:'LANCHA',longnose:'GRAN TURISMO',muscle:'MUSCLE CAR',coupe:'CUPÊ',regent:'SEDÃ DE LUXO',suv7:'SUV GRANDE',offroad:'JIPE',bubble:'MICROCARRO',hothatch:'HATCH ESPORTIVO'};
 // v1 r30 (José): viatura saiu da concessionária (só roubando).
 // preços pensados na economia: um táxi rende ~$30–60 por corrida, um assalto ~$120–280
-const DEAL_PRICES={moto:1200,bubble:1300,mini:1400,hatch:1800,taxi:2200,sedan:2500,wagon:2700,van:3200,hothatch:3400,jetski:3500,coupe:3600,pickup:3800,crossover:4200,suv:5000,offroad:5400,suv7:5800,boat:6000,conv:6500,regent:6800,roadster:7500,truck:8000,muscle:8500,sports:9000,longnose:11000,bus:15000,super:25000};
+const DEAL_PRICES={scooter:700,moto:1200,chopper:2400,racer:3000,bubble:1300,mini:1400,hatch:1800,taxi:2200,sedan:2500,wagon:2700,van:3200,hothatch:3400,jetski:3500,coupe:3600,pickup:3800,crossover:4200,suv:5000,offroad:5400,suv7:5800,boat:6000,conv:6500,regent:6800,roadster:7500,truck:8000,muscle:8500,sports:9000,longnose:11000,bus:15000,super:25000};
 const DEAL_COLS=['#d62828','#ff7a1a','#f2c21a','#1f9e4a','#2a6ad6','#3ad6ff','#7a2ad6','#ff4fa3','#f4f4f0','#8a8f99','#151518','#6b4226'];
 const DEAL={open:false,list:Object.keys(DEAL_PRICES).filter(k=>dealFits(k)),i:0,ci:0,car:null,grp:null,clerk:null,ang:0,last:null,hi:false,px:0,pz:0,ref:null,plateDraft:null};
 function dealList(){return (city.deals&&city.deals.length)?city.deals:(city.deal?[city.deal]:[])}

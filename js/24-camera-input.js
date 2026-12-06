@@ -26,7 +26,7 @@ function interiorCameraHeight(p,aiming){if(PL.inside)p.y=Math.min(p.y,aiming?2.7
 /* v4 r27 · moto em 1ª pessoa: olho na cabeça do piloto (acompanha a inclinação da moto como o corpo), câmera inclina 35% para o MESMO lado
    e levanta o nariz junto no empinar. Antes caía no ramo genérico do carro: olho a 1,2 m (no tanque) e 18 cm de lado, roll inteiro e no sentido contrário. */
 const MOTO_EYE=new THREE.Vector3(),MOTO_EYE_L=[-.06,1.62,0];
-function motoFpsCam(c){setLens(74,.2);c.g.updateMatrixWorld();MOTO_EYE.set(MOTO_EYE_L[0],MOTO_EYE_L[1],MOTO_EYE_L[2]).applyMatrix4(c.ch.matrixWorld);
+function motoFpsCam(c){setLens(74,.2);c.g.updateMatrixWorld();const e=c.t.bike?c.t.bike.eye:MOTO_EYE_L;MOTO_EYE.set(e[0],e[1],e[2]).applyMatrix4(c.ch.matrixWorld);
  camera.up.set(0,1,0);camera.position.copy(MOTO_EYE);camera.rotation.order='YXZ';
  camera.rotation.set(-LOOK.pitch*.6+(c.pitch||0)*.7,-c.a-Math.PI/2-LOOK.yaw,-(c.roll||0)*.35)}
 function gameplayCamera(dt,snapCamera=false){const cameraStep=snapCamera?1e6:dt;LOOK.yaw=cameraAngle(LOOK.yaw);
@@ -45,7 +45,7 @@ if(DEAL.open&&city.deal){dealCam(dt);return}if(TVM.on){tvCam(dt);return}switchCa
   // controlado. Alt alterna Nathan/Claire, sem teleporte, transicao ou mudar o carro.
   const openTop=c.type==='conv'||c.type==='roadster',duet=DUO.on&&DUO.car===c;
   const seatZ=duet&&CHAR.cur!==DUO.drv?.40:-.40;
-  if(c.type==='moto'){motoFpsCam(c);fx=c.x;fz=c.z}else{
+  if(isMoto(c)){motoFpsCam(c);fx=c.x;fz=c.z}else{
   camera.up.set(0,1,0);camera.position.set(c.x+ca*(openTop?-.18:ox)-sa*(openTop?seatZ:oz),c.gy+(c.hopY||0)+(c.airY||0)+(c.rampY||0)+(openTop?(c.type==='roadster'?1.12:1.24):(HOOD?HOOD[1]:c.t.H*.83)),c.z+sa*(openTop?-.18:ox)+ca*(openTop?seatZ:oz));
   camera.rotation.order='YXZ';camera.rotation.set(-LOOK.pitch*.6-c.pitch,-c.a-Math.PI/2-LOOK.yaw,c.roll);fx=c.x;fz=c.z}
  }else if(PL.car){const c=PL.car;LOOK.t+=dt;if(LOOK.t>lookHold()){const k=1-Math.exp(-dt*2.5);LOOK.yaw-=LOOK.yaw*k;LOOK.pitch-=LOOK.pitch*k}
@@ -129,7 +129,7 @@ const keys={};let menuOpen=true,running=false,played=false;
 const SACAM={zoom:[[6,1,-1],[6,1.4,-.2],[15,6.49,-2.41]],alpha:[[.055,.07,.08],[.05,.08,.08],[.08,.08,.08]],set:[[1.3,1,.4],[1.1,1,.1],[1.3,1,.4]],top:.58,fovH:70,fovMax:30,fovE:0,alt:.15,aim:.126};
 /* v1 r188 (José, print do SA lado a lado: "pegou bem o ângulo na traseira mas faltou altura"): +0,15 rad (8,6°) de elevação em todos os zooms e veículos (alt)
    e a mira sobe aim×dist acima do alvo, deixando o carro um pouco abaixo do centro da tela (~62% da altura), como no SA. Zerar alt/aim volta ao r187. */
-function saCarCam(c,zc){const k=c.type==='moto'||c.type==='jetski'||c.type==='canoe'?1:c.t.boat?2:0,z=clamp(zc|0,0,2),st=SACAM.set[k],mz=c.t.H*SACAM.top;let d=SACAM.zoom[k][z]+st[1]+c.t.L,ty=c.t.H-mz,al=SACAM.alpha[k][z];const r=mz*st[0]-st[2];if(r>0){ty+=r;d+=r;al+=r*.3/d}d=Math.max(d,3.5);al+=SACAM.alt;return{d,ty,al}}
+function saCarCam(c,zc){const k=isMoto(c)||c.type==='jetski'||c.type==='canoe'?1:c.t.boat?2:0,z=clamp(zc|0,0,2),st=SACAM.set[k],mz=c.t.H*SACAM.top;let d=SACAM.zoom[k][z]+st[1]+c.t.L,ty=c.t.H-mz,al=SACAM.alpha[k][z];const r=mz*st[0]-st[2];if(r>0){ty+=r;d+=r;al+=r*.3/d}d=Math.max(d,3.5);al+=SACAM.alt;return{d,ty,al}}
 function saCarFov(c,dt){const v=c.fwd||0;let e=SACAM.fovE;if(v>20)e+=(v-20)*dt;e*=Math.pow(.98,dt*50);e=clamp(e,0,SACAM.fovMax);SACAM.fovE=e;const h=(SACAM.fovH+e)*Math.PI/360;return Math.round(Math.atan(Math.tan(h)*.75)*3600/Math.PI)/10}
 const VIEW={tp:true,orbit:false,tpz:1}; // v78: câmera padrão = 3ª pessoa PERTO (a pé e de carro)
 const ORB={yaw:.6,d:34,drag:false};

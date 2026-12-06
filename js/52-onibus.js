@@ -162,7 +162,7 @@ function rideOK(){return played&&running&&!ONLINE.on&&!PL.car&&!PL.heli&&!PL.tax
 function rideDoor(c){const ca=Math.cos(c.a),sa=Math.sin(c.a),f=c.busLine?c.t.L/2-1.3:-.2;return[c.x+ca*f-sa*(c.t.W/2+.6),c.z+sa*f+ca*(c.t.W/2+.6)]}
 function rideBusNear(){if(!rideOK())return null;let best=null,bd=5;for(const c of BUSL.list){if(!c.alive||Math.abs(c.fwd||0)>3)continue;const q=rideDoor(c),d=Math.hypot(q[0]-PL.x,q[1]-PL.z);if(d<bd){bd=d;best=c}}return best}
 function rideCarNear(){if(!rideOK()||S.style!=='modern'&&S.style!=='synthwave')return null;let best=null,bd=3.6;
- for(const c of carsNear(PL.x,PL.z,8)){if(!c.alive||c.busLine||c.police||c.chase||c.taxiAI||c.svc||c.net||c.npcId||c.crim||c.keep||c.t.boat||c.t.hover||c.type==='moto'||c.type==='bus'||c.type==='truck'||c.type==='heli')continue;
+ for(const c of carsNear(PL.x,PL.z,8)){if(!c.alive||c.busLine||c.police||c.chase||c.taxiAI||c.svc||c.net||c.npcId||c.crim||c.keep||c.t.boat||c.t.hover||isMoto(c)||c.type==='bus'||c.type==='truck'||c.type==='heli')continue;
   if(!(c.mode==='rail'||c.ai)||c.sleep||Math.abs(c.fwd||(c.rail?c.rail.v:0)||0)>2.2)continue;const ca=Math.cos(c.a),sa=Math.sin(c.a),side=-(PL.x-c.x)*sa+(PL.z-c.z)*ca,al=(PL.x-c.x)*ca+(PL.z-c.z)*sa;
   const d=Math.hypot(PL.x-c.x,PL.z-c.z);if(Math.abs(al)<c.t.L/2+.4&&d<bd&&Math.abs(side)<c.t.W/2+1.4){bd=d;best=c}}return best}
 function rideBoard(c,kind){if(kind==='bus'){if((PL.money||0)<BUS_FARE){toast(busT('PASSAGEM $','BUS FARE $')+BUS_FARE);return false}money(-BUS_FARE,busT('PASSAGEM','BUS FARE'))}

@@ -53,7 +53,7 @@ if(DEAL.open&&city.deal){dealCam(dt);return}if(TVM.on){tvCam(dt);return}switchCa
   const ang=c.a+LOOK.yaw,ca=Math.cos(ang),sa=Math.sin(ang),zc=VIEW.tpz||0,sc=saCarCam(c,zc),al=clamp(sc.al+LOOK.pitch,-.3,1.25),hd=sc.d*Math.cos(al),ty=c.gy+(c.airY||0)*.7+sc.ty;
   const want=new THREE.Vector3(c.x-ca*hd,Math.max(c.gy+.5,ty+sc.d*Math.sin(al)),c.z-sa*hd);chasePos.lerp(want,1-Math.exp(-cameraStep*(LOOK.t<lookHold()?14:5)));
   setLens(saCarFov(c,dt),.35);
-  camera.up.set(0,1,0);camera.position.copy(chasePos);camera.lookAt(c.x,ty,c.z);fx=c.x;fz=c.z;
+  camera.up.set(0,1,0);camera.position.copy(chasePos);camera.lookAt(c.x,ty+sc.d*SACAM.aim,c.z);fx=c.x;fz=c.z;
  }else if(VIEW.tp&&GUN.has&&!PL.dead&&!(PL.down>0)){// sobre o ombro (TPS): mira no centro da tela
   setLens(62,.15);const cp=Math.cos(PL.pitch),ax=-Math.sin(PL.yaw)*cp,ay=Math.sin(PL.pitch),az=-Math.cos(PL.yaw)*cp,rx=Math.cos(PL.yaw),rz=-Math.sin(PL.yaw);
   const inB=(x,z)=>query(x,z,.6).some(b=>!b.dead&&b.kind!=='pole'&&b.kind!=='tree'&&x>b.x0-.25&&x<b.x1+.25&&z>b.z0-.25&&z<b.z1+.25);
@@ -126,8 +126,10 @@ const keys={};let menuOpen=true,running=false,played=false;
    Ordem aqui = VIEW.tpz (0 longe = ZOOM_THREE, 1 perto = ZOOM_TWO, padrão do SA; 2 bem perto = ZOOM_ONE).
    Fórmula do SA: dist = zoom + fBaseCamDist + comprimento; alvo sobe (altura acima da origem × fTargetOffsetZ − fBaseCamZ), a distância cresce o mesmo e o ângulo ganha 0,3×subida/dist.
    FOV 70° horizontal em 4:3 (≈55,4° vertical), abre com a velocidade acima de 20 m/s (até +30°) e volta a 0,98 por quadro de 50 Hz. */
-const SACAM={zoom:[[6,1,-1],[6,1.4,-.2],[15,6.49,-2.41]],alpha:[[.055,.07,.08],[.05,.08,.08],[.08,.08,.08]],set:[[1.3,1,.4],[1.1,1,.1],[1.3,1,.4]],top:.58,fovH:70,fovMax:30,fovE:0};
-function saCarCam(c,zc){const k=c.type==='moto'||c.type==='jetski'||c.type==='canoe'?1:c.t.boat?2:0,z=clamp(zc|0,0,2),st=SACAM.set[k],mz=c.t.H*SACAM.top;let d=SACAM.zoom[k][z]+st[1]+c.t.L,ty=c.t.H-mz,al=SACAM.alpha[k][z];const r=mz*st[0]-st[2];if(r>0){ty+=r;d+=r;al+=r*.3/d}d=Math.max(d,3.5);return{d,ty,al}}
+const SACAM={zoom:[[6,1,-1],[6,1.4,-.2],[15,6.49,-2.41]],alpha:[[.055,.07,.08],[.05,.08,.08],[.08,.08,.08]],set:[[1.3,1,.4],[1.1,1,.1],[1.3,1,.4]],top:.58,fovH:70,fovMax:30,fovE:0,alt:.15,aim:.126};
+/* v1 r188 (José, print do SA lado a lado: "pegou bem o ângulo na traseira mas faltou altura"): +0,15 rad (8,6°) de elevação em todos os zooms e veículos (alt)
+   e a mira sobe aim×dist acima do alvo, deixando o carro um pouco abaixo do centro da tela (~62% da altura), como no SA. Zerar alt/aim volta ao r187. */
+function saCarCam(c,zc){const k=c.type==='moto'||c.type==='jetski'||c.type==='canoe'?1:c.t.boat?2:0,z=clamp(zc|0,0,2),st=SACAM.set[k],mz=c.t.H*SACAM.top;let d=SACAM.zoom[k][z]+st[1]+c.t.L,ty=c.t.H-mz,al=SACAM.alpha[k][z];const r=mz*st[0]-st[2];if(r>0){ty+=r;d+=r;al+=r*.3/d}d=Math.max(d,3.5);al+=SACAM.alt;return{d,ty,al}}
 function saCarFov(c,dt){const v=c.fwd||0;let e=SACAM.fovE;if(v>20)e+=(v-20)*dt;e*=Math.pow(.98,dt*50);e=clamp(e,0,SACAM.fovMax);SACAM.fovE=e;const h=(SACAM.fovH+e)*Math.PI/360;return Math.round(Math.atan(Math.tan(h)*.75)*3600/Math.PI)/10}
 const VIEW={tp:true,orbit:false,tpz:1}; // v78: câmera padrão = 3ª pessoa PERTO (a pé e de carro)
 const ORB={yaw:.6,d:34,drag:false};

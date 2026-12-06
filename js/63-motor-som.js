@@ -35,7 +35,7 @@ const MOTOR_K={
  hover: {n:'turbina',cyl:9,st:2,idle:1500,red:4200,pw:90,jit:.05,nOn:1.2,nOff:.9,pipe:3,fb:.3,damp:.6,cham:600,chG:4,lpOn:3500,lpOff:2000,ind:.6,indF:2200,clat:0,clatF:3000,offA:.7,pops:0,turbo:.8,g:0.85}};
 const MOTOR_OF={sedan:'car',taxi:'car',wagon:'car',coupe:'car',hatch:'small',mini:'small',bubble:'small',hothatch:'hot',roadster:'hot',
  sports:'six',conv:'six',longnose:'six',muscle:'muscle',police:'muscle',super:'super',regent:'v6',suv:'v6',suv7:'v6',crossover:'car',van:'van4',
- pickup:'tdiesel',offroad:'tdiesel',truck:'truck',bus:'truck',moto:'moto',boat:'boat',jetski:'jet',vortex:'hover'};
+ pickup:'tdiesel',offroad:'tdiesel',truck:'truck',bus:'truck',moto:'moto',scooter:'moto',chopper:'moto',racer:'moto',boat:'boat',jetski:'jet',vortex:'hover'};
 const MOTOR_LAYERS=5;
 function motorKind(c){return MOTOR_OF[c&&c.type]||'car'}
 function motorLayerRpm(K,i){return K.idle*Math.pow(K.red/K.idle,i/(MOTOR_LAYERS-1))}

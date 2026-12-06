@@ -170,10 +170,10 @@ function killChar(o){scene.remove(o.sp);scene.remove(o.sh);o.sp.material.dispose
 // piloto 2D das motos (NPC); some quando a moto é roubada ou quando ele cai
 const RIDERS=new Map();
 function motoRiderTick(){if(RIDERS.size){for(const[rs,c] of RIDERS)if(!vehicles.includes(c)||c.rs!==rs){riderFree(rs);RIDERS.delete(rs);if(c.rs===rs)c.rs=null}}
- for(const c of vehicles){if(c.type!=='moto'&&!c.jetAI)continue;const show=c.alive&&c.hasRider!==false&&c!==PL.car&&(!!c.ai||c.mode==='rail'||!!c.chase||!!c.jetAI||!!c.pedevGo);
+ for(const c of vehicles){if(!isMoto(c)&&!c.jetAI)continue;const show=c.alive&&c.hasRider!==false&&c!==PL.car&&(!!c.ai||c.mode==='rail'||!!c.chase||!!c.jetAI||!!c.pedevGo);
   if(!show){if(c.rs){RIDERS.delete(c.rs);riderFree(c.rs);c.rs=null}continue}
   if(!c.rs){c.rpal=c.rpal||pick2(PED_PALS);c.rs=riderMake(c.rpal);c.rs.rot=0;RIDERS.set(c.rs,c)}
-  const ca=Math.cos(c.a),sa=Math.sin(c.a),o=c.rs,bk=c.type==='moto'?0:.15;o.x=c.x-ca*bk;o.z=c.z-sa*bk;o.gy=c.gy+(c.hopY||0)+(c.airY||0)+(c.rampY||0)+(camMode==='top'&&!VIEW.orbit?.04:.08);o.rot=-(c.roll||0)*.9;
+  const ca=Math.cos(c.a),sa=Math.sin(c.a),o=c.rs,bk=isMoto(c)?0:.15;o.x=c.x-ca*bk;o.z=c.z-sa*bk;o.gy=c.gy+(c.hopY||0)+(c.airY||0)+(c.rampY||0)+(camMode==='top'&&!VIEW.orbit?.04:.08)+(c.t.bike?c.t.bike.seat-.42:0);o.rot=-(c.roll||0)*.9;
   setFrame(o.tex,pickDir(ca,sa,o.x,o.z),0);placeSprite(o);o.sh.visible=false}}
 // v107: picape com 2 NPCs em pé na caçamba, apoiados no santantônio (mais comum na zona rural)
 const BEDR=new Map();
@@ -200,7 +200,7 @@ function carSeatSpec(t){const hw=t.W/2,ws=t.ws;let belt,roof,x;
  const s=Math.max(.45,Math.min(.95,(roof-.36)/1.8)),y=Math.max(.1,s>=.95?belt-.8*s:roof-.06-1.8*s); /* van/ônibus/caminhão (teto alto, s no máximo): peito na linha da janela */return{x,y,s,z:Math.min(ws?.42:.5,hw-.42)}}
 function convRiderTick(){
  if(CONVR.size){for(const [rs,c] of CONVR){if(!vehicles.includes(c)||!c.convRs||!c.convRs.includes(rs)){riderFree(rs);CONVR.delete(rs)}}}
- for(const c of vehicles){const open=c.type==='conv'||c.type==='roadster',closed=!open&&!c.t.boat&&!c.t.hover&&c.type!=='moto'&&!c.glassGone; /* v5 r26 (José): carro fechado também mostra motorista/passageiro pelo vidro 50% */
+ for(const c of vehicles){const open=c.type==='conv'||c.type==='roadster',closed=!open&&!c.t.boat&&!c.t.hover&&!isMoto(c)&&!c.glassGone; /* v5 r26 (José): carro fechado também mostra motorista/passageiro pelo vidro 50% */
   if(!open&&!closed)continue;
   if(c.convN===undefined)c.convN=1+(R2()<.5?1:0);
   const active=c===PL.car,duo=active&&DUO.on&&DUO.car===c;
@@ -249,7 +249,7 @@ function playerBoatTick(){const c=PL.car,show=!!(c&&c.t&&c.t.boat&&c.type!=='jet
  const o=PBOAT.o,ca=Math.cos(c.a),sa=Math.sin(c.a),jet=c.type==='jetski',back=jet?.25:c.t.L*.12,side=jet?0:c.t.W*.22;
  o.x=c.x-ca*back-sa*side;o.z=c.z-sa*back+ca*side;o.gy=(c.gy||0)+(jet?.15:.3);o.rot=-(c.roll||0)*.6;
  setFrame(o.tex,pickDir(ca,sa,o.x,o.z),0);placeSprite(o);o.sh.visible=false}
-function myTick(dt){if(PL.car&&!PL.dead&&(PL.car.type==='moto'||PL.car.type==='jetski'||PL.car.type==='canoe'))try{plRidePlace(PL.car)}catch(e){} /* v1 r74: piloto acompanha a moto já andada neste quadro */try{paraCharTick()}catch(e){}try{wakeTick(dt)}catch(e){}birdsTick(dt);environmentWindTick(dt);motoRiderTick();playerBoatTick();bedRiderTick();convRiderTick();if(typeof beachTick==='function')beachTick(dt);if(typeof skyTick==='function')skyTick(dt);if(typeof evtTick==='function')evtTick(dt);if(typeof tvTick==='function')tvTick(dt)}
+function myTick(dt){if(PL.car&&!PL.dead&&(isMoto(PL.car)||PL.car.type==='jetski'||PL.car.type==='canoe'))try{plRidePlace(PL.car)}catch(e){} /* v1 r74: piloto acompanha a moto já andada neste quadro */try{paraCharTick()}catch(e){}try{wakeTick(dt)}catch(e){}birdsTick(dt);environmentWindTick(dt);motoRiderTick();playerBoatTick();bedRiderTick();convRiderTick();if(typeof beachTick==='function')beachTick(dt);if(typeof skyTick==='function')skyTick(dt);if(typeof evtTick==='function')evtTick(dt);if(typeof tvTick==='function')tvTick(dt)}
 function removeVehicle(c){if(TVM.on&&!EVT.ending&&EVT.cars.includes(c))return;for(const ch of city.chunks.values()){const i=(ch.cars||[]).indexOf(c);if(i>=0)ch.cars.splice(i,1)}if(PL.lastCar===c)PL.lastCar=null;if(c.rs){RIDERS.delete(c.rs);riderFree(c.rs);c.rs=null}
  if(c.bedRs){for(const r of c.bedRs){BEDR.delete(r);riderFree(r)}c.bedRs=null}
  if(c.convRs){for(const r of c.convRs){CONVR.delete(r);riderFree(r)}c.convRs=null}
@@ -289,7 +289,7 @@ function buildInstancing(st){
  const G0=Object.assign({},CARG);CARG.sph=CARG.mid=INST_LOW.sph;CARG.lamp=CARG.mirror=INST_LOW.lamp;CARG.tiny=INST_LOW.tiny;CARG.cyl=CARG.rod=INST_LOW.cyl;
  try{
  for(const k in VT){const t=VT[k],body=new MB(),li=new MB();carParts(k,'#ffffff',st,body,li,'#ffffff');
-  for(let w=0;w<(t.boat?0:4);w++){const x=w<2?t.wb:-t.wb,z=(w%2?1:-1)*(t.vtw!==undefined?t.vtw:t.tw);body.geo(k==='moto'?WHEEL_FULL:WHEEL_NI,mtx(x,t.wr,z,t.wr,t.wr,1),COL('#141414'))}
+  for(let w=0;w<(t.boat?0:4);w++){const x=w<2?t.wb:-t.wb,z=(w%2?1:-1)*(t.vtw!==undefined?t.vtw:t.tw);body.geo(MOTO_T.has(k)?WHEEL_FULL:WHEEL_NI,mtx(x,t.wr,z,t.wr,t.wr,1),COL('#141414'))}
   const bim=new THREE.InstancedMesh(body.mesh(null).geometry,carBodyMat,CAP);bim.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(CAP*3),3);
   bim.instanceMatrix.setUsage(THREE.DynamicDrawUsage);bim.castShadow=true;bim.receiveShadow=true;bim.frustumCulled=false;bim.count=0;
   const lim=new THREE.InstancedMesh(li.mesh(null).geometry,carLightMat,CAP);lim.frustumCulled=false;lim.count=0;
@@ -313,7 +313,7 @@ function buildInstancing(st){
 const TSIG_SPEC={police:[.66,.42],sedan:[.66,.42],taxi:[.66,.42],sports:[.6,.4],super:[.6,.4],conv:[.64,.42],hatch:[.72,.38],suv:[.9,.42],van:[.9,.4],pickup:[.86,.42],bus:[.75,.35],truck:[1,.4]},TSIG_DEF=[.7,.42],TSIG_OUT={x:0,y:0,z:0};
 function turnSignalMount(type,side,front,out){
  const t=VT[type],o=out||{x:0,y:0,z:0};
- if(type==='moto'){if(front){o.x=.9;o.y=.98;o.z=side*.12}else{o.x=-1.015;o.y=.78;o.z=side*.085}return o}
+ if(MOTO_T.has(type)){const q=t.bike.sig[front?0:1];o.x=q[0];o.y=q[1];o.z=side*q[2];return o}
  if(front){if(t.sigF){o.x=t.sigF.x;o.y=t.sigF.y;o.z=side*t.sigF.z}else{o.x=t.L/2+.01;o.y=.62;o.z=side*(t.W/2-.36)}return o}
  if(t.sigR&&t.sigR.zc!==undefined){o.x=t.sigR.x-.055;o.y=t.sigR.y;o.z=side*t.sigR.zc;return o}
  const spec=TSIG_SPEC[type]||TSIG_DEF;
@@ -395,7 +395,7 @@ function carStep(c,h){
  c.tireSound=0;
  c.steer+=(c.steerT-c.steer)*Math.min(1,h*7);
  // Limita o comando pelo raio de curva viável; contraesterço conserva autoridade.
- const baseLock=t.steer/(1+speed/24);
+ const baseLock=t.steer/(1+speed/24*(t.bike?t.bike.sst/.7:1)); /* v1 r188: fSpeedSteer do SA por moto (PCJ 0,7 = antes) */
  let lock=baseLock;
  if(roadCar&&speed>12&&!c.hand&&!c.donut&&!(c===PL.car&&SPEC.on&&CHAR.cur===1)){
   const lateral=-c.vx*sa+c.vz*ca;
@@ -463,7 +463,7 @@ function carStep(c,h){
  c.vx+=c.ax*h;c.vz+=c.az*h;c.w+=T/c.I*h;c.w*=1-.6*h;
  /* v1 r24: controle de estabilidade do carro do jogador: giro muito acima do que o volante pede (raspão a 130 km/h, batida de lado) é freado.
     Freio de mão, zerinho, especial da Claire e moto ficam de fora; a roda torta (c.pull) entra no esterço, então o carro continua puxando. */
- if(!roadCar&&c===PL.car&&!c.hand&&!c.donut&&c.type!=='moto'&&!(SPEC.on&&CHAR.cur===1)&&spB>6){const w0=vfB*Math.tan(delta)/(2*t.wb),e=c.w-w0,ex=Math.abs(e)-.35;if(ex>0)c.w-=Math.sign(e)*ex*Math.min(1,h*4)}
+ if(!roadCar&&c===PL.car&&!c.hand&&!c.donut&&!isMoto(c)&&!(SPEC.on&&CHAR.cur===1)&&spB>6){const w0=vfB*Math.tan(delta)/(2*t.wb),e=c.w-w0,ex=Math.abs(e)-.35;if(ex>0)c.w-=Math.sign(e)*ex*Math.min(1,h*4)}
 
  if(c.donut){c.w+=(c.donut-c.w)*Math.min(1,h*5);c.vx*=1-1.1*h;c.vz*=1-1.1*h}
  c.x+=c.vx*h;c.z+=c.vz*h;c.a+=c.w*h;
@@ -531,11 +531,11 @@ if((A.airY||0)>B.t.H-.3||(B.airY||0)>A.t.H-.3)return;
   const wA=rnA*j/A.I,wB=-rnB*j/B.I,WC=1.2;
   A.vx+=j*bnx*iA;A.vz+=j*bnz*iA;A.w+=A===PL.car?clamp(wA,-WC,WC):wA;B.vx-=j*bnx*iB;B.vz-=j*bnz*iB;B.w+=B===PL.car?clamp(wB,-WC,WC):wB;
   impact(A,-vn,bpx,bpz);impact(B,-vn,bpx,bpz);
-  if(-vn>4&&PL.car&&(A===PL.car||B===PL.car)){const o=A===PL.car?B:A,sg=o===A?1:-1;if(o.type==='moto'&&o.alive&&!o.net&&o.hasRider!==false&&(o.ai||o.mode==='rail'||o.chase))try{motoCrashRider(o,-vn,bnx*sg,bnz*sg)}catch(e){console.error('[moto]',e)}}
+  if(-vn>4&&PL.car&&(A===PL.car||B===PL.car)){const o=A===PL.car?B:A,sg=o===A?1:-1;if(isMoto(o)&&o.alive&&!o.net&&o.hasRider!==false&&(o.ai||o.mode==='rail'||o.chase))try{motoCrashRider(o,-vn,bnx*sg,bnz*sg)}catch(e){console.error('[moto]',e)}}
   if(-vn>4){for(const C of [A,B])if(C.ai){C.ai.stun=1.5+Math.random()}}
   if(-vn>3&&PL.car&&(A===PL.car||B===PL.car))policeWitness(A===PL.car?B:A)}}
 function impact(c,v,px,pz){if(v<3)return;if(ONLINE.on)netCrash(c,v); /* v3 r38: batidas do ranking (Lataria de Papel) */if(c===PL.car)rumble(clamp((v-3)/16,0,1),clamp((v-1)/11,.15,1),Math.min(420,110+v*14));
- if(c===PL.car&&c.type==='moto'&&v>8.5&&!PL.dead){const vx=c.vx,vz=c.vz,sp0=Math.max(v,Math.abs(c.fwd||0));enterExit();PL.down=1.6;PL.rot=Math.PI/2;PL.vx=vx*.55;PL.vz=vz*.55;PL.hp-=armorHit(Math.round(v*1.6));thud(v);if(PL.hp<=0)killPlayer();
+ if(c===PL.car&&isMoto(c)&&v>8.5&&!PL.dead){const vx=c.vx,vz=c.vz,sp0=Math.max(v,Math.abs(c.fwd||0));enterExit();PL.down=1.6;PL.rot=Math.PI/2;PL.vx=vx*.55;PL.vz=vz*.55;PL.hp-=armorHit(Math.round(v*1.6));thud(v);if(PL.hp<=0)killPlayer();
    try{plMotoThrow(Math.cos(c.a)*sp0*.75,Math.sin(c.a)*sp0*.75,sp0)}catch(e){}} /* v4 r46: no 3D o jogador sai voando em ragdoll (js/49) */
  if(v>6&&c.alive){c.hp-=(v-6)*3.2*(c===PL.car?.8:1)*CRASH_DMG;if(c.hp<=0)setOnFire(c)}
  carDent(c,v,px,pz);
@@ -599,7 +599,7 @@ function syncCar(c,dt){
   c.gy+=((c.sunk?c.sunkY:groundY(c.x,c.z))-c.gy)*Math.min(1,dt*(c.sunk?.7:10))}
  if(c.hopV||c.hopY>0){c.hopY=(c.hopY||0);c.hopV-=22*dt;c.hopY+=c.hopV*dt;if(c.hopY<0){c.hopY=0;c.hopV=c.hopV<-3?-c.hopV*.3:0}}
  const ca=Math.cos(c.a),sa=Math.sin(c.a);const lng=c.ax*ca+c.az*sa,lat=-c.ax*sa+c.az*ca;
- if(c.mTip&&(c===PL.car||c.hasRider!==false))c.mTip=0;if(!c.t.boat)c.roll+=((c.mTip?c.mTip:c.type==='moto'?clamp(Math.atan(lat/9.81)*PCJ_SA.desLean,-PCJ_SA.maxLean*Math.PI/180,PCJ_SA.maxLean*Math.PI/180):clamp(-lat*.009,-.07,.07))-c.roll)*Math.min(1,dt*6);if(!c.t.boat){const br=c.airY>0&&c.air?.bridge; /* v4 r46: no salto da ponte o nariz segue a trajetória (sobe na saída, desce suave no ar) */
+ if(c.mTip&&(c===PL.car||c.hasRider!==false))c.mTip=0;if(!c.t.boat)c.roll+=((c.mTip?c.mTip:isMoto(c)?clamp(Math.atan(lat/9.81)*c.t.bike.desLean,-c.t.bike.maxLean*Math.PI/180,c.t.bike.maxLean*Math.PI/180):clamp(-lat*.009,-.07,.07))-c.roll)*Math.min(1,dt*6);if(!c.t.boat){const br=c.airY>0&&c.air?.bridge; /* v4 r46: no salto da ponte o nariz segue a trajetória (sobe na saída, desce suave no ar) */
   c.pitch+=((br?clamp(Math.atan2(c.airV||0,Math.max(8,Math.abs(c.fwd)))*.85,-.6,.7):c.airY>0?clamp((c.airV||0)/Math.max(8,Math.abs(c.fwd))*.6,-.35,.35):c.rampY>0?.28:clamp(lng*.006,-.05,.05))-c.pitch)*Math.min(1,dt*(br?4:6)) /*v5 r13: 2.6→4, desce de nariz mais cedo*/}
  c.spin-=c.fwd*dt/c.t.wr;
  if(!c.g)return;
@@ -609,15 +609,15 @@ function syncCar(c,dt){
  c.g.position.set(c.x,c.gy+(c.hopY||0)+(c.airY||0)+(c.rampY||0)+(c.dealLift||0),c.z);c.g.rotation.y=-c.a;c.ch.rotation.set(c.roll+(c.susp?c.susp.r:0)+(c.wobR||0)+(c.flatR||0),0,c.pitch+(c.susp?c.susp.p:0)+(c.wobP||0)+(c.flatP||0));
  // batente: a roda sobe no máximo até a folga do arco em relação ao canto da carroceria (o pneu "afunda" na calçada em vez de entrar na lataria)
  {const t=c.t,A=t.arch,sp=(c.pitch||0)+(c.susp?c.susp.p:0),sr=(c.roll||0)+(c.susp?c.susp.r:0),tw=t.vtw!==undefined?t.vtw:t.tw;
-  if(c.type!=='moto')for(let i=0;i<c.wheels.length;i++){const w=c.wheels[i];let off=c.wh?c.wh[i]-c.gy:0;if(A&&c.wh){const xl=i<2?t.wb:-t.wb,zl=(i%2?1:-1)*tw,cy=xl*Math.sin(sp)-zl*Math.sin(sr),cap=i<2?A.capF:A.capR,up=Math.min(A.r0-t.wr,(cap>5?9:cap)-2*t.wr)-.008;off=clamp(off,cy-.22,cy+up)}w.piv.position.y=t.wr+clamp(off,-.25,.3)-(c.flat&&c.flat[i]?t.wr*.3:0);w.piv.scale.y=c.flat&&c.flat[i]?.7:1}
+  if(!isMoto(c))for(let i=0;i<c.wheels.length;i++){const w=c.wheels[i];let off=c.wh?c.wh[i]-c.gy:0;if(A&&c.wh){const xl=i<2?t.wb:-t.wb,zl=(i%2?1:-1)*tw,cy=xl*Math.sin(sp)-zl*Math.sin(sr),cap=i<2?A.capF:A.capR,up=Math.min(A.r0-t.wr,(cap>5?9:cap)-2*t.wr)-.008;off=clamp(off,cy-.22,cy+up)}w.piv.position.y=t.wr+clamp(off,-.25,.3)-(c.flat&&c.flat[i]?t.wr*.3:0);w.piv.scale.y=c.flat&&c.flat[i]?.7:1}
   /* v5 r13 (José): no ar (salto da ponte levadiça/rampa) as rodas acompanham a inclinação da carroceria (antes ficavam retas no
      grupo do carro enquanto a lataria inclinava → roda "solta"/entrando na lataria) e penduram um pouco (suspensão estendida). */
-  const air=(c.airY>0||c.rampY>0)&&c.type!=='moto';c.whAir=(c.whAir||0)+((air?1:0)-(c.whAir||0))*Math.min(1,dt*(air?14:9));const k=c.whAir;
-  if(c.type!=='moto')for(let i=0;i<c.wheels.length;i++){const w=c.wheels[i],u=w.piv.userData;if(u.x0==null)u.x0=w.piv.position.x;
+  const air=(c.airY>0||c.rampY>0)&&!isMoto(c);c.whAir=(c.whAir||0)+((air?1:0)-(c.whAir||0))*Math.min(1,dt*(air?14:9));const k=c.whAir;
+  if(!isMoto(c))for(let i=0;i<c.wheels.length;i++){const w=c.wheels[i],u=w.piv.userData;if(u.x0==null)u.x0=w.piv.position.x;
    if(k<.002){if(u.air){w.piv.position.x=u.x0;w.piv.rotation.z=0;u.air=false}continue}u.air=true;
    const xl=u.x0,zl=(i%2?1:-1)*tw,y0=t.wr-.07,ax=xl*Math.cos(sp)-y0*Math.sin(sp),ay=xl*Math.sin(sp)+y0*Math.cos(sp)-zl*Math.sin(sr);
    w.piv.position.x=xl+(ax-xl)*k;w.piv.position.y+=(ay-w.piv.position.y)*k;w.piv.rotation.z=sp*k}}
  if(c.flat)c.flatPh=(c.flatPh||0)+Math.min(28,Math.abs(c.fwd||0)*2)*dt; /* r143: fase do balanço da roda furada (até ~4,5 Hz) */
- for(let i=0;i<c.wheels.length;i++){const w=c.wheels[i],bt=c.bent&&c.bent.k===i?c.bent:null;w.piv.rotation.y=(w.front?-c.delta:0)+(bt?bt.a:0)+(c.flat&&c.flat[i]?Math.sin(c.flatPh+i*1.7)*.08*Math.min(1,Math.abs(c.fwd||0)/4):0); /* r143: roda furada balança no eixo de esterço (só visual) */if(bt)w.piv.rotation.x=bt.cam;w.w.rotation.z=c.spin;if(c.type==='moto'){const u=w.piv.userData;if(u.y0==null){u.y0=w.piv.position.y;u.z0=w.piv.position.z}const r=c.roll;w.piv.rotation.x=r;w.piv.position.y=u.y0*Math.cos(r);w.piv.position.z=u.z0+u.y0*Math.sin(r)}}
+ for(let i=0;i<c.wheels.length;i++){const w=c.wheels[i],bt=c.bent&&c.bent.k===i?c.bent:null;w.piv.rotation.y=(w.front?-c.delta:0)+(bt?bt.a:0)+(c.flat&&c.flat[i]?Math.sin(c.flatPh+i*1.7)*.08*Math.min(1,Math.abs(c.fwd||0)/4):0); /* r143: roda furada balança no eixo de esterço (só visual) */if(bt)w.piv.rotation.x=bt.cam;w.w.rotation.z=c.spin;if(isMoto(c)){const u=w.piv.userData;if(u.y0==null){u.y0=w.piv.position.y;u.z0=w.piv.position.z}const r=c.roll;w.piv.rotation.x=r;w.piv.position.y=u.y0*Math.cos(r);w.piv.position.z=u.z0+u.y0*Math.sin(r)}}
 }
 

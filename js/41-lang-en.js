@@ -506,3 +506,4 @@ Object.assign(LANG_EN,{"VOLTAR A PILOTAR": "BACK TO THE HELM","VOLTA A PILOTAR":
 Object.assign(LANG_EN,{"LAVA-JATO · $15": "CAR WASH · $15", "PONTO DE PESCA": "FISHING SPOT", "PESCADOR · VARA E VENDA DE PEIXE": "FISHERMAN · RODS AND FISH SALES", "CARDUME · PEIXE MORDE MAIS": "SCHOOL OF FISH · MORE BITES"}); /* v1 r180: legenda do mapa (lava-jato e pesca) */
 Object.assign(LANG_EN,{"COMPRA PEIXE": "BUYS FISH", "RAMPA DE SALTO": "JUMP RAMP", "SALTO INSANO": "INSANE JUMP", "SKATE SHOP · NO SHOPPING": "SKATE SHOP · IN THE MALL"}); /* v1 r183: legenda do mapa */
 Object.assign(LANG_EN,{"BRINQUEDOS": "TOYS", "PERFUMES": "PERFUMES"}); /* v1 r183: lojas sem balconista no mapa do shopping */
+Object.assign(LANG_EN,{"MOTO DE PISTA": "RACE BIKE"});

@@ -292,7 +292,7 @@ function airTick(c,dt){if(!(c.airY>0||c.airV>0))return;c.air&&(c.air.t+=dt);c.ai
   if(c===PL.car||Math.hypot(c.x-PL.x,c.z-PL.z)<60){thud(Math.min(20,vy*1.4));for(let i=0;i<10;i++)emit(c.x+(Math.random()-.5)*c.t.L,.3,c.z+(Math.random()-.5)*c.t.W,(Math.random()-.5)*4,1+Math.random()*2,(Math.random()-.5)*4,.4,.5,.1,0xffb030,true,1)}
   if(c===PL.car){shake=Math.max(shake,Math.min(1.2,vy/14));rumble(clamp(vy/15,.2,1),clamp(vy/11,.2,1),Math.min(380,120+vy*14))}
   if(vy>9&&c.alive){c.hp-=(vy-9)*3.2*CRASH_DMG;if(c.hp<=0)setOnFire(c)}
-  if(c===PL.car&&c.type==='moto'&&vy>12){impact(c,10,c.x,c.z)}
+  if(c===PL.car&&isMoto(c)&&vy>12){impact(c,10,c.x,c.z)}
   if(c===PL.car&&JUMP.active)endJump(a)}}
 function endJump(a){const r=JUMP.r;JUMP.active=false;TS=1;const c=PL.car;if(!r||!a)return;const dist=Math.hypot(PL.x-a.x0,PL.z-a.z0)+r.L*.3;
  const ok=c&&c.alive&&!inWater(c.x,c.z)&&dist>=(r.need||20);const done=city.stunts&&city.stunts.has(r.id);

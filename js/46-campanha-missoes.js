@@ -230,7 +230,7 @@ const CAMP_M2={id:'m2',title:'Planta baixa',needs:['pier'],hour:21,hookDelay:120
   skip(V){for(const [k,v] of [['shirt','#2b5d8a'],['pants','#3a3a44'],['cap','#202020']])PLAYER_PAL[k]=v;applyPlayerLook();V.lookC={...PLAYER_PAL,pack:false};campNext()}},
  {id:'carPick',who:1,cp:true,obj:'Arranje o carro da fuga',sub:'comprado, roubado ou pintado',allow:['deal','tune'],fail:{wanted:true},
   enter(V){},
-  tick(dt,V){const c=PL.car;if(!c||c.t.boat||c.police||c.type==='bus'||c.type==='moto')return;
+  tick(dt,V){const c=PL.car;if(!c||c.t.boat||c.police||c.type==='bus'||isMoto(c))return;
    if(c===SAFE.convCar||c.homeConv){if(!CAMP.flags.convMsg){CAMP.flags.convMsg=true;campThink('O conversível todo mundo conhece. Precisa ser outro carro.',3.5)}return}
    const legal=!!(c.legal||c.owned);V.escCar={type:c.type,color:c.color,color0:c.color,legal,stolen:!legal,painted:false};CAMP.cars.esc=c;c.campTag='esc';c.campCar=true;c.keep=true;
    campThink(legal?'Esse ninguém vai associar a mim.':'Roubado. Melhor pintar antes, senão a placa entrega.',4.5);campNext()},

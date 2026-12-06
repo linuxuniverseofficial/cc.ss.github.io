@@ -87,7 +87,7 @@ function cheatBackrooms(){
 }
 /* v5 r11 · GIMMEARIDE: carro aleatório (só carros de passeio, sem táxi/ônibus/caminhão/viatura/especiais) parado na frente do jogador,
    alinhado com ele. Procura um lugar livre (sem parede, água ou outro carro) em distâncias e deslocamentos laterais crescentes. */
-const CHEAT_RIDE_TYPES=['sedan','sports','hatch','suv','van','pickup','conv','moto','wagon','crossover','mini','roadster','longnose','muscle','coupe','regent','suv7','offroad','bubble','hothatch'];
+const CHEAT_RIDE_TYPES=['sedan','sports','hatch','suv','van','pickup','conv','moto','scooter','chopper','racer','wagon','crossover','mini','roadster','longnose','muscle','coupe','regent','suv7','offroad','bubble','hothatch'];
 function cheatRideFree(t,x,z,a){if(inWater(x,z))return false;const ca=Math.cos(a),sa=Math.sin(a),r=t.W/2+.15;
  for(const o of t.circ){const px=x+ca*o,pz=z+sa*o,p={x:px,z:pz};circleVsWorld(p,r);if(Math.hypot(p.x-px,p.z-pz)>.03)return false;if(inWater(px,pz))return false}
  for(const v of carsNear(x,z,t.R+14))if(v.alive&&Math.hypot(v.x-x,v.z-z)<t.R+(v.t.R||3)*.85)return false;

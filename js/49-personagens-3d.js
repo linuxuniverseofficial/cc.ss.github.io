@@ -267,7 +267,7 @@ function c3Place(o){const sp=o.sp;if(!sp||!sp.isSprite)return;if(C3.frame!==C3.p
  if(sitting)ly=ride==='moto'?-.12:-.33;if(lying)ly=patio?lift-.3+.12*sc:.15;
  _c3e.set(0,st.ang,0,'YXZ');if(lying){_c3e.set(o.rot<0&&!patio?Math.PI/2:-Math.PI/2,st.ang,0,'YXZ')}else if(Math.abs(o.rot||0)>.01)_c3e.set(0,st.ang,-(o.rot||0),'YXZ');
  /* r53: jogador na moto inclina junto (rot = −roll·0,9) e acompanha o empino/frenagem da moto */
- if(ride==='moto'&&o===PL&&rideV&&!lying)_c3e.x=-(rideV.pitch||0)*.8;
+ if(ride==='moto'&&rideV&&!lying&&(o===PL||rideV.t&&rideV.t.bike))_c3e.x=(o===PL?-(rideV.pitch||0)*.8:0)+(rideV.t&&rideV.t.bike?rideV.t.bike.rp:0); /* v1 r188: postura por moto (pista deitado p/ frente, chopper p/ trás) */
  _c3q.setFromEuler(_c3e);_c3v.set(0,-lift+ly,0);
  /* r52: deitado, a malha tem os pés na origem; centra o corpo (≈1,75 m) no colchão/toalha. Espreguiçadeira: cabeça no encosto (lado −frente), pés para +frente */
  if(st.swim>.003&&!lying){_c3e.x=Math.PI/2*st.swim;_c3q.setFromEuler(_c3e);const d=-.86*sc*st.swim;_c3v.x+=Math.sin(st.ang)*d;_c3v.z+=Math.cos(st.ang)*d;_c3v.y+=.12*sc*st.swim} /* v1 r152: deitado de bruços, cabeça para a frente, corpo centrado na posição */

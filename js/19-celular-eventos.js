@@ -522,7 +522,7 @@ function pedevShoot(){const f=PL.car||PL,c=peds.filter(p=>pedevAmb(p)&&(d=>d>10&
   PEDEV.cur={kind:'shoot',a,b,t:.9,shots:2+(R2()<.5?1:0),run:0};return true}
  return false}
 function pedevWitness(){const f=PL.car||PL;
- const cars=vehicles.filter(c=>c.alive&&c!==PL.car&&c!==PL.lastCar&&(c.ai||c.mode==='rail')&&!c.police&&!c.crim&&!c.chase&&!c.evt&&!c.svc&&!c.taxiAI&&!c.ambulance&&!c.t.boat&&!c.t.hover&&!c.special&&!c.display&&!c.tempPark&&!c.weaponPanic&&!c.bench&&!c.vinylCar&&!(c.bedN>0)&&!(c.convN>0)&&!['bus','truck','moto','police','jetski','vortex','boat'].includes(c.type)&&(d=>d>16&&d<55)(Math.hypot(c.x-f.x,c.z-f.z)));
+ const cars=vehicles.filter(c=>c.alive&&c!==PL.car&&c!==PL.lastCar&&(c.ai||c.mode==='rail')&&!c.police&&!c.crim&&!c.chase&&!c.evt&&!c.svc&&!c.taxiAI&&!c.ambulance&&!c.t.boat&&!c.t.hover&&!c.special&&!c.display&&!c.tempPark&&!c.weaponPanic&&!c.bench&&!c.vinylCar&&!(c.bedN>0)&&!(c.convN>0)&&!['bus','truck','moto','scooter','chopper','racer','police','jetski','vortex','boat'].includes(c.type)&&(d=>d>16&&d<55)(Math.hypot(c.x-f.x,c.z-f.z)));
  for(const c of cars.sort(()=>R2()-.5).slice(0,6)){const ca=Math.cos(c.a),sa=Math.sin(c.a);
   for(const s of R2()<.5?[1,-1]:[-1,1]){const fwd=4+R2()*6,lat=c.t.W/2+5+R2()*3,x=c.x+ca*fwd-sa*lat*s,z=c.z+sa*fwd+ca*lat*s;
    if(!pedevFree(x,z)||Math.abs(groundY(x,z)-groundY(c.x,c.z))>.6||!pedevLine(x,z,c.x-sa*(c.t.W/2+.6)*s,c.z+ca*(c.t.W/2+.6)*s))continue;
@@ -940,7 +940,7 @@ function carrxTick(dt){const R=CARRX.ride;
  if(R){const c=PL.car;if(!c||c!==R.c||!c.alive||PL.dead||!carrxOK()){carrxRideEnd(false);return}
   const sp=Math.hypot(c.vx||0,c.vz||0),d=Math.hypot(c.x-R.x,c.z-R.z);if(d<14&&sp<2.5){carrxRideEnd(true);return}R.o=R.o||{x:c.x,z:c.z,gy:0};R.o.x=c.x;R.o.z=c.z;R.o.gy=(c.gy||0)+.4;R.sayT-=dt;if(R.sayT<=0){R.sayT=14+Math.random()*10;say(R.o,['Vira ali na frente.','Tá marcado no mapa!','Que carro confortável.','Pode acelerar, tô atrasado!'],2.2)}return}
  CARRX.cd=Math.max(0,CARRX.cd-dt);if((CARRX.t-=dt)>0)return;CARRX.t=.3;
- if(!carrxOK()){CARRX.ask=null;return}const c=PL.car;if(!c||!c.alive||c.t.boat||c.type==='moto'||c.type==='bus'||c.type==='jetski'||c.type==='vortex')return;
+ if(!carrxOK()){CARRX.ask=null;return}const c=PL.car;if(!c||!c.alive||c.t.boat||isMoto(c)||c.type==='bus'||c.type==='jetski'||c.type==='vortex')return;
  const sp=Math.hypot(c.vx||0,c.vz||0),dmc=c.type==='super'&&c.special,lux=CARRX_LUX.has(c.type),gy=groundY(c.x,c.z),walk=gy>.08&&!isRural(c.x,c.z)&&!(typeof parkingGroundAt==='function'&&parkingGroundAt(c.x,c.z));
  let best=null,bd=14;for(const q of peds){if(!carrxPedOK(q))continue;const d=Math.hypot(q.x-c.x,q.z-c.z);if(d<bd){bd=d;best=q}}
  /* pedido de carona: parado perto de alguém */
