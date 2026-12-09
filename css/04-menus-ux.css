@@ -345,3 +345,60 @@ body.cutscene-paused #menu.in-game #monBtn{grid-column:1/-1!important}
   html:not(.desktop-launcher) #menu:not(.in-game) > .card { column-gap: 12px; grid-template-columns: 1fr 1fr; }
   html:not(.desktop-launcher) #menu:not(.in-game) .seedrow { flex-wrap: wrap; }
 }
+
+#menu:not(.in-game) #tvCatBtn,#menu.in-game #startFeatures{display:none!important}
+#menu:not(.in-game) #startFeatures{width:100%;min-height:42px;background:linear-gradient(#3a2f26,#211a14);border-color:#c9a26a;color:#f4ead8;margin:0}
+@media(min-width:641px),(max-height:520px){#menu:not(.in-game)>.card{grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+#menu:not(.in-game)>.card>.msec .grid2{height:100%;align-content:space-between}
+#menu:not(.in-game) .mfoot{align-content:space-between}}
+
+/* Menu inicial de toque: só ações visíveis participam da distribuição. */
+@media (pointer: coarse) {
+ html:not(.desktop-launcher) #menu:not(.in-game) .mfoot {
+   display:flex!important; flex-flow:row wrap; align-content:center;
+   align-items:stretch; height:auto; min-width:0; gap:8px;
+ }
+ html:not(.desktop-launcher) #menu:not(.in-game) .mfoot :is(.btn,.mfoot-label,#saveInfo) {flex:1 1 100%;box-sizing:border-box}
+ html:not(.desktop-launcher) #menu:not(.in-game) .mfoot :is(#cfgBtnMenu,#monBtn) {flex:1 1 calc(50% - 4px);min-width:0}
+ html:not(.desktop-launcher) #menu:not(.in-game) .mfoot #fsBtn.half,
+ html:not(.desktop-launcher) #menu:not(.in-game) .mfoot #fsBtn.half ~ #installApp {flex-basis:calc(50% - 4px)}
+ html:not(.desktop-launcher) #menu:not(.in-game) .mfoot [hidden] {display:none!important}
+ html.android-apk #menu:not(.in-game) .mfoot :is(#fsBtn,#installApp,#menuFullscreen){display:none!important}
+ html:not(.desktop-launcher) #menu:not(.in-game)>.card>.msec .grid2 {height:auto;align-content:start}
+ html:not(.desktop-launcher) #menu:not(.in-game) .seedrow {display:flex;flex-wrap:wrap}
+ html:not(.desktop-launcher) #menu:not(.in-game) .seedrow #seed {
+   /* Dez algarismos, espaçamento entre letras, padding e borda (border-box). */
+   min-width:min(100%,calc(10ch + .8em + 26px));flex:1 1 0!important;
+ }
+ html:not(.desktop-launcher) #menu:not(.in-game) .seedrow #loadFile2 {
+   flex:0 0 auto!important;padding-inline:8px!important;
+ }
+}
+@media (pointer: coarse) and (orientation: landscape) {
+ html:not(.desktop-launcher) #menu:not(.in-game)>.card {
+   grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"logo logo" "city acts";
+   grid-template-rows:auto auto;align-content:center;align-items:center;
+ }
+}
+@media (pointer: coarse) and (orientation: portrait) and (max-width:640px) {
+ html:not(.desktop-launcher) #menu:not(.in-game) {align-items:safe center}
+ html:not(.desktop-launcher) #menu:not(.in-game)>.card {grid-template-columns:minmax(0,1fr);grid-template-areas:"logo" "city" "acts"}
+}
+
+/* Catálogo portátil: a legenda rola dentro de sua própria faixa. */
+@media (pointer: coarse), (max-width:640px), (max-height:440px) {
+ #tvcat{height:100%;height:100dvh;box-sizing:border-box;grid-template:minmax(0,1fr)/minmax(0,1fr);touch-action:pan-y}
+ #tvcat .tvc-body{width:min(100%,960px);height:100%;min-height:0;box-sizing:border-box;display:grid;
+  grid-template-rows:minmax(0,2fr) minmax(0,1fr) auto;gap:6px;padding:8px}
+ #tvcat .tvc-body::after,#tvcat .tvc-help{display:none}
+ #tvcat .tvc-scr{width:100%;height:100%;min-height:0;aspect-ratio:auto}
+ #tvcat .tvc-pn img{object-fit:contain;animation:none}
+ #tvcat .tvc-pn.zm img{transform:none}
+ #tvcat .tvc-leg{min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;margin:0;padding:8px 12px}
+ #tvcat .tvc-bar{margin:0;gap:4px;min-width:0}
+ #tvcat .tvc-bar button{height:40px;min-width:36px;padding:0 8px}
+ #tvcat #tvcGuide{grid-row:1/3;grid-column:1;inset:0;width:auto;aspect-ratio:auto;touch-action:pan-y}
+ #tvcat .tvc-leg,#tvcat .tvc-bar,#tvcat .tvc-scr{grid-column:1}
+ #tvcat .tvc-scr{grid-row:1}#tvcat .tvc-leg{grid-row:2}#tvcat .tvc-bar{grid-row:3}
+ #tvcat .lay-alt .tvc-cap{bottom:22px}
+}

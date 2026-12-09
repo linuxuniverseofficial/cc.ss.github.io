@@ -151,16 +151,33 @@ function monClampPos(){const m=$('#mon');if(!m||!m.style.left)return;const touch
  m.style.left=x+'px';m.style.top=y+'px';if(touch)m.style.maxHeight=Math.max(hh+20,innerHeight-y-8)+'px' /* toque: rola no espaço que sobra abaixo */}
 {const m=$('#mon'),h=m&&m.querySelector('.mh');
  try{const q=JSON.parse(localStorage.getItem('ps_mon_pos')||'null');if(q&&Number.isFinite(q.x)&&Number.isFinite(q.y)){m.style.left=q.x+'px';m.style.top=q.y+'px';m.classList.add('moved')}}catch(e){}
+ function toggleMini(){
+  m.classList.toggle('mini');
+  monMiniAutoSync();
+  try{localStorage.setItem('ps_mon_mini',m.classList.contains('mini')?'1':'0')}catch(_){}
+  monClampPos();
+ }
+ m.addEventListener('click',e=>{
+  if(e.target!==m)return;
+  const r=m.getBoundingClientRect();
+  if(Math.min(e.clientX-r.left,r.right-e.clientX,e.clientY-r.top,r.bottom-e.clientY)<=8)toggleMini();
+ });
  let D=null;
  if(h){h.addEventListener('pointerdown',e=>{if(e.button>0)return;e.preventDefault();e.stopPropagation();const r=m.getBoundingClientRect();D={id:e.pointerId,x0:e.clientX,y0:e.clientY,l:r.left,t:r.top,moved:false};try{h.setPointerCapture(e.pointerId)}catch(_){}});
   h.addEventListener('pointermove',e=>{if(!D||e.pointerId!==D.id)return;e.preventDefault();const dx=e.clientX-D.x0,dy=e.clientY-D.y0;if(!D.moved&&Math.hypot(dx,dy)<6)return;D.moved=true;m.classList.add('moved','dragging');m.style.left=(D.l+dx)+'px';m.style.top=(D.t+dy)+'px';monClampPos()});
   const up=e=>{if(!D||e.pointerId!==D.id)return;e.stopPropagation();const was=D.moved;D=null;m.classList.remove('dragging');
    if(was){try{const r=m.getBoundingClientRect();localStorage.setItem('ps_mon_pos',JSON.stringify({x:Math.round(r.left),y:Math.round(r.top)}))}catch(_){}}
-   else{m.classList.toggle('mini');try{localStorage.setItem('ps_mon_mini',m.classList.contains('mini')?'1':'0')}catch(_){}try{monClampPos()}catch(_){}}};
+   else toggleMini();};
   h.addEventListener('pointerup',up);h.addEventListener('pointercancel',e=>{if(D&&e.pointerId===D.id){D=null;m.classList.remove('dragging')}});
   h.addEventListener('dblclick',e=>{e.preventDefault();m.style.left=m.style.top='';m.classList.remove('moved');try{localStorage.removeItem('ps_mon_pos')}catch(_){}});}
  addEventListener('resize',()=>{try{monClampPos()}catch(_){}});}
-function monSet(on){try{if(on&&localStorage.getItem('ps_mon_mini')==='1')$('#mon').classList.add('mini')}catch(e){}if(on)requestAnimationFrame(()=>{try{monClampPos()}catch(e){}});MON.on=on;$('#mon').hidden=!on;monSeedRefresh();monStoryShiftSync();const b=$('#monBtn');b.textContent='MONITOR';b.classList.toggle('monitor-on',!!on);b.setAttribute('aria-pressed',on?'true':'false');renderer.info.autoReset=!on;try{localStorage.setItem('ps_mon',on?'1':'0')}catch(e){}}
+function monMiniAutoSync(){
+ const row=$('#mAutoMini'),visible=typeof AUTO!=='undefined'&&AUTO.on&&AUTO.step>0;
+ row.hidden=!visible;
+ if(visible){const value=(S.lang==='en'?'step ':'degrau ')+AUTO.step+'/'+AUTO_MAX;
+  if(row.lastElementChild.textContent!==value)row.lastElementChild.textContent=value}
+}
+function monSet(on){try{if(on&&localStorage.getItem('ps_mon_mini')==='1')$('#mon').classList.add('mini')}catch(e){}if(on)monMiniAutoSync();if(on)requestAnimationFrame(()=>{try{monClampPos()}catch(e){}});MON.on=on;$('#mon').hidden=!on;monSeedRefresh();monStoryShiftSync();const b=$('#monBtn');b.textContent='MONITOR';b.classList.toggle('monitor-on',!!on);b.setAttribute('aria-pressed',on?'true':'false');renderer.info.autoReset=!on;try{localStorage.setItem('ps_mon',on?'1':'0')}catch(e){}}
 // Reutiliza a cópia das coordenadas para a seed (HTTPS e fallback HTTP).
 // Copia SOMENTE o valor, sem rótulos ou formatação.
 async function monCopyText(txt,button,originalTitle){if(!txt)return;
@@ -533,6 +550,7 @@ function monPanels(ri,trMs,pdMs,skip,iv,A){
 function monBar(id,f){const u=$('#'+id);u.style.width=Math.round(clamp(f,0,1)*100)+'%';u.style.background=f>.85?'#ff4a4a':f>.6?'#ffc23a':'#4ad66d'}
 function monEnd(t0,now){if(!MON.on)return;const A=MON.acc;A.busy+=performance.now()-t0;A.n++;MON.t+=1;
  if(A.iv<500)return;const iv=A.iv/A.n,busy=A.busy/A.n,fps=1000/iv;
+ monMiniAutoSync();
  $('#mFps').textContent=fps.toFixed(0)+' · '+iv.toFixed(1)+'ms';monBar('mFpsB',1-Math.min(1,fps/60)+.0001);$('#mFpsB').style.width=Math.round(clamp(fps/60,0,1)*100)+'%';$('#mFpsB').style.background=fps<30?'#ff4a4a':fps<50?'#ffc23a':'#4ad66d';
  const cpu=busy/iv;$('#mCpu').textContent=Math.round(cpu*100)+'% · '+busy.toFixed(1)+'ms';monBar('mCpuB',cpu);
  const G=MON.gpu;const gpuMs=G.ext&&G.n?G.sum/G.n:null;if(G.ext&&G.n){const g=G.sum/G.n;$('#mGpu').textContent=Math.round(g/iv*100)+'% · '+g.toFixed(1)+'ms';monBar('mGpuB',g/iv);G.sum=0;G.n=0}

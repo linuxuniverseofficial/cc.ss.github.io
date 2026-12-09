@@ -89,6 +89,7 @@ function selectCfgCategory(cat,focus){if(cat==='1'||cat==='4'||cat===1||cat===4)
  for(const src of [lang,ui]){if(!src)continue;const d=wrap();while(src.firstChild)d.appendChild(src.firstChild);g.insertBefore(d,acts);src.remove()}
  if(gTitle)gTitle.textContent='GERAL';
  if(acts){const d=wrap();const h=document.createElement('h2');h.textContent='COMANDOS E ATALHOS';d.appendChild(h);d.appendChild(acts);g.appendChild(d)}
+ g.appendChild($('#cityPrefs'));
  // rodapé
  const foot=document.createElement('div');foot.className='cfg-foot';
  foot.innerHTML='<label><input type="checkbox" id="cfgHelpT"> Detalhar</label><span class="grow"></span>';

@@ -193,6 +193,7 @@ function padIsText(e){return !!e&&e.tagName==='INPUT'&&/^(text|password|search|e
 const PAD_COLS=['#d62828','#ff8a1a','#f2c21a','#3ab36a','#2ac8c8','#2f6fd6','#7a4ad6','#ff6fae','#f2f2ee','#8a8a90','#1b1b1b','#8a5a3a'];
 function padColorStep(inp,d){const v=(inp.value||'').toLowerCase();let i=PAD_COLS.indexOf(v);i=i<0?(d>0?0:PAD_COLS.length-1):(i+d+PAD_COLS.length)%PAD_COLS.length;inp.value=PAD_COLS[i];inp.dispatchEvent(new Event('input',{bubbles:true}));inp.dispatchEvent(new Event('change',{bubbles:true}))}
 function padNavFocus(dlg,dir,vec){document.body.classList.add('padnav');const f=[...dlg.querySelectorAll('button,input,select,[tabindex],label.btn')].filter(e=>!e.disabled&&e.offsetParent!==null&&e.tabIndex>=0);if(!f.length)return;
+ if(!dir&&dlg.id==='menu'&&!dlg.classList.contains('in-game')&&f.includes($('#play'))){$('#play').focus();return}
  const cur=document.activeElement,i0=f.indexOf(cur);let pick=null;
  if(vec&&i0>=0&&dir){const r=cur.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let best=1e9;
   for(const e of f){if(e===cur)continue;const q=e.getBoundingClientRect();if(!q.width&&!q.height)continue;

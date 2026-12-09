@@ -76,7 +76,6 @@ if(MOB_LITE&&!CFG_FIRST){
  if(!saved||typeof saved.refl!=='boolean')S.refl=false;
  if(!saved||typeof saved.lampLighting!=='boolean')S.lampLighting=false;
 }
-try{const z=localStorage.getItem('ps_size');if(z==='7'||z==='14'){S.size=normalizeCitySize(z);if(typeof syncMenu==='function')syncMenu()}}catch(e){}
 // Inicializa o mapa de sombras conforme o padrao ou as preferencias salvas.
 applyShadowQuality();
 // Sem limite por padrão em todas as plataformas; a preferência salva continua tendo prioridade.

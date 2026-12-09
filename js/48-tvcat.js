@@ -11,6 +11,8 @@
    REGRA: toda mecânica adicionada ou ajustada ganha (ou atualiza) um canal nesta lista. Plano: tvcat/PLANO.md. */
 var TVC={open:false,i:0,altI:0,altT:0,guide:false,gi:0,num:'',numT:0,ret:null,noiseT:0,sw:null,navT:0};
 const TVC_ALT_MS=2800;
+const tvcCompact=matchMedia('(pointer: coarse), (max-width: 640px), (max-height: 440px)');
+tvcCompact.addEventListener('change',()=>{if(TVC.open)tvcRender()});
 const TVC_SHIRT='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 3l-6 4 3 4 2-1v11h10V10l2 1 3-4-6-4c-1 2-2 3-4 3S9 5 8 3z"/></svg>';
 const TVC_CAR='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 11l2-5h10l2 5h2v6h-2v2h-3v-2H8v2H5v-2H3v-6z M8 8l-1 3h10l-1-3z M6 13v2h3v-2z M15 13v2h3v-2z"/></svg>';
 /* p(img, [legenda do quadro pt,en], fx?, opções?) */
@@ -28,18 +30,18 @@ const TVCAT=[
  {k:'blitz',ic:'🚧',c:'#ff9a2a',l:'1',n:['BLITZ','ROADBLOCK'],
   g:['Cones e viaturas fecham a rua. Na blitz a polícia sempre descobre carro roubado: 50% de chance de prisão, 50% de ser liberado.','Cones and patrol cars close the street. At a roadblock the police always spot a stolen car: 50% chance of arrest, 50% of being let go.'],
   p:[tvcP('tv_blitz',['OPERAÇÃO PREVENTIVA','PREVENTIVE OPERATION'])]},
- {k:'jail',ic:'🥄',c:'#f07818',l:'2',n:['PRISÃO E FUGA','JAIL AND ESCAPE'],
+ {k:'jail',ic:'🥄',c:'#f07818',l:'alt',n:['PRISÃO E FUGA','JAIL AND ESCAPE'],
   g:['Pena de 5 minutos ou fiança na grade. Depois de 1 minuto o colega passa uma colher: cave 30 s no canto quando o guarda sumir e saia num beco perto da delegacia.','A 5-minute sentence or bail at the bars. After 1 minute your cellmate slips you a spoon: dig 30 s in the corner while the guard is away and come out in an alley near the station.'],
-  p:[tvcP('int_jail',['CELA 01','CELL 01'],'dig'),tvcP('poi_police',['DELEGACIA','POLICE STATION'])]},
+  p:[tvcP('room_jail',['A CELA','THE CELL'],'dig',{fit:true,br:1.35}),tvcP('poi_police',['DELEGACIA','POLICE STATION'])]},
  {k:'hosp',ic:'🩺',c:'#ff5a6a',l:'2',n:['HOSPITAL E PARAMÉDICO','HOSPITAL AND PARAMEDIC'],
   g:['Morreu, acorda no hospital pagando 10% do dinheiro. Ligue 192 e o paramédico enche sua vida; numa ambulância, T começa a missão de paramédico.','Die and you wake up at the hospital paying 10% of your cash. Dial 192 and the paramedic fills your health; in an ambulance, T starts the paramedic mission.'],
   p:[tvcP('poi_hosp',['HOSPITAL','HOSPITAL']),tvcP('amb',['AMBULÂNCIA','AMBULANCE'])]},
  {k:'weapons',ic:'🔫',c:'#ff6a3a',l:'4',n:['ARMAS','WEAPONS'],
   g:['Segure TAB (L1 no controle) e a roda de armas abre com o tempo lento. No celular: toque em ARMA e a roda fica aberta; toque numa fatia para trocar (de novo = próxima arma dela) e fora para fechar. Pistola, Magnum, metralhadora, bazuca, granada e bomba programada: plante na parede e detone pelo celular (Agenda › Bomba Remota). Faca e taco ficam na fatia de objetos (←/→): a faca mata em 2 golpes, o taco derruba. Vendem na AMOnições; a gangue do bastão larga o taco. Tiro na janela do carro mata quem está no banco; se o motorista cai, o carona foge e o carro desgovernado para. Viatura sem policial não anda.','Hold TAB (L1 on a controller) and the weapon wheel opens in slow motion. On mobile: tap WEAPON and the wheel stays open; tap a slice to switch (again = its next weapon) and outside to close. Pistol, Magnum, SMG, bazooka, grenade and remote bomb: plant it on a wall and detonate it from the phone (Contacts › Remote Bomb). Knife and bat sit in the objects slice (←/→): the knife kills in 2 hits, the bat knocks people down. Sold at the gun store; bat gang members drop the bat. A shot through a car window kills whoever is in the seat; if the driver dies, the passenger runs and the car drifts to a stop. A police car with no cops in it stays put.'],
   p:[tvcP('weap_wheel',['RODA DE ARMAS','WEAPON WHEEL']),tvcP('weap_melee',['FACA E TACO','KNIFE AND BAT']),tvcP('weap_bat',['TACO DERRUBA','BAT KNOCKDOWN']),tvcP('gang_alley',['TIROTEIO','GUNFIGHT'],'tracer'),tvcP('weap_boom',['EXPLOSÃO','EXPLOSION']),tvcP(null,['BOMBA PROGRAMADA','REMOTE BOMB'],'bomb'),tvcP('weap_window',['TIRO NA JANELA','WINDOW SHOT'])]},
- {k:'gang',ic:'⬛',c:'#e8d23a',l:'2',n:['GANGUES','GANGS'],
+ {k:'gang',ic:'⬛',c:'#e8d23a',l:'alt',n:['GANGUES','GANGS'],
   g:['A gangue amarela e a verde dominam um quarteirão cada. Os 6 do beco atacam quando veem você por perto; derrube todos e ganhe $500. No dia seguinte elas voltam em outro lugar.','The yellow and green gangs each hold a block. The 6 in the alley attack when they spot you nearby; take them all down for $500. The next day they show up somewhere else.'],
-  p:[tvcP('gang_alley',['BECO DA GANGUE','GANG ALLEY']),tvcP('map_gang',['QUARTEIRÃO NO MAPA','BLOCK ON THE MAP'],'gang',{zoom:1})]},
+  p:[tvcP('gang_alley',['BECO DA GANGUE','GANG ALLEY'],null,{fit:true,br:1.55}),tvcP('map_gang',['QUARTEIRÃO NO MAPA','BLOCK ON THE MAP'],null,{fit:true})]},
  {k:'emp',ic:'🏢',c:'#ff8c1a',l:'1',n:['IMPÉRIOS','EMPIRES'],
   g:['Prédios com ícone laranja são negócios de gangue. Limpe o interior, compre o prédio e escolha Drogas, Contrabando ou Roubo; o lucro sai todo dia na porta.','Buildings with an orange icon are gang businesses. Clear the inside, buy the building and pick Drugs, Smuggling or Robbery; profit is collected at the door every day.'],
   p:[tvcP('emp',['NEGÓCIO DE GANGUE','GANG BUSINESS'])]},
@@ -73,18 +75,15 @@ const TVCAT=[
  {k:'mask',ic:'🎭',c:'#7ad84a',l:'1',n:['A MASKARA','THE MASK'],
   g:['A Maskara do Nathan vem do laboratório de Point Haze: disfarce na hora, arsenal infinito e corrida sobre a água.','Nathan\'s Mask comes from the Point Haze lab: instant disguise, infinite arsenal and running on water.'],
   p:[tvcP('mask_on',['NATHAN COM A MASKARA','NATHAN WEARING THE MASK'])]},
- {k:'inv',ic:'🌑',c:'#b04aff',l:'2',n:['UPSIDE DOWN','UPSIDE DOWN'],
+ {k:'inv',ic:'🌑',c:'#b04aff',l:'alt',n:['UPSIDE DOWN','UPSIDE DOWN'],
   g:['A Fenda leva ao mundo invertido: a mesma cidade, apagada e podre, com fantasmas e Demogorgons. Só a lanterna do celular e os faróis iluminam.','The Rift leads to the inverted world: the same city, dark and rotten, with ghosts and Demogorgons. Only the phone flashlight and headlights shine.'],
-  p:[tvcP('w_inv1',['A FENDA','THE RIFT'],null,{br:2.1}),tvcP('w_inv2',['RUAS APAGADAS','DARK STREETS'],null,{br:2.6})]},
+  p:[tvcP('w_inv1',['A FENDA','THE RIFT'],null,{br:2.1}),tvcP('clouds_inv',['CÉU DO MUNDO INVERTIDO','UPSIDE DOWN SKY'],null,{fit:true,br:1.65})]},
  {k:'haze',ic:'🏝',c:'#d8b070',l:'2',n:['POINT HAZE','POINT HAZE'],
   g:['Uma ilha do outro lado do mar, com o laboratório. Vá de hovercraft, lancha ou helicóptero; atravessar o mar despista a polícia.','An island across the sea, home of the lab. Go by hovercraft, boat or helicopter; crossing the sea shakes off the police.'],
   p:[tvcP('w_haze1',['O PÍER','THE PIER']),tvcP('w_haze2',['A ILHA','THE ISLAND'])]},
  {k:'synth',ic:'🌆',c:'#ff3aa8',l:'2',n:['SYNTHWAVE · DeLOREAN','SYNTHWAVE · DeLOREAN'],
   g:['A 140 km/h o DeLorean viaja no tempo para o Synthwave: cidade neon de arranha-céus e palmeiras. Ele mora na garagem da micro-ilha.','At 140 km/h the DeLorean travels in time to Synthwave: a neon city of skyscrapers and palm trees. It lives in the micro-island garage.'],
   p:[tvcP('w_synth1',['O DeLOREAN','THE DeLOREAN']),tvcP('w_synth2',['A CIDADE NEON','THE NEON CITY'])]},
- {k:'neon',ic:'💡',c:'#ff4fa3',l:'4',n:['LETREIROS NEON','NEON SIGNS'],
-  g:['Bares, hotéis e prédios têm letreiros de estilos diferentes: bandeira em pé presa na fachada, nome em cursivo feito só com o tubo de neon, marquise com lâmpadas e ícone com anel. No Synthwave a variedade é maior; no Upside Down ficam apagados.','Bars, hotels and buildings have different sign styles: upright blade signs on the facade, names in cursive made only of neon tube, marquees with bulbs and icons with a ring. Synthwave has even more variety; in the Upside Down they are off.'],
-  p:[tvcP('neon_bandeira',['BANDEIRA','BLADE SIGN']),tvcP('neon_cursivo',['CURSIVO DE NEON','NEON SCRIPT']),tvcP('neon_marquise',['MARQUISE','MARQUEE']),tvcP('neon_icone',['ÍCONE','ICON'])]},
  {k:'backrooms',ic:'🟨',c:'#f2dc72',l:'2',n:['BACKROOMS','BACKROOMS'],
   g:['O fundo do buraco da obra falha. Pule nele e você atravessa o chão: labirinto amarelo, sem ninguém. Antes, uma delas espreita no canto da tela; depois de 10 minutos, elas vêm atrás de você. A saída é o trecho com falha no minimapa, que também muda a cada 3 minutos, e sair vale $3.000. No online, todos caem no mesmo labirinto.','The bottom of the roadwork hole glitches. Jump in and you fall through the floor: a yellow maze, nobody else. Before that, one lurks at the edge of the screen; after 10 minutes, they come for you. The exit is the glitched stretch on the minimap, which also moves every 3 minutes, and escaping pays $3,000. Online, everyone falls into the same maze.'],
   p:[tvcP('w_back1',['ATRAVESSANDO O CHÃO','FALLING THROUGH THE FLOOR']),tvcP('w_back2',['NÍVEL 0','LEVEL 0'])]},
@@ -120,7 +119,7 @@ const TVCAT=[
   p:[tvcP('tv_parachute',['O SALTO','THE JUMP']),tvcP('beach2',['A PRAIA','THE BEACH'],'target')]},
  {k:'casino',ic:'🎰',c:'#ffcf3a',l:'2',n:['CASSINO','CASINO'],
   g:['Caça-níqueis, blackjack, pôquer, roleta, sinuca e Liar\'s Dice. No menu de pausa, MINIGAMES leva direto às mesas.','Slots, blackjack, poker, roulette, pool and Liar\'s Dice. In the pause menu, MINIGAMES takes you straight to the tables.'],
-  p:[tvcP('poi_casino',['A FACHADA','THE FRONT']),tvcP('int_casino',['O SALÃO','THE FLOOR'])]},
+  p:[tvcP('room_casino',['O SALÃO','THE FLOOR'],null,{fit:true,br:1.3})]},
  {k:'loot',ic:'🔫',c:'#7dffb0',l:'2',n:['ESPÓLIO E CONTA CORRENTE','LOOT AND CHECKING ACCOUNT'],
   g:['Quem morre armado larga a arma e o dinheiro do lado do corpo; somem junto com ele. No online cai TODO o seu dinheiro em mãos. A conta corrente do banco (caixas eletrônicos do saguão) não cai e paga o hospital quando falta.','Anyone who dies armed drops the gun and cash next to the body; they vanish with it. Online ALL your cash in hand drops. The bank ATM account (lobby ATMs) never drops and pays the hospital when cash runs short.'],
   p:[tvcP('espolio',['ARMA E DINHEIRO NO CHÃO','GUN AND CASH ON THE GROUND']),tvcP('caixa2',['CONTA CORRENTE','CHECKING ACCOUNT'])]},
@@ -178,9 +177,9 @@ const TVCAT=[
  {k:'skate',ic:'🛹',c:'#ff4a4a',l:'2',n:['SKATE','SKATEBOARD'],
   g:['F sobe e desce da prancha, Espaço pula. Prancha nova na Skate Shop do shopping ($120), com estampa, texto ou emojis.','F hops on and off the board, Space jumps. New boards at the mall\'s Skate Shop ($120), with graphics, text or emojis.'],
   p:[tvcP('skate_pl',['NA RUA','ON THE STREET']),tvcP('scn_skate',['SKATISTAS DA ORLA','BOARDWALK SKATERS'])]},
- {k:'jetpack',ic:'🚀',c:'#ffb04a',l:'2',n:['JETPACK','JETPACK'],
+ {k:'jetpack',ic:'🚀',c:'#ffb04a',l:'alt',n:['JETPACK','JETPACK'],
   g:['F veste e tira (fica no chão). Segure Espaço/✕ para subir, solte para descer, Shift turbo. Anda, entra em interiores e cruza o mar até Point Haze. Escondido no laboratório, entre as bobinas de Tesla. Cheat: HIGHFLYER.','F puts it on and takes it off (it stays on the ground). Hold Space/✕ to rise, release to descend, Shift boosts. Walks, enters interiors and crosses the sea to Point Haze. Hidden in the lab, between the Tesla coils. Cheat: HIGHFLYER.'],
-  p:[tvcP('gad_jet',['VOANDO','FLYING']),tvcP('gad_jetlab',['NO LABORATÓRIO','IN THE LAB'])]},
+  p:[tvcP('jet_flight_detail',['VOANDO','FLYING'],null,{fit:true}),tvcP('jet_lab_detail',['NO LABORATÓRIO','IN THE LAB'],null,{fit:true})]},
  {k:'portalgun',ic:'🌀',c:'#ff3ad8',l:'2',n:['ARMA DE PORTAIS','PORTAL GUN'],
   g:['1º tiro abre o portal A, o 2º o B. Tudo que entra em um sai pelo outro: você, pedestres, carros e tiros. Dá para ver o outro lado e abrir no alto dos prédios. Na sala da fenda do laboratório. Cheat: RIFTMAKER.','1st shot opens portal A, 2nd opens B. Anything that enters one comes out the other: you, pedestrians, cars and bullets. You can see through them and open them high up on buildings. In the lab\'s rift room. Cheat: RIFTMAKER.'],
   p:[tvcP('gad_portal',['PORTAIS A E B','PORTALS A AND B']),tvcP('gad_portal2',['NA PAREDE','ON A WALL']),tvcP('gad_portal_vista',['VISTA DO OUTRO LADO','SEE THE OTHER SIDE']),tvcP('gad_portal_alto',['NO ALTO DO PRÉDIO','HIGH ON A BUILDING'])]},
@@ -245,7 +244,7 @@ const TVCAT=[
 function tvcL(a){return Array.isArray(a)?(S.lang==='en'?a[1]:a[0]):(a||'')}
 function tvcE(s){return String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;')}
 function tvcT(a,cls){return '<span class="'+(cls||'t')+'" data-t="'+tvcE(tvcL(a))+'"></span>'}
-function tvcSrc(i){return 'tvcat/'+i+'.jpg'}
+function tvcSrc(i){if(i==='room_casino'||i==='room_jail')return 'tex/interiores/'+i.slice(5)+'.png';return 'tvcat/'+i+'.jpg'}
 function tvcFx(f){
  if(f==='disguise')return '<div class="fx-dis">'+tvcT(['ZONA','ZONE'],'fx-tag')+'<i class="ic">'+TVC_SHIRT+'</i><i class="ic">'+TVC_CAR+'</i></div>';
  if(f==='ringR')return '<div class="fx-ring r"></div>';
@@ -271,7 +270,7 @@ function tvcFx(f){
  if(f==='target')return '<div class="fx-target"><i></i><i></i><i></i></div>';
  if(f==='dig')return '<div class="fx-dig">'+tvcT(['COLHER · 30 s CAVANDO','SPOON · 30 s OF DIGGING'])+'<i class="bar"><u></u></i></div>';
  if(f==='loan')return '<div class="fx-card"><b class="big" data-t="$10.000"></b>'+tvcT(['10 horas para pagar','10 hours to pay back'])+tvcT(['atrasou: 3 carros de cobradores','late: 3 cars of collectors'],'t warn')+'</div>';
- if(f==='vinyl')return '<div class="fx-card"><div class="disc"></div><b class="big" data-t="15"></b>'+tvcT(['discos pela cidade','records around the city'])+tvcT(['venda: $150 cada','sell: $150 each'])+'</div>';
+ if(f==='vinyl')return '<div class="fx-card"><canvas class="tvc-record" width="76" height="92" aria-hidden="true"></canvas><b class="big" data-t="15"></b>'+tvcT(['discos pela cidade','records around the city'])+tvcT(['venda: $150 cada','sell: $150 each'])+'</div>';
  if(f==='duo')return '<div class="fx-card duo"><div class="pair"><span class="who n" data-t="N"></span><span class="who c" data-t="C"></span></div><div class="pair lbl"><span data-t="NATHAN"></span><span data-t="CLAIRE"></span></div>'+tvcT(['ALT troca · CAPS LOCK especial','ALT switch · CAPS LOCK special'])+'</div>';
  if(f==='netprot')return '<div class="fx-card"><div style="font-size:64px;opacity:.42">🧍</div>'+tvcT(['15 s imortal','15 s immortal'])+tvcT(['semitransparente para todos','see-through for everyone'])+tvcT(['morte não conta no ranking','death does not count'])+'</div>';
  if(f==='online')return '<div class="fx-card"><div class="net"><i></i><i></i><i></i><i></i></div>'+tvcT(['até 3 de carona num carro de 4 portas','up to 3 riders in a 4-door car'])+tvcT(['viagem no tempo leva os passageiros','time travel takes the passengers'])+'</div>';
@@ -284,15 +283,23 @@ function tvcPanel(q,k){const st=[];if(q.br)st.push('--br:'+q.br);if(q.zoom)st.pu
  const img=q.i?'<img alt="" decoding="async" src="'+tvcSrc(q.i)+'" class="'+(q.fit?'fit':'')+(q.dim?' dim':'')+'" onerror="this.closest(\'.tvc-pn\').classList.add(\'nosig\')">':'';
  return '<div class="tvc-pn p'+k+(q.i?'':' gfx')+(q.zoom?' zm':'')+'" style="'+st.join(';')+'">'+img+(q.f?tvcFx(q.f):'')+'<div class="tvc-cap">'+tvcT(q.t)+'</div><div class="tvc-nosig" data-t="'+(S.lang==='en'?'NO SIGNAL':'SEM SINAL')+'"></div></div>'}
 function tvcRender(){const ch=TVCAT[TVC.i],el=$('#tvcScr');if(!ch||!el)return;
- el.className='tvc-scr lay-'+ch.l;el.style.setProperty('--cc',ch.c);
+ const slides=tvcCompact.matches||ch.l==='alt';
+ el.className='tvc-scr lay-'+(slides?'alt':ch.p.length===1?'1':ch.l);el.style.setProperty('--cc',ch.c);
  el.innerHTML='<div class="tvc-grid">'+ch.p.map(tvcPanel).join('')+'</div>'+
   '<div class="tvc-logo"><b>'+ch.ic+'</b>'+tvcT(ch.n,'t nm')+'</div><div class="tvc-osd" data-t="CH '+String(TVC.i+1).padStart(2,'0')+'"></div>'+
-  (ch.l==='alt'?'<div class="tvc-dots">'+ch.p.map((q,k)=>'<i class="'+(k?'':'on')+'"></i>').join('')+'</div>':'')+
+  (slides&&ch.p.length>1?'<div class="tvc-dots">'+ch.p.map((q,k)=>'<i class="'+(k?'':'on')+'"></i>').join('')+'</div>':'')+
   '<canvas class="tvc-noise" width="160" height="90"></canvas>';
- $('#tvcLeg').innerHTML=tvcT(ch.g,'t');
+ if(ch.k==='vinyl'){
+  vinylAssets();
+  const g=el.querySelector('.tvc-record').getContext('2d');
+  g.imageSmoothingEnabled=false;
+  g.drawImage(VINYL.mat.disc.map.image,15,0,56,56);
+  g.drawImage(VINYL.mat.box.map.image,2,28,64,64);
+ }
+ $('#tvcLeg').innerHTML=tvcT(ch.g,'t');$('#tvcLeg').scrollTop=0;
  {const en=S.lang==='en';$('#tvcGuideLbl').setAttribute('data-t',en?'GUIDE':'GUIA');$('#tvcHelp').setAttribute('data-t',en?'←/→ channel · G guide · 0–9 number · Esc exit':'←/→ canal · G guia · 0–9 número · Esc sai')}
  $('#tvcNum').setAttribute('data-t',String(TVC.i+1).padStart(2,'0')+' / '+TVCAT.length);
- TVC.altI=0;TVC.altT=performance.now();if(ch.l==='alt')tvcAltShow(0);
+ TVC.altI=0;TVC.altT=performance.now();if(slides)tvcAltShow(0);
  for(const d of [1,-1]){const n=TVCAT[(TVC.i+d+TVCAT.length)%TVCAT.length];for(const q of n.p)if(q.i){const im=new Image();im.src=tvcSrc(q.i)}}
  if(TVC.guide)tvcGuideRender();
 }
@@ -315,7 +322,7 @@ function tvcOpen(){if(TVC.open)return;TVC.open=true;TVC.ret=document.activeEleme
 function tvcClose(){if(!TVC.open)return;TVC.open=false;TVC.guide=false;$('#tvcat').hidden=true;document.body.classList.remove('tvc-on');$('#tvcScr').innerHTML='';
  const r=TVC.ret&&TVC.ret.isConnected?TVC.ret:$('#tvCatBtn');try{r&&r.focus()}catch(e){}}
 function tvcLoop(now){if(!TVC.open)return;const ch=TVCAT[TVC.i];
- if(ch&&ch.l==='alt'&&!TVC.guide&&now-TVC.altT>TVC_ALT_MS){TVC.altT=now;TVC.altI=(TVC.altI+1)%ch.p.length;tvcAltShow(TVC.altI)}
+ if(ch&&ch.p.length>1&&(tvcCompact.matches||ch.l==='alt')&&!TVC.guide&&now-TVC.altT>TVC_ALT_MS){TVC.altT=now;TVC.altI=(TVC.altI+1)%ch.p.length;tvcAltShow(TVC.altI)}
  if(TVC.num&&now-TVC.numT>1400){const n=parseInt(TVC.num,10);TVC.num='';$('#tvcOsdIn').hidden=true;if(n>=1&&n<=TVCAT.length&&n-1!==TVC.i)tvcGo(n-1)}
  requestAnimationFrame(tvcLoop)}
 function tvcDigit(d){TVC.num=(TVC.num+d).slice(-2);TVC.numT=performance.now();const o=$('#tvcOsdIn');o.hidden=false;o.setAttribute('data-t',TVC.num.padStart(2,'-'));if(TVC.num.length>=2||parseInt(TVC.num+'0',10)>TVCAT.length)TVC.numT=-1e9}
@@ -340,14 +347,22 @@ function tvcPad(B,pr,g,dt){const ax=g.axes||[],lx=padAxis(ax[0]||0),ly=padAxis(a
   if(pr(0)){const b=document.activeElement;if(b&&b.dataset&&b.dataset.k!=null){tvcGuide(false);tvcGo(+b.dataset.k)}}if(pr(3))tvcGuide(false);return}
  if(pr(14)||pr(4)||sx<0)tvcStep(-1);else if(pr(15)||pr(5)||pr(0)||sx>0)tvcStep(1);if(pr(3)||pr(12)||pr(13))tvcGuide(true)}
 (function tvcBind(){const r=$('#tvcat');if(!r)return;
+ $('#startFeatures').addEventListener('click',tvcOpen);
  $('#tvCatBtn').addEventListener('click',e=>{e.stopPropagation();tvcOpen()});
  $('#tvcPrev').addEventListener('click',()=>tvcStep(-1));$('#tvcNext').addEventListener('click',()=>tvcStep(1));
  $('#tvcClose').addEventListener('click',tvcClose);$('#tvcGuideBtn').addEventListener('click',()=>tvcGuide());
  $('#tvcGuide').addEventListener('click',e=>{const b=e.target.closest('.tvc-gi');if(b){tvcGuide(false);tvcGo(+b.dataset.k)}});
  const sc=$('#tvcScr');sc.addEventListener('pointerdown',e=>{TVC.sw={x:e.clientX,y:e.clientY,t:performance.now()}});
- sc.addEventListener('pointerup',e=>{const s=TVC.sw;TVC.sw=null;if(!s)return;const dx=e.clientX-s.x,dy=e.clientY-s.y;if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)*1.3)tvcStep(dx<0?1:-1);else if(Math.abs(dx)<8&&Math.abs(dy)<8&&performance.now()-s.t<350)tvcStep(1)});
+ sc.addEventListener('pointerup',e=>{const s=TVC.sw;TVC.sw=null;if(!s)return;const dx=e.clientX-s.x,dy=e.clientY-s.y;if(tvcCompact.matches){
+  const swipe=Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)*1.3;
+  if(swipe||(Math.abs(dx)<8&&Math.abs(dy)<8&&performance.now()-s.t<350)){
+   const count=TVCAT[TVC.i].p.length;TVC.altI=(TVC.altI+(swipe&&dx>0?-1:1)+count)%count;
+   TVC.altT=performance.now();tvcAltShow(TVC.altI)
+  }
+  return
+ }if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)*1.3)tvcStep(dx<0?1:-1);else if(Math.abs(dx)<8&&Math.abs(dy)<8&&performance.now()-s.t<350)tvcStep(1)});
  sc.addEventListener('pointercancel',()=>{TVC.sw=null});
- r.addEventListener('wheel',e=>{if(TVC.guide)return;e.preventDefault();if(Math.abs(e.deltaY)<4)return;const n=performance.now();if(n-(TVC.wT||0)<220)return;TVC.wT=n;tvcStep(e.deltaY>0?1:-1)},{passive:false});
+ r.addEventListener('wheel',e=>{if(TVC.guide||(tvcCompact.matches&&e.target.closest('#tvcLeg')))return;e.preventDefault();if(Math.abs(e.deltaY)<4)return;const n=performance.now();if(n-(TVC.wT||0)<220)return;TVC.wT=n;tvcStep(e.deltaY>0?1:-1)},{passive:false});
 })();
 
 

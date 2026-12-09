@@ -15,16 +15,16 @@ function syncMenu(){try{setTimeout(playSumSync,0)}catch(e){}
  S.size=normalizeCitySize(S.size);
  $('#seed').value=S.seed;monSeedRefresh();$('#traffic').value=S.traffic;$('#trafficOut').textContent=S.traffic+'%';$('#peds').value=S.peds;$('#pedsOut').textContent=S.peds+'%';
  $('#hour').value=S.hour;$('#hourOut').textContent=String(S.hour).padStart(2,'0')+':00';document.querySelectorAll('.vopt').forEach(b=>b.setAttribute('aria-pressed',b.dataset.view===S.view));
- $('#size').value=String(S.size);$('#sizeOut').textContent={7:'7×7',14:'14×14'}[S.size];if(typeof sizeSegSync==='function')sizeSegSync();document.body.classList.toggle('synth',S.style==='synthwave');document.body.classList.toggle('inverted',S.style==='inverted')}
+ document.body.classList.toggle('synth',S.style==='synthwave');document.body.classList.toggle('inverted',S.style==='inverted')}
 $('#hour').addEventListener('input',e=>{S.hour=+e.target.value;$('#hourOut').textContent=String(S.hour).padStart(2,'0')+':00';playSumSync()});
-function playSumSync(){const el=$('#playSum');if(!el)return;const v=parseInt($('#seed').value,10);el.textContent='seed '+(Number.isFinite(v)?(v>>>0):(S.seed>>>0))+' · '+S.size+'×'+S.size+' '+translatePlain('quadras')+' · '+String(S.hour).padStart(2,'0')+':00'}
+function playSumSync(){const el=$('#playSum');if(!el)return;const v=parseInt($('#seed').value,10);el.textContent='seed '+(Number.isFinite(v)?(v>>>0):(S.seed>>>0))+' · '+(smallCityPreferred?'7×7':'14×14')+' '+translatePlain('quadras')+' · '+String(S.hour).padStart(2,'0')+':00'}
 $('#seed').addEventListener('input',()=>playSumSync());
 {const l2=$('#loadFile2');if(l2)l2.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('#loadFile').click()}})}
 document.querySelectorAll('.vopt').forEach(b=>b.addEventListener('click',()=>{S.view=b.dataset.view;syncMenu();if(played)setView(S.view)}));
 function randomizeCitySeed(){const old=S.seed>>>0;let next=(Math.random()*4294967296)>>>0;if(next===old)next=(next+1)>>>0;S.seed=next;syncMenu();return next}
 function menuCitySeed(){const value=parseInt($('#seed').value,10);return Number.isFinite(value)?value>>>0:S.seed>>>0}
-function generateNewCity(){if(played||!$('#loading').hidden)return;modePick(()=>{if(played)return;randomizeCitySeed();startGame(null)})}
-function generateCityFromSeed(){if(played||!$('#loading').hidden)return;modePick(()=>{if(played)return;S.seed=menuCitySeed();syncMenu();startGame(null)})}
+function generateNewCity(){if(played||!$('#loading').hidden)return;modePick(()=>{if(played)return;S.size=smallCityPreferred?7:14;randomizeCitySeed();startGame(null)})}
+function generateCityFromSeed(){if(played||!$('#loading').hidden)return;modePick(()=>{if(played)return;S.size=smallCityPreferred?7:14;S.seed=menuCitySeed();syncMenu();startGame(null)})}
 // Janela de escolha do modo ao gerar cidade: Nathan = história, Claire = livre (preto e branco; colore ao focar).
 const MP={open:false,go:null};const JASON_LOOK0={...PLAYER_PAL};
 /* v2 r11: card ONLINE = silhueta preta do personagem com um "?" branco (jogador desconhecido); segue 2D/3D como os outros */
@@ -43,12 +43,15 @@ $('#seedRnd').addEventListener('click',randomizeCitySeed);$('#seedPlay').addEven
 $('#seed').addEventListener('change',e=>{const v=parseInt(e.target.value,10);S.seed=isNaN(v)?S.seed:v>>>0;syncMenu()});
 $('#traffic').addEventListener('input',e=>{S.traffic=+e.target.value;$('#trafficOut').textContent=S.traffic+'%';saveCfg()});
 $('#peds').addEventListener('input',e=>{S.peds=+e.target.value;$('#pedsOut').textContent=S.peds+'%';saveCfg()});
-$('#size').addEventListener('change',e=>{S.size=normalizeCitySize(e.target.value);try{localStorage.setItem('ps_size',String(S.size))}catch(_){}syncMenu()}); /* v78: lembra a escolha (padrão 14×14 também no celular) */
-/* v77 UX: tamanho da cidade como controle segmentado (o select continua como fonte da verdade) */
-function sizeSegSync(){const sel=$('#size');let seg=$('#sizeSeg');if(!sel)return;if(!seg){seg=document.createElement('div');seg.id='sizeSeg';seg.className='size-seg';seg.setAttribute('role','radiogroup');seg.setAttribute('aria-label','Tamanho da cidade');sel.insertAdjacentElement('afterend',seg)}
- const opts=[...sel.options];if(seg.children.length!==opts.length){seg.textContent='';for(const o of opts){const b=document.createElement('button');b.type='button';b.className='btn';b.dataset.v=o.value;b.setAttribute('role','radio');const parts=o.textContent.split('·');const t=document.createElement('b');t.textContent=parts[0].trim();b.appendChild(t);if(parts[1]){const sm=document.createElement('small');sm.textContent=parts[1].trim();b.appendChild(sm)}b.addEventListener('click',()=>{if(sel.value===o.value)return;sel.value=o.value;sel.dispatchEvent(new Event('change',{bubbles:true}))});seg.appendChild(b)}}
- for(const b of seg.children){const on=b.dataset.v===sel.value;b.classList.toggle('on',on);b.setAttribute('aria-checked',on?'true':'false')}}
-sizeSegSync();
+// Preferência das próximas cidades, independente do tamanho de saves, online e benchmark.
+let smallCityPreferred=false;
+try{smallCityPreferred=localStorage.getItem('ps_smallCity')==='1'}catch(e){}
+$('#smallCity').checked=smallCityPreferred;
+$('#smallCity').addEventListener('change',e=>{
+ smallCityPreferred=e.target.checked;
+ try{localStorage.setItem('ps_smallCity',smallCityPreferred?'1':'0')}catch(_){}
+ playSumSync();
+});
 $('#optShadows').addEventListener('change',e=>{S.shadows=e.target.checked;applyShadows();detailedShadowsUI();saveCfg()});
 function grassQUI(){const e=$('#grassQ'),o=$('#grassQOut');if(e)e.value=String(S.grassQ);if(o)o.textContent=translatePlain(['DESLIGADO','MÉDIO','ALTO'][S.grassQ]||'MÉDIO')}
 {const e=$('#grassQ');if(e)e.addEventListener('input',ev=>{S.grassQ=clamp(Math.round(+ev.target.value),0,2);grassQUI();saveCfg()})}
@@ -144,7 +147,7 @@ $('#optMobLite').addEventListener('change',e=>{MOB_LITE=e.target.checked;if(MOB_
 
 for(const k of ['master','music','sfx','interior']){const el=$('#vol_'+k);el.value=Math.round(VOL[k]*100);$('#vol_'+k+'_o').textContent=el.value+'%';el.addEventListener('input',()=>{VOL[k]=el.value/100;$('#vol_'+k+'_o').textContent=el.value+'%';applyVolumes();saveCfg()})}
 $('#optShadows').checked=S.shadows;detailedShadowsUI();$('#optBloom').checked=S.bloom;$('#optRefl').checked=S.refl!==false;$('#optSound').checked=!S.sound;$('#renderScale').value=String(S.renderScale??100);$('#renderScaleOut').textContent=Math.round(S.renderScale??100)+'%';
-let cfgOpen=false;function openCfg(){if(STORYINTRO.active||STORYEND.active||missionUiBlocked('cfg'))return;cfgOpen=true;try{netCfgSync()}catch(e){}try{cfgUI()}catch(e){}$('#benchRow').hidden=!!played||BENCH.active;$('#cfg').hidden=false;padStatus();applyLanguage();for(const k in keys)keys[k]=false;GUN.firing=false;if(document.pointerLockElement)document.exitPointerLock();$('#cfgClose').focus()}
+let cfgOpen=false;function openCfg(){if(STORYINTRO.active||STORYEND.active||missionUiBlocked('cfg'))return;cfgOpen=true;$('#cityPrefs').hidden=!!played;try{netCfgSync()}catch(e){}try{cfgUI()}catch(e){}$('#benchRow').hidden=!!played||BENCH.active;$('#cfg').hidden=false;padStatus();applyLanguage();for(const k in keys)keys[k]=false;GUN.firing=false;if(document.pointerLockElement)document.exitPointerLock();$('#cfgClose').focus()}
 function closeCfg(){cfgOpen=false;$('#cfg').hidden=true;if(AUDIO_TEST.mode||AUDIO_TEST.pending)audioPreviewStop()}
 $('#cfgBtnMenu').addEventListener('click',openCfg);$('#cfgClose').addEventListener('click',closeCfg);$('#cfg').addEventListener('click',e=>{if(e.target.id==='cfg')closeCfg()});
 function padCfgSync(){const set=(id,v,t)=>{const e=$('#'+id);if(e){e.value=v;$('#'+id+'_o').textContent=t}};set('pad_vib',Math.round(PAD.vib*100),Math.round(PAD.vib*100)+'%');set('pad_sens',Math.round(PAD.sens*100),Math.round(PAD.sens*100)+'%');set('pad_dz',Math.round(PAD.dz*100),Math.round(PAD.dz*100)+'%');const iv=$('#pad_inv');if(iv)iv.checked=PAD.inv;{const sc=$('#pad_scheme');if(sc)sc.value=PAD.scheme==='modern'?'modern':'classic'}$('#pad_adaptive').checked=!!PAD.adaptive;$('#pad_trigger_force').value=Math.round(PAD.triggerForce*100);$('#pad_trigger_force_o').textContent=Math.round(PAD.triggerForce*100)+'%';padStatus();dualStatus()}

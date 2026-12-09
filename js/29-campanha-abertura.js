@@ -804,11 +804,10 @@ function startGame(save){prologueReset();roomStageExit();if(!HAZE.switching)RECL
    luciaIdleTick(); // v281: Claire ja aparece no mapa antes da primeira transicao
    await warmCityGPU();
    await warmInitialViews();
-    if(IS_MOBILE&&S.size===7&&GAMEMODE==='free')toast('MODO MOBILE<br><small style="font-size:11px;color:#fff">cidade 7×7 para rodar leve no celular</small>');
     setLoadProgress(100,ldT('CIDADE PRONTA!','CITY READY!'));
     if(!BENCH.active){if(!save&&GAMEMODE==='campaign'){if(!storyIntroBegin()){storyAirportSpawn();prologueBegin()}}else saveGame(true);}
   }catch(err){console.error('Erro ao iniciar cidade:',err);running=false;$('#loadText').textContent='ERRO AO GERAR CIDADE — VEJA O CONSOLE';return}
-  $('#loading').hidden=true;setLoadProgress(0,ldT('GERANDO CIDADE','GENERATING CITY'));if(BENCH.active&&BENCH.preparing)benchReady();
+  $('#loading').hidden=true;setLoadProgress(0,ldT('GERANDO CIDADE','GENERATING CITY'));if(!save&&!BENCH.active&&!ONLINE.on&&S.size===7)toast('Cidade de 7x7<br><small>Neste modo o jogo pode limitar recursos de geração de cidade e características que afetam o entretenimento.</small>','camwarn',15);if(BENCH.active&&BENCH.preparing)benchReady();
  },30)}
 syncSave();
 
